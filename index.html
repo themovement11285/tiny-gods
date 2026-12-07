@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<meta name="tg-version" content="v10-resources">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0e2a">
@@ -169,6 +170,15 @@ body.lv9 .selbtns{display:none}
 .kchips{display:flex;flex-wrap:wrap;gap:4px}.kchip{font-size:11px;background:#0004;border-radius:8px;padding:2px 6px}
 #tabs button#tab1{white-space:nowrap}
 body[data-art=toon] .kn{border:2px solid #1d1240}
+</style>
+<style>
+.knbar{display:flex;gap:6px;margin:0 0 8px}.knbar button{flex:1;padding:7px 4px;border-radius:10px;border:1px solid #3a2f6e;background:#1d1640;color:#cfc6ff;font-size:12px;font-weight:700}.knbar button.on{background:#5b47d6;color:#fff}
+.pt{display:grid;grid-template-columns:repeat(18,1fr);grid-template-rows:repeat(7,auto) 6px repeat(2,auto);gap:2px;margin:6px 0}
+.pt-c{aspect-ratio:1/1.15;border-radius:3px;border:1px solid #352c66;display:flex;align-items:center;justify-content:center;font-size:8px;color:#5d548f;cursor:pointer;overflow:hidden}
+.pt-c.on{border-color:rgba(0,0,0,.25);color:#1a1530}.pt-c.on b{font-size:9px}.pt-c i{font-style:normal;font-size:7px}.pt-c.sel{outline:2px solid #fff}.pt-c.gap{font-size:6px;border-style:dashed;cursor:default}
+.pt-leg{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:10px;color:#bdb4e8;margin:4px 0 8px}.pt-leg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:3px;vertical-align:-1px}
+.el-d{display:flex;gap:10px;align-items:flex-start}.el-big{min-width:54px;height:62px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:22px;font-weight:800;color:#1a1530}.el-big small{font-size:10px;font-weight:600}
+.el-rec{margin:4px 0 0 16px;padding:0;font-size:12px}
 </style>
 </head>
 <body>
@@ -447,7 +457,7 @@ function tick(dt,off){
  S.energy=Math.min(d.eMax,S.energy+d.regen*dt);
  // food: foragers + farms
  const fm=(t.rain>0?1.3:1)*(t.famine>0?.4:1)*(t.flood>0?.6:1)*(t.drought>0?.6:1)*(t.freeze>0?.35:1)*(t.heat>0?.7:1)*(t.fertile>0?1.35:1);
- const prod=S.lv9?(lifeFoodRate()*(1+d.foodB)+d.ff*(K('calendar')?1.1:1)*(K('irrig')?1.25:1))*fm:(S.pop*.2*(1+d.foodB)+d.ff)*fm,cons=S.lv9?lifeCons():S.pop*.5;
+ const prod=S.lv9?(lifeFoodRate()*(1+d.foodB)+d.ff*(K('calendar')?1.1:1)*(K('irrig')?1.25:1))*fm*(S.era>=3&&typeof sup==='function'&&sup('fuel')<.5?.9:1)*(1-(S.poll||0)*.2):(S.pop*.2*(1+d.foodB)+d.ff)*fm,cons=S.lv9?lifeCons():S.pop*.5;
  S.food=clamp(S.food+(prod-cons)*dt,0,d.store);
  const starving=S.food<=0&&prod<cons;
  if(starving&&!off){S.pop=Math.max(0,S.pop-S.pop*(S.lv9?.0012:.02)*dt)}
@@ -728,7 +738,7 @@ function chooseEvent(i){
  S.ev=null;S.stats.events++;glog(ev.e+' '+ev.t+': '+c.t);derive();renderBanners();updateUI();checkQuest();snd(c.k==='cruel'?'bad':'good');
  setTimeout(()=>modal({emoji:ev.e,title:ev.t,body:out+note,btns:[{t:'Continue',cls:'gold'}]}),60)}
 function spawnRaid(){
- const P=S.rv.R*rnd(.7,1.1);S.raid={P,age:0};S.raidT=S.lv9?rnd(420,720)*(S.era<1?1.4:1):rnd(90,150);snd('bad');renderBanners();toast('⚔️ Raiders approach!')}
+ const P=S.rv.R*rnd(.7,1.1);S.raid={P,age:0};S.raidT=S.lv9?rnd(420,720)*(S.era<1?1.4:1)*(typeof resRaidMul==='function'?resRaidMul():1):rnd(90,150);snd('bad');renderBanners();toast('⚔️ Raiders approach!')}
 function openRaid(){
  if(!S.raid)return;const c=CIV[S.civ],r=c.rival;
  modal({emoji:r.e,title:r.n+' attack!',body:`${r.intro}<br>Raider power <b>${fmt(S.raid.P)}</b> vs. your defense <b>${fmt(D.def)}</b>.<br><small style="opacity:.7">Defense gets a random swing of ±25%.</small>`,
@@ -739,7 +749,7 @@ function resolveRaid(mode,auto){
  else if(mode===1){S.food*=.7;S.res=Math.max(0,S.res-D.ps*10);addHap(-3);msg='💰 Tribute paid. The raiders leave, laughing.';raidOrder('flee')}
  else{const win=D.def*rnd(.75,1.25)>=P;
   if(win){const b=D.ps*30;gainRes(b);if(S.lv9)S.lh.war++;addLove(3);addFear(S.civ==='spart'?5:0);S.stats.raids++;msg=`🛡️ Your defenders hold! Plunder: +${fmt(b)} ${c.res}.`;snd('era');shake(6);raidOrder('flee')}
-  else{const k=S.lv9?Math.max(1,Math.round(S.pop*.06)):Math.max(1,S.pop*.12);S.pop=Math.max(0,S.pop-k);if(S.lv9){LIFE.cause='raid';S.lh.war++}S.food*=.65;addHap(-10);msg=`💀 The raiders broke through. ${Math.ceil(k)} people lost, food stolen.`;snd('bad');shake(10);const tg=S.bld.filter(q=>q.prog>=1&&!q.ruin).sort((a,b)=>Math.hypot(bCenter(a)[0]-RX,bCenter(a)[1]-RY)-Math.hypot(bCenter(b)[0]-RX,bCenter(b)[1]-RY)).slice(0,1+Math.floor(Math.random()*3));tg.forEach(q=>damageB(q,.5,12));raidOrder('attack',tg);if(tg.length)msg+=' '+tg.length+' building(s) are burning!'}}
+  else{const k=S.lv9?Math.max(1,Math.round(S.pop*.06*(typeof resDefMul==='function'?resDefMul():1))):Math.max(1,S.pop*.12);S.pop=Math.max(0,S.pop-k);if(S.lv9){LIFE.cause='raid';S.lh.war++}S.food*=.65;addHap(-10);msg=`💀 The raiders broke through. ${Math.ceil(k)} people lost, food stolen.`;snd('bad');shake(10);const tg=S.bld.filter(q=>q.prog>=1&&!q.ruin).sort((a,b)=>Math.hypot(bCenter(a)[0]-RX,bCenter(a)[1]-RY)-Math.hypot(bCenter(b)[0]-RX,bCenter(b)[1]-RY)).slice(0,1+Math.floor(Math.random()*3));tg.forEach(q=>damageB(q,.5,12));raidOrder('attack',tg);if(tg.length)msg+=' '+tg.length+' building(s) are burning!'}}
  if(auto)msg='(No orders were given.) '+msg;
  S.raid=null;glog('⚔️ Raid: '+msg.replace(/<[^>]+>/g,''));derive();renderBanners();updateUI();checkQuest();
  setTimeout(()=>modal({emoji:'⚔️',title:'Raid result',body:msg,btns:[{t:'Continue',cls:'gold'}]}),60)}
@@ -1938,11 +1948,11 @@ function plElev(P,x,y,z,lod,o){const c=plCont(P,x,y,z),s=P.s;let L=c.L,e=L>0?.04
  if(c.conv>0){const k=c.bnd*Math.min(1.4,c.conv*1.7);if(c.c1&&c.c2)mt=k*(2+3.6*ridge);else if(c.c1||c.c2)mt=L>-.06?k*(1.5+2.6*ridge):-k*2.2;else mt=k*(2.3+2.9*ridge)}
  else if(c.conv<0){const k=c.bnd*Math.min(1,-c.conv*1.5);mt=e<0?k*1.7:-k*.45}
  e+=mt;
- for(const h of P.hot){const d2=(x-h.x)*(x-h.x)+(y-h.y)*(y-h.y)+(z-h.z)*(z-h.z);if(d2<h.r2*10)e+=h.h*Math.exp(-d2/h.r2)*(.75+.45*plN3(x*90,y*90,z*90,s+30))}
+ let hm=0;for(const h of P.hot){const d2=(x-h.x)*(x-h.x)+(y-h.y)*(y-h.y)+(z-h.z)*(z-h.z);if(d2<h.r2*10){const q=Math.exp(-d2/h.r2);if(q>hm)hm=q;e+=h.h*q*(.75+.45*plN3(x*90,y*90,z*90,s+30))}}
  const rough=clamp(Math.max(0,mt)*.32+.12+plN3(x*3.1,y*3.1,z*3.1,s+40)*.5,0,1);
  if(lod>=6){const hi=Math.min(lod,9);let m=0,amp=1,tot=0,f=1.3*64;for(let k=6;k<=hi;k++){const n=plN3(x*f,y*f,z*f,s+50+k);m+=(k<8?(1-Math.abs(n))*1.4-.75:n)*amp;tot+=amp;amp*=.55;f*=2}e+=m/tot*(.08+.85*rough)*(e>0?1:.5)}
  let lr=0;if(lod>=10){lr=plFbm(x,y,z,10,Math.min(lod,14),1.3,s+70);e+=lr*(.02+.16*rough)}
- if(o){o.rough=rough;o.lr=lr;o.bnd=c.bnd}return e}
+ if(o){o.rough=rough;o.lr=lr;o.bnd=c.bnd;o.conv=c.conv;o.cc=c.c1+c.c2;o.hot=hm}return e}
 function plTemp(P,z,e,n){const al=Math.abs(Math.asin(clamp(z,-1,1)))*57.2958;return 28+P.tOff-60*Math.pow(al/90,1.8)-6.5*Math.max(0,e)+n}
 function plPlat(al){return 150+2100*Math.exp(-(al*al)/225)+950*Math.exp(-((al-52)*(al-52))/144)}
 // Whittaker-style classification
@@ -2008,13 +2018,13 @@ function plSample(PL,gx,gy,lod,out){const[x,y,z]=plXYZ(gx,gy),P=PL.P,s=P.s;const
  const wn=.5+plN3(x*5,y*5,z*5,s+92)+(lod>=8?plN3(x*600,y*600,z*600,s+95)*.35:0);let pb=plBio(T,Pm,e,al,dO,wn);
  const lk=plBil(PL,PL.LK,gx,gy);let rd=1e9;
  if(e>=0&&pb!==PB_ICE){if(lk>.25&&lk+plN3(x*500,y*500,z*500,s+96)*.6>.62)pb=PB_LAKE;else{rd=plRiverD(PL,gx,gy,x,y,z);if(rd<0&&T>-8)pb=PB_RIVER}}
- out.e=e;out.T=T;out.P=Pm;out.pb=pb;out.rough=PLO.rough;out.lr=PLO.lr;out.rd=rd;out.dO=dO;out.al=al;out.wn=wn;out.x=x;out.y=y;out.z=z;return out}
+ out.e=e;out.T=T;out.P=Pm;out.pb=pb;out.rough=PLO.rough;out.lr=PLO.lr;out.bnd=PLO.bnd;out.conv=PLO.conv;out.cc=PLO.cc;out.hot=PLO.hot;out.rd=rd;out.dO=dO;out.al=al;out.wn=wn;out.x=x;out.y=y;out.z=z;return out}
 // sample chunk cache: 16x16 tiles of classified terrain per chunk, LRU
 const SCH=new Map();let SCH_MAX=96;
 function plChunk(PL,cx,cy){cx=((cx%(PL_TX/PL_CK))+PL_TX/PL_CK)%(PL_TX/PL_CK);const key=cx+','+cy;let c=SCH.get(key);if(c){SCH.delete(key);SCH.set(key,c);return c}
- const n=PL_CK*PL_CK;c={B:new Uint8Array(n),PB:new Uint8Array(n),T:new Uint8Array(n),E:new Float32Array(n),EL:new Float32Array(n),TP:new Float32Array(n),M:new Float32Array(n),R:new Uint8Array(n),FB:new Float32Array(n),TS:new Float32Array(n),RV:new Uint8Array(n),H:new Float32Array(n)};
+ const n=PL_CK*PL_CK;c={B:new Uint8Array(n),PB:new Uint8Array(n),T:new Uint8Array(n),E:new Float32Array(n),EL:new Float32Array(n),TP:new Float32Array(n),M:new Float32Array(n),R:new Uint8Array(n),FB:new Float32Array(n),TS:new Float32Array(n),RV:new Uint8Array(n),H:new Float32Array(n),DP:new Uint8Array(n),DT:new Uint8Array(n),DS:new Uint8Array(n)};
  const o={},gx0=cx*PL_CK,gy0=cy*PL_CK,s=PL.P.s;
- for(let ty=0;ty<PL_CK;ty++)for(let tx=0;tx<PL_CK;tx++){const i=ty*PL_CK+tx,gx=gx0+tx,gy=Math.min(PL_TY-1,gy0+ty);plSample(PL,gx,gy,14,o);plClassify(PL,o,gx,gy,c,i)}
+ for(let ty=0;ty<PL_CK;ty++)for(let tx=0;tx<PL_CK;tx++){const i=ty*PL_CK+tx,gx=gx0+tx,gy=Math.min(PL_TY-1,gy0+ty);plSample(PL,gx,gy,14,o);plClassify(PL,o,gx,gy,c,i);if(typeof resClassify==='function')resClassify(PL,o,gx,gy,c,i)}
  SCH.set(key,c);while(SCH.size>SCH_MAX)SCH.delete(SCH.keys().next().value);return c}
 function plClassify(PL,o,gx,gy,c,i){const s=PL.P.s,h1=hash(gx*3+1,gy*7+s),h2=hash(gx*11+s,gy*5+3),h3=hash(gx+s*7,gy*13+11);
  let pb=o.pb,e=o.e,T=o.T,b,t=0;const x=o.x,y=o.y,z=o.z;
@@ -2038,9 +2048,9 @@ function plClassify(PL,o,gx,gy,c,i){const s=PL.P.s,h1=hash(gx*3+1,gy*7+s),h2=has
   else if(o.rd<7&&(pb===PB_TEMP||pb===PB_GRASS||pb===PB_SAV||pb===PB_MED)&&rr<.45){c.R[i]=4;c.FB[i]=1.45}}}
 /* ---- the local window: N x N tiles (4x4 chunks) cut from the planet around the camera ---- */
 function plWindow(PL,gx0,gy0){const n=WN,NN=n*n,nc=n/PL_CK;gy0=clamp(gy0,0,PL_TY-n);
- const M={T:new Uint8Array(NN),B:new Uint8Array(NN),PB:new Uint8Array(NN),E:new Float32Array(NN),EL:new Float32Array(NN),M:new Float32Array(NN),TP:new Float32Array(NN),R:new Uint8Array(NN),FB:new Float32Array(NN),RIV:new Uint8Array(NN),OC:new Uint8Array(NN),H:new Float32Array(NN),TS0:new Float32Array(NN),sea:0,hill:.35,mnt:.8,seed:PL.seed,n,gx0,gy0,style:0};
+ const M={T:new Uint8Array(NN),B:new Uint8Array(NN),PB:new Uint8Array(NN),E:new Float32Array(NN),EL:new Float32Array(NN),M:new Float32Array(NN),TP:new Float32Array(NN),R:new Uint8Array(NN),FB:new Float32Array(NN),RIV:new Uint8Array(NN),OC:new Uint8Array(NN),H:new Float32Array(NN),TS0:new Float32Array(NN),DP:new Uint8Array(NN),DT:new Uint8Array(NN),DS:new Uint8Array(NN),sea:0,hill:.35,mnt:.8,seed:PL.seed,n,gx0,gy0,style:0};
  for(let j=0;j<nc;j++)for(let i=0;i<nc;i++){const c=plChunk(PL,gx0/PL_CK+i,gy0/PL_CK+j);for(let ty=0;ty<PL_CK;ty++)for(let tx=0;tx<PL_CK;tx++){const s=ty*PL_CK+tx,d=(j*PL_CK+ty)*n+i*PL_CK+tx;
-  M.T[d]=c.T[s];M.B[d]=c.B[s];M.PB[d]=c.PB[s];M.E[d]=c.E[s];M.EL[d]=c.EL[s];M.M[d]=c.M[s];M.TP[d]=c.TP[s];M.R[d]=c.R[s];M.FB[d]=c.FB[s];M.RIV[d]=c.RV[s];M.H[d]=c.H[s];M.TS0[d]=c.TS[s];M.OC[d]=c.B[s]===B_OCEAN?1:0}}
+  M.T[d]=c.T[s];M.B[d]=c.B[s];M.PB[d]=c.PB[s];M.E[d]=c.E[s];M.EL[d]=c.EL[s];M.M[d]=c.M[s];M.TP[d]=c.TP[s];M.R[d]=c.R[s];M.FB[d]=c.FB[s];M.RIV[d]=c.RV[s];M.H[d]=c.H[s];M.TS0[d]=c.TS[s];M.DP[d]=c.DP[s];M.DT[d]=c.DT[s];M.DS[d]=c.DS[s];M.OC[d]=c.B[s]===B_OCEAN?1:0}}
  M.DW=distField(M.T.map(t=>t===1?1:0),n);return M}
 // choose a habitable start on the planet: a temperate river valley or coast
 function plGoodAround(PL,px,py,o){const ok={[PB_TEMP]:1,[PB_GRASS]:1,[PB_MED]:1,[PB_SAV]:1,[PB_TAIGA]:1,[PB_RAIN]:1,[PB_WET]:1,[PB_RIVER]:1,[PB_LAKE]:1,[PB_OCEAN]:1,[PB_CORAL]:1,[PB_MANG]:1};let g=0,l=0;for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){plSample(PL,px+i*14,py+j*14,12,o);if(o.e>=0&&o.pb!==PB_RIVER&&o.pb!==PB_LAKE){l++;if(ok[o.pb]&&o.pb!==PB_OCEAN)g++}}return l>=8&&g>=l*.7}
@@ -3616,14 +3626,14 @@ function lifeLost(c){if(!S.lv9||!S.kn)return;for(const id of c.kn||[]){const k=S
 /* ---- daily food, housing and storage ---- */
 function lifeCap(){if(!S.lv9||!S.camp)return 0;const C=S.camp,hutV=K('shelter')?2.6+(K('weaving')?1:0):1.4;let v=8+C.huts.length*hutV;if(fireLit())v+=3;if(K('hides'))v+=2;if(K('cooking'))v+=1;if(K('pottery'))v+=2;if(C.set)v+=4;if(K('herbs'))v+=1;return v}
 function lifeSeason(){return[1.15,1.25,1,K('hides')?.92:.78][SEASON]*(fireLit()||SEASON!==3?1:.88)}
-function lifeFoodRate(){if(!S.camp)return 0;let tm=(K('tools')?1.15:1)*(K('copper')?1.1:1)*(K('bronze')?1.08:1)*(K('iron')?1.08:1);const sk=LIFE.fsk||.2;
+function lifeFoodRate(){if(!S.camp)return 0;let tm=(K('tools')?1.15:1)*(typeof resToolMult==='function'?resToolMult():1);const sk=LIFE.fsk||.2;
  return LIFE.fe*2.1*lifeSeason()*tm*LIFE.lq*(1+sk*.35)+(LIFE.fa||0)*1.2}
 function lifeCons(){let a=0,k=0;for(const c of S.cit)c.age<12?k++:a++;const n=S.cit.length||1,sc=S.pop/n;return(a+k*.5)*sc*.5*(K('cooking')&&fireLit()?.85:1)}
 function lifeStore(){return K('pottery')?1.5:1}
 function lifeHap(){return(K('art')?4:0)+(fireLit()?2:0)+(K('law')?3:0)+(K('story')?1:0)}
 /* ---- death & birth in a small band ---- */
 function lifeDeath(c,cause,popDone){if(!S.cit.includes(c))return;if(!popDone)S.pop=Math.max(0,S.pop-1);const a=Math.floor(c.age),pl=placeName(VX,VY);
- const w={age:`died of old age at ${a}`,hunger:`starved during the lean days, aged ${a}`,hardship:`did not survive the hard times, aged ${a}`,sick:`died of fever at ${a}`,raid:`was killed when raiders broke into the camp, aged ${a}`,child:`died as a small child`}[cause]||`died, aged ${a}`;
+ const w={age:`died of old age at ${a}`,hunger:`starved during the lean days, aged ${a}`,hardship:`did not survive the hard times, aged ${a}`,sick:`died of fever at ${a}`,raid:`was killed when raiders broke into the camp, aged ${a}`,cave:`was buried when the mine gallery collapsed, aged ${a}`,tox:`wasted away from the poison in the ore, aged ${a}`,rad:`died of radiation sickness, aged ${a}`,child:`died as a small child`}[cause]||`died, aged ${a}`;
  let rite='';if(K('burial')&&S.camp){const g=toG(c.x!=null?clamp(c.x,VX-6,VX+6):VX+rnd(-4,4),c.y!=null?clamp(c.y,VY-6,VY+6):VY+rnd(-4,4));S.camp.graves.push({gx:g.gx,gy:g.gy,n:c.n,t:S.clock});if(S.camp.graves.length>14)S.camp.graves.shift();rite=' The band buried them under a cairn of stones and mourned by the fire.';
   for(const id in c.kin){const k=citById(+id);if(k&&k.age>5){k.mourn=S.clock+70;k.mournN=c.n;k.lt=0}}S.lh.kind++}
  else if(Math.random()<.5)rite=' As was the old way, the body was left to the wild.';
@@ -3729,10 +3739,10 @@ function lifeDo(c,p){const a=c.act,nd=c.nd,t=c.tr;if(!p&&c.tg){c.x=c.tg[0];c.y=c
    if(Math.random()<.02&&S.cit.some(o=>o.nd.s<.45))exp(c,'sick')}break;
  case'fish':if(at){skUp(c,'fi');exp(c,'water');exp(c,'fish');if(LIFE.env.sea)exp(c,'sea');if(knows(c,'fishing')||K('fishing')){const m=.16*(1+c.sk.fi)*(K('nets')?2:1)*(K('boats')?1.3:1);if(Math.random()<m){const sc=ECO&&ECO.A.find(f=>f.sp==='fish'&&!f.dead&&f.n>0&&Math.hypot(f.x-c.x,f.y-c.y)<10);if(sc){sc.n--;if(sc.n<=0)sc.dead=1;ECO.st.d['fished']=(ECO.st.d['fished']||0)+1;addFood(3.2)}else addFood(1)}}}break;
  case'wood':if(at){skUp(c,'b',.004);exp(c,'wood');S.mat.wood+=.5;if(LIFE.env.mount>8&&Math.random()<.08||LIFE.env.river&&Math.random()<.04)exp(c,'roll');if(S.camp.set&&Math.random()<.03)exp(c,'roll')}break;
- case'stone':if(at){skUp(c,'c',.004);exp(c,'stone');S.mat.stone+=.4;if(LIFE.env.mount>6&&Math.random()<.14||LIFE.env.mount>1&&Math.random()<.05||LIFE.env.river&&Math.random()<.03)exp(c,'ore');if(t.st>.55&&Math.random()<.12)exp(c,'ochre');if(knows(c,'fire')&&knows(c,'tools')&&Math.random()<.06)exp(c,'spark')}break;
+ case'stone':if(at){skUp(c,'c',.004);exp(c,'stone');S.mat.stone+=.4;if(knows(c,'fire')&&knows(c,'tools')&&Math.random()<.06)exp(c,'spark')}break;
  case'fiber':if(at){exp(c,'fiber');S.mat.fiber+=.4;skUp(c,'c',.003)}break;
  case'clay':if(at){exp(c,'clay');S.mat.clay+=.4;if(t.st>.5&&Math.random()<.2)exp(c,'ochre')}break;
- case'craft':if(at){skUp(c,'c');exp(c,'stone');if(S.mat.stone>=.3){S.mat.stone-=.3;S.mat.tools+=.12}if(Math.random()<.18)exp(c,'spark');if(knows(c,'pottery')&&S.mat.clay>.3){S.mat.clay-=.3;if(fireLit()&&Math.random()<(LIFE.env.mount>4?.1:.03))exp(c,'ore')}
+ case'craft':if(at){skUp(c,'c');exp(c,'stone');if(S.mat.stone>=.3){S.mat.stone-=.3;S.mat.tools+=.12}if(Math.random()<.18)exp(c,'spark');if(knows(c,'pottery')&&S.mat.clay>.3){S.mat.clay-=.3}
    if(knows(c,'copper')||knows(c,'bronze'))exp(c,'spark');nd.pu=Math.min(1,nd.pu+.08)}break;
  case'fire':if(at){if(S.camp.fuel>0||K('firemk')&&knows(c,'firemk')){if(S.camp.fuel<=0)chron(`✨ ${c.n} struck a spark and the campfire burned again.`,0);S.camp.fuel=Math.min(1,S.camp.fuel+.12);S.mat.wood=Math.max(0,S.mat.wood-.15)}if(phase()==='night')exp(c,'night');exp(c,'spark');if(S.mat.clay>0&&Math.random()<.05)exp(c,'clay')}break;
  case'cook':if(at){exp(c,'meat');if(K('pottery'))exp(c,'boil');if(S.pop>=16&&Math.random()<.3)exp(c,'count');if(Math.random()<.05)exp(c,'clay');nd.pu=Math.min(1,nd.pu+.05)}break;
@@ -3961,7 +3971,7 @@ function lifeKnowUI(){const el=$('upList');if(!el||!S||!S.lv9)return;LIFE.dirty=
  el.innerHTML=h;el.querySelectorAll('.kn[data-k]').forEach(b=>b.onclick=ev=>{if(ev.target.classList.contains('cl'))return;knOpen=knOpen===b.dataset.k?null:b.dataset.k;lifeKnowUI()});el.querySelectorAll('.cl').forEach(a=>a.onclick=()=>openCit(citById(+a.dataset.cid)))}
 function lifeUI(){if(!S.lv9)return;knT+=.25;if(tab===1&&(LIFE.dirty&&knT>1||knT>4)){knT=0;lifeKnowUI()}
  const g=GATE[S.era+1];let pct=0;if(g){const all=TECHK.filter(id=>TECH[id].e<=S.era+1);pct=all.filter(id=>K(id)).length/all.length*100}else pct=100;const br=$('b_res');if(br)br.style.width=pct+'%';
- const tg=$('tags');if(tg&&S.camp){const ex=[];ex.push(S.camp.set?'🏡 Village':'🏕️ Nomads');if(K('fire')&&!fireLit())ex.push('🌑 Fire out');if(LIFE.hunt)ex.push('🏹 Hunting');if(LIFE.flash)ex.push(TECH[LIFE.flash.id].i+' Discovery!');tg.innerHTML=ex.map(t=>`<span class="tag">${t}</span>`).join('')+tg.innerHTML.replace('🏚️ Overcrowded: build homes','🏚️ Overcrowded')}
+ const tg=$('tags');if(tg&&S.camp){const ex=[];ex.push(S.camp.set?'🏡 Village':'🏕️ Nomads');if(K('fire')&&!fireLit())ex.push('🌑 Fire out');if(LIFE.hunt)ex.push('🏹 Hunting');if(LIFE.flash)ex.push(LIFE.flash.el?'⚛️ New element!':(TECH[LIFE.flash.id]||{i:'💡'}).i+' Discovery!');tg.innerHTML=ex.map(t=>`<span class="tag">${t}</span>`).join('')+tg.innerHTML.replace('🏚️ Overcrowded: build homes','🏚️ Overcrowded')}
  if(LIFE.flash){LIFE.flash.t-=.25;if(LIFE.flash.t<=0)LIFE.flash=null}}
 function lifeProfile(c){if(!S.lv9||!c.sk)return'';const sk=Object.keys(SKN).map(k=>`<div class="tr"><span>${SKN[k]}</span>${bar5(Math.min(1,c.sk[k]),'#9fe0ff')}</div>`).join('');
  const kn=c.kn.length?c.kn.map(id=>`<span class="kchip" title="${esc(TECH[id].n)}">${TECH[id].i} ${esc(TECH[id].n)}</span>`).join(''):'<small>Knows nothing beyond what any person knows. Someone will have to teach them, or they will have to find out for themselves.</small>';
@@ -3977,7 +3987,477 @@ function lifeIntro(){return`A band of ${S.cit.length} wanderers huddles in ${lif
 function lifeFlashObj(objs){const f=LIFE.flash;if(!f||off)return;const p=VIS.get(f.cid);if(!p||p.hidden)return;objs.push({k:p.x+p.y+.05,f:()=>{const a=P(p.x,p.y,0),g=ctx,k=clamp(f.t/4.5,0,1),age=4.5-f.t,R=18+age*10;
  g.save();g.globalCompositeOperation='lighter';const gr=g.createRadialGradient(a[0],a[1]-12,1,a[0],a[1]-12,R);gr.addColorStop(0,`rgba(255,240,170,${(.75*k).toFixed(3)})`);gr.addColorStop(1,'rgba(255,200,80,0)');g.fillStyle=gr;g.beginPath();g.arc(a[0],a[1]-12,R,0,6.3);g.fill();
  g.strokeStyle=`rgba(255,235,150,${(.6*k).toFixed(3)})`;g.lineWidth=1.4;for(let i=0;i<10;i++){const q=i/10*6.283+T*.8;g.beginPath();g.moveTo(a[0]+Math.cos(q)*8,a[1]-12+Math.sin(q)*8);g.lineTo(a[0]+Math.cos(q)*(14+R*.5),a[1]-12+Math.sin(q)*(14+R*.5));g.stroke()}g.restore();
- g.globalAlpha=Math.min(1,k*1.5);g.font='11px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';g.textAlign='center';g.fillText(TECH[f.id].i,a[0],a[1]-26-Math.min(6,age*4));g.globalAlpha=1}})}
+ g.globalAlpha=Math.min(1,k*1.5);g.font='11px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';g.textAlign='center';g.fillText(f.el?'⚛️':f.ic||TECH[f.id].i,a[0],a[1]-26-Math.min(6,age*4));g.globalAlpha=1}})}
+/* ============ v10: real-world elements & natural resources (data) ============ */
+// Z|symbol|name|category|crust ppm|form (N native, O ore/mineral, G air/gas, W sea/brine, R radioactive trace, S synthetic)|main source|real discovery year (- = BCE)|how it was really found|game tech that makes it findable|resources needed (any)
+const ELT_RAW=`1|H|Hydrogen|nm|1400|G|water|1766|Henry Cavendish collected the "inflammable air" bubbling from metal dissolving in acid|chem|
+2|He|Helium|ng|0.008|G|natural gas, uranium minerals|1868|Janssen and Lockyer saw an unknown yellow line in the Sun's spectrum; Ramsay found it on Earth in 1895|spectro|
+3|Li|Lithium|am|20|O|spodumene, petalite, salt-lake brines|1817|Johan Arfwedson found a new alkali in the mineral petalite|chem|
+4|Be|Beryllium|ae|2.8|O|beryl|1798|Louis-Nicolas Vauquelin found a new earth in beryl and emerald|chem|
+5|B|Boron|md|10|O|borax from dry lake beds|1808|Gay-Lussac, Thénard and Davy freed it from boracic acid|electro|
+6|C|Carbon|nm|200|N|charcoal, soot, graphite, coal, diamond|-26000|Known since people first made charcoal in their fires|fire|
+7|N|Nitrogen|nm|19|G|air, saltpetre|1772|Daniel Rutherford isolated the "noxious air" left after burning|chem|
+8|O|Oxygen|nm|461000|G|air, water, almost every rock|1771|Scheele and Priestley heated mercury oxide and freed "fire air"|chem|
+9|F|Fluorine|ha|585|O|fluorite|1886|Henri Moissan freed it by electrolysis after decades of others were poisoned trying|electro|
+10|Ne|Neon|ng|0.005|G|air|1898|Ramsay and Travers boiled off liquefied air and saw a crimson glow|spectro|
+11|Na|Sodium|am|23600|W|rock salt, seawater|1807|Humphry Davy passed a current through molten caustic soda|electro|
+12|Mg|Magnesium|ae|23300|O|magnesite, dolomite, seawater|1808|Humphry Davy freed it by electrolysis|electro|
+13|Al|Aluminium|pm|82300|O|bauxite|1825|Ørsted and then Wöhler reduced it; electrolysis made it cheap in 1886|electro|
+14|Si|Silicon|md|282000|O|quartz, sand, almost every rock|1824|Jöns Jacob Berzelius reduced it with potassium|electro|
+15|P|Phosphorus|nm|1050|O|phosphate rock, bone, guano|1669|Hennig Brand boiled down urine looking for gold and got a glowing substance|alchemy|
+16|S|Sulfur|nm|350|N|native sulfur around volcanoes and salt domes|-2000|Picked up as yellow "brimstone" near volcanoes and burned since antiquity|fire|sulfur
+17|Cl|Chlorine|ha|145|W|rock salt, seawater|1774|Carl Wilhelm Scheele made a choking green gas from hydrochloric acid|chem|
+18|Ar|Argon|ng|3.5|G|air (about 1%)|1894|Rayleigh and Ramsay found nitrogen from air was too heavy, and found the reason|spectro|
+19|K|Potassium|am|20900|O|potash, sylvite|1807|Humphry Davy's first electrolysis triumph, from molten potash|electro|
+20|Ca|Calcium|ae|41500|O|limestone, gypsum|1808|Humphry Davy freed it by electrolysis of lime|electro|
+21|Sc|Scandium|tm|22|O|rare-earth minerals|1879|Lars Nilson found the element Mendeleev had predicted|spectro|
+22|Ti|Titanium|tm|5650|O|ilmenite and rutile sands|1791|William Gregor found it in black Cornish sand|chem|
+23|V|Vanadium|tm|120|O|vanadinite|1801|Andrés Manuel del Río found it in Mexican lead ore|chem|
+24|Cr|Chromium|tm|102|O|chromite, crocoite|1797|Louis-Nicolas Vauquelin found it in red Siberian lead|chem|
+25|Mn|Manganese|tm|950|O|pyrolusite|1774|Johan Gahn reduced pyrolusite with charcoal|chem|
+26|Fe|Iron|tm|56300|O|hematite, magnetite, bog iron, meteorites|-1200|First hammered from fallen meteorites, then smelted in bloomeries|iron|bogiron,hematite,magnetite,meteor
+27|Co|Cobalt|tm|25|O|cobaltite (blue glass colour)|1735|Georg Brandt showed the blue of glass came from a new metal|chem|
+28|Ni|Nickel|tm|84|O|pentlandite, garnierite|1751|Axel Cronstedt extracted it from "false copper"|chem|
+29|Cu|Copper|tm|60|N|native copper, malachite, chalcopyrite|-9000|Native copper was hammered cold into beads and awls|nativecu|nativecu,malachite,chalco
+30|Zn|Zinc|tm|70|O|sphalerite, calamine|1000|Indian smelters at Zawar distilled zinc; Marggraf isolated it in Europe in 1746|alchemy|
+31|Ga|Gallium|pm|19|O|traces in bauxite and zinc ore|1875|Lecoq de Boisbaudran saw two violet lines in zinc blende|spectro|
+32|Ge|Germanium|md|1.5|O|argyrodite, zinc ores|1886|Clemens Winkler found Mendeleev's predicted "eka-silicon"|spectro|
+33|As|Arsenic|md|1.8|O|realgar, orpiment, arsenopyrite|1250|Albertus Magnus is said to have freed it from orpiment|alchemy|
+34|Se|Selenium|nm|0.05|O|residue from refining copper and sulfur|1817|Berzelius found it in the sludge of a sulfuric acid works|chem|
+35|Br|Bromine|ha|2.4|W|seawater and salt-lake brines|1826|Antoine Balard found it in salt-marsh brine|chem|
+36|Kr|Krypton|ng|0.0001|G|air|1898|Ramsay and Travers found the "hidden one" in liquefied air|spectro|
+37|Rb|Rubidium|am|90|O|lepidolite|1861|Bunsen and Kirchhoff saw deep red lines in their spectroscope|spectro|
+38|Sr|Strontium|ae|370|O|celestine, strontianite|1790|Adair Crawford found a new earth in ore from Strontian, Scotland|chem|
+39|Y|Yttrium|tm|33|O|gadolinite|1794|Johan Gadolin analysed a black stone from Ytterby, Sweden|chem|
+40|Zr|Zirconium|tm|165|O|zircon|1789|Martin Klaproth found it in zircon gems|chem|
+41|Nb|Niobium|tm|20|O|columbite|1801|Charles Hatchett found it in an American mineral|chem|
+42|Mo|Molybdenum|tm|1.2|O|molybdenite|1778|Scheele showed molybdenite was not lead; Hjelm freed the metal in 1781|chem|
+43|Tc|Technetium|tm|0|S|made in reactors (no stable form)|1937|Perrier and Segrè found it in a cyclotron's molybdenum foil, the first man-made element|fission|
+44|Ru|Ruthenium|tm|0.001|N|platinum ores|1844|Karl Klaus found it in Ural platinum residues|chem|
+45|Rh|Rhodium|tm|0.001|N|platinum ores|1804|William Wollaston found rose-red salts in platinum ore|chem|
+46|Pd|Palladium|tm|0.015|N|platinum and nickel ores|1802|William Wollaston dissolved platinum ore and found a new metal|chem|
+47|Ag|Silver|tm|0.075|N|native silver, galena|-3000|Native silver was worked early; cupellation of lead ore made it common|cupel|silver,galena
+48|Cd|Cadmium|tm|0.15|O|traces in zinc ores|1817|Friedrich Stromeyer found it in impure zinc carbonate|chem|
+49|In|Indium|pm|0.25|O|traces in zinc blende|1863|Reich and Richter saw an indigo spectral line|spectro|
+50|Sn|Tin|pm|2.3|O|cassiterite|-3000|Smelted from cassiterite to make bronze|bronze|tin
+51|Sb|Antimony|md|0.2|O|stibnite|1540|Known to antiquity as stibnite kohl; Biringuccio described the metal|alchemy|
+52|Te|Tellurium|md|0.001|O|gold tellurides|1782|Franz-Joseph Müller found it in Transylvanian gold ore|chem|
+53|I|Iodine|ha|0.45|W|seaweed ash, brines|1811|Bernard Courtois saw violet vapour rise from seaweed ash|chem|
+54|Xe|Xenon|ng|0.00003|G|air|1898|Ramsay and Travers found the "stranger" in liquefied air|spectro|
+55|Cs|Caesium|am|3|O|pollucite, mineral water|1860|Bunsen and Kirchhoff saw two blue lines in spa water, the first element found by spectroscope|spectro|
+56|Ba|Barium|ae|425|O|baryte|1808|Humphry Davy freed it by electrolysis|electro|
+57|La|Lanthanum|la|39|O|monazite, bastnäsite|1839|Carl Mosander found it "hiding" in cerium|chem|
+58|Ce|Cerium|la|66.5|O|cerite, monazite|1803|Berzelius and Hisinger (and Klaproth) found it in cerite|chem|
+59|Pr|Praseodymium|la|9.2|O|monazite|1885|Carl Auer von Welsbach split "didymium" in two|spectro|
+60|Nd|Neodymium|la|41.5|O|monazite, bastnäsite|1885|Carl Auer von Welsbach split "didymium" in two|spectro|
+61|Pm|Promethium|la|0|S|fission products|1945|Marinsky, Glendenin and Coryell found it in reactor fission products|fission|
+62|Sm|Samarium|la|7|O|samarskite|1879|Lecoq de Boisbaudran found it in samarskite|spectro|
+63|Eu|Europium|la|2|O|monazite|1901|Eugène Demarçay separated it|spectro|
+64|Gd|Gadolinium|la|6.2|O|gadolinite|1880|Jean de Marignac saw its spectral lines|spectro|
+65|Tb|Terbium|la|1.2|O|gadolinite|1843|Carl Mosander split yttria|chem|
+66|Dy|Dysprosium|la|5.2|O|monazite|1886|Lecoq de Boisbaudran, after 30 attempts ("hard to get")|spectro|
+67|Ho|Holmium|la|1.3|O|gadolinite|1878|Delafontaine and Soret saw its lines; Cleve isolated the oxide|spectro|
+68|Er|Erbium|la|3.5|O|gadolinite|1843|Carl Mosander split yttria|chem|
+69|Tm|Thulium|la|0.52|O|gadolinite|1879|Per Teodor Cleve found it in erbia|spectro|
+70|Yb|Ytterbium|la|3.2|O|gadolinite|1878|Jean de Marignac found it in erbia|spectro|
+71|Lu|Lutetium|la|0.8|O|gadolinite|1907|Georges Urbain separated it from ytterbia|spectro|
+72|Hf|Hafnium|tm|3|O|zircon|1923|Coster and Hevesy found it with X-ray spectroscopy|radioact|
+73|Ta|Tantalum|tm|2|O|tantalite (coltan)|1802|Anders Ekeberg found it in Finnish tantalite|chem|
+74|W|Tungsten|tm|1.25|O|wolframite, scheelite|1783|The Elhuyar brothers reduced wolframite with charcoal|chem|
+75|Re|Rhenium|tm|0.0007|O|molybdenite|1925|Noddack, Tacke and Berg found the last stable element|radioact|
+76|Os|Osmium|tm|0.0015|N|platinum ores|1803|Smithson Tennant found a smelly oxide in platinum residue|chem|
+77|Ir|Iridium|tm|0.001|N|platinum ores|1803|Smithson Tennant found rainbow-coloured salts in platinum residue|chem|
+78|Pt|Platinum|tm|0.005|N|nuggets in river gravels|1748|Used by pre-Columbian smiths; described by Antonio de Ulloa|chem|
+79|Au|Gold|tm|0.004|N|nuggets in quartz veins and river gravels|-5000|Glittering nuggets were picked from streams and hammered cold|tools|gold
+80|Hg|Mercury|tm|0.085|O|cinnabar|-1500|Roasting red cinnabar released shining liquid quicksilver|copper|cinnabar
+81|Tl|Thallium|pm|0.85|O|sulfide ores|1861|William Crookes saw a bright green line|spectro|
+82|Pb|Lead|pm|14|O|galena|-6500|Galena dropped in a campfire melts out lead|pottery|galena
+83|Bi|Bismuth|pm|0.0085|O|bismuthinite, native bismuth|1500|Known to German miners; Claude Geoffroy proved it an element in 1753|alchemy|
+84|Po|Polonium|pm|0|R|uranium ore|1898|Marie and Pierre Curie found it in pitchblende|radioact|
+85|At|Astatine|ha|0|S|made by bombarding bismuth|1940|Corson, MacKenzie and Segrè made it in a cyclotron|fission|
+86|Rn|Radon|ng|0|R|gas from decaying radium|1900|Friedrich Dorn found radium gives off a radioactive gas|radioact|
+87|Fr|Francium|am|0|R|uranium ore traces|1939|Marguerite Perey found it in actinium decay|radioact|
+88|Ra|Radium|ae|0.0000009|R|pitchblende|1898|Marie and Pierre Curie boiled down tonnes of pitchblende|radioact|
+89|Ac|Actinium|ac|0|R|pitchblende|1899|André-Louis Debierne found it in pitchblende residue|radioact|
+90|Th|Thorium|ac|9.6|O|thorite, monazite sand|1829|Berzelius named it after Thor|chem|
+91|Pa|Protactinium|ac|0|R|pitchblende|1913|Fajans and Göhring found it; Hahn and Meitner in 1917|radioact|
+92|U|Uranium|ac|2.7|O|pitchblende (uraninite)|1789|Martin Klaproth found it in pitchblende; its radioactivity was found in 1896|chem|
+93|Np|Neptunium|ac|0|S|reactors|1940|McMillan and Abelson made it by bombarding uranium|fission|
+94|Pu|Plutonium|ac|0|S|reactors|1940|Glenn Seaborg's team made it|fission|
+95|Am|Americium|ac|0|S|reactors|1944|Seaborg, James, Morgan and Ghiorso|fission|
+96|Cm|Curium|ac|0|S|reactors|1944|Seaborg, James and Ghiorso, named for the Curies|fission|
+97|Bk|Berkelium|ac|0|S|cyclotron|1949|Thompson, Ghiorso and Seaborg at Berkeley|fission|
+98|Cf|Californium|ac|0|S|cyclotron|1950|Thompson, Street, Ghiorso and Seaborg|fission|
+99|Es|Einsteinium|ac|0|S|debris of the first hydrogen bomb|1952|Found in the fallout of the Ivy Mike test|fission|
+100|Fm|Fermium|ac|0|S|debris of the first hydrogen bomb|1952|Found in the fallout of the Ivy Mike test|fission|
+101|Md|Mendelevium|ac|0|S|particle accelerator|1955|Ghiorso's team made it 17 atoms at a time|accel|
+102|No|Nobelium|ac|0|S|particle accelerator|1966|Confirmed at Dubna after earlier disputed claims|accel|
+103|Lr|Lawrencium|ac|0|S|particle accelerator|1961|Ghiorso's team at Berkeley|accel|
+104|Rf|Rutherfordium|tm|0|S|particle accelerator|1969|Dubna and Berkeley, after a long dispute|accel|
+105|Db|Dubnium|tm|0|S|particle accelerator|1970|Dubna and Berkeley|accel|
+106|Sg|Seaborgium|tm|0|S|particle accelerator|1974|Ghiorso's team at Berkeley|accel|
+107|Bh|Bohrium|tm|0|S|particle accelerator|1981|GSI Darmstadt|accel|
+108|Hs|Hassium|tm|0|S|particle accelerator|1984|GSI Darmstadt|accel|
+109|Mt|Meitnerium|tm|0|S|particle accelerator|1982|GSI Darmstadt|accel|
+110|Ds|Darmstadtium|tm|0|S|particle accelerator|1994|GSI Darmstadt|accel|
+111|Rg|Roentgenium|tm|0|S|particle accelerator|1994|GSI Darmstadt|accel|
+112|Cn|Copernicium|tm|0|S|particle accelerator|1996|GSI Darmstadt|accel|
+113|Nh|Nihonium|pm|0|S|particle accelerator|2004|RIKEN, Japan|accel|
+114|Fl|Flerovium|pm|0|S|particle accelerator|1999|Dubna|accel|
+115|Mc|Moscovium|pm|0|S|particle accelerator|2003|Dubna and Livermore|accel|
+116|Lv|Livermorium|pm|0|S|particle accelerator|2000|Dubna and Livermore|accel|
+117|Ts|Tennessine|ha|0|S|particle accelerator|2010|Dubna and Oak Ridge|accel|
+118|Og|Oganesson|ng|0|S|particle accelerator|2002|Dubna and Livermore|accel|`;
+const ELT=ELT_RAW.split('\n').map(l=>{const a=l.split('|');return{z:+a[0],s:a[1],n:a[2],c:a[3],ppm:+a[4],f:a[5],m:a[6],y:+a[7],h:a[8],t:a[9],r:a[10]?a[10].split(','):[]}});
+const ELS={};for(const e of ELT)ELS[e.s]=e;
+// periodic table position [row, col] (rows 8/9 hold the lanthanides and actinides)
+function elPos(z){if(z===1)return[0,0];if(z===2)return[0,17];if(z<=10)return[1,z<=4?z-3:z+7];if(z<=18)return[2,z<=12?z-11:z-1];if(z<=36)return[3,z-19];if(z<=54)return[4,z-37];
+ if(z>=57&&z<=71)return[8,z-57+2];if(z>=89&&z<=103)return[9,z-89+2];if(z<=86)return[5,z<=56?z-55:z-69];return[6,z<=88?z-87:z-101]}
+// resources: id|icon|name|kind|elements|depth tiers (s surface, h shallow, d deep, o offshore; weights)|experiences it gives|trade value|uses|colour|art|how people first notice it|real-world note
+const RES_RAW=`flint|🪨|Flint & Chert|stone|Si,O|s8h2|stone,flint|2|tool|#5b5f6a|r|{n} picked up a dark, glassy pebble that broke into a razor edge|Flint nodules weather out of chalk and limestone; the first tool stone
+obsidian|⚫|Obsidian|stone|Si,O|s9h1|stone,flint,obsidian|4|tool,trade|#16141c|k|{n} found black volcanic glass that split sharper than any flint|Volcanic glass, traded hundreds of kilometres in the Stone Age
+ochre|🟥|Red & Yellow Ochre|mineral|Fe,O|s9h1|ochre,ore|2|pigment|#b4472c|r|{n} rubbed a soft red stone and it left a mark like blood|Iron-oxide earths, the oldest pigment (over 100,000 years)
+clay|🟤|Clay Bank|mineral|Al,Si,O|s9|clay|1|pottery,build|#9a6a48|m|{n} sank to the ankles in sticky earth at the water's edge|Weathered feldspar settled in rivers, lakes and wetlands
+limestone|🧱|Limestone & Chalk|stone|Ca,C,O|s7h3|stone,lime|1|build,flux|#d8d2bf|r|{n} noticed pale stone full of tiny shells|Sea-floor sediment; burned for lime mortar, flux for smelting
+sandstone|🟫|Sandstone|stone|Si,O|s8h2|stone|1|build|#c99a5e|r|{n} carved soft banded rock with a harder stone|Cemented sand of old deserts and beaches
+granite|⬜|Granite|stone|Si,Al,K,O|s7h3|stone|1|build|#b9b0aa|r|{n} tried to break a speckled boulder and the stone won|Cooled magma in the roots of mountains
+marble|🏛️|Marble|stone|Ca,C,O|s6h4|stone|3|build,trade|#efeae2|r|{n} found white stone that glowed when polished with sand|Limestone baked by mountain-building
+basalt|⬛|Basalt|stone|Si,Fe,Mg,O|s8h2|stone|1|build,tool|#3c3d42|r|{n} found heavy black rock from an old lava flow|Cooled lava: grinding stones and building blocks
+sand|🏖️|Quartz Sand|mineral|Si,O|s10|sand|1|glass,build|#e6d39b|s|{n} watched sand fuse into glassy beads under a hot fire|Quartz sand: with ash and heat it becomes glass
+salt|🧂|Rock Salt & Salt Pans|salt|Na,Cl|s6h3d1|salt|5|preserve,trade|#f2f0ea|w|{n} licked a white crust where water had dried and it tasted of the sea|Evaporated seas and salt lakes; prized for keeping meat
+gypsum|🤍|Gypsum|salt|Ca,S,O|s7h3|stone,lime|1|build|#ede6da|w|{n} scratched a soft white stone with a fingernail|Evaporite mineral; baked into plaster
+niter|❄️|Saltpetre (Niter)|salt|K,N,O|s8h2|niter,salt|3|powder,fert|#f4f6f8|w|{n} found white crystals on cave walls that made the fire flare|Nitrate crusts in caves and deserts; the key to gunpowder
+natron|🫧|Natron & Trona|salt|Na,C,O|s9h1|salt,sand|2|glass,preserve|#e8e4d2|w|{n} scraped a bitter white crust from a dried lake|Soda salts of desert lakes; flux for glass, used in mummification
+borax|💠|Borax|salt|B,Na,O|s8h2|salt|2|flux,chem|#f0f2f5|w|{n} gathered pale crystals from a dry lake bed|Dry-lake borate; flux for metalwork, later the source of boron
+potash|🟣|Potash (Sylvite)|salt|K,Cl|h4d6|salt|2|fert,chem|#d9b9c9|w|{n} found bitter pink salt deep in the salt beds|Buried evaporite potassium salt; fertiliser
+phosphate|🦴|Phosphate Rock|mineral|P,Ca,O|s3h5d2|ore|2|fert,chem|#c8b89a|r|{n} found rock streaked with fossil bone|Old sea-floor phosphorite; the world's fertiliser
+sulfur|🟡|Native Sulfur|mineral|S|s8h1d1|sulfur|3|powder,chem,med|#e8d020|y|{n} found stinking yellow crystals around a steaming vent|Volcanic and salt-dome sulfur, "brimstone"
+graphite|✏️|Graphite|mineral|C|s4h6|ore|2|chem|#4a4a50|v|{n} found a soft black stone that wrote on rock|Metamorphosed carbon; pencils, crucibles, later reactors
+fluorite|🟪|Fluorite|mineral|Ca,F|s3h7|ore|2|flux,trade|#8a5bd0|v|{n} found glowing purple crystals in a vein|Vein mineral; smelting flux, source of fluorine
+baryte|🪶|Baryte|mineral|Ba,S,O|s3h7|ore|1|chem|#d7d3e0|v|{n} lifted a pale stone that was strangely heavy|Heavy vein mineral; source of barium
+nativecu|🟠|Native Copper|native|Cu,Ag|s7h3|nativecu,ore,cuore|4|metal_cu,trade|#c46a2c|v|{n} found a reddish lump that bent instead of breaking|Pure copper in basalt and oxidised veins; the first metal worked
+malachite|🟢|Malachite & Azurite|ore|Cu,C,O|s7h3|cuore,ore|3|metal_cu,pigment|#2e9b63|v|{n} picked up green and blue banded stones from a hillside|Weathered caps of copper deposits; the first copper ore smelted
+chalco|🟨|Chalcopyrite (copper sulfide)|ore|Cu,Fe,S,Se,Te,Mo|s2h5d3|cuore,ore|3|metal_cu|#c9a43a|v|{n} found brassy, rainbow-tarnished ore deep in a vein|Main copper ore of the modern world
+tin|🔘|Cassiterite (Tin Stone)|ore|Sn|s5h4d1|tin,ore|5|metal_sn,trade|#4a3a34|g|{n} noticed heavy black pebbles in the stream gravel|Tin oxide from granite, often washed into streams; rare and traded far
+galena|🩶|Galena (Lead Ore)|ore|Pb,S,Ag|s4h5d1|galena,ore|3|metal_pb,metal_ag|#7c8794|v|{n} found heavy silver-grey cubes that melted in the fire|Lead sulfide, often carrying silver
+zincore|⚪|Sphalerite & Calamine (Zinc)|ore|Zn,S,Cd,Ga,In,Ge|s3h5d2|ore|2|metal_zn|#b88a3a|v|{n} found resinous brown crystals beside the lead ore|Zinc ores, found with galena
+cinnabar|🔴|Cinnabar|ore|Hg,S|s6h4|cinnabar,ore,ochre|4|metal_hg,pigment,trade|#c4202a|v|{n} found bright red stone near the hot springs|Mercury sulfide of volcanic hot springs; vermilion pigment, and poison
+realgar|🧡|Realgar & Orpiment|ore|As,S|s6h4|arsenic,ore,ochre|2|pigment,metal_as|#e47b1a|v|{n} found orange and golden crystals by a volcanic vent|Arsenic sulfides; pigments, poisons, and the first arsenical bronze
+stibnite|🩻|Stibnite (Antimony)|ore|Sb,S|s4h6|ore|2|pigment,chem|#8a8f99|v|{n} found bundles of metallic needles in a vein|Antimony sulfide; kohl eye paint, type metal
+bogiron|🟫|Bog Iron|ore|Fe,O,P|s10|ironore,ore|2|metal_fe|#8c4a1c|b|{n} saw rusty slick on the marsh water and lumps of brown ore beneath|Iron precipitated in wetlands; the Vikings' iron
+hematite|🔺|Hematite & Banded Iron|ore|Fe,O|s5h4d1|ironore,ore,ochre|2|metal_fe|#7a2e24|v|{n} found heavy red-black stone streaked like blood|Iron oxide; great banded iron formations of ancient shields
+magnetite|🧲|Magnetite (Lodestone)|ore|Fe,O|s4h5d1|ironore,ore|2|metal_fe|#2c2c33|v|{n} found a black stone that pulled at others like it|Magnetic iron oxide; the first compass needle
+meteor|☄️|Meteorite Iron|native|Fe,Ni,Co|s10|ironore,ore|6|metal_fe,trade|#5a5f66|r|{n} found a pitted black stone that had fallen from the sky|Iron-nickel from space; the first iron people ever worked
+gold|🥇|Native Gold|native|Au,Ag|s6h3d1|gold,ore|9|metal_au,trade|#e8c030|g|{n} saw yellow flakes glittering in the stream and they never tarnished|Nuggets in quartz veins and river placers
+silver|🥈|Native Silver|native|Ag|s3h6d1|silver,ore|7|metal_ag,trade|#c8ccd4|v|{n} found white metal wires in a black vein|Native silver of hydrothermal veins
+pgm|🔱|Platinum Nuggets|native|Pt,Pd,Ir,Os,Rh,Ru|s7h3|gold,ore|8|trade,chem|#c7cbd1|g|{n} found heavy grey grains in the gold pan that would not melt|Placers below ultramafic rocks (Ural, Colombia)
+chromite|⚙️|Chromite|ore|Cr,Fe,O|s3h5d2|ore|2|chem,alloy|#36302e|v|{n} found heavy black grains in dark green rock|Chromium ore of old ocean-floor rocks
+nickel|🟩|Nickel Ore (Pentlandite, Garnierite)|ore|Ni,Fe,Co,Pd|s3h4d3|ore|3|alloy|#6c9a62|v|{n} found apple-green ore that refused to give copper|Nickel sulfides of ancient intrusions and tropical laterites
+cobalt|🔵|Cobaltite|ore|Co,As,S|s3h6d1|ore,arsenic|3|pigment,alloy|#4a62c0|v|{n} found ore that coloured glass a deep blue|Cobalt ore; blue glass and glaze since antiquity
+manganese|🟤|Pyrolusite (Manganese)|ore|Mn,O|s5h4d1|ore,ochre|2|alloy,pigment|#3a2e2a|r|{n} found sooty black stone that blackened the hands|Manganese oxide; black cave paint, later steelmaking
+tungsten|🔩|Wolframite|ore|W,Fe,Mn|s2h6d2|ore|3|alloy|#3f3c3a|v|{n} found heavy black blades of ore beside the tin|Tungsten ore of granite veins
+molyb|🪨|Molybdenite|ore|Mo,S,Re|s1h5d4|ore|3|alloy|#7a8088|v|{n} found soft grey flakes like graphite, but heavier|Molybdenum ore of copper porphyries
+bauxite|🧱|Bauxite|ore|Al,O,Ga|s7h3|ore|2|alum|#c06a3a|r|{n} found red, pebbly earth in the tropical soil|Laterite soil of the tropics; aluminium ore
+ilmenite|🌑|Ilmenite & Rutile Sands|ore|Ti,Fe,O|s9h1|sand,ore|2|alloy,pigment|#2a2a30|s|{n} saw black streaks in the beach sand|Heavy mineral sands; titanium
+zircon|💎|Zircon|gem|Zr,Hf,Si,O|s8h2|sand,ore|3|trade,chem|#c0784a|s|{n} found tiny sparkling grains in the black sand|Hard gem mineral of granites and beach sands
+uranium|☢️|Pitchblende (Uraninite)|ore|U,Ra,Po,Rn,Ac,Pa,Fr,Th|s1h4d5|uranium,ore|2|nuclear,pigment|#2e2a24|v|{n} found heavy black pitch-like ore|Uranium oxide of ancient granites and sandstones
+monazite|🟡|Monazite Sand|ore|Ce,La,Nd,Pr,Th,Sm,Gd,Eu,Y|s9h1|sand,ore|3|chem|#c9a24a|s|{n} found heavy golden grains in the beach sand|Rare-earth phosphate placers; also carries thorium
+reemin|🌈|Rare-Earth Ore (Bastnäsite, Gadolinite)|ore|Ce,La,Nd,Pr,Y,Dy,Tb,Er,Ho,Tm,Yb,Lu,Sc,Sm,Eu,Gd|s2h5d3|ore|4|chem|#a07a5a|v|{n} found odd heavy crystals in a strange pale rock|Carbonatites and pegmatites: the lanthanides
+lithium|🔋|Lithium (Spodumene & Brine)|ore|Li,K,B|s5h4d1|salt,ore|3|chem|#d6e4ea|w|{n} found a salt crust that burned with a crimson flame|Salt-flat brines and pegmatites
+beryl|💚|Beryl & Emerald|gem|Be,Al,Si,O|s3h6d1|ore|7|trade|#3fae6a|v|{n} found a green six-sided crystal in pale rock|Pegmatite gem; source of beryllium
+coltan|⬛|Columbite-Tantalite (Coltan)|ore|Nb,Ta|s3h5d2|ore|4|alloy,chem|#2a2626|v|{n} found heavy black crystals in a pegmatite|Niobium and tantalum ore
+peat|🟫|Peat|fuel|C|s10|fuel|1|fuel|#4a3424|b|{n} saw that cut, dried marsh turf smouldered for hours|Partly rotted bog plants; fuel of treeless lands
+coal|⚫|Coal|fuel|C,S|s2h4d4|coal,fuel|2|fuel|#1b1b1f|c|{n} saw black stones in the bank burn with a smoky flame|Buried forests of ancient swamps
+bitumen|🛢️|Tar Pit & Bitumen Seep|fuel|C,H,S|s10|tar,fuel|2|build,fuel|#141012|t|{n} stepped in black sticky tar oozing from the ground|Oil leaking to the surface; waterproofing since the Stone Age
+oil|🛢️|Crude Oil|fuel|C,H,S|d8o2|oil,fuel|3|fuel,chem|#0e0c10|o|{n} drilled into the rock and black oil came up|Buried plankton cooked in sedimentary basins
+gas|🔥|Natural Gas|fuel|C,H,He|d7o3|fuel|2|fuel,chem|#9ab8d8|o|{n} saw gas from a crack catch fire and burn for days|Methane above oil fields; also the world's helium
+amber|🟠|Amber|gem|C,H,O|s10|trade|5|trade|#e0952a|s|{n} found golden stones on the beach that were warm and light|Fossil tree resin washed onto cold-temperate shores
+gems|💍|Gemstones (Ruby, Sapphire, Garnet)|gem|Al,O,Cr,Fe|s6h4|ore|8|trade|#c0204a|g|{n} found red and blue pebbles that caught the light in the stream|Corundum and garnet of metamorphic rocks and their gravels
+diamond|💎|Diamond|gem|C|s3h3d4|ore|10|trade,tool|#e8f4ff|g|{n} found a pebble that scratched everything else|Kimberlite pipes in ancient continental cores, and their gravels
+jade|🟩|Jade|gem|Si,O,Na,Al|s6h4|stone|7|trade,tool|#4a9a6a|r|{n} found a green stone so tough no blow could break it|Jadeite and nephrite of old subduction zones
+lapis|🔷|Lapis Lazuli|gem|Na,Ca,Al,Si,S|s4h6|ochre|8|pigment,trade|#24489a|v|{n} found deep blue stone flecked with gold|Ultramarine pigment; Afghanistan's mines are 6,000 years old
+turquoise|🩵|Turquoise|gem|Cu,Al,P|s7h3|ore,cuore|6|trade|#40c0b8|v|{n} found sky-blue stone in a copper hill|Copper phosphate of arid copper districts
+oak|🌳|Hardwood (Oak, Beech, Ash)|org||s10|wood|1|build,tool,fuel|#6a4a2a|p|{n} found that oak split straight and lasted for years|Temperate broadleaf forest
+pine|🌲|Softwood, Pine Resin & Tar|org|C,H|s10|wood,tar|1|build,fuel|#3a5a3a|p|{n} saw golden resin bleeding from a cut pine and it caught fire|Boreal conifer forest; pitch for boats
+tropwood|🌴|Tropical Hardwoods (Teak, Mahogany)|org||s10|wood|3|build,trade|#7a3a1a|p|{n} felled a tree whose wood was red and hard as bone|Rainforest timber
+bamboo|🎋|Bamboo|org||s10|wood,fiber|1|build,tool|#8ab04a|p|{n} found hollow grass as tall as trees|Fast-growing giant grass of warm wet lands
+flax|🌾|Flax|org||s10|fiber|2|cloth|#8aa0c8|p|{n} soaked tall blue-flowered stems and peeled long fibres from them|Linen, first spun over 30,000 years ago
+cotton|☁️|Wild Cotton|org||s10|fiber|3|cloth,trade|#f4f2ee|p|{n} picked white fluff from a dry-country shrub|Domesticated separately in India, Peru and Mexico
+hemp|🌿|Hemp|org||s10|fiber|2|cloth,cord|#6a8a3a|p|{n} twisted tough fibres from a tall weed|Rope and canvas fibre of Asia
+reeds|🎍|Reeds & Papyrus|org||s10|fiber,wood|1|build,cloth|#a8b060|p|{n} cut reeds by the river and bound them into a mat|Wetland reeds; boats, roofs and the first paper
+frank|🌫️|Resins & Gums (Frankincense, Myrrh)|org|C,H,O|s10|tar|6|trade,med|#d8c070|p|{n} scraped fragrant tears of resin from a thorny desert tree|Desert tree resins, worth their weight in gold to ancient traders
+rubber|⚫|Rubber Latex|org|C,H|s10|tar|3|chem|#e8e0c8|p|{n} saw milky sap from a tree turn into bouncing balls|Tropical latex; Olmec balls, later tyres
+dyes|🎨|Dye Plants (Woad, Madder, Indigo)|org||s10|ochre|3|pigment,trade|#3a3a9a|p|{n} crushed leaves that stained the hands a deep blue|Plant dyes of temperate and tropical lands
+murex|🐚|Murex Shells (Royal Purple)|org|Br|s10|sea,ochre|8|pigment,trade|#7a2a7a|p|{n} crushed a sea snail and its slime turned purple in the sun|Tyrian purple: 10,000 snails for a gram of dye
+willow|🍃|Willow Bark|org||s10|herb,sick|1|med|#9ab06a|p|{n} chewed willow bark and the ache in the head eased|Salicin, the ancestor of aspirin
+cinchona|🌿|Cinchona Bark (Quinine)|org||s10|herb,sick|5|med,trade|#9a5a3a|p|{n} brewed a bitter red bark and the shaking fever broke|Andean cloud-forest tree; the first malaria cure
+poppy|🌺|Opium Poppy|org||s10|herb,sick|4|med,trade|#d03a3a|p|{n} found that the milk of a red poppy dulled all pain|Ancient painkiller of the Mediterranean and Near East
+ivory|🦣|Ivory & Bone|org|Ca,P|s10|hunt|5|tool,trade|#f0e6cc|p|{n} carved a great tusk into a figure|Elephant and mammoth tusk; bone needles and harpoons
+shells|🐚|Shells|org|Ca,C,O|s10|sea|2|trade,lime|#f0d8c8|p|{n} strung bright shells on a cord|Beads and money; burned for lime
+pearls|⚪|Pearls|org|Ca,C,O|s10|sea|9|trade|#f6f2ea|p|{n} found a shining white bead inside an oyster|Warm-water oysters
+seaweed|🌊|Seaweed|org|I,K,Na|s10|sea,salt|1|fert,chem|#2a6a4a|p|{n} burned seaweed and the ash was bitter and salty|Kelp ash: soda, potash and iodine
+guano|🐦|Guano|org|P,N|s10|niter|3|fert,powder|#d8d0b0|p|{n} found thick white bird droppings on a dry rocky coast|Seabird droppings: phosphate and nitrate
+spices|🌶️|Spices (Pepper, Cinnamon)|org||s10|herb|7|trade,preserve|#8a3a1a|p|{n} chewed a hot bark from the forest and the meat tasted of fire|Tropical spices that launched ocean trade
+honey|🍯|Beeswax & Honey|org||s10|forage|3|preserve,trade|#e0a020|p|{n} braved the bees and came back with honey|Wild honey; wax for casting metal (lost-wax)`;
+const RES=RES_RAW.split('\n').map((l,i)=>{const a=l.split('|');const tw={s:0,h:0,d:0,o:0};(a[5].match(/[shdo]\d+/g)||[]).forEach(m=>tw[m[0]]=+m.slice(1));
+ return{i:i+1,id:a[0],ic:a[1],n:a[2],k:a[3],el:a[4]?a[4].split(','):[],tw,x:a[6].split(','),v:+a[7],u:a[8].split(','),col:a[9],art:a[10],h:a[11],note:a[12]}});
+const RESI={};for(const r of RES)RESI[r.id]=r;
+const RKIND={stone:['🪨','Stone'],mineral:['⛰️','Minerals'],salt:['🧂','Salts & evaporites'],native:['✨','Native metals'],ore:['⛏️','Ores'],fuel:['🔥','Fuels'],gem:['💎','Gems'],org:['🌿','Living resources']};
+/* ============ v10: geology-driven deposits ============ */
+// per-tile probability of each resource given the tile's geology; deterministic from the world seed
+const RGW=new Float32Array(RES.length+1);
+function resGeo(o,b,pb,gx,gy){const e=o.e,Tc=o.T,Pm=o.P,ro=o.rough||0,bn=o.bnd||0,cv=o.conv||0,cc=o.cc||0,ho=o.hot||0,rd=o.rd,W=RGW;W.fill(0);
+ const ocean=e<0&&pb!==PB_RIVER&&pb!==PB_LAKE;if(pb===PB_LAKE||pb===PB_ICE||pb===PB_GLAC)return 0;
+ if(ocean){if(e>-.35&&Tc>-6){W[RESI.oil.i]=.003;W[RESI.gas.i]=.002}return 2}
+ const river=pb===PB_RIVER,nearR=rd<3,
+  VOL=ho>.25||(bn>.5&&cv>.2&&cc===1&&e>.2)||(bn>.6&&cv<-.2),OROG=(bn>.3&&cv>0&&e>.4)||b===B_MOUNT||b===B_HILLS,RIFT=bn>.35&&cv<-.05,
+  CRAT=cc===2&&bn<.08&&ro<.4&&e<1.3,SED=!OROG&&e<.9&&ro<.45,LOW=SED&&e<.35,ARID=Pm<320,SEMI=Pm<550,TROP=Tc>21&&Pm>1300,
+  WET=pb===PB_WET||pb===PB_MANG||b===B_SWAMP,COAST=b===B_BEACH||e<.03,COLD=Tc<6,TEMP=Tc>=6&&Tc<18;
+ const w=(id,p)=>{W[RESI[id].i]+=p};
+ if(river){// placers: heavy grains settle in stream gravel below the mountains
+  if(ro>.25||OROG)w('gold',.004);w('tin',ro>.3&&cc===2?.0025:.0005);if(CRAT||OROG)w('pgm',.0004);if(OROG)w('gems',.001);if(cc===2)w('diamond',.0002);w('sand',.001);return 1}
+ if(SED){w('flint',TEMP||COLD?.004:.002);w('limestone',.004);w('coal',Pm>500?.003:.0015);w('oil',.002);w('gas',.0015);w('bitumen',.0006);w('galena',.0008);w('zincore',.0006);w('manganese',.0008);w('baryte',.0003);w('phosphate',e<.3?.001:.0003);if(ARID||SEMI){w('sandstone',.004);w('potash',.0008)}else w('sandstone',.001);if(ARID){w('gypsum',.003);w('uranium',.0004);w('sulfur',.0005)}}
+ if(nearR&&!WET)w('flint',.002);if(nearR||WET)w('clay',.006);
+ if(SED||CRAT){w('ochre',.0025)}if(ARID)w('ochre',.002);if(TROP)w('ochre',.002);
+ if(OROG){w('granite',.003);w('marble',.0015);w('graphite',.0008);w('fluorite',.0008);w('baryte',.0006);w('nativecu',.0006);w('malachite',ARID?.003:.002);w('chalco',.0018);w('galena',.0015);w('zincore',.001);w('stibnite',.0006);w('hematite',.0006);w('magnetite',.001);w('gold',.0012);w('silver',.0008);w('chromite',.0004);w('cobalt',.0004);w('molyb',.0004);w('zircon',.0003);w('uranium',.0002);w('beryl',.0004);w('coltan',.0002);w('gems',.0008);
+  if(cc===2){w('tin',.0012);w('tungsten',.0006);w('lithium',.0003)}if(cv>0&&cc===1)w('jade',.0006);if(ARID){w('lapis',.0004);w('turquoise',.0008);w('niter',.0005)}}
+ if(VOL){w('obsidian',.006);w('basalt',.004);w('sulfur',.004);w('nativecu',.0012);w('malachite',.0015);w('chalco',.0018);w('cinnabar',.0015);w('realgar',.0012);w('stibnite',.0006);w('silver',.0005);w('molyb',.0006);if(ARID)w('borax',.0015)}
+ if(RIFT){w('basalt',.002);w('nativecu',.0006);w('fluorite',.001);w('reemin',.001);if(ARID){w('natron',.002);w('salt',.005);w('lithium',.001);w('borax',.0015)}}
+ if(CRAT){w('granite',.002);w('hematite',.003);w('magnetite',.001);w('gold',.0008);w('chromite',.0006);w('nickel',.0006);w('cobalt',.0003);w('manganese',.0006);w('uranium',.0006);w('reemin',.0003);w('beryl',.0002);w('coltan',.0004);w('diamond',.0002)}
+ if(ARID){w('niter',.002);if(LOW){w('salt',.005);w('natron',.002)}if(e>1.5){w('lithium',.003);w('borax',.0015)}}
+ if(SED)w('salt',.0006);
+ if(COAST){w('sand',.01);w('ilmenite',.004);w('zircon',.002);if(Tc>12)w('monazite',.002);if(Tc>14&&Pm<900)w('salt',.003);if(Tc>=2&&Tc<14)w('amber',.004)}
+ if(b===B_DESERT)w('sand',.004);
+ if(WET){w('bogiron',.006);if(Tc<16)w('peat',.006)}if((pb===PB_TAIGA||pb===PB_TUNDRA)&&nearR){w('bogiron',.002);w('peat',.002)}
+ if(TROP&&ro<.4&&e<1){w('bauxite',.004);w('nickel',.0006)}else if(Tc>18&&Pm>900)w('bauxite',.001);
+ w('meteor',.00004);return 1}
+// a deposit for one tile: [resource index, tier 0-3, size 1-255] or null
+function resPick(PL,o,gx,gy,b,pb){const kind=resGeo(o,b,pb,gx,gy);if(!kind)return null;const s=PL.P.s,x=o.x,y=o.y,z=o.z;
+ const dis=plN3(x*2500,y*2500,z*2500,s+300),reg=plN3(x*300,y*300,z*300,s+301),hc=plN3(x*900,y*900,z*900,s+302);
+ const dm=(dis>.25?3.2:dis>0?1:.25)*(reg>.2?1.6:reg<-.3?.5:1),hm=hc>.3?5:hc>0?.6:.08;
+ let tot=0;for(let k=1;k<RGW.length;k++){if(!RGW[k])continue;const id=RES[k-1].id;RGW[k]*=(id==='oil'||id==='gas'||id==='bitumen'?hm:RES[k-1].k==='stone'||id==='clay'||id==='sand'?.6:dm);tot+=RGW[k]}
+ const h=hash(gx*7+s,gy*13+5);if(h>=tot)return null;let a=h/tot*tot,k=1;for(;k<RGW.length;k++){a-=RGW[k];if(a<=0&&RGW[k])break}if(k>=RGW.length)return null;
+ const r=RES[k-1],h2=hash(gx*3+11,gy*17+s),tw=r.tw;let tier;
+ if(kind===2)tier=3;else if(kind===1&&pb===PB_RIVER)tier=0;else{const t=tw.s+tw.h+tw.d||1;let q=h2*t;tier=q<tw.s?0:q<tw.s+tw.h?1:2;if(r.id==='oil'||r.id==='gas')tier=2}
+ const size=clamp(Math.round((20+hash(gx+5,gy*3+s)*90)*(dis>.25?1.8:1)*(tier===2?2:tier===3?2.5:1)),4,255);return[k,tier,size]}
+function resClassify(PL,o,gx,gy,c,i){const b=c.B[i],pb=c.PB[i];const d=resPick(PL,o,gx,gy,b,pb);if(d){c.DP[i]=d[0];c.DT[i]=d[1];c.DS[i]=d[2]}}
+/* ---- deposits in the local window ---- */
+function rKey(gx,gy){return gx+','+gy}
+function resEnsure(){if(!S)return;if(!S.dep)S.dep={};if(!S.depR)S.depR={};if(!S.depX)S.depX={};if(!S.depGone)S.depGone={};if(!S.rf)S.rf={};if(!S.el)S.el={};if(S.poll==null)S.poll=0;if(!S.mat)S.mat={};
+ if(!S.resV){S.resV=10;resBackfill()}}
+let RLIST=null,RMAP=null,RXV=-1;
+function resList(){if(!MAP||!MAP.DP)return[];if(RMAP===MAP&&RLIST&&RXV===(S.depXv||0))return RLIST;RMAP=MAP;RXV=S.depXv||0;const L=[],gx0=MAP.gx0,gy0=MAP.gy0;
+ for(let i=0;i<N*N;i++){const k=MAP.DP[i];if(!k)continue;const x=i%N,y=(i/N)|0,gx=((gx0+x)%PL_TX+PL_TX)%PL_TX,gy=gy0+y;L.push({i,x,y,gx,gy,r:RES[k-1],tier:MAP.DT[i],size:MAP.DS[i]*2,key:rKey(gx,gy)})}
+ if(S.depX)for(const key in S.depX){const v=S.depX[key],[gx,gy]=key.split(',').map(Number),x=wdx(gx,gx0),y=gy-gy0;if(x<0||y<0||x>=N||y>=N)continue;const i=y*N+x;const j=L.findIndex(d=>d.i===i);const d={i,x,y,gx,gy,r:RES[v[0]-1],tier:v[1],size:v[2]*2,key,god:1};if(j>=0)L[j]=d;else L.push(d)}
+ RLIST=L;return L}
+function rUsed(d){return(S.dep&&S.dep[d.key])||0}
+function rVis(d){return d.tier===0||!!(S.depR&&S.depR[d.key])}
+function rTierOK(d){return d.tier===0||(d.tier===1&&K('mining'))||(d.tier===2&&(K('deepmine')||((d.r.id==='oil'||d.r.id==='gas')&&K('petrol'))))||(d.tier===3&&K('offshore'))}
+function rAcc(d){if(!rVis(d)||rUsed(d)>=1)return false;if((d.r.id==='oil'||d.r.id==='gas')&&!K('petrol'))return false;return rTierOK(d)}
+const TIERN=['on the surface','shallow, needs mining','deep, needs shaft mining or drilling','offshore, needs offshore drilling'];
+/* ============ v10: resources in daily life: finding, mining, smelting, trade, danger ============ */
+Object.assign(TECH,{
+ nativecu:{e:0,i:'🟠',n:'Cold-Hammered Copper',p:['tools'],x:['nativecu'],b:.004,d:'Soft red metal beaten into beads and awls without any fire.',f:'The first metal: ornaments and awls; a step toward smelting',h:['{n} hammered a red lump between two stones and it spread instead of shattering']},
+ salt:{e:0,i:'🧂',n:'Salt Curing',p:['cooking'],x:['salt'],b:.003,d:'Packing meat and fish in salt so they keep.',f:'With salt in store, food stores hold 25% more',h:['{n} found that fish left lying in the salt crust had not rotted']},
+ mining:{e:1,i:'⛏️',n:'Mining',p:['tools','masonry'],x:['ore'],b:.0012,d:'Digging pits and galleries after veins of ore.',f:'Shallow deposits can be worked; prospectors find hidden veins',h:['{n} followed a green stain into the hillside with an antler pick']},
+ glass:{e:1,i:'🫙',n:'Glassmaking',p:['pottery','copper'],x:['sand'],b:.0012,d:'Sand, plant ash and a hot furnace give glass.',f:'Glass beads and vessels; later lenses and lab glass',h:['{n} found glassy drops where sand had melted into the furnace ash']},
+ cupel:{e:1,i:'🥈',n:'Silver Refining',p:['copper','mining'],x:['galena','silver'],b:.0012,d:'Melting lead ore in a bone-ash cup leaves a bead of silver.',f:'Silver and lead; wealth for trade',h:['{n} roasted lead ore in a bone-ash dish and a bright bead of silver was left behind']},
+ alchemy:{e:2,i:'⚗️',n:'Alchemy',p:['writing','glass','cupel'],x:['study','cinnabar'],b:.0008,d:'Heating, dissolving and distilling minerals to learn their secrets.',f:'Zinc, arsenic, bismuth, antimony and phosphorus can be isolated',h:['{n} heated red cinnabar in a glass vessel and caught the quicksilver that rose from it','{n} distilled acids from vitriol and dissolved metals in them']},
+ chem:{e:3,i:'🧪',n:'Chemistry',p:['alchemy','print'],x:['study'],b:.0007,d:'Careful weighing shows what things are made of.',f:'Gases and many metals can be isolated',h:['{n} weighed everything before and after burning, and the numbers told the truth']},
+ deepmine:{e:3,i:'🏗️',n:'Deep Shaft Mining',p:['steam','mining'],x:['ore','coal'],b:.0008,d:'Steam pumps keep deep shafts dry.',f:'Deep deposits can be worked',h:['{n} put a steam engine at the pit head to pump the flooded shaft dry']},
+ electro:{e:4,i:'🔋',n:'Electrochemistry',p:['elec','chem'],x:['spark','study'],b:.0007,d:'Electric current splits compounds apart.',f:'Sodium, potassium, calcium, aluminium and more can be freed',h:['{n} passed a current through molten potash and saw silver beads burst into flame']},
+ spectro:{e:4,i:'🌈',n:'Spectroscopy',p:['chem','astro'],x:['night','study'],b:.0007,d:'Every element burns with its own colours of light.',f:'Rare elements and noble gases can be found',h:['{n} passed flame-light through a prism and saw lines no one had seen before']},
+ petrol:{e:4,i:'🛢️',n:'Petroleum',p:['steam','chem'],x:['oil','tar'],b:.0008,d:'Drilling for rock oil and refining it into fuel.',f:'Oil and gas wells; fuel for engines',h:['{n} drilled beside the tar seep and struck oil']},
+ offshore:{e:4,i:'🌊',n:'Offshore Drilling',p:['petrol','sailing'],x:['sea','oil'],b:.0006,d:'Platforms that drill through the sea floor.',f:'Offshore oil and gas',h:['{n} built a drilling platform on stilts in the shallow sea']},
+ radioact:{e:4,i:'☢️',n:'Radioactivity',p:['electro','atom'],x:['uranium','study'],b:.0006,d:'Some stones glow with an invisible fire.',f:'Radium, polonium and radon; X-rays',h:['{n} left pitchblende on a wrapped photographic plate and found it fogged']},
+ fission:{e:5,i:'💥',n:'Nuclear Fission',p:['radioact','comp'],x:['study'],b:.0005,d:'Splitting heavy atoms releases enormous energy.',f:'Reactors make new elements',h:['{n} split uranium atoms and measured the energy pouring out']},
+ accel:{e:5,i:'🌀',n:'Particle Accelerators',p:['fission'],x:['study'],b:.0005,d:'Smashing atoms together to make the heaviest elements.',f:'Superheavy elements, a few atoms at a time',h:['{n} smashed ions together for weeks and caught three atoms of a new element']}});
+for(const id of ['nativecu','salt','mining','glass','cupel','alchemy','chem','deepmine','electro','spectro','petrol','offshore','radioact','fission','accel']){if(!TECHK.includes(id))TECHK.push(id);if(TECH[id].e>=1)TACT.study.push(id)}
+TECHK.sort((a,b)=>TECH[a].e-TECH[b].e);
+// later ideas stand on known matter: roughly how many elements humanity knew when each idea took hold (1712 steam: ~14; 1800 battery: ~30; 1859 spectroscopy: ~59; 1896 radioactivity: ~75; 1938 fission: ~88)
+const TEL={steam:[11],deepmine:[12],chem:[13],elec:[22],atom:[25],electro:[30,'Zn'],rail:[35],spectro:[45],petrol:[45],radio:[65],radioact:[68,'U'],comp:[80],rocket:[80],fission:[82,'U'],offshore:[82],accel:[92],space:[92],ai:[95]};
+function nEl(){return S&&S.el?Object.keys(S.el).length:0}
+for(const id in TEL){const T=TECH[id];if(!T)continue;const[n,need]=TEL[id],q0=T.q;T.q=c=>(!q0||q0(c))&&nEl()>=n&&(!need||!!(S.el&&S.el[need]));T.elN=n;T.elR=need}
+TECH.tools.x=['stone','flint'];TECH.copper.x=['cuore'];TECH.copper.p=['pottery','fire'];TECH.bronze.x=['tin','arsenic'];TECH.iron.x=['ironore'];TECH.gunpow.x=['niter','sulfur'];TECH.steam.x=['boil','study','coal'];
+TECH.copper.d='Green copper ore in a hot kiln bleeds shining metal.';TECH.bronze.d='Copper melted with tin (or arsenic ore) gives hard bronze.';TECH.iron.d='Iron ore, charcoal and bellows in a bloomery give iron.';
+TACT.mine=['mining','nativecu','copper','cupel','deepmine'];TACT.craft.push('glass','nativecu','cupel');TACT.cook.push('salt');
+Object.assign(LACT,{mine:['⛏️','mining'],prospect:['🔍','prospecting for ore']});Object.assign(LBUB,{mine:'⛏️',prospect:'🔍'});Object.assign(LDUR,{mine:[20,34],prospect:[24,40]});
+BTECH.workshop=['wheel','copper'];
+/* ---- supplies ---- */
+const RGRP={cu:['nativecu','malachite','chalco','turquoise'],sn:['tin'],as:['realgar','cobalt'],fe:['bogiron','hematite','magnetite','meteor'],pb:['galena'],ag:['silver','galena'],au:['gold','pgm'],fuel:['peat','coal','bitumen','oil','gas'],stone:['limestone','sandstone','granite','marble','basalt','gypsum'],tool:['flint','obsidian','jade'],wealth:['gold','silver','gems','pearls','amber','lapis','beryl','diamond','jade','turquoise','murex','frank','spices','ivory','pgm']};
+function sup(g){let s=0;for(const id of RGRP[g])s+=S.mat[id]||0;return s}
+function supUse(g,n){for(const id of RGRP[g]){const v=S.mat[id]||0;if(v<=0)continue;const u=Math.min(v,n);S.mat[id]=v-u;n-=u;if(n<=0)return true}return false}
+function resToolMult(){if(!S||!S.mat)return 1;return(sup('tool')>1?1.04:1)*(K('copper')&&sup('cu')>.5?1.1:K('nativecu')&&sup('cu')>.5?1.03:1)*(K('bronze')&&(sup('sn')>.3||sup('as')>.3)&&sup('cu')>.3?1.08:1)*(K('iron')&&sup('fe')>.5?1.08:1)}
+function resDefMul(){if(!S||!S.mat)return 1;return(K('bronze')&&sup('cu')>1?.8:1)*(K('iron')&&sup('fe')>1?.75:1)*(sup('tool')>2?.95:1)}
+function resWealth(){return S&&S.mat?sup('wealth'):0}
+function resRaidMul(){const w=resWealth();return w>40?.7:w>15?.85:1}
+/* ---- surroundings: deposits, living resources ---- */
+const ORG={oak:[PB_TEMP],pine:[PB_TAIGA,PB_ALP,PB_COLD],tropwood:[PB_RAIN],bamboo:[PB_RAIN,PB_MANG],flax:[PB_TEMP,PB_GRASS,PB_MED],cotton:[PB_SAV,PB_MED],hemp:[PB_GRASS,PB_TEMP],reeds:[PB_WET,PB_RIVER,PB_MANG],frank:[PB_DESERT],rubber:[PB_RAIN],dyes:[PB_TEMP,PB_GRASS,PB_SAV,PB_RAIN],murex:[],willow:[PB_TEMP,PB_TAIGA,PB_GRASS],cinchona:[],poppy:[PB_MED,PB_GRASS],ivory:[PB_SAV,PB_TUNDRA],shells:[PB_BEACH],pearls:[PB_CORAL],seaweed:[],guano:[],spices:[PB_RAIN],honey:[PB_TEMP,PB_MED,PB_SAV,PB_GRASS]};
+const ORGACT={forage:['honey','willow','poppy','dyes','spices','cinchona','frank','flax','cotton','hemp','shells','pearls','murex','seaweed','guano'],wood:['oak','pine','tropwood','bamboo','rubber','frank'],fiber:['flax','cotton','hemp','reeds','bamboo'],fish:['shells','pearls','murex','seaweed','reeds'],hunt:['ivory'],heal:['willow','cinchona','poppy'],clay:['reeds']};
+function resEnv(e){if(!MAP||!MAP.DP)return;resEnsure();const L=resList(),near=[];let hid=0;for(const d of L){const r=Math.hypot(d.x-VX,d.y-VY);if(r>16)continue;d.dist=r;near.push(d);if(!rVis(d)&&d.tier<3)hid++}LIFE.rnear=near;LIFE.rhid=hid;
+ const pc={};let warm=0,n=0,hill=0,coastW=0,coastC=0,dry=0;for(let dy=-12;dy<=12;dy+=2)for(let dx=-12;dx<=12;dx+=2){const x=(VX|0)+dx,y=(VY|0)+dy;if(!inMap(x,y))continue;const i=y*N+x,pb=MAP.PB[i];pc[pb]=(pc[pb]||0)+1;const tc=MAP.TP[i]*45-15;warm+=tc;n++;if(MAP.B[i]===B_HILLS||MAP.B[i]===B_MOUNT)hill++;if(MAP.B[i]===B_OCEAN||MAP.B[i]===B_BEACH){if(tc>18)coastW++;else coastC++}if(MAP.M[i]<.13)dry++}
+ warm/=n||1;const av=[];for(const id in ORG){let ok=ORG[id].some(pb=>pc[pb]>2);if(id==='murex')ok=coastW>2&&warm>15;if(id==='seaweed')ok=coastC>2;if(id==='guano')ok=(coastW+coastC)>2&&dry>10;if(id==='cinchona')ok=(pc[PB_RAIN]||0)>2&&hill>3;if(id==='pearls')ok=ok||coastW>3;if(id==='frank')ok=ok&&warm>18||(pc[PB_SAV]||0)>3&&dry>8;if(id==='ivory')ok=ok&&(warm>18||warm<0);if(ok)av.push(id)}LIFE.org=av}
+/* ---- finding things ---- */
+function resKnow(id){return!!(S.rf&&S.rf[id])}
+function resFind(c,r,how,god){if(S.rf[r.id])return;const tx=(how||r.h).replace('{n}',c.n);S.rf[r.id]={t:S.clock,by:c.id,byN:c.n,day:Math.floor(S.clock/240)+1,how:tx,god:god?1:0};LIFE.dirty=true;
+ let credit='';if(god){if(isBel(c)){credit=` ${c.n} says ${c.b.g||'the sky'} laid it open for the people.`;addMem(c,{k:'life',tx:`${cap1(c.b.g||'the sky')} opened the ground and showed me ${r.n.toLowerCase()}.`,c:1})}else if(c.b.s!=='unaware')credit=` ${c.n} shrugs: the ground moves, things show.`}
+ chron(`${r.ic} Found: ${r.n}! ${tx}.${credit}`,r.v>=5||r.k==='ore'||r.k==='native'?1:0);addMem(c,{k:'life',tx:`I found ${r.n.toLowerCase()}.`,c:.6})}
+function resExp(c,r,god){for(const k of r.x)exp(c,k,god)}
+function resTouch(c,p){if(!LIFE.rnear||!c.tg)return;const a=c.act;if(!['stone','forage','wood','clay','fish','hunt','fiber','mine','prospect'].includes(a))return;const at=!p||Math.hypot(p.x-c.tg[0],p.y-c.tg[1])<2.2||a==='hunt';if(!at||Math.random()>.5)return;
+ const x=p?p.x:c.x,y=p?p.y:c.y;for(const d of LIFE.rnear){if(!rVis(d)||rUsed(d)>=1)continue;const r=Math.hypot(d.x+.5-x,d.y+.5-y);if(r>2.2)continue;const god=d.god&&S.depX[d.key]&&S.depX[d.key][3];
+  if(!S.rf[d.r.id]&&c.age>=6)resFind(c,d.r,null,god);resExp(c,d.r,god);if(a==='stone'&&d.r.k!=='fuel'){const g=.25;S.mat[d.r.id]=(S.mat[d.r.id]||0)+g;resDeplete(d,g*.5)}break}
+ if(LIFE.org&&ORGACT[a]&&Math.random()<.04){const ids=ORGACT[a].filter(id=>LIFE.org.includes(id));if(ids.length){const id=pick(ids),r=RESI[id];if(!S.rf[id]&&c.age>=8)resFind(c,r);if(S.rf[id]){S.mat[id]=(S.mat[id]||0)+.2;resExp(c,r)}}}}
+function resDeplete(d,amt){const u=(S.dep[d.key]||0)+amt/Math.max(4,d.size);S.dep[d.key]=Math.min(1,u);if(u>=1&&!(S.depGone||{})[d.key]){S.depGone=S.depGone||{};S.depGone[d.key]=1;chron(`🕳️ The ${d.r.n.toLowerCase()} ${d.tier?'mine':'outcrop'} near the camp is worked out. Nothing is left but spoil.`,0);if(ECO&&ECO.GR)for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const i=tIdx(d.x+dx,d.y+dy);if(i>=0)ECO.GR[i]*=.7}}
+ if(typeof ecoDirtyT==='function')ecoDirtyT(d.i)}
+/* ---- choosing to mine or prospect ---- */
+function resUseful(r){let v=r.v*.3+1;for(const u of r.u){if(u==='metal_cu'&&(K('copper')||K('nativecu')))v+=3-Math.min(2.5,sup('cu')*.2);if(u==='metal_sn'&&K('bronze'))v+=3;if(u==='metal_fe'&&K('iron'))v+=3-Math.min(2.5,sup('fe')*.15);if((u==='metal_pb'||u==='metal_ag')&&K('cupel'))v+=2;if(u==='fuel'&&(K('copper')||S.era>=3))v+=1.5+(S.era>=3?2:0);if(u==='build'&&K('masonry'))v+=.8;if(u==='tool'&&!K('copper'))v+=1.5;if(u==='glass'&&K('glass'))v+=1.2;if(u==='powder'&&K('gunpow'))v+=2;if(u==='nuclear'&&K('fission'))v+=3;if(u==='alum'&&K('electro'))v+=2;if(u==='preserve'&&K('salt'))v+=1.5;if(u==='trade'&&K('trade'))v+=1}
+ return v/(1+(S.mat[r.id]||0)/Math.max(6,S.cit.length*.8))}
+function resMineList(){return(LIFE.rnear||[]).filter(d=>rAcc(d)&&d.r.k!=='org'&&(d.tier>0||d.r.k==='ore'||d.r.k==='native'||d.r.k==='fuel'||d.r.k==='salt'||d.r.k==='gem'||d.r.id==='obsidian'||d.r.id==='flint'||d.r.id==='ochre'))}
+function resChoose(c,a){if(!S.lv9||c.age<14||phase()!=='day')return a;if(!['forage','wood','stone','fiber','craft','pass','clay'].includes(a))return a;
+ const L=resMineList();let wm=0;if(L.length&&(K('tools')))wm=.25+c.sk.c*.35+(K('mining')?.3:0)+S.era*.06+(c.tr.cu>.6?.1:0);
+ let wp=0;if(K('mining')&&LIFE.rhid>0)wp=.06+c.tr.cu*.18+(K('deepmine')?.08:0);
+ const r=Math.random()*(wm+wp+2.4);if(r<wm)return'mine';if(r<wm+wp)return'prospect';return a}
+function resMineTarget(c){const L=resMineList();if(!L.length){c.dep=null;return null}let best=null,bs=-1e9;for(const d of L){const s=resUseful(d.r)-d.dist*.15+Math.random()*1.5;if(s>bs){bs=s;best=d}}c.dep=best.key;c.depN=best.r.n.toLowerCase();
+ const t=[best.x+.5+rnd(-.6,.6),best.y+.5+rnd(-.6,.6)];return walkR(t[0]|0,t[1]|0)?t:(tileNear(2,isOpen,best.x,best.y)||t)}
+function resProspectTarget(c){const t=tileNear(14,(x,y,i)=>isOpen(x,y)&&(MAP.B[i]===B_HILLS||MAP.EL[i]>.35||Math.random()<.04));c.dep=null;return t}
+/* ---- working a deposit ---- */
+function resDo(c,p){const a=c.act,nd=c.nd,at=!p||(c.tg&&Math.hypot(p.x-c.tg[0],p.y-c.tg[1])<2.2);if(!at)return;nd.pu=Math.min(1,nd.pu+.06);
+ if(a==='prospect'){skUp(c,'c',.004);exp(c,'stone');if(Math.random()<.35){const x=c.tg[0],y=c.tg[1];const L=(LIFE.rnear||[]).filter(d=>!rVis(d)&&d.tier<3&&Math.hypot(d.x-x,d.y-y)<4.5&&(d.tier===1||K('deepmine')||K('petrol')));if(L.length){const d=pick(L);S.depR[d.key]=1;RLIST=null;LIFE.rhid--;exp(c,'ore');if(!S.rf[d.r.id])resFind(c,d.r,`${c.n} dug test pits on the hillside and struck ${d.r.n.toLowerCase()} ${d.tier===2?'far below':'under the turf'}`);else chron(`🔍 ${c.n} found a hidden deposit of ${d.r.n.toLowerCase()} ${d.tier===2?'deep underground':'under the turf'}.`,0)}}return}
+ const d=(LIFE.rnear||[]).find(q=>q.key===c.dep);if(!d||!rAcc(d)){c.lt=0;return}
+ skUp(c,'c',.006);skUp(c,'b',.003);resExp(c,d.r);if(!S.rf[d.r.id])resFind(c,d.r);
+ const g=.35*(1+c.sk.c)*(d.tier===0?1:d.tier===1?1.3:1.8)*(K('iron')?1.2:1)*(K('steam')&&d.tier===2?1.5:1);S.mat[d.r.id]=(S.mat[d.r.id]||0)+g;resDeplete(d,g);
+ const sulf=d.r.el.includes('S')&&d.r.k==='ore';if(sulf||d.r.id==='coal'||d.r.id==='oil')S.poll=Math.min(1,S.poll+.0012*(S.era>=3?2:1));
+ // dangers underground
+ if(d.tier>=1){const pc=(d.tier===1?.004:.006)*(K('engin')?.6:1)*(d.r.k==='fuel'&&d.r.id==='coal'?1.4:1);if(Math.random()<pc){resCaveIn(c,d);return}}
+ const tox=d.r.id==='cinnabar'?.05:d.r.id==='galena'||d.r.id==='realgar'?.03:d.r.id==='uranium'&&K('radioact')?.04:0;if(tox){c.tox=(c.tox||0)+tox;if(c.tox>1&&!c.toxM){c.toxM=1;c.ls=Math.max(c.age+3,c.ls-8);addMem(c,{k:'life',tx:d.r.id==='uranium'?'Since I worked the black ore my hair falls out and I tire so easily.':d.r.id==='cinnabar'?'My hands shake since I worked the red stone. The quicksilver is in me.':'Since I worked the heavy grey ore my belly aches and my head is slow.',c:1});exp(c,'sick');chron(`☠️ ${c.n} has fallen ill from working the ${d.r.n.toLowerCase()}.`,0)}}
+ if(Math.random()<.04)say(c,pick(['Mind the roof!','Here, the vein turns.','Heavy stuff, this.','The rock is warm down here.']))}
+function resCaveIn(c,d){const W=S.cit.filter(o=>o!==c&&Math.hypot(o.x-c.x,o.y-c.y)<8&&o.age>8);const die=Math.random()<.45;if(die){LIFE.cause='cave';lifeDeath(c,'cave')}else{c.sick=S.clock+90;c.nd.s=Math.min(c.nd.s,.3);chron(`🪨 The gallery of the ${d.r.n.toLowerCase()} mine collapsed. ${c.n} was dug out alive, bruised and shaking.`,1)}
+ for(const o of W){exp(o,'death');if(isBel(o)&&Math.random()<.6){addMem(o,{k:'life',tx:`The earth closed over the mine. ${cap1(o.b.g||'the sky')} does not want us so deep.`,c:.8});o.b.e+=.1}else addMem(o,{k:'life',tx:`The roof of the mine came down${die?' on '+c.n:''}. We should prop it better.`,c:.6})}S.lh.cave=(S.lh.cave||0)+1}
+/* ---- smelting & crafting with what was mined ---- */
+function resCraft(c){if(!S.mat)return;let fuel=()=>{if(sup('fuel')>.2&&supUse('fuel',.15))return true;if((S.mat.wood||0)>.6){S.mat.wood-=.6;return true}return false};
+ if(knows(c,'copper')&&sup('cu')>.4&&fireLit()&&fuel()){supUse('cu',.3);S.mat.tools=(S.mat.tools||0)+.15;S.mat.metal=(S.mat.metal||0)+.1;S.poll=Math.min(1,S.poll+.0006);exp(c,'spark');c.craftN='copper tools'}
+ if(knows(c,'iron')&&sup('fe')>.4&&fuel()){supUse('fe',.3);S.mat.tools=(S.mat.tools||0)+.2;S.mat.metal=(S.mat.metal||0)+.15;S.poll=Math.min(1,S.poll+.0008);exp(c,'spark');c.craftN='iron tools'}
+ if(knows(c,'glass')&&(S.mat.sand||0)>.4){S.mat.sand-=.3;S.mat.glass=(S.mat.glass||0)+.2;c.craftN='glass beads'}
+ if(knows(c,'cupel')&&(S.mat.galena||0)>.4){S.mat.galena-=.3;S.mat.silver=(S.mat.silver||0)+.03;S.mat.lead=(S.mat.lead||0)+.2;c.tox=(c.tox||0)+.01;c.craftN='silver from lead ore'}
+ if(knows(c,'pottery')&&fireLit()&&(S.mat.galena||0)>.2&&Math.random()<.2)exp(c,'galena')}
+/* ---- elements: isolated by people who know the right craft ---- */
+function elAvail(e){if(S.el[e.s])return false;if(!(K(e.t)||e.s==='Cu'&&K('copper')))return false;if(e.r.length&&!e.r.some(id=>S.rf[id]&&(S.mat[id]>0||resAccKnown(id))))return false;if(TECH[e.t]&&TECH[e.t].e>S.era)return false;return true}
+function resAccKnown(id){return(LIFE.rnear||[]).some(d=>d.r.id===id&&rAcc(d))}
+function elTry(c){if(!S.el||c.age<14)return;const a=c.act;if(!['craft','study','mine','heal','fire','cook'].includes(a))return;if(Math.random()>.3)return;
+ const av=ELT.filter(elAvail);if(!av.length)return;let my=1e9;for(const e of av)if(e.y<my)my=e.y;const win=my<0?1e5:my<1700?300:my<1900?30:20;
+ const cand=av.filter(e=>e.y<=my+win&&(knows(c,e.t)||e.s==='Cu'&&knows(c,'copper')));if(!cand.length)return;const e=cand[Math.floor(Math.random()*cand.length)];
+ if(e.y>1600&&S.clock-(LIFE.elT||-1e9)<(e.y>1930?90:e.y>1890?60:30))return;const base=e.y<0?.02:e.y<1700?.008:.005;const labs=1+(typeof bCount==='function'?bCount('lab')*.3:0);
+ if(Math.random()<base*mind(c)*labs*(LIFE.pace||1))elDiscover(c,e)}
+function elHow(e,c){if(e.y<0){const r=e.r.length?RESI[e.r.find(id=>S.rf[id])||e.r[0]]:null;return{C:`${c.n} saw that the black charcoal of the fire could be kept and burned again`,S:`${c.n} burned yellow brimstone and its choking smoke drove the insects from the huts`,Cu:`${c.n} beat a lump of red native metal into a bead and it shone`,Au:`${c.n} picked a yellow nugget from the stream and hammered it into a ring that never dulled`,Ag:`${c.n} found a bright bead of white metal left in the bone-ash cup`,Pb:`${c.n} saw heavy grey drops run out of a stone dropped in the campfire`,Sn:`${c.n} smelted the black stream pebbles and got a soft white metal`,Fe:`${c.n} hammered the spongy bloom from the furnace into iron`,Hg:`${c.n} roasted red cinnabar and a shining liquid metal ran out`}[e.s]||`${c.n} worked ${r?r.n.toLowerCase():'the ore'} and got a new metal`}
+ return`${c.n} ${['separated','isolated','identified','purified'][e.z%4]} a new element. (In our world: ${e.h}, ${e.y<0?Math.abs(e.y)+' BCE':e.y}.)`}
+function elDiscover(c,e,how){S.el[e.s]={t:S.clock,by:c.id,byN:c.n,byA:Math.floor(c.age),day:Math.floor(S.clock/240)+1,how:how||elHow(e,c)};LIFE.dirty=true;LIFE.elT=S.clock;S.stats.el=(S.stats.el||0)+1;c.sk.l=Math.min(1,c.sk.l+.05);c.nd.pu=1;
+ addMem(c,{k:'life',tx:`I discovered ${e.n.toLowerCase()}.`,c:.8});const n=Object.keys(S.el).length;chron(`⚛️ Element ${n}/118: ${e.n} (${e.s})! ${S.el[e.s].how}`,e.y<1800||n%5===0?1:0);if(typeof lifeFlashEl==='function')lifeFlashEl(c,e)}
+/* ---- trade: goods travel between peoples ---- */
+const RTRADE=['tin','malachite','obsidian','salt','niter','sulfur','amber','hematite','coal','galena','gold','silver','frank','spices','lapis','cinnabar','realgar','natron','flint','shells'];
+function resTrade(){if(!K('trade'))return;const ks=(S.tribes||[]).filter(t=>t.known);if(Math.random()>.35*(K('boats')?1.2:1)*(K('wheel')?1.2:1)*(K('sailing')?1.5:1))return;
+ let t;if(ks.length)t=pick(ks);else{if(Math.random()>.45)return;t={name:'wandering',gx:3}} // down-the-line trade reached even bands that never met their neighbours
+ const mine=Object.keys(S.mat).filter(id=>RESI[id]&&S.mat[id]>3).sort((a,b)=>RESI[b].v*S.mat[b]-RESI[a].v*S.mat[a]);const give=mine[0];
+ // what they can offer: things that are missing here, with tin first (it was always scarce)
+ const need=RTRADE.filter(id=>(S.mat[id]||0)<1&&(id!=='tin'||K('copper'))&&(id!=='niter'&&id!=='sulfur'||K('iron'))&&(id!=='coal'||S.era>=2));if(!need.length)return;const want=need.includes('tin')&&K('copper')&&Math.random()<.5?'tin':pick(need);
+ const h=t.name==='wandering'?Math.random():(hash(t.name.length*31+RTRADE.indexOf(want),(S.seed||1)%997)+(t.gx||0)%7*.1)%1;if(h<.35&&want!=='tin')return; // not every people has every good
+ const r=RESI[want],amt=give?Math.min(3,S.mat[give]*.3):1;if(give)S.mat[give]-=amt;S.mat[want]=(S.mat[want]||0)+1.5+Math.random()*2;const c=S.cit.filter(c=>c.age>=15).sort((a,b)=>b.tr.E-a.tr.E)[0];if(!c)return;
+ if(!S.rf[want])resFind(c,r,`${c.n} traded ${give?RESI[give].n.toLowerCase():'hides'} with the ${t.name} people and came home with ${r.n.toLowerCase()}`);else if(Math.random()<.35)chron(`🤝 ${t.name==="wandering"?"Wandering traders":"Traders of the "+t.name} brought ${r.n.toLowerCase()}${give?' for our '+RESI[give].n.toLowerCase():''}.`,0);
+ for(const o of S.cit)if(o.age>=14&&Math.random()<.25)resExp(o,r);S.lh.trade++}
+/* ---- the god's hand in the ground ---- */
+const RVEIN=['malachite','galena','gold','hematite','silver','tin','chalco','nativecu','gems','coal'];
+function resAddDep(x,y,id,tier,size,god){const g=toG(x,y),key=rKey(g.gx,g.gy);S.depX[key]=[RESI[id].i,tier,Math.max(2,Math.round(size/2)),god?1:0];S.depXv=(S.depXv||0)+1;delete S.dep[key];RLIST=null;return key}
+function resDivine(k,x,y,wit){if(!S.lv9||!MAP||!MAP.DP)return;resEnsure();const W=(wit&&wit.length?wit:S.cit.filter(c=>Math.hypot(c.x-x,c.y-y)<8));let made=null;
+ if(k==='quake'||k==='raise'){for(const d of resList())if(!rVis(d)&&d.tier<3&&Math.hypot(d.x-x,d.y-y)<6){S.depR[d.key]=1;made=made||d.r}RLIST=null;
+  if(Math.random()<.6){const t=tileNear(5,(tx,ty,i)=>MAP.T[i]!==1&&!MAP.DP[i],x,y);if(t){const id=pick(RVEIN);resAddDep(t[0],t[1],id,0,60+Math.random()*80,1);made=RESI[id];chron(`⛰️ The ground split${Math.hypot(x-VX,y-VY)<14?' near the camp':''} and laid bare a seam of ${RESI[id].n.toLowerCase()}.`,1)}}}
+ else if(k==='volcano'){for(const id of ['obsidian','sulfur']){const t=tileNear(6,(tx,ty,i)=>MAP.T[i]!==1&&!MAP.DP[i]&&Math.hypot(tx-x,ty-y)>2,x,y);if(t)resAddDep(t[0],t[1],id,0,80,1)}made=RESI.obsidian;chron('🌋 The cooling lava left glassy black obsidian and stinking yellow sulfur on the slopes.',1)}
+ else if(k==='flood'||k==='river'){const t=tileNear(10,(tx,ty,i)=>MAP.T[i]===1&&MAP.B[i]!==B_OCEAN,x,y);if(t&&Math.random()<.7){const id=Math.random()<.7?'gold':'tin';resAddDep(t[0],t[1],id,0,40+Math.random()*40,1);made=RESI[id];chron(`🌊 When the waters fell, ${id==='gold'?'yellow flakes glittered':'heavy black pebbles lay'} in the fresh stream gravel.`,1)}}
+ if(made)for(const c of W)resExp(c,made,1);if(made)resEnv()}
+/* ---- per-tick upkeep ---- */
+function resTick(dt){resEnsure();if(!LIFE.rnear)resEnv();LIFE.rt=(LIFE.rt||0)+dt;if(LIFE.rt<5)return;const st=LIFE.rt;LIFE.rt=0;
+ S.poll=Math.max(0,S.poll-st*.00025);{const cap=15+S.cit.length*1.2;for(const id in S.mat)if(RESI[id]&&S.mat[id]>cap)S.mat[id]=cap} // spare stone is left lying about, not hoarded
+if(S.poll>.3&&!S.lh.poll1){S.lh.poll1=1;chron('🟠 The stream below the workings runs orange and the fish are gone.',1)}if(S.poll>.6&&!S.lh.poll2){S.lh.poll2=1;chron('🌫️ Smoke from the furnaces hangs over the land; the trees nearby are sickly.',1)}
+ if(S.poll>.2&&ECO&&ECO.A&&Math.random()<S.poll*.3){const f=ECO.A.find(a=>a.sp==='fish'&&!a.dead&&a.n>0&&Math.hypot(a.x-VX,a.y-VY)<14);if(f){f.n--;if(f.n<=0)f.dead=1}}
+ for(const c of S.cit)if(c.toxM&&c.age>c.ls&&Math.random()<.3){LIFE.cause='tox';lifeDeath(c,c.tox>1.5&&K('radioact')?'rad':'tox');break}
+ {const ids=Object.keys(S.mat).filter(id=>RESI[id]&&S.mat[id]>.5&&S.rf[id]);if(ids.length)for(let k=0;k<2;k++){const c=pick(S.cit);if(c&&c.age>=12)resExp(c,RESI[pick(ids)])}} // goods in the stores pass through many hands
+ LIFE.trT=(LIFE.trT||0)+st;if(LIFE.trT>45){LIFE.trT=0;resTrade()}
+ if(K('fire')&&S.camp&&S.camp.fuel>0&&sup('fuel')>.5){S.camp.fuel=Math.min(1,S.camp.fuel+st*.0012);supUse('fuel',st*.004)}}
+function resBackfill(){const add=(ids)=>{for(const id of ids)if(!S.rf[id])S.rf[id]={t:0,by:0,byN:'the ancestors',day:0,how:'Known since before memory'}};const ael=(s)=>{if(!S.el[s])S.el[s]={t:0,by:0,byN:'the ancestors',day:0,how:'Known since before memory'}};
+ if(K('tools'))add(['flint']);if(K('art'))add(['ochre']);if(K('pottery'))add(['clay']);if(K('fire'))ael('C');if(K('copper')){add(['malachite']);ael('Cu')}if(K('bronze')){add(['tin']);ael('Sn')}if(K('iron')){add(['hematite']);ael('Fe')}if(K('gunpow')){add(['sulfur','niter']);ael('S')}}
+/* ---- hooks into v9 daily life ---- */
+{const _lc=lifeChoose;lifeChoose=function(c){return resChoose(c,_lc(c))};
+ const _lt=lifeTarget;lifeTarget=function(c,a){if(a==='mine')return resMineTarget(c);if(a==='prospect')return resProspectTarget(c);if(a==='stone'&&LIFE.rnear&&Math.random()<.6){const L=LIFE.rnear.filter(d=>d.tier===0&&rUsed(d)<1&&['stone','mineral'].includes(d.r.k)&&d.dist<13);if(L.length){const d=pick(L);const t=tileNear(2,isOpen,d.x,d.y);if(t)return t}}return _lt(c,a)};
+ const _ld=lifeDo;lifeDo=function(c,p){if(c.act==='mine'||c.act==='prospect'){resDo(c,p);elTry(c);return}_ld(c,p);resTouch(c,p);if(c.act==='craft'&&(!p||c.tg&&Math.hypot(p.x-c.tg[0],p.y-c.tg[1])<2.2))resCraft(c);elTry(c)};
+ const _an=lifeActName;lifeActName=function(c){if(c.act==='mine')return(c.depN&&/oil|gas/.test(c.depN)?'working the well of ':'working the ')+(c.depN||'mine');return _an(c)};
+ const _le=lifeEnv;lifeEnv=function(){const e=_le();try{resEnv(e)}catch(err){}return e};
+ const _lD=lifeDivine;lifeDivine=function(k,x,y,wit){_lD(k,x,y,wit);resDivine(k,x,y,wit)};
+ const _lT=lifeTick;lifeTick=function(dt,off){_lT(dt,off);if(S.lv9&&S.camp)resTick(dt)};
+ const _ls=lifeStore;lifeStore=function(){return _ls()*(K('salt')&&(S.mat.salt||0)>1?1.25:1)};
+ const _bo=bOK;bOK=function(t){if(!_bo(t))return false;const M=S.mat||{};if(['wall','tower','temple','cathedral','arena'].includes(t))return sup('stone')+(M.stone||0)>4;if(t==='barracks'||t==='agoge')return sup('cu')+sup('fe')+(M.metal||0)>1;if(t==='bank')return sup('au')+sup('ag')+(M.silver||0)>1;if(t==='workshop')return sup('cu')+(M.metal||0)>.5;return true}}
+/* ============ v10: deposits on the map, Elements & Resources views ============ */
+function lifeFlashEl(c,e){LIFE.flash={cid:c.id,t:4.5,el:e.s}}
+function resObjs(objs){if(!S.lv9||!MAP||!MAP.DP)return;const L=resList();const vr=typeof viewRect==='function'?viewRect():null;
+ for(const d of L){if(!rVis(d))continue;if(vr){const q=P(d.x+.5,d.y+.5,0);if(q[0]<vr[0]-40||q[0]>vr[2]+40||q[1]<vr[1]-40||q[1]>vr[3]+40)continue}objs.push({k:d.x+d.y+.15,f:()=>resDraw(d)})}}
+function resDraw0(d){const a=P(d.x+.5,d.y+.5,0),g=ctx,toon=ART==='toon',r=d.r,c=r.col,u=rUsed(d),gone=u>=1,ox=a[0],oy=a[1],h=(d.i*7919)%97/97;
+ const rock=(x,y,rx,ry,col)=>{g.fillStyle=pal(col);g.beginPath();g.ellipse(x,y,rx,ry,0,0,6.3);g.fill();if(toon){g.strokeStyle=OUT;g.lineWidth=1;g.stroke()}else{g.fillStyle='rgba(255,255,255,.12)';g.beginPath();g.ellipse(x-rx*.3,y-ry*.35,rx*.45,ry*.35,0,0,6.3);g.fill()}};
+ if(gone){rock(ox,oy+1,8,4,toon?'#8d8a86':'#6d6a66');rock(ox+4,oy-1,4,2.5,toon?'#a19d97':'#7c7873');return}
+ const sh=d.tier>0&&u===0;
+ switch(r.art){
+ case'r':rock(ox-4,oy+1,5.5,3.6,c);rock(ox+3,oy-1,4.5,3.2,c);rock(ox,oy-3,3.6,2.8,shade(c,.15));break;
+ case'v':rock(ox,oy,8,4.5,toon?'#9a958e':'#6f6b66');g.strokeStyle=pal(c);g.lineWidth=toon?2:1.4;g.beginPath();g.moveTo(ox-6,oy+1);g.lineTo(ox-1,oy-1.5);g.lineTo(ox+5,oy-.5);g.stroke();disc(ox-2,oy-1,1.4,c);disc(ox+3,oy,1.1,c);break;
+ case'k':for(const[dx,dy,s]of[[-4,1,1],[2,0,1.2],[0,-2,.8]]){fillPolyD([[ox+dx-3*s,oy+dy+1],[ox+dx,oy+dy-5*s],[ox+dx+3*s,oy+dy+1]],c);line([ox+dx-.5,oy+dy-3*s],[ox+dx+.6,oy+dy-.5],'rgba(255,255,255,.7)',.7)}break;
+ case'g':{const t=T*2+h*6;for(let k=0;k<5;k++){const q=(t+k*1.3)%3;if(q<1.2){const s=Math.sin(q/1.2*Math.PI);g.fillStyle=`rgba(255,240,170,${(.9*s).toFixed(2)})`;const px=ox+((k*37+d.i)%13)-6,py=oy+((k*53+d.i)%7)-3;g.fillRect(px-.6,py-2*s,1.2,4*s);g.fillRect(px-2*s,py-.6,4*s,1.2)}}disc(ox-2,oy+1,1.2,c);disc(ox+2,oy,1,c);break}
+ case't':g.fillStyle=pal('#141012');g.beginPath();g.ellipse(ox,oy,9,4.5,0,0,6.3);g.fill();g.fillStyle='rgba(120,110,160,.35)';g.beginPath();g.ellipse(ox-2,oy-1,4,1.5,0,0,6.3);g.fill();{const q=(T*.7+h*3)%2;if(q<1){g.strokeStyle='rgba(60,50,50,.8)';g.lineWidth=.8;g.beginPath();g.arc(ox+3,oy,1+q*2,0,6.3);g.stroke()}}break;
+ case'w':g.fillStyle=pal(c);g.beginPath();g.ellipse(ox,oy,10,5,.2,0,6.3);g.fill();g.fillStyle=toon?'rgba(255,255,255,.8)':'rgba(255,255,255,.35)';for(let k=0;k<4;k++)g.fillRect(ox-6+k*3.5,oy-1+(k%2),2.2,1);if(toon){g.strokeStyle='rgba(30,20,60,.35)';g.lineWidth=.8;g.stroke()}break;
+ case'y':rock(ox,oy+.5,8,4,toon?'#c9b860':'#9a8c50');disc(ox-3,oy-1,2,c);disc(ox+2,oy,2.2,c);disc(ox,oy-2,1.6,c);{const q=(T*.5+h)%1;g.fillStyle=`rgba(240,240,220,${(.35*(1-q)).toFixed(2)})`;g.beginPath();g.arc(ox+1,oy-6-q*10,2+q*3,0,6.3);g.fill()}break;
+ case'b':g.fillStyle=pal(toon?'#b8622a':'#7d4a24');g.beginPath();g.ellipse(ox,oy,9,4.2,0,0,6.3);g.fill();g.fillStyle='rgba(255,160,80,.35)';g.beginPath();g.ellipse(ox-2,oy-1,4,1.4,0,0,6.3);g.fill();disc(ox+3,oy+1,1.6,c);disc(ox-4,oy+1,1.3,c);break;
+ case'c':rock(ox,oy,8,4.5,toon?'#7d6a55':'#5a4c3e');g.fillStyle=pal(c);g.fillRect(ox-7,oy-1.5,14,1.6);g.fillRect(ox-5,oy+1,10,1.2);break;
+ case's':g.fillStyle=pal(c);g.globalAlpha=.75;g.beginPath();g.ellipse(ox,oy,9,3.5,.3,0,6.3);g.fill();g.globalAlpha=1;for(let k=0;k<6;k++)disc(ox-6+k*2.4,oy+((k*3)%3)-1,.7,shade(c,-.2));break;
+ case'm':g.fillStyle=pal(c);g.beginPath();g.ellipse(ox,oy,8,3.8,0,0,6.3);g.fill();g.fillStyle='rgba(255,255,255,.18)';g.beginPath();g.ellipse(ox-2,oy-1,3,1,0,0,6.3);g.fill();break;
+ case'o':g.fillStyle='rgba(20,15,15,.55)';g.beginPath();g.ellipse(ox,oy,7,3.5,0,0,6.3);g.fill();break;
+ default:rock(ox,oy,5,3,c)}
+ if(sh){g.fillStyle='rgba(60,40,20,.25)';g.beginPath();g.ellipse(ox,oy,10,5,0,0,6.3);g.fill();line([ox+7,oy],[ox+7,oy-10],toon?'#8b5a2b':'#5e4630',1);fillPolyD([[ox+7,oy-10],[ox+12,oy-8.5],[ox+7,oy-7]],'#d23c3c')}
+ if(u>0){if(r.art==='o'){resDerrick(ox,oy,r.id==='gas')}else if(d.tier===0){g.fillStyle='rgba(40,30,20,.5)';g.beginPath();g.ellipse(ox+5,oy+2,3.5,1.8,0,0,6.3);g.fill()}else if(d.tier===1)resAdit(ox,oy);else resHead(ox,oy)}}
+
+function resDraw(d){const a=P(d.x+.5,d.y+.5,0),g=ctx,k=1.75,u=rUsed(d);g.save();g.translate(a[0],a[1]);g.scale(k,k);g.translate(-a[0],-a[1]);
+ if(u<1&&d.r.art!=='o'&&d.r.art!=='t'){g.fillStyle=pal(d.r.col);g.globalAlpha=ART==='toon'?.28:.2;g.beginPath();g.ellipse(a[0],a[1],12,6,0,0,6.3);g.fill();g.globalAlpha=1}
+ try{resDraw0(d)}finally{g.restore()}}
+function shade(c,k){const n=parseInt(c.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const f=v=>Math.max(0,Math.min(255,Math.round(k>0?v+(255-v)*k:v*(1+k))));return'#'+((1<<24)+(f(r)<<16)+(f(g)<<8)+f(b)).toString(16).slice(1)}
+function resAdit(x,y){const w=ART==='toon'?'#8b5a2b':'#5e4630';ctx.fillStyle='#120e0c';ctx.beginPath();ctx.ellipse(x+5,y-1,3.2,4,0,Math.PI,0);ctx.lineTo(x+8.2,y+1);ctx.lineTo(x+1.8,y+1);ctx.fill();line([x+1.6,y+1.5],[x+1.6,y-4.5],w,1.3);line([x+8.4,y+1.5],[x+8.4,y-4.5],w,1.3);line([x+1,y-4.6],[x+9,y-4.6],w,1.4);fillPolyD([[x-6,y+3],[x-1,y+2],[x-3,y-1]],ART==='toon'?'#9a948a':'#6f6a63')}
+function resHead(x,y){const w=ART==='toon'?'#6b4a2b':'#4a3a2c';line([x-4,y+2],[x,y-20],w,1.4);line([x+4,y+2],[x,y-20],w,1.4);line([x-2,y-8],[x+2,y-8],w,1);ctx.strokeStyle=pal('#444');ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(x,y-20,3.5,0,6.3);ctx.stroke();line([x,y-20],[x+9,y+1],'#333',.6);if(K('steam')){const q=(T*.6)%1;ctx.fillStyle=`rgba(220,220,220,${(.4*(1-q)).toFixed(2)})`;ctx.beginPath();ctx.arc(x+8,y-6-q*10,2+q*3,0,6.3);ctx.fill()}}
+function resDerrick(x,y,gas){const w=ART==='toon'?'#5a5a66':'#44444c';line([x-5,y+2],[x,y-24],w,1.2);line([x+5,y+2],[x,y-24],w,1.2);for(let k=1;k<5;k++){const t=k/5,yy=y+2-26*t,hw=5*(1-t);line([x-hw,yy],[x+hw,yy],w,.7)}if(gas){const f=.8+Math.sin(T*9)*.2;fillPolyD([[x+6,y-2],[x+8,y-10*f],[x+10,y-2]],'#ffb030')}}
+{const _lo=lifeObjs;lifeObjs=function(objs,vis){_lo(objs,vis);if(S&&S.lv9)resObjs(objs)}}
+// pick tool for miners and prospectors
+{const _lp=lifeProp;lifeProp=function(p,c){if(c&&(c.act==='mine'||c.act==='prospect')){const a=P(p.x,p.y,0),toon=ART==='toon',hx=a[0]+4,hh=a[1]-8,sw=p.doing===c.act?Math.sin(T*6+(p.ph||0)):0,w=toon?'#8b5a2b':'#5e4630';const tip=[hx+3+sw*3,hh-8+sw*4];line([hx-1,hh+3],tip,w,toon?1.6:1.1);line([tip[0]-3,tip[1]+1],[tip[0]+3,tip[1]-1],K('iron')?'#5a5f66':K('copper')?'#c46a2c':'#a7a9b4',toon?1.6:1.2);if(c.act==='mine'&&p.doing==='mine'&&Math.random()<.08&&typeof burst==='function')burst(p.x+.3,p.y,1,'#d8c8a8');return}_lp(p,c)}}
+/* ---- Knowledge tab: three views ---- */
+let knView='ideas',elOpen=null,resOpen=null;
+function knSet(v){knView=v;lifeKnowUI()}
+const ELC={am:['#ff8a7a','Alkali metals'],ae:['#ffbf6a','Alkaline earths'],tm:['#f7d774','Transition metals'],pm:['#9fd6a8','Other metals'],md:['#7fd6c8','Metalloids'],nm:['#8fc4ff','Non-metals'],ha:['#b9a6ff','Halogens'],ng:['#e3a6ff','Noble gases'],la:['#ffa6c9','Lanthanides'],ac:['#ff9fb0','Actinides']};
+function knBar(){const n=Object.keys(S.el||{}).length,m=Object.keys(S.rf||{}).length;return`<div class="knbar"><button class="${knView==='ideas'?'on':''}" onclick="knSet('ideas')">💡 Ideas</button><button class="${knView==='el'?'on':''}" onclick="knSet('el')">⚛️ Elements ${n}/118</button><button class="${knView==='res'?'on':''}" onclick="knSet('res')">⛏️ Resources ${m}</button></div>`}
+{const _k=lifeKnowUI;lifeKnowUI=function(){const el=$('upList');if(!el||!S||!S.lv9)return;resEnsure();if(knView==='el'){LIFE.dirty=false;el.innerHTML=knBar()+elUI();elBind(el);return}if(knView==='res'){LIFE.dirty=false;el.innerHTML=knBar()+resUI();resBind(el);return}_k();el.insertAdjacentHTML('afterbegin',knBar())}}
+function elUI(){const E=S.el||{},n=Object.keys(E).length;let cells='';for(const e of ELT){const[rw,cl]=elPos(e.z),k=E[e.s],col=ELC[e.c][0];cells+=`<div class="pt-c${k?' on':''}${elOpen===e.s?' sel':''}" data-e="${e.s}" style="grid-row:${rw+1+(rw>=8?0:0)};grid-column:${cl+1};${k?`background:${col}`:''}">${k?`<b>${e.s}</b>`:`<i>${e.z}</i>`}</div>`}
+ cells+=`<div class="pt-c gap" style="grid-row:6;grid-column:3">57–71</div><div class="pt-c gap" style="grid-row:7;grid-column:3">89–103</div>`;
+ let det='';const s=elOpen&&ELS[elOpen];if(s){const k=E[s.s];det=`<div class="card el-d"><div class="el-big" style="background:${k?ELC[s.c][0]:'#2b2350'}">${k?s.s:'?'}<small>${s.z}</small></div><div>${k?`<b>${s.n}</b> · ${ELC[s.c][1]}<br><small>${k.by?`Discovered by ${citLink(k.by,k.byN)}${k.byA?`, aged ${k.byA}`:''}, on day ${k.day}.`:'Known since before memory.'}</small><div class="kn-how">“${esc(k.how)}”</div><small>Found in: ${esc(s.m)}. Crust: ${s.ppm>=1?Math.round(s.ppm).toLocaleString()+' ppm':s.ppm>0?s.ppm+' ppm':'none (made by people)'}.</small>`:`<b>Element ${s.z}</b><br><small>Not yet discovered by your people.${TECH[s.t]?` It can only be found by people who know ${TECH[s.t].i} ${TECH[s.t].n}${K(s.t)?' (they do)':''}.`:''}${s.r.length?` It needs ${s.r.map(id=>RESI[id].ic).join(' ')} ore.`:''}</small>`}</div></div>`}
+ const recent=Object.entries(E).filter(([s,k])=>k.by).sort((a,b)=>b[1].t-a[1].t).slice(0,6).map(([s,k])=>`<li><b>${ELS[s].n}</b> · day ${k.day} · ${esc(k.byN)}</li>`).join('');
+ const leg=Object.keys(ELC).map(k=>`<span><i style="background:${ELC[k][0]}"></i>${ELC[k][1]}</span>`).join('');
+ return`<div class="card kn-hd"><b>⚛️ The elements</b><small>${n} of 118 discovered by the ${esc(S.name)}</small><div class="kn-tip">Each element appears only when someone in your world first isolates it: native copper hammered cold, lead melted out of galena, phosphorus boiled from urine, sodium torn from salt by electricity. Tap a square.</div></div>
+ <div class="pt">${cells}</div><div class="pt-leg">${leg}</div>${det}${recent?`<div class="card"><b>Latest</b><ul class="el-rec">${recent}</ul></div>`:''}`}
+function elBind(el){el.querySelectorAll('.pt-c[data-e]').forEach(b=>b.onclick=()=>{elOpen=elOpen===b.dataset.e?null:b.dataset.e;lifeKnowUI()});el.querySelectorAll('.cl').forEach(a=>a.onclick=()=>openCit(citById(+a.dataset.cid)))}
+function resUI(){const R=S.rf||{},M=S.mat||{},near=LIFE.rnear||[];const by={};for(const r of RES){(by[r.k]=by[r.k]||[]).push(r)}
+ const vis=near.filter(rVis),acc=near.filter(rAcc),worked=near.filter(d=>rUsed(d)>0);
+ let h=`<div class="card kn-hd"><b>⛏️ Resources</b><small>${Object.keys(R).length} of ${RES.length} known · ${vis.length} deposits seen near camp · ${acc.length} workable · ${worked.length} being worked</small>
+ <div class="kn-life">Pollution ${Math.round((S.poll||0)*100)}% · wealth ${Math.round(resWealth())} · tools ×${resToolMult().toFixed(2)}${K('mining')?'':' · <small>Only surface deposits can be worked until someone discovers ⛏️ Mining.</small>'}</div>
+ <div class="kn-tip">People notice what they walk past and work with: a glassy pebble, green stains on a hill, glitter in a stream. Hidden veins need prospectors; deep ones need shafts and pumps. Every deposit runs out.</div></div>`;
+ for(const k in RKIND){const L=by[k]||[];const kn=L.filter(r=>R[r.id]);h+=`<div class="kn-era"><h4>${RKIND[k][0]} ${RKIND[k][1]} <small>${kn.length}/${L.length}</small></h4><div class="kn-g">`;
+  for(const r of kn){const k2=R[r.id],op=resOpen===r.id,nd=near.filter(d=>d.r.id===r.id&&rVis(d)),st=M[r.id]||0;
+   h+=`<div class="card kn res${op?' open':''}" data-r="${r.id}"><div class="kn-t"><span class="kn-i">${r.ic}</span><b>${r.n}</b>${k2.god?' <span class="kn-god">✨</span>':''}</div><small>${st>=.1?`${st.toFixed(st<10?1:0)} in store`:'none in store'}${nd.length?` · ${nd.length} nearby${nd.some(d=>rUsed(d)>0)?' (worked)':''}`:''} · ${r.u.map(u=>RUSE[u]||u).join(', ')}</small>
+   ${op?`<div class="kn-how">“${esc(k2.how)}.”${k2.by?` <small>(${esc(k2.byN)}, day ${k2.day})</small>`:''}</div><div class="kn-fx">${esc(r.note)}.${r.el.length?` Contains ${r.el.join(', ')}.`:''}${nd.length?` Deposits here: ${nd.map(d=>`${TIERN[d.tier]}, ${Math.round((1-rUsed(d))*100)}% left`).slice(0,3).join('; ')}.`:''}</div>`:''}</div>`}
+  const un=L.length-kn.length;if(un)h+=`<div class="card kn sil"><div class="kn-t"><span class="kn-i">❔</span><b>${un} unknown</b></div><small>Not yet found here, or not yet recognised.</small></div>`;h+='</div></div>'}
+ return h}
+const RUSE={tool:'tools',build:'building',fuel:'fuel',metal_cu:'copper',metal_sn:'tin for bronze',metal_fe:'iron',metal_pb:'lead',metal_ag:'silver',metal_au:'gold',metal_hg:'mercury',metal_zn:'zinc',metal_as:'arsenical bronze',glass:'glass',pigment:'pigment',trade:'trade',med:'medicine',preserve:'preserving food',powder:'gunpowder',flux:'flux',fert:'fertiliser',nuclear:'nuclear fuel',alum:'aluminium',chem:'chemistry',pottery:'pottery',cloth:'cloth',cord:'rope',lime:'lime',alloy:'alloys'};
+function resBind(el){el.querySelectorAll('.res[data-r]').forEach(b=>b.onclick=()=>{resOpen=resOpen===b.dataset.r?null:b.dataset.r;lifeKnowUI()})}
+// citizen profile: what they found, what poisoned them
+{const _lp2=lifeProfile;lifeProfile=function(c){let h=_lp2(c);if(!S.lv9||!c.sk)return h;const f=Object.entries(S.rf||{}).filter(([id,k])=>k.by===c.id).map(([id])=>RESI[id].ic+' '+RESI[id].n),e=Object.entries(S.el||{}).filter(([s,k])=>k.by===c.id).map(([s])=>s);
+ if(f.length||e.length||c.tox>.2)h+=`<div class="cps"><h5>Finds</h5>${f.length?`<p><small>⛏️ Found: ${f.join(', ')}</small></p>`:''}${e.length?`<p><small>⚛️ Isolated: ${e.join(', ')}</small></p>`:''}${c.tox>.2?`<p><small>☠️ Poisoned by ore: ${c.tox>1?'gravely':'mildly'}</small></p>`:''}</div>`;return h}}
 /* ============ UI ============ */
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;$('toast').appendChild(t);setTimeout(()=>t.remove(),3500);while($('toast').children.length>2)$('toast').firstChild.remove()}
 let mQ=[],mOpen=false,mLock=false;
