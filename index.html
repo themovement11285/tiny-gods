@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="tg-version" content="v10-resources">
+<meta name="tg-version" content="v11-biology">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0e2a">
@@ -179,6 +179,21 @@ body[data-art=toon] .kn{border:2px solid #1d1240}
 .pt-leg{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:10px;color:#bdb4e8;margin:4px 0 8px}.pt-leg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:3px;vertical-align:-1px}
 .el-d{display:flex;gap:10px;align-items:flex-start}.el-big{min-width:54px;height:62px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:22px;font-weight:800;color:#1a1530}.el-big small{font-size:10px;font-weight:600}
 .el-rec{margin:4px 0 0 16px;padding:0;font-size:12px}
+</style>
+<style>
+.cptabs{display:flex;gap:6px;margin:8px 0 2px}.cptabs button{flex:1;padding:7px;border-radius:10px;border:1px solid #3a2f6e;background:#1d1640;color:#cfc6ff;font-weight:700;font-size:13px;position:relative}.cptabs button.on{background:#5b47d6;color:#fff}
+.bddot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#ff4d6d;vertical-align:2px}
+.bdwrap{display:flex;gap:10px;align-items:flex-start;margin-top:8px}.bdfig{flex:0 0 44%}.bdsvg{width:100%;height:auto;display:block;background:radial-gradient(circle at 50% 40%,#2b2357,#171233);border-radius:12px}.bdsvg.real{background:radial-gradient(circle at 50% 40%,#2c2a30,#18171b)}
+.bdinfo{flex:1;min-width:0}.bdinfo .tr{font-size:10.5px}.bdinfo .tr span{min-width:62px}.bdinfo .tr .cb{flex:1;width:auto;min-width:24px}.bdinfo .tr small{margin-left:4px;white-space:nowrap;color:#bdb4e8;min-width:44px;text-align:right}
+.bdst{display:inline-block;padding:3px 9px;border-radius:9px;background:#3a2f6e;font-weight:800;font-size:12px;margin-bottom:6px}.bdst.ok{background:#2e6a3e}.bdst.bad{background:#8a2338}
+.bdlay{display:flex;gap:3px;margin-top:5px}.bdlay button{flex:1;font-size:9px;padding:4px 1px;border-radius:7px;border:1px solid #3a2f6e;background:#1d1640;color:#9d94cc}.bdlay button.on{color:#fff;background:#3a2f6e}
+.bdsvg .hit{stroke:var(--hc)!important;stroke-width:3.2;opacity:1!important;animation:bdp 1.4s ease-in-out infinite}.bdsvg ellipse.hit{fill:var(--hc)!important}.bdmk{opacity:.8;animation:bdp 1.4s ease-in-out infinite}
+@keyframes bdp{50%{opacity:.35}}
+.bdl2{list-style:none;margin:4px 0;padding:0}.bdl2 li{margin:0 0 6px;line-height:1.3}.bdd{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0}
+.hgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}.hcard{background:#1d1640;border:1px solid #3a2f6e;border-radius:12px;padding:8px;display:flex;flex-direction:column}.hcard b{font-size:22px}.hcard span{font-size:12px;font-weight:700}.hcard small{font-size:10px;color:#9d94cc}
+.hbar{display:flex;align-items:center;gap:6px;font-size:12px;margin:3px 0}.hbar span{flex:0 0 46%}.hbar i{flex:1;height:8px;background:#2b2350;border-radius:4px;overflow:hidden}.hbar em{display:block;height:100%;background:linear-gradient(90deg,#ff8095,#ffb04a)}.hbar small{width:32px;text-align:right}
+.htab{width:100%;font-size:11px;border-collapse:collapse}.htab th,.htab td{padding:3px 2px;text-align:left;border-bottom:1px solid #2b2350}
+.hmed{display:flex;flex-wrap:wrap;gap:4px}.hmed span{font-size:10px;padding:3px 6px;border-radius:8px;background:#211a45;color:#6f679c}.hmed span.on{background:#2e6a3e;color:#eaffea}
 </style>
 </head>
 <body>
@@ -552,24 +567,24 @@ function cast(id,tx,ty){if(POW[id]&&POW[id].env)return envCast(id,tx,ty);
   divine(id,tx,ty,{pl});armed=null;derive();updateUI();checkQuest();return true}
  if(p.g){S.stats.bless++;snd('good');
   if(id==='harvest'){const fs=farmsIn(tx,ty,3.5);fs.forEach(b=>{b.bless=30;const[cx,cy]=bCenter(b);burst(cx,cy,14,'#ffe27a');FX.push({k:'beam',x:cx,y:cy,t:0,d:1.6,c:'#ffe27a'})});const g=fs.length*(8+f*.5);addFood(g);S.t.bless=30;addLove(5);addHap(4);fl('🌾 +'+fmt(g)+' food, '+fs.length+' farm'+(fs.length>1?'s':'')+' blessed','#9fe870',tx,ty);glog('🌾 You blessed '+fs.length+' farm(s).')}
-  if(id==='heal'){S.t.plague=0;const n=Math.max(1,f*.05);addPop(n);addHap(6);addLove(5);FX.push({k:'ring',x:tx,y:ty,r:POW_R.heal,t:0,d:1.2,c:'#7dffb0'});FX.push({k:'beam',x:tx,y:ty,t:0,d:1.6,c:'#7dffb0'});let rep=0;nearB(tx,ty,POW_R.heal).forEach(b=>{if(b.ruin){b.rb=Math.max(b.rb,.5);rep++}b.burn=0;b.hp=Math.min(1,b.hp+.6)});fl('💚 +'+Math.ceil(n)+' people'+(rep?', '+rep+' ruin(s) mending':''),'#7dffb0',tx,ty);burst(tx,ty,24,'#7dffb0');glog('💚 You healed your people and mended buildings.')}
+  if(id==='heal'){S.t.plague=0;const n=S.lv9?bodyHealCast(tx,ty):Math.max(1,f*.05);if(!S.lv9)addPop(n);addHap(6);addLove(5);FX.push({k:'ring',x:tx,y:ty,r:POW_R.heal,t:0,d:1.2,c:'#7dffb0'});FX.push({k:'beam',x:tx,y:ty,t:0,d:1.6,c:'#7dffb0'});let rep=0;nearB(tx,ty,POW_R.heal).forEach(b=>{if(b.ruin){b.rb=Math.max(b.rb,.5);rep++}b.burn=0;b.hp=Math.min(1,b.hp+.6)});fl((S.lv9?'💚 '+n+' healed':'💚 +'+Math.ceil(n)+' people')+(rep?', '+rep+' ruin(s) mending':''),'#7dffb0',tx,ty);burst(tx,ty,24,'#7dffb0');glog('💚 You healed your people and mended buildings.')}
   if(id==='inspire'){S.t.inspire=20;const k=tgt&&tgt.t!=='home'&&tgt.t!=='wall'?25:15,b=D.ps*k;gainRes(b);addLove(4);addHap(3);if(tgt)tgt.bless=Math.max(tgt.bless,0.01);FX.push({k:'beam',x:tx,y:ty,t:0,d:1.8,c:'#fff3a0'});FX.push({k:'ring',x:tx,y:ty,r:2,t:0,d:1,c:'#fff3a0'});fl('✨ +'+fmt1(b)+' '+CIV[S.civ].res,'#fff3a0',tx,ty);burst(tx,ty,30,'#fff3a0');glog('✨ You inspired them: output +80%.')}
   if(id==='rain'){S.t.rain=30;S.t.drought=0;addFood(f*2);addLove(3);addHap(2);FX.push({k:'cloud',x:tx,y:ty,r:POW_R.rain,t:0,d:6,c:'#9cc8ff',drop:1});nearB(tx,ty,POW_R.rain+1).forEach(b=>{b.burn=0});fl('🌧️ Rain falls, fires die','#8fc8ff',tx,ty);glog('🌧️ You sent rain.')}
  }else{S.stats.wrath++;
   if(id==='lightning'){snd('thunder');flash(1);shake(16);FX.push({k:'bolt',x:tx,y:ty,t:0,d:.4});SCORCH.push({x:tx,y:ty,t:60});burst(tx,ty,20,'#ffd54a');
    if(riv){S.rv.R=R*.9;rivalFire=Math.max(rivalFire,6);addFear(3);addHap(2);addLove(2);fl('⚡ Rival -10%','#ffd54a',tx,ty);glog('⚡ Lightning scorched the '+CIV[S.civ].rival.n+'.')}
-   else if(tgt){damageB(tgt,.55,14);addFear(8);addHap(-3);addLove(-2);let k=0;if(Math.random()<.5){k=1;S.pop=Math.max(0,S.pop-1);removeNear(1,tx,ty)}fl('⚡ '+BLD[tgt.t].n+' struck!'+(k?' -1 person':''),'#ff8095',tx,ty);glog('⚡ You struck your own '+BLD[tgt.t].n+'.')}
+   else if(tgt){damageB(tgt,.55,14);addFear(8);addHap(-3);addLove(-2);let k=0;if(Math.random()<.5){k=1;S.pop=Math.max(0,S.pop-1);BODY_RN='bolt';removeNear(1,tx,ty);BODY_RN=0}fl('⚡ '+BLD[tgt.t].n+' struck!'+(k?' -1 person':''),'#ff8095',tx,ty);glog('⚡ You struck your own '+BLD[tgt.t].n+'.')}
    else{let near=PPL.filter(q=>Math.hypot(q.x-tx,q.y-ty)<1.6&&!q.hidden).length;
-    if(near){const k=Math.max(1,Math.round(f*.03));S.pop=Math.max(0,S.pop-k);removeNear(k,tx,ty);addFear(10);addHap(-4);addLove(-2);fl('⚡ -'+k+' people','#ff8095',tx,ty);glog('⚡ You struck down '+k+' of your own.')}
+    if(near){const k=Math.max(1,Math.round(f*.03));S.pop=Math.max(0,S.pop-k);BODY_RN='bolt';removeNear(k,tx,ty);BODY_RN=0;addFear(10);addHap(-4);addLove(-2);fl(S.lv9?'⚡ '+k+' struck':'⚡ -'+k+' people','#ff8095',tx,ty);glog('⚡ You struck down '+k+' of your own.')}
     else{if(own){addFear(3);addHap(-1)}else addFear(1);fl('⚡ Scorched earth','#ffd54a',tx,ty);glog('⚡ A bolt scars the land.')}}}
   if(id==='plague'){snd('bad');FX.push({k:'cloud',x:tx,y:ty,r:POW_R.plague,t:0,d:5,c:'#a6e22e'});
-   if(!riv){const k=f*.08;S.pop-=k;S.t.plague=25;addFear(15);addHap(-8);addLove(-3);removeNear(Math.round(k),tx,ty);fl('🦠 -'+Math.ceil(k)+' people','#a6e22e',tx,ty);glog('🦠 You sent plague on your own people.')}
+   if(!riv&&S.lv9){S.t.plague=25;addFear(15);addHap(-8);addLove(-3);const n=bodyPlagueCast(tx,ty);fl('🦠 '+n+' fell sick','#a6e22e',tx,ty);glog('🦠 You sent plague on your own people.')}else if(!riv){const k=f*.08;S.pop-=k;S.t.plague=25;addFear(15);addHap(-8);addLove(-3);removeNear(Math.round(k),tx,ty);fl('🦠 -'+Math.ceil(k)+' people','#a6e22e',tx,ty);glog('🦠 You sent plague on your own people.')}
    else{S.rv.R=R*.82;rivalFire=Math.max(rivalFire,3);addFear(5);addHap(2);fl('🦠 Rival -18%','#a6e22e',tx,ty);glog('🦠 Plague ravaged the rival camp.')}}
   if(id==='famine'){snd('bad');FX.push({k:'cloud',x:tx,y:ty,r:POW_R.famine,t:0,d:5,c:'#c89a50'});
    if(!riv){S.food=0;S.t.famine=30;addFear(14);addHap(-8);addLove(-4);fl('🍂 Famine: crops wither','#e0a050',tx,ty);glog('🍂 You withered their fields.')}
    else{S.rv.R=R*.85;addFear(4);fl('🍂 Rival -15%','#e0a050',tx,ty);glog('🍂 Famine gripped the rival tribe.')}}
   if(id==='flood'){snd('thunder');shake(10);S.t.flood=20;FX.push({k:'flood',x:tx,y:ty,r:POW_R.flood,t:0,d:7});
-   if(!riv){const k=f*.1;S.pop-=k;S.food*=.6;addFear(18);addHap(-10);addLove(-4);removeNear(Math.round(k),tx,ty);nearB(tx,ty,POW_R.flood).forEach(b=>damageB(b,.3,0));fl('🌊 -'+Math.ceil(k)+' people, buildings flooded','#6fb8ff',tx,ty);glog('🌊 A great flood swept through your village.')}
+   if(!riv){const k=f*.1;S.pop-=k;S.food*=.6;addFear(18);addHap(-10);addLove(-4);BODY_RN='drown';removeNear(Math.round(k),tx,ty);BODY_RN=0;nearB(tx,ty,POW_R.flood).forEach(b=>damageB(b,.3,0));fl('🌊 -'+Math.ceil(k)+' people, buildings flooded','#6fb8ff',tx,ty);glog('🌊 A great flood swept through your village.')}
    else{S.rv.R=R*.75;S.raidT+=60;addFear(5);fl('🌊 Rival -25%','#6fb8ff',tx,ty);glog('🌊 The rival camp was washed away.')}}
   if(navigator.vibrate&&navigator.userActivation&&navigator.userActivation.hasBeenActive)try{navigator.vibrate(40)}catch(e){}
  }
@@ -749,7 +764,7 @@ function resolveRaid(mode,auto){
  else if(mode===1){S.food*=.7;S.res=Math.max(0,S.res-D.ps*10);addHap(-3);msg='💰 Tribute paid. The raiders leave, laughing.';raidOrder('flee')}
  else{const win=D.def*rnd(.75,1.25)>=P;
   if(win){const b=D.ps*30;gainRes(b);if(S.lv9)S.lh.war++;addLove(3);addFear(S.civ==='spart'?5:0);S.stats.raids++;msg=`🛡️ Your defenders hold! Plunder: +${fmt(b)} ${c.res}.`;snd('era');shake(6);raidOrder('flee')}
-  else{const k=S.lv9?Math.max(1,Math.round(S.pop*.06*(typeof resDefMul==='function'?resDefMul():1))):Math.max(1,S.pop*.12);S.pop=Math.max(0,S.pop-k);if(S.lv9){LIFE.cause='raid';S.lh.war++}S.food*=.65;addHap(-10);msg=`💀 The raiders broke through. ${Math.ceil(k)} people lost, food stolen.`;snd('bad');shake(10);const tg=S.bld.filter(q=>q.prog>=1&&!q.ruin).sort((a,b)=>Math.hypot(bCenter(a)[0]-RX,bCenter(a)[1]-RY)-Math.hypot(bCenter(b)[0]-RX,bCenter(b)[1]-RY)).slice(0,1+Math.floor(Math.random()*3));tg.forEach(q=>damageB(q,.5,12));raidOrder('attack',tg);if(tg.length)msg+=' '+tg.length+' building(s) are burning!'}}
+  else{let k=S.lv9?Math.max(1,Math.round(S.pop*.06*(typeof resDefMul==='function'?resDefMul():1))):Math.max(1,S.pop*.12);if(S.lv9){k=bodyRaid(k);S.lh.war++}else S.pop=Math.max(0,S.pop-k);S.food*=.65;addHap(-10);msg=`💀 The raiders broke through. ${S.lv9&&!k?'No one was killed, but many are wounded':Math.ceil(k)+(k===1?' person':' people')+' killed'}, food stolen.`;snd('bad');shake(10);const tg=S.bld.filter(q=>q.prog>=1&&!q.ruin).sort((a,b)=>Math.hypot(bCenter(a)[0]-RX,bCenter(a)[1]-RY)-Math.hypot(bCenter(b)[0]-RX,bCenter(b)[1]-RY)).slice(0,1+Math.floor(Math.random()*3));tg.forEach(q=>damageB(q,.5,12));raidOrder('attack',tg);if(tg.length)msg+=' '+tg.length+' building(s) are burning!'}}
  if(auto)msg='(No orders were given.) '+msg;
  S.raid=null;glog('⚔️ Raid: '+msg.replace(/<[^>]+>/g,''));derive();renderBanners();updateUI();checkQuest();
  setTimeout(()=>modal({emoji:'⚔️',title:'Raid result',body:msg,btns:[{t:'Continue',cls:'gold'}]}),60)}
@@ -2567,7 +2582,7 @@ function graze(a,d,h){const i=tIdx(a.x,a.y);if(i<0)return;const want=(d.hr||.005
  if(d.food==='browse'&&MAP.T[i]===3&&ECO.TS[i]>=1&&g<.15){a.h=Math.max(0,a.h-want*.8);if(Math.random()<.0012*h*d.sz){ECO.TS[i]=.6}return}
  const e=Math.min(g,want*d.sz*.55);ECO.GR[i]=g-e;a.h=Math.max(0,a.h-e/(d.sz*.55)*1.0);if(g<.08)a.dt=Math.min(a.dt,.3)}
 function predAttack(a,d,c,x,y){ECO.atkCd=r2(200,320);a.ak++;const guards=S.cit.filter(q=>q.job==='guard').length+(S.bld.some(b=>b.t==='tower'&&!b.ruin)?2:0);
- const kill=S.pop>=8&&Math.random()<.35*(d.danger||.3)/(1+guards*.15)*(c.age<12||c.age>64?1.8:1);const pl=bioPlace(x,y)||placeName(x,y);
+ const pl=bioPlace(x,y)||placeName(x,y);if(S.lv9&&S.cit.includes(c)){if(bodyBeastHit(c,Object.assign({},d,{danger:(d.danger||.3)/(1+guards*.15)}),'attack',pl)){a.me=1;a.h=Math.max(0,a.h-.6);ECO.human=(ECO.human||0)+1}return}const kill=S.pop>=8&&Math.random()<.35*(d.danger||.3)/(1+guards*.15)*(c.age<12||c.age>64?1.8:1);
  if(kill){a.me=1;a.h=Math.max(0,a.h-.6);ECO.human=(ECO.human||0)+1;const nm=c.n;
   if(S.pop>1)S.pop--;removeCit(c,'beast');divine('beast',x,y,{pl,dead:1});ECO.C.push({id:ECO.cid++,x,y,sp:'wolf',meat:.4,t:60,hum:1});
   ecoLog(`${d.e} ${nm} was killed by a ${d.n.toLowerCase()} near ${pl}.`,2)}
@@ -2589,7 +2604,7 @@ function humanStep(h){const e=ECO;e.huntT+=h;e.fishT+=h;e.gathT+=h;e.tameT+=h;if
  if(e.tameT>=20){e.tameT=0;tameStep()}}
 function huntOnce(hn,eraM){const e=ECO;const g=e.A.filter(a=>!a.dead&&!a.dom&&(SP[a.sp].cls==='herb'||SP[a.sp].cls==='legend'&&SP[a.sp].look!=='serpent'||(SP[a.sp].cls==='pred'&&!SP[a.sp].fly))&&Math.hypot(a.x-VX,a.y-VY)<(10+S.era*3));if(!g.length){e.miss++;return}
  const a=g[Math.floor(Math.random()*g.length)],d=SP[a.sp];if(d.cls==='pred'&&!(a.me||Math.random()<.15))return;
- const p=d.legend?.08:clamp(.55*eraM/(1+d.sz*.15),.1,.9);if(Math.random()>p){if(d.danger&&Math.random()<d.danger*.35){const c=S.cit.filter(c=>c.job==='hunter')[0];if(c){if(S.pop>=8&&Math.random()<.2){const pl=bioPlace(a.x,a.y)||placeName(a.x,a.y);if(S.pop>1)S.pop--;removeCit(c,'beast');divine('beast',a.x,a.y,{pl,dead:1});ecoLog(`${d.e} ${c.n} was killed hunting a ${d.n.toLowerCase()} near ${pl}.`,2)}else{c.nd.s=Math.max(0,c.nd.s-.3);ecoLog(`${d.e} A ${d.n.toLowerCase()} gored a hunter, who limped home.`,0)}}}return}
+ const p=d.legend?.08:clamp(.55*eraM/(1+d.sz*.15),.1,.9);if(Math.random()>p){if(d.danger&&Math.random()<d.danger*.35){const c=S.cit.filter(c=>c.job==='hunter')[0];if(c){if(S.lv9){bodyBeastHit(c,d,'hunt',bioPlace(a.x,a.y)||placeName(a.x,a.y))}else if(S.pop>=8&&Math.random()<.2){const pl=bioPlace(a.x,a.y)||placeName(a.x,a.y);if(S.pop>1)S.pop--;removeCit(c,'beast');divine('beast',a.x,a.y,{pl,dead:1});ecoLog(`${d.e} ${c.n} was killed hunting a ${d.n.toLowerCase()} near ${pl}.`,2)}else{c.nd.s=Math.max(0,c.nd.s-.3);ecoLog(`${d.e} A ${d.n.toLowerCase()} gored a hunter, who limped home.`,0)}}}return}
  const vp=PPL.find(q=>{const c=CIDX.get(q.cid);return c&&c.job==='hunter'&&!q.hidden});if(vp&&!off){vp.hunt={x:a.x,y:a.y,t:3}}
  anDie(a,'hunted');(e.hk=e.hk||{})[a.sp]=(e.hk[a.sp]||0)+1;addFood(d.yield||3);
  if(d.legend){divine('legend',a.x,a.y,{pl:bioPlace(a.x,a.y)||placeName(a.x,a.y),sk:'w'})}
@@ -3134,7 +3149,7 @@ const ENVF={
   for(const a of ECO.A)if(!a.dead&&Math.hypot(a.x-tx,a.y-ty)<R*1.4)a.w=Math.min(1.2,a.w+.55);if(ECO.wx.k!=='rain')ECO.wx={k:'heat',t:120};const own=Math.hypot(tx-VX,ty-VY)<R+6;if(own){S.t.heat=Math.max(S.t.heat||0,60);addHap(-4)}
   cldAdd(tx,ty,R,-.4,.6);snd('bad');DFX.push({k:'haze',x:tx,y:ty,r:R,t:0,d:10,c:'#ff6a3a',sun:1});return{msg:`🌡️ A heatwave scorches ${bioPlace(tx,ty)||'the land'}.${fires?' The dry woods caught fire.':''}`}},
  quake(tx,ty,R){shake(26);flash(.25);snd('thunder');let hitB=0;for(const b of nearB(tx,ty,R+1)){damageB(b,.3+Math.random()*.45,Math.random()<.25?8:0);hitB++}
-  let k=0;const near=citNear(tx,ty,R);if(near.length&&Math.random()<.7)k=envKill(Math.max(1,Math.round(near.length*.12)),tx,ty);
+  let k=0;const near=citNear(tx,ty,R);if(near.length&&Math.random()<.7)k=envKill(Math.max(1,Math.round(near.length*.12)),tx,ty,'quake');
   if(Math.hypot(RX-tx,RY-ty)<R+2){S.rv.R*=.85;rivalFire=Math.max(rivalFire,4)}
   const a=Math.random()*Math.PI,ca=Math.cos(a),sa=Math.sin(a),L=R*1.3;let fis=0;
   envTiles(tx,ty,L,(i,x,y)=>{const dx=x+.5-tx,dy=y+.5-ty,along=dx*ca+dy*sa,perp=Math.abs(-dx*sa+dy*ca)+Math.sin(along*2.1)*.25;if(Math.abs(along)<L&&Math.abs(perp)<.55&&!OCC[i]&&MAP.T[i]!==1){tSetE(i,Math.min(MAP.E[i]-.6,-.04));fis++}else if(Math.abs(perp)<1.6&&Math.random()<.18&&!OCC[i]&&MAP.T[i]!==1&&MAP.T[i]!==2){tSetE(i,MAP.E[i]+.18)}});
@@ -3145,7 +3160,7 @@ const ENVF={
   if(!n)return{fail:'Nothing to raise here.'};for(let q=0;q<4;q++)burst(tx+r2(-1,1),ty+r2(-1,1),10,'#b89a6a');shake(5);snd('thunder');DFX.push({k:'ring',x:tx,y:ty,r:R,t:0,d:1.2,c:'#e8c27a'});
   const top=MAP.E[tIdx(tx,ty)]||0;return{terr:true,msg:land?`⛰️ Land rose out of the water at ${placeName(tx,ty)}${land>8?': a new island!':'.'}`:top>.85?`⛰️ A mountain peak thrust up at ${bioPlace(tx,ty)||placeName(tx,ty)}.`:`⛰️ The ground swelled into a hill at ${bioPlace(tx,ty)||placeName(tx,ty)}.`}},
  lower(tx,ty,R){let n=0,water=0,sank=0;envTiles(tx,ty,R,(i,x,y,d)=>{const f=Math.pow(1-d/R,.7),was=MAP.T[i]===1;tSetE(i,MAP.E[i]-(.42*f+.05)-(MAP.E[i]>0&&MAP.E[i]<.3?.12*f:0));if(!was&&MAP.T[i]===1)water++;n++});
-  for(const p of citNear(tx,ty,R*.7)){const i=tIdx(p.x,p.y);if(i>=0&&MAP.T[i]===1&&Math.random()<.35)sank++}if(sank)envKill(sank,tx,ty);
+  for(const p of citNear(tx,ty,R*.7)){const i=tIdx(p.x,p.y);if(i>=0&&MAP.T[i]===1&&Math.random()<.35)sank++}if(sank)envKill(sank,tx,ty,'drown');
   for(const a of ECO.A){const i=tIdx(a.x,a.y),d=SP[a.sp];if(!a.dead&&i>=0&&MAP.T[i]===1&&!d.fly&&!d.aq&&!d.swim&&!d.amph&&Math.random()<.5)anDie(a,'drowned')}
   for(let q=0;q<3;q++)burst(tx+r2(-1,1),ty+r2(-1,1),8,'#7a6a5a');shake(4);snd('bad');DFX.push({k:'ring',x:tx,y:ty,r:R,t:0,d:1.2,c:'#6fb8ff'});
   return{terr:true,msg:water?`🕳️ The ground sank at ${placeName(tx,ty)} and water rushed in${water>10?': a new lake!':'.'}${sank?' '+sank+' drowned.':''}`:`🕳️ The land sank lower at ${bioPlace(tx,ty)||placeName(tx,ty)}.`}},
@@ -3153,7 +3168,7 @@ const ENVF={
   envTiles(tx,ty,R*1.2,(i,x,y,d)=>{const f=Math.max(0,1-d/(R*1.2));tSetE(i,MAP.E[i]+f*f*1.15+(d<.9?.3:0))});
   let lv=0;envTiles(tx,ty,R,(i,x,y,d)=>{if(MAP.T[i]===1)return;if(d<1.2||Math.random()<.75-d/R*.45){lavaAdd(i,r2(45,80)*(1-d/R*.4));lv++;if(ECO){ECO.TS[i]=0;ECO.SG[i]=0;ECO.GR[i]=0;ECO.BU[i]=1}}});
   envTiles(tx,ty,R*2.4,(i,x,y,d)=>{if(d<R)return;ECO.GR[i]*=.5;ECO.FE[i]=Math.min(2.2,ECO.FE[i]+.5);ECO.BU[i]=Math.max(ECO.BU[i],.35);ecoDirtyT(i)});
-  let k=0;const near=citNear(tx,ty,R*.9);if(near.length)k=envKill(near.length,tx,ty);let hb=0;for(const b of nearB(tx,ty,R)){damageB(b,.7,20);hb++}for(const a of ECO.A)if(!a.dead&&Math.hypot(a.x-tx,a.y-ty)<R*.8&&!SP[a.sp].fly)anDie(a,'lava');
+  let k=0;const near=citNear(tx,ty,R*.9);if(near.length)k=envKill(near.length,tx,ty,'lava');let hb=0;for(const b of nearB(tx,ty,R)){damageB(b,.7,20);hb++}for(const a of ECO.A)if(!a.dead&&Math.hypot(a.x-tx,a.y-ty)<R*.8&&!SP[a.sp].fly)anDie(a,'lava');
   if(Math.hypot(RX-tx,RY-ty)<R+2){S.rv.R*=.6;rivalFire=8}const own=Math.hypot(tx-VX,ty-VY)<R*2.4+4;if(own){S.t.famine=Math.max(S.t.famine||0,20);addHap(-8)}cldAdd(tx,ty,R*2,0,-.4);
   DFX.push({k:'plume',x:tx,y:ty,r:R,t:0,d:45});return{terr:true,msg:`🌋 A volcano tore open the ground at ${bioPlace(tx,ty)||placeName(tx,ty)}. Lava and ash poured out.${hb?' '+hb+' building'+(hb>1?'s':'')+' burned.':''}${k?' '+k+' died.':''} One day the ash will make the soil rich.`,fear:20}},
  river(tx,ty,R){const s0=tIdx(tx,ty);if(s0<0)return{fail:'Tap land.'};if(MAP.T[s0]===1)return{fail:'🏞️ Tap dry land: a river will run there from the nearest water.'};
@@ -3248,6 +3263,7 @@ function handLand(){const H=HELD,x=H.x,y=H.y,ti=tIdx(x,y),pl=placeName(x,y),dist
  if(!walkable(Math.floor(H.x),Math.floor(H.y))&&!dead){const s=shoreNear(H.x,H.y,8);if(s){H.x=s[0];H.y=s[1]}}
  if(p){p.x=H.x;p.y=H.y}c.x=H.x;c.y=H.y;handRelease();
  const onl=onlookers(H.x,H.y,SIGHT.hand,c);
+ if(S.lv9&&(dead||hurt)){const r=bodyHandDrop(c,dead,hurt,hard,fast);dead=r.dead;hurt=r.hurt}
  if(dead){DEAD_N=1;S.pop=Math.max(0,S.pop-1);const nm=c.n;removeCit(c,'hand');burst(H.x,H.y,14,'#ff8095');S.stats.wrath++;addFear(6);snd('bad');
   const ev=divine('hand',H.x,H.y,{wit:onl,pl,dead:1});chron(`✋ The Hand lifted ${nm}, who ${dead} at ${pl}.`,2);fl('✝ '+nm,'#ff8095',H.x,H.y);updateUI();return}
  const ev=divine('hand',H.x,H.y,{wit:[c,...onl],pl});const i=H.i||handI(c),m=ev&&c.mem.find(q=>q.ev===ev.id),far=dist>9?' far from home':'';
@@ -3633,7 +3649,7 @@ function lifeStore(){return K('pottery')?1.5:1}
 function lifeHap(){return(K('art')?4:0)+(fireLit()?2:0)+(K('law')?3:0)+(K('story')?1:0)}
 /* ---- death & birth in a small band ---- */
 function lifeDeath(c,cause,popDone){if(!S.cit.includes(c))return;if(!popDone)S.pop=Math.max(0,S.pop-1);const a=Math.floor(c.age),pl=placeName(VX,VY);
- const w={age:`died of old age at ${a}`,hunger:`starved during the lean days, aged ${a}`,hardship:`did not survive the hard times, aged ${a}`,sick:`died of fever at ${a}`,raid:`was killed when raiders broke into the camp, aged ${a}`,cave:`was buried when the mine gallery collapsed, aged ${a}`,tox:`wasted away from the poison in the ore, aged ${a}`,rad:`died of radiation sickness, aged ${a}`,child:`died as a small child`}[cause]||`died, aged ${a}`;
+ const w={age:`died of old age at ${a}`,hunger:`starved during the lean days, aged ${a}`,hardship:`did not survive the hard times, aged ${a}`,sick:`died of fever at ${a}`,raid:`was killed when raiders broke into the camp, aged ${a}`,cave:`was buried when the mine gallery collapsed, aged ${a}`,tox:`wasted away from the poison in the ore, aged ${a}`,rad:`died of radiation sickness, aged ${a}`,child:`died as a small child`,body:`died of ${c.bd&&c.bd.dead?c.bd.dead.c:'their wounds'}, aged ${a<1?Math.max(1,Math.round(c.age*12))+(Math.round(c.age*12)===1?' month':' months'):a}`}[cause]||`died, aged ${a}`;
  let rite='';if(K('burial')&&S.camp){const g=toG(c.x!=null?clamp(c.x,VX-6,VX+6):VX+rnd(-4,4),c.y!=null?clamp(c.y,VY-6,VY+6):VY+rnd(-4,4));S.camp.graves.push({gx:g.gx,gy:g.gy,n:c.n,t:S.clock});if(S.camp.graves.length>14)S.camp.graves.shift();rite=' The band buried them under a cairn of stones and mourned by the fire.';
   for(const id in c.kin){const k=citById(+id);if(k&&k.age>5){k.mourn=S.clock+70;k.mournN=c.n;k.lt=0}}S.lh.kind++}
  else if(Math.random()<.5)rite=' As was the old way, the body was left to the wild.';
@@ -3808,7 +3824,7 @@ function lifeHuntEnd(mem,a){const h=LIFE.hunt;LIFE.hunt=null;const names=mem.map
   for(const c of S.cit)if(c.age>3&&Math.random()<.7)exp(c,'meat');for(const c of mem){exp(c,'meat');const p=VIS.get(c.id);if(p)p.carry=40}
   const first=!S.lh.hunted;S.lh.hunted=1;if(first||d.sz>=3||Math.random()<.18||d.legend)chron(`${d.e} ${nm} brought down ${d.legend?'the legendary '+(a.nm||d.n):'a '+d.n.toLowerCase()} near ${pl}. The meat was shared with everyone around the fire.`,first||d.legend?1:0);
   if(d.legend)divine('legend',a.x,a.y,{pl,sk:'w'})}
- else if(d.danger&&Math.random()<d.danger*.4){const c=pick(mem);if(Math.random()<(K('bow')?.08:.18)&&S.pop>=6){chron(`${d.e} ${c.n} was killed by a ${d.n.toLowerCase()} on the hunt near ${pl}.`,1);S.pop=Math.max(0,S.pop-1);removeCit(c,'beast');divine('beast',a.x,a.y,{pl,dead:1})}else{c.nd.s=.2;c.sick=S.clock+80;exp(c,'sick');for(const o of S.cit)if(o!==c&&Math.random()<.3)exp(o,'sick');chron(`${d.e} A ${d.n.toLowerCase()} gored ${c.n} on the hunt. The others carried them home.`,0)}}
+ else if(d.danger&&Math.random()<d.danger*.4){const c=pick(mem);if(S.lv9){bodyBeastHit(c,d,'hunt',pl)}else if(Math.random()<(K('bow')?.08:.18)&&S.pop>=6){chron(`${d.e} ${c.n} was killed by a ${d.n.toLowerCase()} on the hunt near ${pl}.`,1);S.pop=Math.max(0,S.pop-1);removeCit(c,'beast');divine('beast',a.x,a.y,{pl,dead:1})}else{c.nd.s=.2;c.sick=S.clock+80;exp(c,'sick');for(const o of S.cit)if(o!==c&&Math.random()<.3)exp(o,'sick');chron(`${d.e} A ${d.n.toLowerCase()} gored ${c.n} on the hunt. The others carried them home.`,0)}}
  else if(Math.random()<.25)chron(`🏹 The ${d.n.toLowerCase()} escaped ${nm} near ${pl}.`,0)}
 /* ---- nature gives the first sparks: wildfires, wolves at the edge of the firelight ---- */
 function lifeNature(){if(!ECO)return;const wx=ECO.wx&&ECO.wx.k,hot=SEASON===1||wx==='drought'||S.t.heat>0||S.t.drought>0;LIFE.natT-=10;
@@ -4458,6 +4474,495 @@ function resBind(el){el.querySelectorAll('.res[data-r]').forEach(b=>b.onclick=()
 // citizen profile: what they found, what poisoned them
 {const _lp2=lifeProfile;lifeProfile=function(c){let h=_lp2(c);if(!S.lv9||!c.sk)return h;const f=Object.entries(S.rf||{}).filter(([id,k])=>k.by===c.id).map(([id])=>RESI[id].ic+' '+RESI[id].n),e=Object.entries(S.el||{}).filter(([s,k])=>k.by===c.id).map(([s])=>s);
  if(f.length||e.length||c.tox>.2)h+=`<div class="cps"><h5>Finds</h5>${f.length?`<p><small>⛏️ Found: ${f.join(', ')}</small></p>`:''}${e.length?`<p><small>⚛️ Isolated: ${e.join(', ')}</small></p>`:''}${c.tox>.2?`<p><small>☠️ Poisoned by ore: ${c.tox>1?'gravely':'mildly'}</small></p>`:''}</div>`;return h}}
+/* ============ v11: human anatomy data ============ */
+// body regions: surface share of hits (%), tissue layer depths (relative): skin, fat, muscle, bone
+const BREG={head:{n:'head',a:8,side:0},neck:{n:'neck',a:2,side:0},chest:{n:'chest',a:16,side:0},abdo:{n:'belly',a:11,side:0},pelvis:{n:'hips and groin',a:6,side:0},
+ armL:{n:'left arm',a:7,side:'L'},armR:{n:'right arm',a:7,side:'R'},handL:{n:'left hand',a:2,side:'L'},handR:{n:'right hand',a:2,side:'R'},
+ legL:{n:'left leg',a:15,side:'L'},legR:{n:'right leg',a:15,side:'R'},footL:{n:'left foot',a:2.5,side:'L'},footR:{n:'right foot',a:2.5,side:'R'}};
+const BREGK=Object.keys(BREG);
+// all 206 adult bones: group|name|count|region|simulated as  (grouped so that a broken "hand bone" is one injury, but the table holds every bone)
+const BONE_RAW=`cranium|Cranial bones (frontal, 2 parietal, 2 temporal, occipital, sphenoid, ethmoid)|8|head|skull
+face|Facial bones (2 nasal, 2 maxillae, 2 zygomatic, mandible, 2 palatine, vomer, 2 lacrimal, 2 inferior nasal conchae)|14|head|face
+ossicles|Ear ossicles (malleus, incus, stapes, each ear)|6|head|face
+hyoid|Hyoid|1|neck|neck
+cerv|Cervical vertebrae C1–C7|7|neck|cspine
+thor|Thoracic vertebrae T1–T12|12|chest|tspine
+lumb|Lumbar vertebrae L1–L5|5|abdo|lspine
+sacrum|Sacrum|1|pelvis|pelvis
+coccyx|Coccyx|1|pelvis|pelvis
+ribs|Ribs (12 pairs)|24|chest|ribs
+sternum|Sternum|1|chest|ribs
+clavL|Left clavicle|1|chest|clavL
+clavR|Right clavicle|1|chest|clavR
+scapL|Left scapula|1|chest|scapL
+scapR|Right scapula|1|chest|scapR
+humL|Left humerus|1|armL|humL
+humR|Right humerus|1|armR|humR
+radL|Left radius|1|armL|forL
+ulnL|Left ulna|1|armL|forL
+radR|Right radius|1|armR|forR
+ulnR|Right ulna|1|armR|forR
+carpL|Left carpals (8)|8|handL|handL
+mcL|Left metacarpals (5)|5|handL|handL
+phhL|Left hand phalanges (14)|14|handL|handL
+carpR|Right carpals (8)|8|handR|handR
+mcR|Right metacarpals (5)|5|handR|handR
+phhR|Right hand phalanges (14)|14|handR|handR
+hipL|Left hip bone (ilium, ischium, pubis)|1|pelvis|pelvis
+hipR|Right hip bone (ilium, ischium, pubis)|1|pelvis|pelvis
+femL|Left femur|1|legL|femL
+femR|Right femur|1|legR|femR
+patL|Left patella|1|legL|knL
+patR|Right patella|1|legR|knR
+tibL|Left tibia|1|legL|shinL
+fibL|Left fibula|1|legL|shinL
+tibR|Right tibia|1|legR|shinR
+fibR|Right fibula|1|legR|shinR
+tarL|Left tarsals (7)|7|footL|footL
+mtL|Left metatarsals (5)|5|footL|footL
+phfL|Left foot phalanges (14)|14|footL|footL
+tarR|Right tarsals (7)|7|footR|footR
+mtR|Right metatarsals (5)|5|footR|footR
+phfR|Right foot phalanges (14)|14|footR|footR`;
+const BONES=BONE_RAW.split('\n').map(l=>{const a=l.split('|');return{id:a[0],n:a[1],k:+a[2],r:a[3],g:a[4]}});
+// simulated bone groups: name, region, depth (0-1 from surface), heal weeks, bleed into tissue (L/min when broken), notes
+const BG={skull:['skull','head',.25,8,0],face:['face bones','head',.15,6,.01],neck:['hyoid','neck',.3,6,0],cspine:['neck vertebrae','neck',.6,12,0],tspine:['upper back vertebrae','chest',.75,12,0],lspine:['lower back vertebrae','abdo',.8,12,0],
+ ribs:['ribs','chest',.25,6,.01],clavL:['left collarbone','chest',.12,6,0],clavR:['right collarbone','chest',.12,6,0],scapL:['left shoulder blade','chest',.3,6,0],scapR:['right shoulder blade','chest',.3,6,0],
+ humL:['left upper-arm bone (humerus)','armL',.45,8,.02],humR:['right upper-arm bone (humerus)','armR',.45,8,.02],forL:['left forearm bones (radius and ulna)','armL',.35,7,.01],forR:['right forearm bones (radius and ulna)','armR',.35,7,.01],
+ handL:['left hand bones','handL',.3,5,0],handR:['right hand bones','handR',.3,5,0],pelvis:['pelvis','pelvis',.55,10,.08],femL:['left thigh bone (femur)','legL',.55,12,.05],femR:['right thigh bone (femur)','legR',.55,12,.05],
+ knL:['left kneecap','legL',.15,7,0],knR:['right kneecap','legR',.15,7,0],shinL:['left shin bones (tibia and fibula)','legL',.3,10,.02],shinR:['right shin bones (tibia and fibula)','legR',.3,10,.02],footL:['left foot bones','footL',.3,7,0],footR:['right foot bones','footR',.3,7,0]};
+// organs: name, region, depth, hit share inside region, bleed L/min when torn, how quickly failure kills (body-min; 0 = not directly), plain text
+const BORG={brain:['brain','head',.55,.7,.05,0,'thinking, moving and feeling'],stem:['brainstem','head',.85,.12,.05,1,'breathing and heartbeat control'],eyeL:['left eye','head',.1,.06,0,0,'sight'],eyeR:['right eye','head',.1,.06,0,0,'sight'],
+ trach:['windpipe','neck',.45,.25,.02,6,'breathing'],thyr:['thyroid','neck',.3,.1,.03,0,'metabolism'],cordC:['spinal cord (neck)','neck',.7,.12,0,0,'all movement below the neck'],
+ heart:['heart','chest',.55,.2,3,0,'pumping blood'],lungL:['left lung','chest',.45,.3,.15,0,'breathing'],lungR:['right lung','chest',.45,.32,.15,0,'breathing'],cordT:['spinal cord (back)','chest',.85,.06,0,0,'movement of the legs'],
+ liver:['liver','abdo',.45,.3,.8,0,'cleaning the blood'],spleen:['spleen','abdo',.5,.1,.5,0,'blood and infection-fighting'],stom:['stomach','abdo',.35,.15,.1,0,'digestion'],gut:['intestines','abdo',.35,.35,.08,0,'digestion'],
+ panc:['pancreas','abdo',.7,.05,.15,0,'digestion and blood sugar'],kidL:['left kidney','abdo',.8,.06,.3,0,'filtering the blood'],kidR:['right kidney','abdo',.8,.06,.3,0,'filtering the blood'],cordL:['spinal cord (lower back)','abdo',.9,.03,0,0,'movement of the legs'],
+ blad:['bladder','pelvis',.5,.3,.05,0,'holding urine'],repro:['reproductive organs','pelvis',.5,.3,.1,0,'having children']};
+// vessels: name, region, depth, hit share, class (a artery / v vein), flow when cut (L/min), compressible by hand (0-1), tourniquet-able
+const VES={aorta:['aorta','chest',.8,.05,'a',5,0,0],aortaA:['abdominal aorta','abdo',.85,.04,'a',4,0,0],cava:['vena cava','abdo',.85,.04,'v',2,0,0],
+ carL:['left carotid artery','neck',.4,.18,'a',1.2,.4,0],carR:['right carotid artery','neck',.4,.18,'a',1.2,.4,0],jugL:['left jugular vein','neck',.3,.16,'v',.5,.7,0],jugR:['right jugular vein','neck',.3,.16,'v',.5,.7,0],
+ subL:['left subclavian artery','chest',.5,.03,'a',1,.2,0],subR:['right subclavian artery','chest',.5,.03,'a',1,.2,0],
+ brL:['left brachial artery','armL',.45,.12,'a',.5,.7,1],brR:['right brachial artery','armR',.45,.12,'a',.5,.7,1],raL:['left radial artery','armL',.25,.1,'a',.15,.9,1],raR:['right radial artery','armR',.25,.1,'a',.15,.9,1],
+ ilL:['left iliac artery','pelvis',.7,.1,'a',1.5,.1,0],ilR:['right iliac artery','pelvis',.7,.1,'a',1.5,.1,0],
+ femL:['left femoral artery','legL',.4,.12,'a',1,.5,1],femR:['right femoral artery','legR',.4,.12,'a',1,.5,1],popL:['left popliteal artery','legL',.5,.05,'a',.4,.6,1],popR:['right popliteal artery','legR',.5,.05,'a',.4,.6,1]};
+// diseases: name, organ, spread, incubation days, illness days, fatality (child, adult, elder) untreated, what cures/prevents it, lasting immunity
+const DZ={
+ cold:{n:'a chest cold',o:'lungs',sp:'air',inc:2,dur:7,cfr:[.004,.001,.02],imm:0,sev:.2},
+ pneu:{n:'pneumonia',o:'lungs',sp:'none',inc:0,dur:14,cfr:[.3,.15,.4],imm:0,sev:.7,cure:'antibio'},
+ dysen:{n:'dysentery',o:'intestines',sp:'water',inc:3,dur:9,cfr:[.15,.04,.12],imm:0,sev:.6,prev:'hygiene'},
+ measles:{n:'measles',o:'skin and lungs',sp:'air',inc:11,dur:10,cfr:[.06,.01,.03],imm:1,sev:.5,prev:'vaccine',minPop:60},
+ smallpox:{n:'smallpox',o:'skin and blood',sp:'air',inc:12,dur:16,cfr:[.4,.25,.4],imm:1,sev:.8,prev:'inocul',minPop:80},
+ plague:{n:'the plague',o:'lymph nodes and blood',sp:'flea',inc:4,dur:7,cfr:[.55,.45,.6],imm:0,sev:.9,cure:'antibio'},
+ malaria:{n:'malaria',o:'blood and liver',sp:'mosq',inc:12,dur:20,cfr:[.1,.01,.04],imm:0,sev:.6},
+ tb:{n:'consumption (tuberculosis)',o:'lungs',sp:'air',inc:10,dur:40,cfr:[.5,.45,.6],imm:0,sev:.4,cure:'antibio',minPop:100},
+ tetanus:{n:'lockjaw (tetanus)',o:'nerves',sp:'wound',inc:8,dur:20,cfr:[.6,.5,.7],imm:0,sev:.9,prev:'vaccine'},
+ sepsis:{n:'blood poisoning (sepsis)',o:'blood',sp:'none',inc:0,dur:6,cfr:[.7,.6,.8],imm:0,sev:1,cure:'antibio'},
+ scurvy:{n:'scurvy',o:'gums, skin and blood vessels',sp:'diet',inc:0,dur:60,cfr:[.1,.08,.15],imm:0,sev:.4},
+ puerp:{n:'childbed fever',o:'womb',sp:'none',inc:2,dur:8,cfr:[.3,.3,.3],imm:0,sev:.8,prev:'antisep',cure:'antibio'}};
+// chronic conditions of age
+const CHR={arth:['arthritis','joints'],heart:['heart disease','heart'],cancer:['a growing cancer','body'],dement:['failing memory (dementia)','brain'],stroke:['damage from a stroke','brain']};
+/* ============ v11: bodies, injuries and physiology ============ */
+// Body time runs faster than the day/night cycle so that a wound can bleed, fester or heal while you watch:
+// 1 real second = BH body hours (8 s = one body-day; a 6-week fracture mends in ~5½ minutes of play).
+const BH=3,BDAY=24/BH;
+function bdW(c){const a=c.age,f=c.g==='f';return a<1?3.5+a*6:a<14?9+a*3.3:a<18?52+(a-14)*(f?2:5):(f?60:72)}
+function bdNew(c){const w=bdW(c),v=w*(c.age<1?.085:.07);return{bv:v,bvM:v,inj:[],dz:{},chr:{},tmp:37,o2:1,pain:0,con:1,hyd:1,nut:1,hyp:0,br:0,arr:0,org:{},pn:{},lost:{},dis:[],hist:[],t:S.clock}}
+function bd(c){if(!c.bd)c.bd=bdNew(c);return c.bd}
+function bdGen(c){if(!c.gn){const h=k=>hash(c.id*7+k,(S.seed||1)%991+k*13);c.gn={hrt:h(1),can:h(2),dem:h(3),imm:.75+h(4)*.5,clot:h(5),hx:Math.random()}}if(c.gn.hx==null)c.gn.hx=Math.random();return c.gn}
+function bdImm(c){const g=bdGen(c),a=c.age,b=c.bd;return g.imm*(a<1?.45:a<5?.7:a>70?.6:a>55?.8:1)*(b?.4+.6*b.nut:1)}
+function bdAct(c){const b=c.bd;return!!b&&(b.inj.length>0||Object.keys(b.dz).length>0||b.bv<b.bvM*.98||b.tmp<36||b.tmp>38||b.hyd<.95||b.o2<.95||b.br>0)}
+function bdHist(c,tx){const b=bd(c);b.hist.unshift({t:S.clock,a:Math.floor(c.age),tx});if(b.hist.length>14)b.hist.pop()}
+function bdPick(w){let t=0;for(const k in w)t+=w[k];let r=Math.random()*t;for(const k in w){r-=w[k];if(r<=0)return k}return Object.keys(w)[0]}
+// how different sources land on a body
+const BSRC={
+ wolf:{k:'bite',e:.55,n:[1,3],reg:{legL:4,legR:4,armL:3,armR:3,handL:1,handR:1,neck:1.2,abdo:1,chest:.6,footL:.6,footR:.6},w:'a wolf attack'},
+ bear:{k:'claw',e:.95,n:[2,4],reg:{head:3,chest:3,abdo:2,armL:2,armR:2,neck:1,legL:1,legR:1},w:'a bear attack'},
+ boar:{k:'gore',e:.8,n:[1,2],reg:{legL:6,legR:6,pelvis:2,abdo:2,footL:1,footR:1},w:'a boar attack'},
+ cat:{k:'bite',e:.85,n:[1,3],reg:{neck:4,head:2,chest:1,armL:1.5,armR:1.5,abdo:1},w:'a big cat attack'},
+ beast:{k:'bite',e:.6,n:[1,3],reg:null,w:'an animal attack'},
+ club:{k:'blunt',e:.6,n:[1,3],reg:{head:4,armL:2,armR:2,chest:2,handL:1,handR:1},w:'a blow from a club'},
+ blade:{k:'sharp',e:.7,n:[1,3],reg:null,w:'a blade'},
+ spear:{k:'pierce',e:.8,n:[1,2],reg:{chest:4,abdo:4,legL:2,legR:2,armL:1,armR:1,neck:.8,pelvis:1},w:'a spear thrust'},
+ arrow:{k:'proj',e:.7,n:[1,2],reg:null,w:'an arrow'},
+ bullet:{k:'proj',e:1.2,n:[1,2],reg:null,w:'a gunshot'},
+ fall:{k:'fall',e:.5,n:[1,3],reg:{legL:3,legR:3,footL:2,footR:2,armL:2,armR:2,handL:1.5,handR:1.5,pelvis:1.5,head:1.5,chest:1,neck:.6},w:'a fall'},
+ crush:{k:'crush',e:.75,n:[2,4],reg:{chest:3,head:2,legL:2,legR:2,pelvis:2,abdo:2,armL:1,armR:1},w:'falling rock'},
+ snake:{k:'venom',e:.15,n:[1,1],reg:{footL:4,footR:4,legL:2,legR:2,handL:2,handR:2},w:'a snakebite'}};
+function bdRegionOf(id){return BG[id]?BG[id][1]:BORG[id]?BORG[id][1]:VES[id]?VES[id][1]:id}
+// one blow, bite or fall: picks a place and a depth, then damages what lies there
+function bodyHit(c,src,opt){opt=opt||{};const S0=BSRC[src]||BSRC.beast,b=bd(c),out=[];const n=opt.n||Math.round(rnd(S0.n[0],S0.n[1]));const kind=S0.k;
+ for(let h=0;h<n;h++){const r=opt.reg||bdPick(S0.reg||Object.fromEntries(BREGK.map(k=>[k,BREG[k].a])));
+  const e=(opt.e!=null?opt.e:S0.e)*rnd(.5,1.25)*(c.age<12?1.25:1);const pen=kind==='sharp'||kind==='pierce'||kind==='proj'||kind==='bite'||kind==='gore'||kind==='claw'||kind==='venom';
+  const depth=pen?clamp(e*(kind==='pierce'||kind==='proj'?1:kind==='gore'?.8:kind==='sharp'?.55:.45)*rnd(.4,1.1),.03,1):0;const w=opt.who||S0.w;
+  // skin and muscle
+  const cut=pen?(kind==='pierce'||kind==='proj'?'stab':kind==='venom'?'bite':kind==='sharp'?'cut':kind):'bruise';
+  const skin={id:'skin',r,k:cut,s:clamp(e*.6,.05,1),bl:pen?.01+depth*.03:0,open:pen,cont:pen?(kind==='bite'||kind==='gore'||kind==='claw'?.55:kind==='proj'?.35:.25):0,inf:0,hl:0,t:S.clock,w};out.push(skin);
+  if(kind==='venom'){b.ven=(b.ven||0)+rnd(.3,1);continue}
+  // blood vessels at or above the depth reached
+  if(pen)for(const id in VES){const v=VES[id];if(v[1]!==r||v[2]>depth+.08)continue;if(Math.random()<v[3]*(kind==='sharp'||kind==='claw'?2.2:1.6)*(1+e*.5)){const part=Math.random()<.55?1:rnd(.3,.7);out.push({id:'v:'+id,r,k:'vessel',s:part,bl:v[5]*part,open:true,cont:skin.cont,inf:0,hl:0,t:S.clock,w})}}
+  // organs
+  for(const id in BORG){const o=BORG[id];if(o[1]!==r)continue;if(pen){if(o[2]>depth+.05||Math.random()>o[3]*1.5)continue}else{const blunt=kind==='crush'?1.2:kind==='fall'?.8:.6;if(Math.random()>o[3]*e*blunt*(id==='brain'?1.6:id==='spleen'||id==='liver'?1.4:id==='heart'?.12:.6))continue}
+   const s=clamp(pen?rnd(.3,1)*e:rnd(.15,.8)*e,.05,1);const gutc=id==='gut'||id==='stom'||id==='blad'?.95:0;out.push({id:'o:'+id,r,k:pen?'pen':'blunt',s,bl:o[4]*s*(pen?1:id==='heart'?(e>1.1?.8:.05):.6),open:pen,cont:Math.max(skin.cont,gutc),inf:0,hl:0,t:S.clock,w})}
+  // bones
+  for(const id in BG){const g=BG[id];if(g[1]!==r)continue;const pf=pen?(g[2]<depth?.25*e:0):e*(kind==='fall'||kind==='crush'?1:.7)*(id.startsWith('fem')||id==='pelvis'?.6:id==='skull'?.7:1)*(c.age>60?1.6:c.age<12?.7:1);
+   if(Math.random()<pf*.8){const disp=Math.random()<.35+e*.3,open=pen||(disp&&Math.random()<.25);out.push({id:'b:'+id,r,k:'frac',s:clamp(e,.2,1),bl:g[4]*(disp?1:.4),open,disp,cont:open?.35:0,inf:0,hl:0,set:0,t:S.clock,w})}}}
+ for(const i of out)bdAddInj(c,i);return out}
+function bodyBurn(c,tbsa,deep,w){const b=bd(c);const regs=BREGK.filter(()=>Math.random()<Math.min(1,tbsa/40+.15));if(!regs.length)regs.push(pick(BREGK));const each=tbsa/regs.length;for(const r of regs)bdAddInj(c,{id:'skin',r,k:'burn',s:clamp(deep,.1,1),area:each,bl:0,open:deep>.4,cont:deep>.4?.3:0,inf:0,hl:0,t:S.clock,w});b.tbsa=(b.tbsa||0)+tbsa;
+ // Baux score: age + % body burned; untreated ancient care ~ 70-80 is the coin-flip, modern burns units push it beyond 110
+ const thr=K('surgery')&&K('antibio')?110:K('antisep')?92:K('med')?82:75,p=1/(1+Math.exp(-((c.age+b.tbsa*(.5+deep*.7))-thr)/7));if(Math.random()<p){b.burnF=S.clock+rnd(.3,6)*BDAY}}
+function bdAddInj(c,i){const b=bd(c);i.uid=(b.u=(b.u||0)+1);i.bl0=i.bl;b.inj.push(i);if(i.id.startsWith('o:')){const id=i.id.slice(2);b.org[id]=Math.min(1,(b.org[id]||0)+i.s);
+  if(id==='stem'&&i.s>.35)b.dead={c:'a wound to the brainstem',cat:'trauma'};if(id==='brain')b.br=Math.min(1,b.br+i.s*(i.k==='pen'?.9:.5));if(id==='lungL'||id==='lungR')b.pn[id]=Math.min(1,(b.pn[id]||0)+(i.k==='pen'?.6:.25)*i.s);
+  if(id==='eyeL'||id==='eyeR'){if(i.s>.4)b.lost[id]=1}if(id==='cordC'||id==='cordT'||id==='cordL')bdCord(c,id[4],i.s)}
+ if(i.id==='b:cspine'&&i.disp&&Math.random()<.45)bdCord(c,'C',i.s);if(i.id==='b:tspine'&&i.disp&&Math.random()<.35)bdCord(c,'T',i.s);if(i.id==='b:lspine'&&i.disp&&Math.random()<.3)bdCord(c,'L',i.s);
+ if(i.id==='b:skull'&&i.s>.4)b.br=Math.min(1,b.br+i.s*.35);if(i.id==='b:ribs'&&i.disp&&Math.random()<.35)b.pn[pick(['lungL','lungR'])]=.3;if(i.id==='b:pelvis'&&i.disp&&Math.random()<.3)bdAddInj(c,{id:'v:'+pick(['ilL','ilR']),r:'pelvis',k:'vessel',s:.4,bl:.5,open:false,cont:0,inf:0,hl:0,t:S.clock,w:i.w})}
+function bdCord(c,lv,s){const b=bd(c);if(s<.25&&Math.random()<.5)return;if(lv==='C'&&Math.random()<.35){b.air=0;b.cordX='C'}else{b.cord=b.cord==='C'||lv==='C'?'C':b.cord==='T'||lv==='T'?'T':'L';b.lost[b.cord==='C'?'quad':'para']=1}}
+// classes of bleeding: how fast the body seals each kind of hole (half-life, body-minutes)
+function bdClot(i,c){if(i.id.startsWith('v:')){const v=VES[i.id.slice(2)];return v[4]==='v'?(v[5]>1?90:18):v[5]>=3?1e9:v[5]>=1?(i.s>.8?240:60):25}if(i.id==='o:heart')return i.s>.5?1e9:30;if(i.id==='o:liver'||i.id==='o:spleen')return 70;if(i.id.startsWith('o:'))return 30;if(i.k==='frac')return 45;return 5}
+// treatment state: pr = pressure on the wound (0-1), tq = tourniquet, st = stitched/packed, cl = cleaned, set = bone set, ab = antibiotics
+function bdBleed(i){if(i.bl<=0)return 0;let f=i.bl;if(i.tq)f*=.002;else if(i.pr){const v=i.id.startsWith('v:')?VES[i.id.slice(2)][6]:i.id.startsWith('o:')?.05:.9;f*=1-v*i.pr}if(i.st)f*=.15;if(i.ca)f*=.05;return f}
+// advance one body over m body-minutes (sub-stepped while bleeding)
+function bodyStep(c,m){const b=c.bd;if(!b||b.dead)return;let left=m;
+ while(left>0&&!b.dead){let bl=0;for(const i of b.inj)bl+=bdBleed(i);const h=Math.min(left,b.drown||b.o2<.6||b.air===0?.5:bl>.02?(bl>.4?.5:bl>.1?2:6):30);left-=h;bdPhys(c,h,bl)}}
+function bdPhys(c,h,bl){const b=c.bd,hr=h/60,loss0=1-b.bv/b.bvM,perf=Math.max(.15,1-loss0*1.2),ven=b.ven||0;
+ // bleeding (pressure falls as blood is lost, so bleeding slows) and clotting
+ b.bv=Math.max(0,b.bv-bl*h*Math.pow(perf,1.2));
+ for(const i of b.inj)if(i.bl>0){const hl=bdClot(i,c)*(ven>.3?6:1)*(1-.3*(bdGen(c).clot-.5));i.bl*=Math.pow(.5,h/(hl*(i.tq?.05:i.pr?1/(1+3*i.pr):1)));if(i.bl<.0005)i.bl=0}
+ if(bl<.01&&b.bv<b.bvM)b.bv=Math.min(b.bvM,b.bv+b.bvM*.012*hr*b.hyd);
+ const loss=1-b.bv/b.bvM;b.sh=loss<.15?0:loss<.3?1:loss<.4?2:3;
+ // breathing: airway, lungs (collapsed lung = pneumothorax), blood to carry oxygen
+ for(const k in b.pn){if(b.pn[k]>0&&b.pn[k]<1&&!b.pnS)b.pn[k]=Math.min(1,b.pn[k]+hr*.25);}
+ const lf=1-((b.pn.lungL||0)+(b.pn.lungR||0))/2-((b.org.lungL||0)+(b.org.lungR||0))*.25,air=(b.air==null?1:b.air)*(b.drown?0:1)*(b.org.trach>.6?.3:1)*(b.dz.pneu?.75:1)*(b.dz.tb?.85:1);
+ b.o2=clamp(air*(.2+.8*clamp(lf,0,1))*Math.max(0,1-Math.max(0,loss-.3)*2.2),0,1);
+ if(b.o2<.6){b.hyp+=h*(.6-b.o2)/.6}else b.hyp=Math.max(0,b.hyp-h*.3);if(b.hyp>3)b.br=Math.min(1,b.br+(b.hyp-3)*.05*h);
+ // venom: bleeding into tissues and nerves
+ if(ven>0){b.ven=Math.max(0,ven-hr*.05*(K('med')?2:1));if(ven>.7)b.bv-=b.bvM*.01*hr}
+ // body temperature
+ const amb=bdAmb(c),prot=bdProt(c),cold=Math.max(0,22-amb)*(1-prot)*.06*(b.wet?2.2:1)*(/^(forage|hunt|wood|stone|build|farm|herd|fiber|clay|mine|fish|play|court|prospect)$/.test(c.act)&&b.con>.6?.6:1),heat=Math.max(0,amb-33)*.07*(1-prot*.3);b.tmp+=hr*(heat-cold+(b.tmp<37?Math.min(1.2,(37-b.tmp)*.6)*(b.nut>.15?1:.3):-Math.min(.9,(b.tmp-37)*.5)*b.hyd)+(b.inf||0)*.6*((b.tmp<39.5)?1:0));
+ if(b.wet)b.wet=Math.max(0,b.wet-hr*.4);
+ if(amb<-8&&prot<.5&&Math.random()<hr*.08*(1-prot)){const r=pick(['handL','handR','footL','footR']);if(!b.inj.some(i=>i.k==='frost'&&i.r===r))bdAddInj(c,{id:'skin',r,k:'frost',s:rnd(.3,1),bl:0,open:false,cont:.2,inf:0,hl:0,t:S.clock,w:'the cold'})}
+ // water and food
+ const dloss=(b.dz.dysen&&b.dz.dysen.on?(b.dz.dysen.f?.042:.016):0)+(b.dz.cholera?.06:0)+(b.tmp>39?.006:0)+(b.tbsa||0)*.0006*(b.tbsa>15&&S.clock-b.t<BDAY*2?1:0);b.hyd=clamp(b.hyd-hr*dloss*(K('med')?.7:1)*(K('hygiene')?.85:1)+hr*(dloss>0?.024+(b.care>S.clock?.012:0):.05)*(S.t&&S.t.drought>0?.3:1),0,1);
+ b.nut=clamp(b.nut+hr*(S.food>1?.004:-.0012)*(Object.keys(b.dz).length?.5:1),0,1);
+ // infection of open wounds; the gut spills its contents and festers fastest
+ let sys=0;for(const i of b.inj){if(!i.open||i.hl>=1)continue;const g=.018*i.cont*(1-(i.cl||0)*.85)*(i.id==='o:gut'||i.id==='o:stom'?3.2:i.k==='frost'||i.k==='burn'?1.4:1),cl=.014*bdImm(c)*(i.ab?6:1);i.inf=clamp(i.inf+hr*(g*(1+i.inf*1.5)-cl),0,1);sys=Math.max(sys,i.inf)}b.inf=sys;
+ // healing
+ const dy=hr/24;for(const i of b.inj){if(i.bl>.002&&i.k!=='frac')continue;const wk=i.k==='frac'?BG[i.id.slice(2)][3]*(i.set?1:1.35)*(c.age>60?1.4:c.age<12?.6:1):i.id.startsWith('o:')?3:i.k==='burn'?2+i.s*3:i.k==='frost'?2:i.k==='bruise'?.6:i.k==='vessel'?2:i.st?1:1.6;i.hl=Math.min(1,i.hl+dy/(wk*7)*(i.inf>.4?.2:1)*(.5+.5*b.nut))}
+ for(let n=b.inj.length-1;n>=0;n--){const i=b.inj[n];if(i.hl>=1){b.inj.splice(n,1);bdHealed(c,i)}}
+ // pain and consciousness
+ let pain=0;for(const i of b.inj)pain+=i.s*(1-i.hl)*(i.k==='frac'?.7:i.k==='burn'?.9:.4);b.pain=clamp(pain*(b.anal>S.clock?.4:1),0,1);
+ b.con=clamp(1-Math.max(0,loss-.25)*3-b.br*.8-(b.o2<.5?(.5-b.o2)*2:0)-(b.tmp<30?.6:b.tmp>41?.6:0)-(b.inf>.85?.4:0),0,1);
+ // what kills
+ if(!b.dead){let d=null;const W=bdWhy(c);
+  if(loss>.5){b.arr+=h;if(b.arr>3)d={c:'blood loss from '+W.bleed,cat:W.bcat}}else b.arr=Math.max(0,b.arr-h*.2);
+  if(!d&&b.hyp>(b.tmp<30?40:5+(bdGen(c).hx!=null?bdGen(c).hx:.5)*3))d=b.drown?{c:'drowning',cat:'drowning'}:loss>.3?{c:'blood loss from '+W.bleed,cat:W.bcat}:{c:b.air===0?'suffocation after '+W.air:'lack of air from '+W.air,cat:W.bcat};
+  if(!d&&b.br>=.85)d=b.inj.some(i=>i.id==='o:brain'||i.id==='b:skull'||i.id==='o:stem')?{c:'a crushing injury to the brain from '+W.head,cat:W.bcat}:loss>.3?{c:'blood loss from '+W.bleed,cat:W.bcat}:{c:b.drown?'drowning':'brain damage from lack of oxygen',cat:b.drown?'drowning':W.bcat};
+  if(!d&&b.tmp<24)d={c:'cold (hypothermia)',cat:'exposure'};if(!d&&b.tmp>42.5)d={c:'heatstroke',cat:'exposure'};
+  if(!d&&b.hyd<.22)d={c:'dehydration'+(b.dz.dysen?' from dysentery':b.dz.cholera?' from cholera':''),cat:b.dz.dysen||b.dz.cholera?'disease':'exposure'};
+  if(!d&&b.inf>.97&&!b.dz.sepsis)bodyCatch(c,'sepsis',1);
+  if(!d&&b.burnF&&S.clock>b.burnF)d={c:'the burns'+(Math.random()<.5?' and the infection that set in':' and burn shock'),cat:'trauma'};
+  if(!d&&ven>1.2&&Math.random()<hr*.3)d={c:'snake venom',cat:'poison'};
+  if(d)b.dead=d}}
+function bdWhy(c){const b=c.bd;let best=null,bv=0;for(const i of b.inj)if(i.bl0==null)i.bl0=i.bl;for(const i of b.inj){const v=i.bl0||0;if(v>bv){bv=v;best=i}}
+ const d=i=>i?bdPart(i)+(i.w?' after '+i.w:''):'its wounds';const lung=b.inj.find(i=>i.id==='o:lungL'||i.id==='o:lungR'||i.id==='b:ribs'),head=b.inj.find(i=>i.id==='o:brain'||i.id==='b:skull')||best;
+ const vi=b.inj.find(i=>i.w&&/raid|spear|blade|arrow|club|gun|war/.test(i.w)),bk=b.inj.find(i=>i.w&&/wolf|bear|boar|cat|animal|snake/.test(i.w));
+ return{bleed:d(best),air:b.cordX?'a broken neck'+(best&&best.w?' after '+best.w:''):lung?'a collapsed lung'+(lung.w?' after '+lung.w:''):'its wounds',head:d(head),bcat:vi?'violence':bk?'beast':'trauma'}}
+function bdPart(i){const id=i.id;if(id.startsWith('v:'))return(i.s>.8?'a severed ':'a torn ')+VES[id.slice(2)][0];if(id.startsWith('o:'))return'a wound to the '+BORG[id.slice(2)][0];if(id.startsWith('b:')){const n=BG[id.slice(2)][0],pl=/s$|bones|ribs/.test(n.replace(/ \(.*\)$/,''));return(pl?'':i.open?'an ':'a ')+(i.open?'open fracture'+(pl?'s':'')+' of the '+n:'broken '+n)}
+ return({cut:'a deep cut',stab:'a stab wound',bite:'a bite',claw:'claw wounds',gore:'a goring',burn:'burns',frost:'frostbite',bruise:'bruising'}[i.k]||'a wound')+' to the '+BREG[i.r].n}
+function bdHealed(c,i){const b=c.bd;if(i.k==='frac'){const g=i.id.slice(2),leg=/fem|shin|foot|pelvis|kn/.test(g),arm=/hum|for|hand|clav/.test(g);if(i.disp&&!i.set&&Math.random()<.65){const d=leg?'limp':arm?'weakarm':'stiff';if(!b.dis.includes(d))b.dis.push(d);bdHist(c,`The ${BG[g][0]} knit crooked`)}else bdHist(c,`The ${BG[g][0]} healed`)}
+ else if(i.k==='frost'&&i.s>.6){b.lost['digits'+i.r]=1;bdHist(c,`Lost fingertips or toes of the ${BREG[i.r].n} to frostbite`)}else if(i.s>.5&&i.open&&!b.dis.includes('scar')){b.dis.push('scar')}}
+/* ---- surroundings: air temperature and how well a person is sheltered ---- */
+function bdClim(){if(LIFE.climK===S.win?.gx+','+S.win?.gy&&LIFE.clim!=null)return LIFE.clim;let T=14;try{const o=plSample(PLANET,Math.round(S.home?S.home.gx:(MAP.gx0+VX)),Math.round(S.home?S.home.gy:(MAP.gy0+VY)),0,{});if(o&&isFinite(o.T))T=o.T}catch(e){}LIFE.clim=T;LIFE.climK=S.win?.gx+','+S.win?.gy;return T}
+function bdAmbBase(){const Tm=bdClim(),amp=Tm>22?2:Tm<4?15:Tm<10?11:8,se=[0,1,0,-1][typeof SEASON==='number'?SEASON:0],ph=dayPh(),night=ph>.62||ph<.06?-6:ph>.25&&ph<.5?3:0,wx=ECO&&ECO.wx?ECO.wx.k:'';
+ return Tm+se*amp+night+(wx==='snow'?-8:wx==='heat'?9:wx==='storm'?-3:0)+(LIFE.coldT>S.clock?-16:0)+(LIFE.heatT>S.clock?12:0)}
+function bdAmb(c){if(LIFE.ambT!==S.clock){LIFE.ambT=S.clock;LIFE.amb=bdAmbBase()}return LIFE.amb}
+function bdProt(c){let p=.18+(K('hides')?.32:0)+(K('weaving')?.08:0)+(S.era>=3?.2:0);const a=c.act;if(a==='sleep'||a==='rest')p+=.18+(S.cit.length>=3?.2:0);if((a==='sleep'||a==='rest')&&S.camp&&S.camp.huts&&S.camp.huts.length)p+=.25;if(typeof fireLit==='function'&&fireLit()&&['fire','cook','story','listen','sleep','eat','rest','care'].includes(a))p+=.3;if(c.age<3)p+=.15;return clamp(p,0,.95)}
+/* ---- the first minutes: who is there to help ---- */
+function bdHelper(c){const[x,y]=cPos(c);let best=null,bd2=9;for(const o of S.cit){if(o===c||o.age<12||(o.bd&&o.bd.con<.5))continue;const[ox,oy]=cPos(o),d=Math.hypot(ox-x,oy-y);if(d<bd2){bd2=d;best=o}}return best?{o:best,d:bd2}:null}
+function bdKnowsAid(o,id){return o&&(knows(o,id)||K(id)&&Math.random()<.5)}
+function bdFirstAid(c,o){const b=c.bd;const ft=o?bdKnowsAid(o,'firstaid'):K('firstaid'),tq=o?bdKnowsAid(o,'tourniq'):K('tourniq');
+ for(const i of b.inj){if(bdBleed(i)<.005)continue;i.pr=ft?1:.6;if(tq&&i.id.startsWith('v:')&&VES[i.id.slice(2)][7])i.tq=1}b.aid=1}
+// resolve the first half hour after an injury (bleeding happens in minutes, long before anyone could walk to a healer)
+function bodyAcute(c,opt){opt=opt||{};const b=bd(c);if(b.dead)return true;const h=opt.noAid?null:bdHelper(c),self=!opt.noAid&&c.age>=10&&b.con>.5;
+ const delay=opt.delay!=null?opt.delay:h?1+h.d*.4:self?.6:1e9;bodyStep(c,Math.min(delay,30));if(!b.dead&&delay<30&&!opt.noAid){if(b.con<.5&&!h){}else bdFirstAid(c,h?h.o:c);bodyStep(c,30-delay)}
+ if(h&&!opt.noAid)for(const i of b.inj)if(i.bl0>.05)exp(h.o,'blood');return!!b.dead}
+/* ---- death ---- */
+function bodyKill(c){const b=c.bd;if(!b||!b.dead||!S.cit.includes(c))return;LIFE.dcat=b.dead.cat;lifeDeath(c,'body')}
+function bdRisk(c){const b=c.bd;if(!b)return 0;let r=0;for(const i of b.inj)r+=bdBleed(i)*2+i.inf*.6+(i.id==='o:gut'?.5:0);r+=(1-b.bv/b.bvM)*2+b.br+(b.o2<.8?.5:0);for(const k in b.dz)r+=b.dz[k].f?1:.3;return r}
+/* ---- disease: incubation, illness, an outcome decided by the person's body and the care they get ---- */
+function bdAgeG(c){return c.age<10?0:c.age<55?1:2}
+function bodyCatch(c,id,force){const D=DZ[id];if(!D)return false;c.im=c.im||{};if(c.im[id]&&!force)return false;const b=bd(c);if(b.dz[id])return false;
+ b.dz[id]={d:0,inc:D.inc*rnd(.7,1.3),dur:D.dur*rnd(.7,1.4),on:0};if(D.inc===0)bdOnset(c,id);return true}
+function bdOnset(c,id){const D=DZ[id],z=c.bd.dz[id];z.on=1;let p=D.cfr[bdAgeG(c)];const b=c.bd;
+ p*=(b.nut<.5?1.7:1)*(1.3-bdGen(c).imm*.4)*(c.age<1?1.6:1)*(K('med')?.85:1)*(K('herbs')?.95:1);if(id==='dysen'||id==='cholera')p*=K('hygiene')?.6:1;if(id==='measles'&&b.nut<.6)p*=1.6;
+ if(D.cure&&K(D.cure))p*=.25;if(id==='pneu'&&c.age>70)p*=1.3;z.f=Math.random()<Math.min(.95,p)?z.inc+z.dur*rnd(.25,.9):0;z.p=p;
+ if(id==='cold'&&(c.age<2||c.age>62)&&Math.random()<.07)bodyCatch(c,'pneu');bdHist(c,`Fell ill with ${D.n}`)}
+function bdDzDay(c,dd){const b=c.bd;for(const id in b.dz){const z=b.dz[id],D=DZ[id];z.d+=dd;if(!z.on){if(z.d>=z.inc)bdOnset(c,id);continue}
+  if(z.f&&z.d>=z.f){b.dead={c:D.n+(id==='sepsis'?bdSepWhy(c):id==='pneu'&&c.age>60?', weakened by age':''),cat:id==='plague'||id==='smallpox'||id==='measles'?'epidemic':id==='puerp'?'childbirth':id==='sepsis'?'infection':'disease'};return}
+  if(b.care>S.clock&&z.f&&Math.random()<.05*dd)z.f=0;
+  if(id==='dysen'&&!z.f&&b.hyd<.3&&Math.random()<.3)z.f=z.d+.5;
+  if(z.d>=z.inc+z.dur){delete b.dz[id];if(D.imm){c.im=c.im||{};c.im[id]=1}if(id==='sepsis')for(const i of b.inj)i.inf=Math.min(i.inf,.4);bdHist(c,`Recovered from ${D.n}`);if(z.p>.25)bdMiracle(c,D.n)}}
+ if(b.inf>.75&&!b.dz.sepsis)bodyCatch(c,'sepsis',1);
+ for(const i of b.inj)if(i.inf>.8&&/arm|hand|leg|foot/.test(i.r)&&(i.k==='crush'||i.k==='frost'||i.k==='gore'||i.k==='bite'||i.k==='frac'||i.k==='claw')&&!i.gang){i.gang=1;bdHist(c,`Gangrene set into the ${BREG[i.r].n}`);for(const o of S.cit)if(o!==c&&Math.random()<.3)exp(o,'gangrene')}}
+function bdSepWhy(c){const i=c.bd.inj.slice().sort((a,b)=>b.inf-a.inf)[0];return i?' from an infected '+bdPart(i).replace(/^an? /,'')+(i.w?' after '+i.w:''):''}
+function bdMiracle(c,what){addMem(c,{k:'life',tx:`I should have died of ${what}, but I lived.`,c:.9});for(const id in c.kin){const k=citById(+id);if(k)addMem(k,{k:'saw',tx:`${c.n} came back from the edge of death.`,c:.8})}}
+// daily spread and arrival of sickness in the band
+function bodyEpi(dd){const n=S.cit.length;if(!n)return;const crowd=(1+n/70)*(S.camp&&S.camp.set?1.25:1)*(S.era>=3?1.3:1),quar=K('quaran')?.45:1,win=SEASON===3,sum=SEASON===1,Tm=bdClim(),wet=LIFE.env&&(LIFE.env.water||LIFE.env.river)?1.4:1;
+ const I={};for(const c of S.cit){const b=c.bd;if(!b)continue;for(const id in b.dz)if(b.dz[id].on||b.dz[id].d>b.dz[id].inc*.7)I[id]=(I[id]||0)+1}
+ // transmission per infectious body-day, set so R0 lands near real values (cold ~2.5, plague ~1.8, smallpox ~6, measles ~15, TB ~1) in a crowded town
+ const beta={cold:.1,measles:.34,smallpox:.09,plague:.07,tb:.008};
+ for(const c of S.cit){const b=c.bd;
+  for(const id in beta){if(!I[id])continue;if(c.im&&c.im[id])continue;if(b&&b.dz[id])continue;const r=1-Math.exp(-beta[id]*I[id]/n*crowd*quar*dd*(id==='cold'&&win?1.5:1));if(Math.random()<r)bodyCatch(c,id)}
+  const pr=dd*(win?.006:.002),dys=dd*.0011*(sum?2:1)*crowd*(K('hygiene')?.3:1)*(K('germ')?.4:1),mal=dd*.0012*(Tm>20?1:Tm>14?.15:0)*wet*(K('germ')?.5:1);
+  if(Math.random()<pr)bodyCatch(c,'cold');if(Math.random()<dys*(c.age<5?3:1))bodyCatch(c,'dysen');if(c.age<2&&Math.random()<dd*.004*(win?2:1)*(K('antibio')?.3:1))bodyCatch(c,'pneu');if(mal&&Math.random()<mal)bodyCatch(c,'malaria');if(n>100&&Math.random()<dd*.00015)bodyCatch(c,'tb');
+  if(b&&b.nut<.45&&Math.random()<dd*.01)bodyCatch(c,'scurvy')}
+ // crowd diseases need a big enough, connected population to arrive and spread
+ const cont=K('trade')||(S.tribes||[]).some(t=>t.known);if(cont&&S.era>=1){for(const id of ['measles','smallpox']){if(!I[id]&&n>=DZ[id].minPop&&!((S.vit&&S.vit.epi)||[]).some(q=>q.id===id&&S.clock-q.t<BDAY*60)&&Math.random()<dd*.0035){const c=pick(S.cit);if(bodyCatch(c,id))bdEpiStart(id)}}
+  if(!I.plague&&n>=70&&K('trade')&&Math.random()<dd*.0007){const c=pick(S.cit);if(bodyCatch(c,'plague'))bdEpiStart('plague')}}
+ for(const id in I)if(I[id]>=5&&DZ[id].sp!=='none')bdEpiStart(id,I[id]);
+ // inoculation and vaccines
+ if(K('inocul'))for(const c of S.cit)if(Math.random()<dd*.08){c.im=c.im||{};c.im.smallpox=1}
+ if(K('vaccine'))for(const c of S.cit)if(c.age>.3&&Math.random()<dd*.12){c.im=c.im||{};c.im.smallpox=c.im.measles=c.im.tetanus=1}}
+function bdEpiStart(id,n){S.vit=S.vit||bdVitNew();if(id==='cold')return;const e=S.vit.epi.find(q=>q.id===id&&S.clock-q.t<BDAY*(id==='tb'?220:40));if(e){e.cases=Math.max(e.cases,n||1);return}
+ if(!n||n<5)return;S.vit.epi.unshift({id,t:S.clock,cases:n,deaths:0,day:Math.floor(S.clock/240)+1});if(S.vit.epi.length>12)S.vit.epi.pop();
+ chron(`🤒 ${cap1(DZ[id].n)} is spreading through the ${S.camp&&S.camp.set?'village':'camp'}.${id==='smallpox'?' Faces are covered in sores.':id==='plague'?' Swellings rise in armpits and groins.':id==='measles'?' Children burn with fever and a red rash.':''}`,1);
+ for(const c of S.cit)if(Math.random()<.5){exp(c,'epid');exp(c,'sick');if(id==='smallpox')exp(c,'pox')}}
+// chronic illness of age
+function bodyChronic(dd){for(const c of S.cit){if(c.age<38)continue;const g=bdGen(c),a=c.age;const ch=c.chr||(c.chr={});
+ if(!ch.arth&&Math.random()<dd*.0018*(a-38)/10)ch.arth=S.clock;if(!ch.heart&&a>45&&Math.random()<dd*.0009*(a-45)/10*(.4+g.hrt*1.2)*(S.era>=3?1.3:1))ch.heart=S.clock;
+ if(!ch.cancer&&a>45&&Math.random()<dd*.00045*(a-45)/10*(.4+g.can*1.2)*(c.toxM||c.tox?1.8:1))ch.cancer=S.clock;if(!ch.dement&&a>65&&Math.random()<dd*.0012*(.4+g.dem*1.2))ch.dement=S.clock;
+ if(a>55&&Math.random()<dd*.00025*(ch.heart?2:1)){bd(c);if(Math.random()<.3){c.bd.dead={c:'a stroke',cat:'chronic'}}else{ch.stroke=S.clock;bdHist(c,'Had a stroke; one side of the body is weak')}}
+ if(ch.heart&&Math.random()<dd*.0012*(K('surgery')?.5:1)){bd(c);if(Math.random()<.45)c.bd.dead={c:'a heart attack',cat:'chronic'};else bdHist(c,'Survived a heart attack')}
+ if(ch.cancer&&S.clock-ch.cancer>BDAY*rnd(20,70)&&Math.random()<dd*.05){if(K('surgery')&&Math.random()<.35){delete ch.cancer;bdHist(c,'A surgeon cut out a tumour')}else{bd(c);c.bd.dead={c:'cancer',cat:'chronic'}}}}}
+/* ---- the band's vital statistics ---- */
+function bdVitNew(){return{dl:[],bt:[],epi:[]}}
+const DCAT={trauma:['🩸','Injuries'],violence:['⚔️','Violence'],beast:['🐺','Animal attacks'],accident:['🪨','Accidents'],drowning:['🌊','Drowning'],infection:['🦠','Infected wounds'],epidemic:['☣️','Epidemics'],disease:['🤒','Illness'],infant:['🍼','Newborn deaths'],childbirth:['🤰','Childbirth'],chronic:['🫀','Diseases of age'],old:['🕯️','Old age'],starvation:['🍂','Starvation'],exposure:['❄️','Cold and heat'],poison:['☠️','Poisoning'],other:['⚰️','Other']};
+function bdRecDeath(c,cat,txt){if(c.drec)return;c.drec=1;S.vit=S.vit||bdVitNew();S.vit.dl.push({a:+c.age.toFixed(2),c:cat||'other',t:S.clock,e:S.era,x:txt||''});if(S.vit.dl.length>800)S.vit.dl.splice(0,S.vit.dl.length-800);const e=S.vit.epi[0];if(e&&cat==='epidemic'&&S.clock-e.t<BDAY*60)e.deaths++}
+function bdOldAge(c){const ch=c.chr||{},r=Math.random();if(ch.cancer)return{c:'cancer',cat:'chronic'};if(ch.heart&&r<.7)return{c:'heart failure',cat:'chronic'};if(ch.dement&&r<.5)return{c:'old age, lost in a failing memory',cat:'old'};
+ return r<.28?{c:'pneumonia, weakened by age',cat:'disease'}:r<.5?{c:'a heart attack',cat:'chronic'}:r<.62?{c:'a stroke',cat:'chronic'}:r<.7&&ch.arth?{c:'a fall that broke the hip, frail with age',cat:'accident'}:{c:'old age: the body simply wore out',cat:'old'}}
+function bdChildWhy(c){const r=Math.random(),Tm=bdClim();if(c.age<.08)return r<.45?{c:'a hard birth',cat:'infant'}:r<.75?{c:'being born too small and too early',cat:'infant'}:{c:'a newborn infection',cat:'infant'};
+ return r<.38?{c:'diarrhoea and fever',cat:'disease'}:r<.68?{c:'pneumonia',cat:'disease'}:Tm>20&&r<.85?{c:'malaria',cat:'disease'}:r<.92?{c:'a fever that would not break',cat:'disease'}:{c:'an accident at the camp',cat:'accident'}}
+const TOXW={lead:'lead poisoning, which ruined the kidneys and the mind',mercury:'mercury poisoning, which shook the hands and wasted the kidneys',arsenic:'arsenic poisoning from the ore',rad:'radiation sickness: the bone marrow stopped making blood'};
+{const _ld=lifeDeath;lifeDeath=function(c,cause,popDone){if(!S.lv9||!S.cit.includes(c))return _ld(c,cause,popDone);let w=null;
+ if(cause==='body'&&c.bd&&c.bd.dead)w=c.bd.dead;else if(cause==='age')w=bdOldAge(c);else if(cause==='child')w=bdChildWhy(c);else if(cause==='hunger')w={c:'starvation, after weeks with too little food',cat:'starvation'};
+ else if(cause==='hardship'){const r=Math.random();w=r<.4?{c:'dysentery during the hard times',cat:'disease'}:r<.7?{c:'a fever during the hard times',cat:'disease'}:{c:'exhaustion and hunger during the hard times',cat:'starvation'}}
+ else if(cause==='sick')w={c:'a fever',cat:'disease'};else if(cause==='raid')w={c:'wounds from the raiders',cat:'violence'};else if(cause==='cave')w={c:'crushing injuries when the mine gallery collapsed',cat:'accident'};
+ else if(cause==='tox'||cause==='rad')w={c:TOXW[cause==='rad'?'rad':c.toxM&&/merc|cinna/.test(c.toxM)?'mercury':c.toxM&&/ars|realg/.test(c.toxM)?'arsenic':'lead'],cat:'poison'};
+ if(w){bd(c).dead=w;bdRecDeath(c,w.cat,w.c);const o=w.c;for(const id in c.kin){const k=citById(+id);if(k&&k.age>5)addMem(k,{k:'loss',tx:`${c.n} died of ${o}.`,c:1})}return _ld(c,'body',popDone)}
+ bdRecDeath(c,'other',cause);return _ld(c,cause,popDone)}}
+/* ---- every tick: detailed physiology only for the hurt and the sick ---- */
+function bodyTick(dt){if(!S.lv9||!S.cit)return;LIFE.bT=(LIFE.bT||0)+dt;LIFE.bD=(LIFE.bD||0)+dt;if(LIFE.bT<1)return;const st=LIFE.bT;LIFE.bT=0;
+ const amb=bdAmbBase(),ex=amb<4||amb>33;
+ for(const c of S.cit.slice()){if(ex&&!c.bd)c.bd=bdNew(c);const b=c.bd;if(!b)continue;if(!b.dead&&(ex||bdAct(c)||b.fate)){bodyStep(c,st*BH*60)}
+  if(b.fate&&S.clock>=b.fate.t&&!b.dead)b.dead={c:b.fate.c,cat:b.fate.cat};
+  if(b.dead){bodyKill(c);continue}
+  if(bdNeed(c))c.sick=Math.max(c.sick||0,S.clock+6);
+  if(!ex&&!bdAct(c)&&!b.fate&&!b.dis.length&&!Object.keys(b.lost).length&&b.hist.length===0)c.bd=null}
+ if(LIFE.bD>=BDAY){const dd=LIFE.bD/BDAY;LIFE.bD=0;for(const c of S.cit.slice()){if(c.bd&&Object.keys(c.bd.dz).length)bdDzDay(c,dd);if(c.bd&&c.bd.dead)bodyKill(c)}bodyEpi(dd);bodyChronic(dd);for(const c of S.cit.slice())if(c.bd&&c.bd.dead)bodyKill(c)}}
+function bdNeed(c){const b=c.bd;if(!b)return 0;let n=0;for(const i of b.inj){if(bdBleed(i)>.005)n+=3;if(i.open&&!(i.cl>.6))n+=1;if(i.k==='frac'&&!i.set)n+=2;if(i.inf>.3)n+=2;if(i.gang)n+=3}for(const k in b.dz)if(b.dz[k].on)n+=1.5;if(b.br>.3&&b.inj.some(i=>i.id==='b:skull'))n+=1;if(b.bv<b.bvM*.7)n+=1;return n}
+function bdBusy(c){const b=c.bd;if(!b)return false;if(b.con<.6||b.pain>.65||b.lost.quad)return true;if(b.inj.some(i=>i.k==='frac'&&/fem|shin|pelvis|spine/.test(i.id)&&i.hl<.8))return true;for(const k in b.dz){const z=b.dz[k];if(z.on&&DZ[k].sev>=.5&&z.d<z.inc+z.dur*.7)return true}return b.tmp<35.6||b.tmp>39.2||b.bv<b.bvM*.7}
+/* ---- healers at work: what they can do depends on what the people know ---- */
+function bodyTreat(h,c){const b=c.bd;if(!b||b.dead)return'';const kn=id=>knows(h,id)||(K(id)&&Math.random()<.35);const sk=(h.sk&&h.sk.he)||0;const ok=()=>Math.random()<.45+sk*.5+(kn('med')?.1:0);let did='';
+ const bleed=b.inj.filter(i=>bdBleed(i)>.005).sort((x,y)=>bdBleed(y)-bdBleed(x));
+ if(bleed.length){const i=bleed[0];i.pr=kn('firstaid')?1:.7;if(i.id.startsWith('v:')&&VES[i.id.slice(2)][7]&&kn('tourniq')){i.tq=1;did='tied a tourniquet'}else if(i.id.startsWith('o:')&&kn('surgery')&&ok()){i.ca=1;i.cont*=.2;did='operated to stop the internal bleeding'}else if((kn('cauter')||kn('surgery'))&&!i.id.startsWith('o:')&&ok()){i.ca=1;did='sealed the wound with hot metal'}else if(kn('stitch')&&i.id==='skin'&&ok()){i.st=1;did='stitched the wound'}else did='pressed on the wound'}
+ else if(b.bv<b.bvM*.65&&kn('transf')&&ok()){b.bv=Math.min(b.bvM,b.bv+.5);did='gave a blood transfusion'}
+ else{const g=b.inj.find(i=>i.gang);const fx=b.inj.find(i=>i.k==='frac'&&!i.set);const dirty=b.inj.find(i=>i.open&&(i.cl||0)<.6&&i.hl<.8);const sk2=b.inj.find(i=>i.id==='b:skull'&&b.br>.25&&!i.tre);const gut=b.inj.find(i=>(i.id==='o:gut'||i.id==='o:stom')&&!i.rep);
+  if(g&&(kn('amput')||kn('surgery'))){if(ok())bdAmputate(h,c,g);did='amputated the rotting limb'}
+  else if(gut&&kn('surgery')&&ok()){gut.rep=1;gut.cont=.1;gut.bl=0;did='sewed up the torn gut'}
+  else if((b.inf>.35||Object.keys(b.dz).some(k=>DZ[k].cure==='antibio'&&b.dz[k].on))&&kn('antibio')){for(const i of b.inj)i.ab=1;for(const k in b.dz)if(DZ[k].cure==='antibio'&&b.dz[k].f&&Math.random()<.85)b.dz[k].f=0;did='gave antibiotics'}
+  else if(sk2&&kn('trepan')&&ok()){sk2.tre=1;b.br=Math.max(0,b.br-.15);if(Math.random()<.2)sk2.cont=.4;did='bored a hole in the skull to ease the pressure'}
+  else if(fx&&(kn('splint')||kn('boneset'))){fx.set=kn('boneset')&&ok()?1:.6;if(fx.disp&&fx.set<1)fx.set=.6;did=fx.set>=1?'set the broken bone':'splinted the broken bone'}
+  else if(dirty){const lvl=kn('antisep')||kn('germ')?1:kn('hygiene')?.75:(S.mat&&S.mat.honey>.2)?(S.mat.honey-=.2,.45):.25;dirty.cl=Math.max(dirty.cl||0,lvl);if(kn('stitch')&&dirty.id==='skin'&&dirty.k==='cut')dirty.st=1;did=lvl>=1?'scrubbed the wound with carbolic':lvl>.6?'washed the wound with boiled water':lvl>.4?'dressed the wound with honey':'rinsed the wound'}
+  else if(Object.keys(b.dz).length){b.care=S.clock+BDAY;if(b.hyd<.7)b.hyd=Math.min(1,b.hyd+.08);did=b.dz.dysen?'kept them drinking clean water':'nursed them through the fever'}
+  else if(b.pain>.3){const hb=S.mat&&(S.mat.poppy>.1||S.mat.willow>.1);if(hb||kn('anesth')){b.anal=S.clock+BDAY;if(hb){if(S.mat.poppy>.1)S.mat.poppy-=.1;else S.mat.willow-=.1}did=kn('anesth')?'eased the pain with medicine':S.mat.poppy!=null?'eased the pain with poppy':'eased the pain with willow bark'}}
+  else if((b.lost.legL||b.lost.legR||b.lost.armL||b.lost.armR)&&kn('prosth')&&!b.dis.includes('prosth')){b.dis.push('prosth');did='fitted an artificial limb'}}
+ if(did){b.lastTx={t:S.clock,by:h.n,tx:did};if(!b.hist[0]||b.hist[0].tx.indexOf(did)<0)bdHist(c,`${h.n} ${did}`);if(typeof skUp==='function')skUp(h,'he');for(const i of b.inj){if(i.k==='frac')exp(h,'frac');if(i.k==='cut'||i.k==='stab')exp(h,'cut');if(i.inf>.3)exp(h,'pus');if(i.id==='b:skull')exp(h,'headwound');if(i.bl>.02)exp(h,'blood')}if(b.pain>.4)exp(h,'pain');if(Object.keys(b.dz).length)exp(h,'sick')}return did}
+function bdAmputate(h,c,g){const b=c.bd,r=g.r,limb=/arm|hand/.test(r)?'arm'+BREG[r].side:'leg'+BREG[r].side;b.inj=b.inj.filter(i=>!(i.r===r||(/hand/.test(r)&&i.r==='arm'+BREG[r].side)||(/foot/.test(r)&&i.r==='leg'+BREG[r].side)));
+ b.lost[limb]=1;b.inf=0;if(b.dz.sepsis&&Math.random()<.5)delete b.dz.sepsis;bdAddInj(c,{id:'skin',r:limb,k:'cut',s:.6,bl:.2,ca:K('cauter')?1:0,st:1,open:true,cont:.25,cl:K('antisep')?1:.5,inf:0,hl:0,t:S.clock,w:'the amputation'});
+ const risk=K('anesth')?(K('antisep')?.03:.1):.28;if(Math.random()<risk)b.fate={t:S.clock+rnd(.2,2)*BDAY,c:'shock and infection after the amputation',cat:'infection'};bdHist(c,`${h.n} cut off the ${BREG[limb].n}`);for(const o of S.cit)if(Math.random()<.3)exp(o,'limbloss')}
+/* ---- the many ways a body gets hurt ---- */
+function bdSum(c,inj){const L=(inj||c.bd.inj).filter(i=>i.id!=='skin'||i.k==='burn'||!(inj||c.bd.inj).some(j=>j.r===i.r&&j.id!=='skin')).sort((a,b)=>(b.bl0||0)+b.s-(a.bl0||0)-a.s).slice(0,2);return L.map(bdPart).join(' and ')||'bruises'}
+function bdAfter(c,w,inj,x,y){const b=c.bd;addMem(c,{k:'hurt',tx:`${cap1(w)} left me with ${bdSum(c,inj)}.`,c:.95});for(const o of S.cit){if(o===c)continue;const[ox,oy]=cPos(o);if(Math.hypot(ox-x,oy-y)<7&&o.age>5){addMem(o,{k:'saw',tx:`I saw ${c.n} hurt by ${w}.`,c:.85});exp(o,'wound');if(inj.some(i=>i.bl0>.05))exp(o,'blood');if(inj.some(i=>i.k==='frac'))exp(o,'frac');if(inj.some(i=>i.k==='cut'||i.k==='stab'||i.k==='claw'))exp(o,'cut')}}
+ for(const i of inj)if(i.open&&i.cont>.3&&/stab|bite|gore|claw/.test(i.k)&&!(c.im&&c.im.tetanus)&&Math.random()<.015){bodyCatch(c,'tetanus');break}}
+function bdAidTx(c){const b=c.bd;return b.inj.some(i=>i.tq)?' A tourniquet stopped the bleeding.':b.aid&&b.inj.some(i=>i.bl0>.3)?' Someone pressed hard on the wound.':''}
+function bdSrcFor(d){const n=(d.n||'').toLowerCase();return/wolf|dog|hyena|jackal/.test(n)?'wolf':/bear/.test(n)?'bear':/boar|pig|hog/.test(n)?'boar':/lion|tiger|leopard|jaguar|panther|cat|puma|cougar|lynx/.test(n)?'cat':/snake|serpent|viper|cobra/.test(n)?'snake':'beast'}
+function bodyBeastHit(c,d,how,pl){const src=bdSrcFor(d),[x,y]=cPos(c);const before=bd(c).inj.length;const inj=bodyHit(c,src,{e:BSRC[src].e*(.7+(d.danger||.3)*.8)*(how==='hunt'&&K('bow')?.75:1),who:'a '+(d.n||'beast').toLowerCase()+' attack'});
+ const died=bodyAcute(c);const nm=c.n;if(typeof divine==='function')divine('beast',x,y,died?{pl,dead:1}:{pl,wit:[c],sk:'w'});
+ if(died){chron(`${d.e||'🐾'} A ${(d.n||'beast').toLowerCase()} attacked ${nm} ${how==='hunt'?'on the hunt ':''}near ${pl}.`,1);bodyKill(c)}else{chron(`${d.e||'🐾'} A ${(d.n||'beast').toLowerCase()} attacked ${nm} near ${pl}: ${bdSum(c,inj)}.${bdAidTx(c)}`,1);bdAfter(c,'a '+(d.n||'beast').toLowerCase(),inj,x,y);c.nd.s=Math.min(c.nd.s,.3)}
+ return died}
+function bdWeapon(){const e=S.era;const r=Math.random();return e>=3?(r<.6?'bullet':r<.8?'blade':'club'):e>=1?(r<.45?'blade':r<.75?'spear':K('bow')?'arrow':'club'):(r<.45?'spear':r<.7&&K('bow')?'arrow':'club')}
+function bodyRaid(k){const fs=S.cit.filter(c=>c.age>=15&&c.age<60).sort((a,b)=>(b.g==='m')-(a.g==='m')+Math.random()-.5);const n=Math.min(fs.length,Math.max(1,Math.round(k*1.6)));let dead=0,hurt=0;const arm=typeof resDefMul==='function'?resDefMul():1;
+ for(const c of fs.slice(0,n)){if(!S.cit.includes(c))continue;const w=bdWeapon();const inj=bodyHit(c,w,{e:BSRC[w].e*(.6+.4*arm),who:'the raid'});const[x,y]=cPos(c);if(bodyAcute(c)){dead++;bodyKill(c)}else{hurt++;bdAfter(c,'the raiders',inj,x,y)}}
+ if(hurt)chron(`🩹 ${hurt} ${hurt===1?'person was':'people were'} wounded fighting off the raiders.`,0);return dead}
+function bodyDrown(c,mins,why){const b=bd(c);b.drown=1;b.wet=3;bodyStep(c,mins);b.drown=0;if(!b.dead){b.hyp=Math.min(b.hyp,6);bodyStep(c,10);if(!b.dead&&mins>2&&Math.random()<.15)bodyCatch(c,'pneu',1);if(!b.dead)bdHist(c,`Nearly drowned${why?' '+why:''}`)}return!!b.dead}
+function bodyHandDrop(c,dead,hurt,hard,fast){if(!dead&&!hurt)return{dead,hurt};const b=bd(c);let died;
+ if(dead&&/flame|burn/.test(dead)){b.dead={c:/flame/.test(dead)?'burns after falling into a fire':'burns from molten rock',cat:'burns'};bdRecDeath(c,'burns',b.dead.c);b.rec=1;return{dead,hurt}}
+ if(dead&&/drown/.test(dead)){const h=bdHelper(c);died=bodyDrown(c,h?rnd(2,5):rnd(4,9),'after the Hand dropped them in the water');if(died){bdRecDeath(c,'drowning',b.dead.c);b.rec=1;return{dead:'was dropped into the water and drowned',hurt:false}}return{dead:false,hurt:true}}
+ const e=dead?rnd(.95,1.4):hard?rnd(.7,1):fast?rnd(.5,.8):.4;const inj=bodyHit(c,'fall',{e,n:2,who:'a fall from the sky'});died=bodyAcute(c);
+ if(died){bdRecDeath(c,b.dead.cat==='trauma'?'trauma':b.dead.cat,b.dead.c);b.rec=1;return{dead:`fell from the height and died of ${b.dead.c.replace(/ after a fall from the sky/,'')}`,hurt:false}}
+ const[x,y]=cPos(c);bdAfter(c,'the fall from the sky',inj,x,y);return{dead:false,hurt:true}}
+function bodyLightning(c){const b=bd(c);const[x,y]=cPos(c);if(Math.random()<.25){b.dead={c:'a lightning strike that stopped the heart',cat:'exposure'};bodyKill(c);return true}
+ bodyBurn(c,rnd(1,18),rnd(.3,.8),'a lightning strike');if(Math.random()<.3)b.br=Math.min(1,b.br+.25);bdHist(c,'Survived being struck by lightning');bdAfter(c,'the lightning',b.inj.slice(-2),x,y);return false}
+function bodyHealCast(tx,ty){const R=(typeof POW_R!=='undefined'&&POW_R.heal)||4;let n=0;for(const c of S.cit){const[x,y]=cPos(c);if(Math.hypot(x-tx,y-ty)>R+1)continue;const b=c.bd;if(!b)continue;const sick=bdAct(c)||b.fate;if(!sick)continue;n++;
+  for(const i of b.inj){i.bl=0;i.inf=0;i.cont=0;i.gang=0;if(i.k==='frac'){i.set=1;i.hl=Math.max(i.hl,.75)}else i.hl=Math.max(i.hl,.85)}for(const k in b.dz)delete b.dz[k];b.bv=b.bvM;b.br*=.3;b.pn={};b.hyd=1;b.tmp=37;b.hyp=0;b.fate=null;b.burnF=0;b.ven=0;b.inf=0;
+  bdHist(c,'Healed in a moment by a green light');addMem(c,{k:'saw',tx:'A green light fell on me and my pain went away.',c:.95})}return n}
+function bodyPlagueCast(tx,ty){const R=(typeof POW_R!=='undefined'&&POW_R.plague)||4;let n=0;for(const c of S.cit){const[x,y]=cPos(c);if(Math.hypot(x-tx,y-ty)<=R+1&&Math.random()<.65&&bodyCatch(c,'plague',1)){const z=c.bd.dz.plague;z.inc=rnd(.5,2);n++}}if(n)bdEpiStart('plague',Math.max(5,n));return n}
+let BODY_RN=0;
+function bdNearest(x,y,skip){let bc=null,bd2=1e9;for(const c of S.cit){if(skip&&c.bd&&c.bd.lz===S.clock)continue;const[cx,cy]=cPos(c),dd=Math.hypot(cx-x,cy-y);if(dd<bd2){bd2=dd;bc=c}}return bc}
+function bdEnvHit(c,m){const[cx,cy]=cPos(c);bd(c).lz=S.clock;let died=false;
+ if(m==='bolt'){burst(cx,cy,8,'#ffd54a');died=bodyLightning(c)}
+ else if(m==='drown'){const h=bdHelper(c);died=bodyDrown(c,h?rnd(2,6):rnd(4,10),'in the flood');if(died)bodyKill(c);else chron(`🌊 ${c.n} was swept away${h?' and pulled out by '+h.o.n:' and crawled out half-drowned'}.`,0)}
+ else if(m==='lava'){bodyBurn(c,rnd(55,95),.95,'the lava');died=bodyAcute(c)||c.bd.burnF>0&&Math.random()<.85;if(died){c.bd.dead=c.bd.dead||{c:'burns from the lava',cat:'burns'};bodyKill(c)}}
+ else{const r=bodyCrush(c,rnd(.7,1.25),m==='quake'?'falling stone in the earthquake':'being crushed',rnd(5,25));died=r.died;if(died)bodyKill(c);else bdAfter(c,'the earthquake',r.inj,cx,cy)}
+ return died}
+{const _rn=removeNear;removeNear=function(k,x,y){if(!S.lv9||!BODY_RN)return _rn(k,x,y);S.pop+=k;let d=0;for(let i=0;i<k&&S.cit.length;i++){const c=bdNearest(x,y,1);if(!c)break;if(bdEnvHit(c,BODY_RN))d++}return d}}
+{const _ek=envKill;envKill=function(k,x,y,m){if(!S.lv9||!m)return _ek(k,x,y);k=Math.min(k,Math.max(0,Math.floor(S.pop)-1));let d=0;for(let i=0;i<k&&S.cit.length;i++){const c=bdNearest(x,y,1);if(!c)break;if(bdEnvHit(c,m))d++}return d}}
+function bodyCrush(c,e,who,delay){const inj=bodyHit(c,'crush',{e,who});const died=bodyAcute(c,{delay});return{died,inj}}
+// the mine collapses on someone
+resCaveIn=function(c,d){const[x,y]=cPos(c);const r=bodyCrush(c,rnd(.5,1.05),'the collapse of the '+d.r.n.toLowerCase()+' mine',rnd(3,15));const nm=c.n;
+ if(r.died){chron(`🪨 The gallery of the ${d.r.n.toLowerCase()} mine collapsed on ${nm}.`,1);bodyKill(c)}else{chron(`🪨 The gallery of the ${d.r.n.toLowerCase()} mine collapsed. ${nm} was dug out alive with ${bdSum(c,r.inj)}.`,1);bdAfter(c,'the cave-in',r.inj,x,y)}
+ for(const o of S.cit)if(o!==c&&Math.hypot(cPos(o)[0]-x,cPos(o)[1]-y)<8&&o.age>8){exp(o,'ore');addMem(o,{k:'saw',tx:`The earth swallowed ${nm} in the mine. Is something angry below?`,c:.6})}}
+// god's environmental powers on bodies
+{const _lD2=lifeDivine;lifeDivine=function(k,x,y,wit){_lD2(k,x,y,wit);if(!S.lv9||!S.cit)return;
+ if(k==='quake'){let hurt=0,dead=0;for(const c of S.cit.slice()){const[cx,cy]=cPos(c);if(Math.hypot(cx-x,cy-y)>9)continue;if(Math.random()<.05+(S.camp&&S.camp.set?.05:0)+S.era*.02){const r=bodyCrush(c,rnd(.25,.7),'the earthquake',rnd(2,20));if(r.died){dead++;bodyKill(c)}else{hurt++;bdAfter(c,'the earthquake',r.inj,cx,cy)}}}if(hurt||dead)chron(`🏚️ The shaking brought down stones and roofs: ${hurt} hurt${dead?', '+dead+' killed':''}.`,1)}
+ else if(k==='flood'){}
+ else if(k==='freeze')LIFE.coldT=S.clock+160;else if(k==='heat')LIFE.heatT=S.clock+160;
+ else if(k==='volcano'){for(const c of S.cit.slice()){const[cx,cy]=cPos(c);if(Math.hypot(cx-x,cy-y)<4&&Math.random()<.3){bodyBurn(c,rnd(5,40),rnd(.4,.9),'the lava');bdAfter(c,'the fire from the mountain',c.bd.inj.slice(-2),cx,cy)}}}}}
+/* ---- childbirth: the most dangerous day in most people's lives ---- */
+function bodyBirth(mom,k){if(!S.vit)S.vit=bdVitNew();S.vit.bt.push(Math.round(S.clock));if(S.vit.bt.length>800)S.vit.bt.splice(0,S.vit.bt.length-800);S.vit.nb=(S.vit.nb||0)+1;S.vit.be=S.vit.be||{};S.vit.be[S.era]=(S.vit.be[S.era]||0)+1;
+ const mw=S.cit.find(o=>o!==mom&&o.age>=14&&knows(o,'midwife')),mid=!!mw;for(const o of S.cit)if(o!==mom&&o.g==='f'&&o.age>=12&&Math.random()<.3)exp(o,'birth');exp(mom,'birth');
+ const hemP=.009*(mid?.6:1)*(K('med')?.8:1)*(K('transf')?.25:1)*(K('surgery')?.5:1),obsP=.004*(K('surgery')?.06:1),puP=.025*(K('antisep')?.12:K('hygiene')?.55:1)*(mid?.85:1);
+ const neoP=.12*(mid?.75:1)*(K('hygiene')?.75:1)*(K('antisep')?.65:1)*(K('surgery')&&K('antibio')?.15:1)*(S.food<S.pop*.5?1.5:1);
+ const r=Math.random();const mb=bd(mom);const day=BDAY;
+ if(r<obsP){mb.fate={t:S.clock+rnd(.3,2)*day,c:'an obstructed labour',cat:'childbirth'};bd(k).fate={t:S.clock+rnd(.05,.5)*day,c:'a birth that went wrong',cat:'infant'};bdHist(mom,'A long, obstructed labour')}
+ else if(r<obsP+hemP){const bl=(mid?rnd(.25,.6):rnd(.45,.9))*(K('med')?.7:1);mb.inj.push({id:'o:repro',uid:(mb.u=(mb.u||0)+1),r:'pelvis',k:'birth',s:.3,bl,bl0:bl,open:0,cont:0,inf:0,hl:0,t:S.clock,w:'childbirth'});mb.fate=null;bdHist(mom,`Bled heavily after giving birth to ${k.n}`);if(mb.bv)mb.bld=1}
+ else if(r<obsP+hemP+puP){mb.fate=Math.random()<(K('antibio')?.05:.55)?{t:S.clock+rnd(2,8)*day,c:'childbed fever after giving birth',cat:'childbirth'}:null;bodyCatch(mom,'puerp',1);bdHist(mom,'Fell ill with fever after the birth')}
+ if(!bd(k).fate&&Math.random()<neoP){const c2=Math.random()<.45?'being born too small and weak':Math.random()<.5?'a fever in the first days of life':Math.random()<.6?'not breathing well after birth':'a birth defect';bd(k).fate={t:S.clock+rnd(.02,1)*day,c:c2,cat:'infant'}}
+ if(mid&&mw)skUp(mw,'he')}
+{const _br=birth;birth=function(){const k=_br.apply(this,arguments);if(S.lv9&&k&&k.age===0&&S.cit.includes(k)){const mom=Object.keys(k.kin).map(id=>citById(+id)).find(p=>p&&p.g==='f'&&k.kin[p.id]==='parent');if(mom)bodyBirth(mom,k)}return k}}
+// deaths that bypass lifeDeath still enter the records (beasts, the Hand, war, divine fire)
+{const _rc=removeCit;removeCit=function(c,cause){if(S.lv9&&S.cit&&S.cit.includes(c)&&!c.drec&&cause!=='journey'&&cause!=='leave'){const t=c.bd&&c.bd.dead?c.bd.dead.c:{beast:'a wild animal attack',hand:'a fall',war:'wounds in battle',divine:'a strike from the sky'}[cause]||cause;const cat=c.bd&&c.bd.dead?c.bd.dead.cat:{beast:'beast',hand:'trauma',war:'violence',divine:'exposure'}[cause]||'trauma';if(c.bd)c.bd.rec=1;bdRecDeath(c,cat,t)}return _rc(c,cause)}}
+/* ---- everyday accidents while working ---- */
+function bdAccident(c){const a=c.act;if(c.age<4||!a)return;const r=Math.random();let hit=null;const warm=bdAmbBase()>18;
+ if(a==='hunt'&&r<.0008)hit=['fall',rnd(.4,.85),'a fall on the hunt'];
+ else if(a==='wood'&&r<.0004)hit=Math.random()<.55?['blade',.35,'a slip of the axe',['handL','handR','legL','legR','footL','footR']]:['crush',rnd(.4,.8),'a falling tree'];
+ else if(a==='stone'&&r<.0003)hit=['crush',rnd(.25,.6),'a rockfall'];
+ else if(a==='build'&&r<.0005)hit=['fall',rnd(.35,.75),'a fall from a roof'];
+ else if(a==='play'&&r<.00025)hit=['fall',rnd(.25,.5),'a fall while playing'];
+ else if(a==='fish'&&r<.0003*(K('boats')?1.4:1)){const h=bdHelper(c);if(bodyDrown(c,h?rnd(1,4):rnd(3,9),'while fishing'))bodyKill(c);else chron(`🎣 ${c.n} fell into the water while fishing and ${h?'was pulled out by '+h.o.n:'barely made it to shore'}.`,0);return}
+ else if(a==='forage'&&r<.0003*(warm?1:.15)){const inj=bodyHit(c,'snake',{who:'a snakebite'});const[x,y]=cPos(c);if(bodyAcute(c))bodyKill(c);else{bdAfter(c,'a snake',inj,x,y);chron(`🐍 A snake bit ${c.n} while foraging.`,0)}return}
+ else if(a==='forage'&&r>.9998&&!knows(c,'herbs')){const b=bd(c);const pl=pick(['hemlock','deadly nightshade','death cap mushrooms','water hemlock','foxglove']);if(Math.random()<.35)b.fate={t:S.clock+rnd(.2,2)*BDAY,c:`eating ${pl}`,cat:'poison'};else{b.pain=Math.max(b.pain,.6);bdHist(c,`Sick for days after eating ${pl}`)}for(const o of S.cit)if(o!==c&&o.age>5&&Math.random()<.4)exp(o,'sick');return}
+ else if((a==='cook'||a==='fire')&&r<.0002*(c.age<6?3:1)){bodyBurn(c,rnd(1,c.age<6?15:8),rnd(.2,.6),'the cooking fire');bdHist(c,'Burned by the fire');return}
+ if(!hit)return;const[x,y]=cPos(c);const inj=bodyHit(c,hit[0],{e:hit[1],who:hit[2],reg:hit[3]?pick(hit[3]):null});if(bodyAcute(c))bodyKill(c);else{bdAfter(c,hit[2],inj,x,y);if(inj.some(i=>i.k==='frac'||i.bl0>.05))chron(`🩹 ${c.n} was hurt in ${hit[2]}: ${bdSum(c,inj)}.`,0)}}
+{const _lDo=lifeDo;lifeDo=function(c,p){_lDo(c,p);if(S.lv9&&S.cit.includes(c)){if(c.act==='heal'){const o=citById(c.with);if(o&&o.bd){const did=bodyTreat(c,o);if(did&&!/nursed|drinking|rinsed|washed|dressed|eased|pressed|scrubbed/.test(did)&&Math.random()<.6)chron(`🩺 ${c.n} ${did} for ${o.n}.`,0)}}else bdAccident(c)}}}
+// healers go to whoever needs them most
+{const _lS=lifeStart;lifeStart=function(c,a,p){if(S.lv9&&a==='heal'){let best=null,bn=0;for(const o of S.cit){if(o===c)continue;const n=bdNeed(o)+(o.nd.s<.45?.5:0)+(o.sick>S.clock?.5:0);if(n>bn){bn=n;best=o}}if(best)c.with=best.id}const r=_lS(c,a,p);if(S.lv9&&a==='heal'){const o=citById(c.with);if(o)c.tg=[o.x+.5,o.y]}return r}}
+// the sick rest; the disabled change what they can do
+{const _lC=lifeChoose;lifeChoose=function(c){if(!S.lv9||!c.bd)return _lC(c);if(bdBusy(c))return'sleep';const b=c.bd;let a=_lC(c);const legs=b.lost.quad||b.lost.para||(b.lost.legL&&b.lost.legR)||((b.lost.legL||b.lost.legR)&&!b.dis.includes('prosth')),blind=b.lost.eyeL&&b.lost.eyeR,arms=b.lost.quad||(b.lost.armL&&b.lost.armR);
+ if(legs&&/hunt|wood|build|stone|fish|forage|farm|herd|court/.test(a))a=Math.random()<.5?(knows(c,'tools')&&!arms?'craft':'story'):'pass';
+ else if(blind&&/hunt|wood|build|stone|craft/.test(a))a=Math.random()<.5?'story':'pass';
+ else if(arms&&/craft|wood|build|hunt|stone/.test(a))a='pass';
+ else if((b.dis.includes('limp')||b.lost.legL||b.lost.legR)&&a==='hunt'&&Math.random()<.6)a='craft';
+ if(a==='heal'&&!knows(c,'herbs'))a='pass';return a}}
+// healers notice need even when nobody looks tired
+{const _lC2=lifeChoose;lifeChoose=function(c){const a=_lC2(c);if(S.lv9&&a!=='heal'&&a!=='sleep'&&c.age>=14&&knows(c,'herbs')&&!(c.bd&&bdBusy(c))){const n=S.cit.reduce((m,o)=>Math.max(m,o===c?0:bdNeed(o)),0);if(n>=2&&Math.random()<Math.min(.85,.25+n*.08+c.sk.he*.4)&&!S.cit.some(o=>o.act==='heal'&&o.with&&bdNeed(citById(o.with)||{})>=n))return'heal'}return a}}
+{const _lT=lifeTick;lifeTick=function(dt,offl){_lT(dt,offl);if(S.lv9&&S.camp&&S.cit&&!offl)bodyTick(dt)}}
+/* ---- the healing arts, discovered by the people themselves ---- */
+Object.assign(TECH,{
+ firstaid:{e:0,i:'🩸',n:'Pressing the Wound',p:[],x:['blood'],b:.004,d:'Pressing hard on a bleeding wound and holding it.',f:'Helpers stop bleeding sooner',h:['{n} pressed both hands on a gushing wound and the bleeding slowed','{n} held a hunter\'s torn leg tight until the blood stopped']},
+ splint:{e:0,i:'🦴',n:'Splints',p:['cord'],x:['frac'],b:.003,d:'Tying straight sticks along a broken limb.',f:'Broken bones heal straighter',h:['{n} bound a broken arm between two sticks so it could not move']},
+ midwife:{e:0,i:'🤱',n:'Midwifery',p:[],x:['birth'],b:.003,d:'Women who know how to help a birth go well.',f:'Fewer mothers and newborns die',h:['{n} turned a baby lying the wrong way and both lived']},
+ trepan:{e:0,i:'🪚',n:'Trepanation',p:['tools','herbs'],x:['headwound'],b:.001,d:'Scraping a hole in the skull to relieve a crushing head wound.',f:'Some skull fractures survive',h:['{n} scraped away the broken bone of a skull wound, and the dying man woke']},
+ stitch:{e:1,i:'🪡',n:'Stitching Wounds',p:['cord','tools'],x:['cut'],b:.002,d:'Sewing a gaping cut shut with sinew and a bone needle.',f:'Cuts close and heal faster',h:['{n} sewed a gash closed with a bone needle and a thread of sinew']},
+ cauter:{e:1,i:'🔥',n:'Cauterising',p:['fire','copper'],x:['blood'],b:.0012,d:'Searing a bleeding wound shut with hot metal.',f:'Stops bleeding that pressure cannot',h:['{n} pressed a red-hot blade on a bleeding wound']},
+ boneset:{e:1,i:'🦴',n:'Bonesetting',p:['splint'],x:['frac'],b:.0015,d:'Pulling a broken bone straight before splinting it.',f:'Fewer limps and crooked arms',h:['{n} pulled a crooked leg straight and it healed true']},
+ hygiene:{e:1,i:'🧼',n:'Clean Water & Washing',p:['pottery'],x:['pus','epid'],b:.0012,d:'Boiling water, washing hands and wounds, keeping waste away from wells.',f:'Less dysentery, fewer infected wounds and childbed fevers',h:['{n} noticed that those who drank boiled water did not get the flux']},
+ quaran:{e:2,i:'🚧',n:'Quarantine',p:['writing'],x:['epid'],b:.0012,d:'Keeping the sick apart until the sickness passes.',f:'Epidemics spread more slowly',h:['{n} kept the fevered in a hut apart and the sickness stopped spreading']},
+ tourniq:{e:2,i:'🎗️',n:'Tourniquets',p:['firstaid','cord'],x:['blood'],b:.0012,d:'Tying a band tight above a wound to stop a limb from bleeding.',f:'A cut artery in an arm or leg is no longer a death sentence',h:['{n} twisted a stick in a strap above a cut thigh and the blood stopped']},
+ amput:{e:2,i:'🪚',n:'Amputation',p:['bronze','cauter'],x:['gangrene'],b:.001,d:'Cutting off a rotting limb to save the person.',f:'Gangrene can be survived',h:['{n} cut away a blackened foot and the fever left']},
+ prosth:{e:2,i:'🦿',n:'Artificial Limbs',p:['amput','tools'],x:['limbloss'],b:.001,d:'Wooden legs and hooks for those who lost a limb.',f:'Amputees can walk and work again',h:['{n} carved a wooden leg for a friend who had lost his own']},
+ inocul:{e:3,i:'💉',n:'Inoculation',p:['med'],x:['pox'],b:.0008,d:'Scratching matter from a mild pox into the skin to protect against the deadly one.',f:'Smallpox kills far fewer',h:['{n} noticed the milkmaids never caught the pox']},
+ anesth:{e:3,i:'😴',n:'Anaesthesia',p:['chem','med'],x:['pain'],b:.0008,d:'Gases that put a patient into a deep sleep for surgery.',f:'Surgery without the shock of pain',h:['{n} breathed a sweet vapour and felt nothing as the tooth was pulled']},
+ germ:{e:3,i:'🦠',n:'Germ Theory',p:['med','glass'],x:['sick','pus'],b:.0007,d:'Tiny living things cause disease and rot.',f:'Hygiene, antisepsis and vaccines become possible',h:['{n} saw tiny creatures swimming in a drop of pus under a lens']},
+ antisep:{e:3,i:'🧴',n:'Antisepsis',p:['germ'],x:['pus'],b:.001,d:'Killing germs in wounds and on hands and tools.',f:'Wounds and births rarely turn septic',h:['{n} washed wounds with carbolic and none of them festered']},
+ vaccine:{e:3,i:'💉',n:'Vaccines',p:['germ','inocul'],x:['pox','epid'],b:.0008,d:'Training the body to fight a disease before it comes.',f:'Measles, smallpox and other plagues fade',h:['{n} grew a weakened sickness and gave it to the children']},
+ transf:{e:4,i:'🩸',n:'Blood Transfusion',p:['germ','elec'],x:['blood'],b:.0007,d:'Giving blood from one person to another of a matching type.',f:'Severe blood loss can be survived',h:['{n} found that blood only mixes safely between matching types']},
+ antibio:{e:4,i:'💊',n:'Antibiotics',p:['germ','chem'],x:['pus','sick'],b:.0007,d:'Moulds and chemicals that kill bacteria inside the body.',f:'Sepsis, gut wounds, plague and TB become curable',h:['{n} noticed that the mould on a dish had killed the germs around it']},
+ surgery:{e:4,i:'🏥',n:'Modern Surgery',p:['anesth','antisep','transf'],x:['wound'],b:.0007,d:'Opening the body safely to repair what is inside.',f:'Gut and chest wounds, obstructed births and many cancers survivable',h:['{n} opened a belly, sewed the torn gut and the patient walked home']}});
+for(const id of ['firstaid','splint','midwife','trepan','stitch','cauter','boneset','hygiene','quaran','tourniq','amput','prosth','inocul','anesth','germ','antisep','vaccine','transf','antibio','surgery']){if(!TECHK.includes(id))TECHK.push(id);if(TECH[id].e>=2&&TACT.study&&!TACT.study.includes(id))TACT.study.push(id)}
+TECHK.sort((a,b)=>TECH[a].e-TECH[b].e);
+if(TACT.heal)TACT.heal.push('firstaid','splint','stitch','boneset','hygiene','tourniq','cauter','midwife');else TACT.heal=['firstaid','splint','stitch','boneset','hygiene','tourniq','cauter','midwife'];
+// historically, modern medicine needed known matter: ~ elements known when each arrived
+{const MG={anesth:[40],germ:[50],antisep:[52],vaccine:[55],transf:[70],antibio:[82],surgery:[80]};for(const id in MG){const T=TECH[id],q0=T.q,n=MG[id][0];T.q=c=>(!q0||q0(c))&&(typeof nEl!=='function'||nEl()>=n);T.elN=n}}
+/* ============ v11: the Body tab and the Health panel ============ */
+let cpTab='mind',bdLayer={sk:1,or:1,ve:1};
+// figure coordinates (front view: the person's left is on the viewer's right)
+const BDXY={head:[80,28],neck:[80,52],chest:[80,84],abdo:[80,116],pelvis:[80,150],armR:[45,112],armL:[115,112],handR:[34,182],handL:[126,182],legR:[67,218],legL:[93,218],footR:[60,288],footL:[100,288]};
+function bdSevCol(i){const bl=typeof bdBleed==='function'?bdBleed(i):0;return i.gang?'#3a2a2a':bl>.05?'#ff2e4d':i.inf>.35?'#c8d93a':i.k==='frac'?'#ff9f30':i.k==='burn'?'#ff7a2e':i.k==='frost'?'#7fd0ff':i.hl>.7?'#9fe870':'#ff6b6b'}
+function bdSVG(c,b){const toon=ART==='toon';const sk=toon?'#f2c7a0':'#c9a88c',ol=toon?'#2a1f4a':'#5c4a40',sw=toon?2.2:1,bone=toon?'#fffbe8':'#e8e2d2',bo=toon?'#6c5a3a':'#8d8576';
+ const lost=b?b.lost:{},quad=lost.quad,para=lost.para||quad,hit={};if(b)for(const i of b.inj){if(i.hl>=1)continue;const col=bdSevCol(i);(hit[i.id]=hit[i.id]||[]).push(col);(hit['r:'+i.r]=hit['r:'+i.r]||[]).push(col)}
+ const H=id=>hit[id]?` class="hit" style="--hc:${hit[id][0]}"`:'';const gone=r=>lost[r==='armL'||r==='handL'?'armL':r==='armR'||r==='handR'?'armR':r==='legL'||r==='footL'?'legL':r==='legR'||r==='footR'?'legR':'x'];
+ const limb=(r,pts,w)=>`<polyline points="${pts}" fill="none" stroke="${gone(r)?'none':para&&/leg|foot/.test(r)||quad?(toon?'#c9c3e0':'#a9a4b8'):sk}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${gone(r)?'':` filter="url(#bdo)"`}/>`+(gone(r)?`<polyline points="${pts}" fill="none" stroke="${ol}" stroke-width="1" stroke-dasharray="3 3" opacity=".5"/>`:'');
+ let s=`<svg class="bdsvg ${toon?'toon':'real'}" viewBox="0 0 160 300" role="img" aria-label="Body diagram"><defs><filter id="bdo"><feMorphology in="SourceAlpha" operator="dilate" radius="${toon?1.3:.5}" result="d"/><feFlood flood-color="${ol}"/><feComposite in2="d" operator="in" result="o"/><feMerge><feMergeNode in="o"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
+ // silhouette
+ s+=limb('armR','54,64 44,116 36,166',toon?15:13)+limb('armL','106,64 116,116 124,166',toon?15:13)+limb('handR','36,168 34,184',toon?11:9)+limb('handL','124,168 126,184',toon?11:9);
+ s+=limb('legR','70,158 65,222 62,276',toon?21:19)+limb('legL','90,158 95,222 98,276',toon?21:19)+limb('footR','62,280 55,290',toon?10:8)+limb('footL','98,280 105,290',toon?10:8);
+ s+=`<path d="M56 60 Q80 52 104 60 L106 92 Q100 120 102 140 L104 162 Q80 172 56 162 L58 140 Q60 120 54 92 Z" fill="${quad?(toon?'#d8d2ee':'#b8b3c6'):sk}" stroke="${ol}" stroke-width="${sw}"/><rect x="72" y="42" width="16" height="16" rx="5" fill="${sk}" stroke="${ol}" stroke-width="${sw}"/><ellipse cx="80" cy="28" rx="16" ry="19" fill="${sk}" stroke="${ol}" stroke-width="${sw}"/>`;
+ // skeleton
+ if(bdLayer.sk){const L=(id,d,w)=>`<path data-p="${id}" d="${d}" fill="none" stroke="${bone}" stroke-width="${w||2.2}" stroke-linecap="round"${H(id)}/>`;
+  s+=`<g class="bdl sk" opacity="${toon?.9:.75}" style="--bo:${bo}">${L('b:skull','M68 24 Q68 11 80 11 Q92 11 92 24 Q92 33 86 37 L74 37 Q68 33 68 24',1.6)}${L('b:face','M73 38 Q80 46 87 38',1.6)}${L('b:cspine','M80 44 L80 60',2.6)}${L('b:tspine','M80 60 L80 104',2.6)}${L('b:lspine','M80 104 L80 140',3)}
+  ${L('b:ribs','M66 70 Q80 64 94 70 M64 78 Q80 72 96 78 M64 86 Q80 80 96 86 M65 94 Q80 88 95 94 M67 101 Q80 96 93 101',1.3)}${L('b:clavR','M80 61 L58 63',1.8)}${L('b:clavL','M80 61 L102 63',1.8)}${L('b:scapR','M62 66 L64 80',1.4)}${L('b:scapL','M98 66 L96 80',1.4)}
+  ${gone('armR')?'':L('b:humR','M55 66 L45 114')+L('b:forR','M45 118 L37 164')+L('b:handR','M36 170 L34 182',1.6)}${gone('armL')?'':L('b:humL','M105 66 L115 114')+L('b:forL','M115 118 L123 164')+L('b:handL','M124 170 L126 182',1.6)}
+  ${L('b:pelvis','M64 140 Q80 132 96 140 Q98 152 88 156 L72 156 Q62 152 64 140',1.8)}${gone('legR')?'':L('b:femR','M71 156 L66 216',2.8)+L('b:knR','M65 220 L65 222',4)+L('b:shinR','M65 224 L62 274',2.4)+L('b:footR','M62 280 L56 289',1.8)}${gone('legL')?'':L('b:femL','M89 156 L94 216',2.8)+L('b:knL','M95 220 L95 222',4)+L('b:shinL','M95 224 L98 274',2.4)+L('b:footL','M98 280 L104 289',1.8)}</g>`}
+ // organs
+ if(bdLayer.or){const E=(id,cx,cy,rx,ry,col)=>`<ellipse data-p="${id}" cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${col}" opacity="${lost[id]?.15:toon?.85:.6}"${H(id)}/>`;
+  s+=`<g class="bdl or">${E('o:brain',80,21,11,8,'#f0a8c0')}${E('o:stem',80,31,2.5,4,'#d886a3')}${E('o:eyeR',74,29,2.6,2,'#fff')}${E('o:eyeL',86,29,2.6,2,'#fff')}${E('o:trach',80,52,2.5,7,'#e9c9d6')}${E('o:lungR',70,82,9,15,'#f4a6a6')}${E('o:lungL',91,82,8,15,'#f4a6a6')}${E('o:heart',85,88,6,7,'#e2444f')}
+  ${E('o:liver',71,108,11,6,'#a8452f')}${E('o:stom',90,107,7,5,'#f2b48a')}${E('o:spleen',98,106,3,4,'#8b3a5a')}${E('o:panc',82,114,8,2,'#f3d08a')}${E('o:kidR',70,118,3,5,'#b9584e')}${E('o:kidL',90,118,3,5,'#b9584e')}${E('o:gut',80,130,12,8,'#f0c09a')}${E('o:blad',80,148,5,4,'#f4e08a')}</g>`}
+ // vessels
+ if(bdLayer.ve){const V=(id,d,col,w)=>`<path data-p="${id}" d="${d}" fill="none" stroke="${col}" stroke-width="${w||1.1}" stroke-linecap="round" opacity="${toon?.95:.75}"${H(id)}/>`,A='#e8243c',Vn='#3d6fe0';
+  s+=`<g class="bdl ve">${V('v:carR','M77 60 L76 38',A)}${V('v:carL','M83 60 L84 38',A)}${V('v:jugR','M74 60 L73 40',Vn,.9)}${V('v:jugL','M86 60 L87 40',Vn,.9)}${V('v:aorta','M84 84 Q84 66 80 64 Q76 66 79 76 L79 104',A,1.8)}${V('v:aortaA','M79 104 L80 144',A,1.7)}${V('v:cava','M83 104 L83 144',Vn,1.6)}
+  ${V('v:subR','M80 64 L56 66',A)}${V('v:subL','M80 64 L104 66',A)}${gone('armR')?'':V('v:brR','M56 68 L46 116',A)+V('v:raR','M46 118 L38 166',A,.9)}${gone('armL')?'':V('v:brL','M104 68 L114 116',A)+V('v:raL','M114 118 L122 166',A,.9)}${V('v:ilR','M80 144 L70 158',A,1.4)}${V('v:ilL','M80 144 L90 158',A,1.4)}
+  ${gone('legR')?'':V('v:femR','M70 158 L66 214',A,1.4)+V('v:popR','M66 216 L64 234',A)}${gone('legL')?'':V('v:femL','M90 158 L94 214',A,1.4)+V('v:popL','M94 216 L96 234',A)}</g>`}
+ // injury markers
+ if(b)for(const r in BDXY){const h=hit['r:'+r];if(!h)continue;const[x,y]=BDXY[r];s+=`<circle class="bdmk" cx="${x}" cy="${y}" r="${r==='chest'||r==='abdo'?16:11}" fill="none" stroke="${h[0]}" stroke-width="${toon?2.4:1.6}"/>`}
+ return s+'</svg>'}
+function bdInjTx(i){const bl=bdBleed(i),st=[];if(i.hl>=1)return'';if(bl>.3)st.push('bleeding heavily');else if(bl>.03)st.push('bleeding');else if(bl>.005)st.push('oozing');if(i.tq)st.push('tourniquet on');if(i.ca)st.push('cauterised');if(i.st)st.push('stitched');
+ if(i.gang)st.push('turning black with gangrene');else if(i.inf>.6)st.push('badly infected');else if(i.inf>.3)st.push('festering');if(i.k==='frac')st.push(i.set>=1?'set and splinted':i.set?'splinted':'not set');if(i.cl>.6)st.push('kept clean');
+ if(i.hl>.05)st.push(`${Math.round(i.hl*100)}% healed`);const exp={'o:brain':'the brain is bruised; they may be confused or drowsy','o:heart':'the heart itself is damaged','o:lungL':'air leaks from the lung','o:lungR':'air leaks from the lung','o:gut':'the gut is torn; its contents can poison the belly','o:liver':'the liver bleeds easily','o:spleen':'the spleen may burst and bleed'}[i.id];
+ return`<li><span class="bdd" style="background:${bdSevCol(i)}"></span><b>${cap1(bdPart(i))}</b>${i.w?` <small>from ${esc(i.w)}</small>`:''}<br><small>${st.join(' · ')||'healing'}${exp?' — '+exp:''}</small></li>`}
+const DISN={limp:'walks with a limp from a badly healed leg',weakarm:'has a crooked, weak arm',stiff:'has a stiff joint',scar:'carries heavy scars',prosth:'uses an artificial limb'};
+const LOSTN={eyeL:'blind in the left eye',eyeR:'blind in the right eye',armL:'lost the left arm',armR:'lost the right arm',legL:'lost the left leg',legR:'lost the right leg',quad:'paralysed from the neck down',para:'paralysed below the waist',deaf:'deaf'};
+function bodyHTML(c){const b=c.bd||null,v=b||bdNew(c);const bv=v.bv/v.bvM,alive=!v.dead;const tC=v.tmp.toFixed(1);
+ const vit=[['Blood',bv,bv<.7?'#ff4d6d':'#e8243c',`${Math.round(bv*100)}%`],['Oxygen',v.o2,'#7dd3ff',`${Math.round(v.o2*100)}%`],['Temperature',clamp((v.tmp-30)/12,0,1),v.tmp<35?'#7fd0ff':v.tmp>38?'#ffb04a':'#9fe870',`${tC} °C`],['Pain',v.pain,'#ff9f30',v.pain<.1?'none':v.pain<.4?'aching':v.pain<.7?'severe':'agony'],['Awake',v.con,'#c8b6ff',v.con>.9?'alert':v.con>.6?'dazed':v.con>.3?'drifting':'unconscious'],['Water',v.hyd,'#6fb8ff',`${Math.round(v.hyd*100)}%`],['Nourished',v.nut,'#9fe870',`${Math.round(v.nut*100)}%`]];
+ const inj=(b?b.inj:[]).map(bdInjTx).filter(Boolean).join('');const dz=b?Object.keys(b.dz).map(id=>{const z=b.dz[id],D=DZ[id];return`<li><span class="bdd" style="background:#c8d93a"></span><b>${cap1(D.n)}</b> <small>(${D.o})</small><br><small>${z.on?`day ${Math.max(1,Math.round(z.d-z.inc))} of the illness`:'just caught it; no signs yet'}${D.cure&&K(D.cure)?' · curable now':''}</small></li>`}).join(''):'';
+ const ch=Object.keys(c.chr||{}).map(k=>`<li><span class="bdd" style="background:#b98cff"></span>${cap1(CHR[k][0])}</li>`).join('');const dis=[...(b?b.dis:[]).map(d=>DISN[d]),...Object.keys(b?b.lost:{}).map(k=>LOSTN[k]||(k.startsWith('digits')?'lost fingertips or toes to frostbite':k))].filter(Boolean);
+ const st=!b||!bdAct(c)?(dis.length||ch?'Getting by':'Healthy'):bdBusy(c)?'Bedridden':bdNeed(c)>=3?'Badly hurt':'Recovering';const tx=b&&b.lastTx&&S.clock-b.lastTx.t<120?`<p><small>🩺 ${esc(b.lastTx.by)} ${b.lastTx.tx}.</small></p>`:'';
+ const hist=(b?b.hist:[]).map(h=>`<li><small>Age ${h.a}:</small> ${esc(h.tx)}</li>`).join('');
+ return`<div class="bdwrap"><div class="bdfig">${bdSVG(c,b)}<div class="bdlay">${[['sk','🦴 Bones'],['or','🫀 Organs'],['ve','🩸 Vessels']].map(([k,n])=>`<button data-l="${k}" class="${bdLayer[k]?'on':''}">${n}</button>`).join('')}</div></div>
+ <div class="bdinfo"><div class="bdst ${st==='Healthy'?'ok':st==='Bedridden'||st==='Badly hurt'?'bad':''}">${st}</div>${vit.map(([n,x,col,l])=>`<div class="tr"><span>${n}</span>${bar5(clamp(x,0,1),col)}<small>${l}</small></div>`).join('')}${tx}</div></div>
+ <div class="cps"><h5>Injuries</h5>${inj?`<ul class="bdl2">${inj}</ul>`:'<p><small>No wounds.</small></p>'}</div>
+ ${dz||ch?`<div class="cps"><h5>Illness</h5><ul class="bdl2">${dz}${ch}</ul></div>`:''}${dis.length?`<div class="cps"><h5>Lasting effects</h5><p>${dis.map(cap1).join(' · ')}</p></div>`:''}
+ <div class="cps"><h5>Medical history</h5>${hist?`<ul class="ml">${hist}</ul>`:'<p><small>Nothing worth remembering so far.</small></p>'}</div>`}
+{const _ch=citHTML;citHTML=function(c){const h=_ch(c);if(!S.lv9)return h;const i=h.indexOf('<div class="cps">');if(i<0)return h;
+ return h.slice(0,i)+`<div class="cptabs"><button id="cpTM" class="${cpTab==='mind'?'on':''}">🧠 Mind</button><button id="cpTB" class="${cpTab==='body'?'on':''}">🫀 Body${c.bd&&bdAct(c)?' <i class="bddot"></i>':''}</button></div><div id="cpMind"${cpTab==='body'?' class="hidden"':''}>`+h.slice(i)+`</div><div id="cpBody"${cpTab==='body'?'':' class="hidden"'}>${cpTab==='body'?bodyHTML(c):''}</div>`}}
+{const _oc=openCit;openCit=function(c){_oc(c);if(!c||!S.lv9||!$('cpTM'))return;const sw=t=>{cpTab=t;$('cpTM').classList.toggle('on',t==='mind');$('cpTB').classList.toggle('on',t==='body');$('cpMind').classList.toggle('hidden',t!=='mind');$('cpBody').classList.toggle('hidden',t!=='body');if(t==='body'){$('cpBody').innerHTML=bodyHTML(c);bdBindL(c)}};
+ $('cpTM').onclick=()=>sw('mind');$('cpTB').onclick=()=>sw('body');if(cpTab==='body')bdBindL(c)}}
+function bdBindL(c){document.querySelectorAll('#cpBody .bdlay button').forEach(bt=>bt.onclick=()=>{bdLayer[bt.dataset.l]=bdLayer[bt.dataset.l]?0:1;$('cpBody').innerHTML=bodyHTML(c);bdBindL(c)})}
+/* ---- Health panel (Knowledge tab) ---- */
+function bdStats(dl,bt){const n=dl.length;if(!n)return null;const mean=dl.reduce((s,d)=>s+d.a,0)/n,inf=dl.filter(d=>d.a<1).length,kid=dl.filter(d=>d.a<5).length,ad=dl.filter(d=>d.a>=15),e15=ad.length?ad.reduce((s,d)=>s+d.a,0)/ad.length:0;const births=bt||0;return{n,mean,imr:births?inf/births:null,u5:n?kid/n:0,e15,inf}}
+function healthUI(){const V=S.vit||bdVitNew(),dl=V.dl,eras=CIV[S.civ].eras;const st=bdStats(dl,V.nb);const cats={};for(const d of dl)cats[d.c]=(cats[d.c]||0)+1;const tot=dl.length||1;
+ const live=S.cit.filter(c=>c.bd&&bdAct(c)),sick=S.cit.filter(c=>c.bd&&Object.keys(c.bd.dz).some(k=>c.bd.dz[k].on)),hurt=S.cit.filter(c=>c.bd&&c.bd.inj.some(i=>i.hl<1)),dis=S.cit.filter(c=>c.bd&&(c.bd.dis.some(d=>d!=='scar')||Object.keys(c.bd.lost).length));
+ const card=(v,l,s)=>`<div class="hcard"><b>${v}</b><span>${l}</span>${s?`<small>${s}</small>`:''}</div>`;
+ let h=`<div class="hgrid">${card(st?Math.round(st.mean):'–','Life expectancy','average age at death')}${card(st&&st.e15?Math.round(st.e15):'–','Adults live to','if they reach 15')}${card(st&&st.imr!=null?Math.round(st.imr*1000):'–','Infant deaths','per 1,000 births')}${card(hurt.length+' / '+sick.length,'Hurt / sick','right now')}</div>`;
+ h+=`<div class="card"><h4>Causes of death</h4>${dl.length?Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<div class="hbar"><span>${(DCAT[k]||DCAT.other)[0]} ${(DCAT[k]||DCAT.other)[1]}</span><i><em style="width:${Math.round(n/tot*100)}%"></em></i><small>${Math.round(n/tot*100)}%</small></div>`).join(''):'<p><small>No one has died yet.</small></p>'}</div>`;
+ const byE={};for(const d of dl)(byE[d.e]=byE[d.e]||[]).push(d);const rows=Object.keys(byE).sort().map(e=>{const s=bdStats(byE[e]);return`<tr><td>${eras[e]||e}</td><td>${s.n}</td><td>${Math.round(s.mean)}</td><td>${Math.round(s.e15)}</td><td>${Math.round(s.u5*100)}%</td></tr>`}).join('');
+ if(rows)h+=`<div class="card"><h4>By age</h4><table class="htab"><tr><th>Era</th><th>Deaths</th><th>Avg age</th><th>Adults</th><th>Under 5</th></tr>${rows}</table></div>`;
+ h+=`<div class="card"><h4>Recent deaths</h4><ul class="ml">${dl.slice(-8).reverse().map(d=>`<li>${(DCAT[d.c]||DCAT.other)[0]} <small>age ${d.a<1?Math.max(1,Math.round(d.a*12))+' mo':Math.floor(d.a)}:</small> ${esc(d.x)}</li>`).join('')||'<li><small>None yet.</small></li>'}</ul></div>`;
+ h+=`<div class="card"><h4>Epidemics</h4>${V.epi.length?`<ul class="ml">${V.epi.map(e=>`<li><b>${cap1(DZ[e.id].n)}</b> <small>day ${e.day} · ${e.cases} cases · ${e.deaths} deaths</small></li>`).join('')}</ul>`:'<p><small>No outbreaks so far.</small></p>'}</div>`;
+ const MED=['firstaid','splint','midwife','trepan','herbs','stitch','cauter','boneset','hygiene','quaran','tourniq','amput','prosth','med','inocul','anesth','germ','antisep','vaccine','transf','antibio','surgery'];
+ h+=`<div class="card"><h4>Healing arts</h4><div class="hmed">${MED.filter(id=>TECH[id]).map(id=>`<span class="${K(id)?'on':''}" title="${esc(TECH[id].d)}">${K(id)?TECH[id].i:'❔'} ${K(id)?TECH[id].n:'Unknown'}</span>`).join('')}</div><p><small>${dis.length} living with a lasting disability · ${live.length} under care.</small></p></div>`;
+ return h}
+knBar=function(){const n=Object.keys(S.el||{}).length,m=Object.keys(S.rf||{}).length;return`<div class="knbar"><button class="${knView==='ideas'?'on':''}" onclick="knSet('ideas')">💡 Ideas</button><button class="${knView==='el'?'on':''}" onclick="knSet('el')">⚛️ ${n}/118</button><button class="${knView==='res'?'on':''}" onclick="knSet('res')">⛏️ ${m}</button><button class="${knView==='hl'?'on':''}" onclick="knSet('hl')">🫀 Health</button></div>`};
+{const _k2=lifeKnowUI;lifeKnowUI=function(){const el=$('upList');if(el&&S&&S.lv9&&knView==='hl'){LIFE.dirty=false;el.innerHTML=knBar()+healthUI();return}_k2()}}
 /* ============ UI ============ */
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;$('toast').appendChild(t);setTimeout(()=>t.remove(),3500);while($('toast').children.length>2)$('toast').firstChild.remove()}
 let mQ=[],mOpen=false,mLock=false;
