@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="tg-version" content="v11-biology">
+<meta name="tg-version" content="v12-hunting">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0e2a">
@@ -939,7 +939,7 @@ function personUpdate(p,dt){
  if(p.jump>0)p.jump=Math.max(0,p.jump-dt*3);
  if(p.hunt){p.hunt.t-=dt;if(p.hunt.t<=0){p.hunt=null}else if(!p.huntGo&&p.wait<=0||!p.huntGo){p.huntGo=1;const hx=p.hunt.x,hy=p.hunt.y;const path=bfs(p.x|0,p.y|0,(x,y)=>Math.hypot(x+.5-hx,y+.5-hy)<2.2||Math.hypot(x+.5-p.x,y+.5-p.y)>9);if(path){p.path=path;p.pi=0;p.goal={k:'wander'};p.wait=0;p.hidden=false;p.inside=0}}}else p.huntGo=0;
  if(p.wait>0){p.wait-=dt;p.mv=false;if(p.wait<=0)nextGoal(p);return}
- if(p.path&&p.pi<p.path.length){const[tx,ty]=p.path[p.pi],dx=tx-p.x,dy=ty-p.y,dist=Math.hypot(dx,dy),sp=1.6*(S.fear>60?1.4:1)*(S.hap<30?.7:1)*dt;p.mv=true;
+ if(p.path&&p.pi<p.path.length){const[tx,ty]=p.path[p.pi],dx=tx-p.x,dy=ty-p.y,dist=Math.hypot(dx,dy),sp=1.6*(p.spd||1)*(S.fear>60?1.4:1)*(S.hap<30?.7:1)*dt;p.mv=true;
   if(dist<=sp){p.x=tx;p.y=ty;p.pi++;const ti=(ty|0)*N+(tx|0);if(TRAIL[ti]<1)TRAIL[ti]=Math.min(1,TRAIL[ti]+.03)}else{p.x+=dx/dist*sp;p.y+=dy/dist*sp}}
  else arrive(p)}
 function stagingTile(){let best=null,bd=1e9;const ddx=RX-VX,ddy=RY-VY,dl=Math.hypot(ddx,ddy)||1,gx=VX+ddx/dl*5,gy=VY+ddy/dl*5;for(let y=0;y<N;y++)for(let x=0;x<N;x++){if(!walkR(x,y))continue;const d=Math.hypot(x+.5-gx,y+.5-gy);if(d<bd){bd=d;best=[x,y]}}return best||[VX|0,VY|0]}
@@ -2483,7 +2483,7 @@ function domCap(id){const b=S.bld.find(q=>q.id===id);return b?4*b.lv+2:0}
 function isPrey(d,b){return d.prey&&d.prey.includes(b.sp)}
 function threatOf(a,d){if(d.legend)return null;let tx=0,ty=0,k=0,kind=null;
  for(const[o,dist]of near(a.x,a.y,d.sense||5)){if(o===a)continue;const od=SP[o.sp];if(od.cls==='pred'&&isPrey(od,a)&&(o.st==='hunt'||o.h>.45||dist<2)&&!o.dom){if(od.sz<d.sz*.45&&!(od.grp==='pack'))continue;const w=1/(dist+.3);tx+=(a.x-o.x)*w;ty+=(a.y-o.y)*w;k+=w;kind=od.n}}
- if(!a.dom){for(const p of PPL){if(p.hidden)continue;const dist=Math.hypot(p.x-a.x,p.y-a.y),r=p.hunt?4.5:1.8;if(dist<r){const w=1.5/(dist+.3);tx+=(a.x-p.x)*w;ty+=(a.y-p.y)*w;k+=w;kind=kind||'people'}}}
+ if(!a.dom){for(const p of PPL){if(p.hidden)continue;const dist=Math.hypot(p.x-a.x,p.y-a.y),r=p.hr!=null?p.hr:p.hunt?4.5:1.8;if(dist<r){const w=1.5/(dist+.3);tx+=(a.x-p.x)*w;ty+=(a.y-p.y)*w;k+=w;kind=kind||'people'}}}
  const i0=tIdx(a.x,a.y);if(ECO.fire.length){for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const j=tIdx(a.x+dx,a.y+dy);if(j>=0&&ECO.FI[j]>0){const w=2/(Math.hypot(dx,dy)+.5);tx-=dx*w;ty-=dy*w;k+=w;kind='fire'}}}
  return k>0?{x:tx/k,y:ty/k,kind}:null}
 function setT(a,x,y){a.tx=clamp(x,.2,N-.2);a.ty=clamp(y,.2,N-.2)}
@@ -2570,10 +2570,10 @@ function anMove(a,h){const d=SP[a.sp];let tx=a.tx,ty=a.ty,sp=d.spd*.55;
  else if(a.st==='eat'){const c=ECO.C.find(q=>q.id===a.tg);if(!c||c.meat<=.02){a.st='idle';a.dt=0;return}tx=c.x;ty=c.y;if(Math.hypot(c.x-a.x,c.y-a.y)<.6){const bite=Math.min(c.meat,.06*h*d.sz);c.meat-=bite;a.h=Math.max(0,a.h-bite/d.sz*1.4);if(a.h<.1){a.st='rest';a.dt=r2(3,6)}tx=a.x;ty=a.y}}
  else if(a.st==='stalk'){const c=CIDX.get(a.tg);if(!c){a.st='idle';return}const[px,py,hid]=cPos(c);if(hid||px==null){a.st='idle';return}tx=px;ty=py;sp=d.run*.5;a.ct+=h;const dd=Math.hypot(px-a.x,py-a.y);
   if(dd<.7){predAttack(a,d,c,px,py);a.st='idle';a.dt=r2(4,8);return}if(a.ct>18){a.st='idle';return}}
- else if(a.st==='flee')sp=d.run*.55;else if(a.st==='graze'||a.st==='rest'||a.st==='drink'||a.st==='berry'||a.st==='honey'||a.st==='fish'||a.st==='hib'){a.mv=0;if(a.st==='graze')graze(a,d,h);return}
+ else if(a.st==='flee')sp=d.run*.55*(a.burst>S.clock?1.45:1);else if(a.st==='graze'||a.st==='rest'||a.st==='drink'||a.st==='berry'||a.st==='honey'||a.st==='fish'||a.st==='hib'){a.mv=0;if(a.st==='graze')graze(a,d,h);return}
  else if(a.st==='migrate'||a.st==='herd')sp=d.spd*.7;else if(a.st==='led'){const p=PPL.find(q=>q.cid===a.lead);if(p){tx=p.x-.6;ty=p.y-.6}else a.st='idle'}
  if(d.cls==='flock'){sp=d.spd*.9;a.z+=((a.st==='circle'?18:42)-a.z)*h*.5}
- if(d.cls==='school')sp=d.spd*.4;
+ if(d.cls==='school')sp=d.spd*.4;if(a.slow!=null)sp*=a.slow;
  if(SEASON===3&&MAP.B[tIdx(a.x,a.y)]!==B_TUNDRA&&ECO.SNW[tIdx(a.x,a.y)]>.5&&!d.cold&&!d.fly)sp*=.8;
  const dx=tx-a.x,dy=ty-a.y,L=Math.hypot(dx,dy);if(L<.05){a.mv=0;return}const st=Math.min(L,sp*h);const nx=a.x+dx/L*st,ny=a.y+dy/L*st;
  if(standOk(d,a,nx,ny)){a.x=nx;a.y=ny}else if(standOk(d,a,nx,a.y))a.x=nx;else if(standOk(d,a,a.x,ny))a.y=ny;else{a.tx=a.x;a.ty=a.y;a.dt=Math.min(a.dt,.2);a.mv=0;return}
@@ -3712,7 +3712,7 @@ function lifeChoose(c){const t=c.tr,ph=phase(),kid=c.age<12,old=c.age>60,fl=fire
  if(S.bld.some(b=>b.t==='pasture'&&b.prog>=1))W.herd=.25;
  if(knows(c,'writing'))W.study=.12+t.cu*.6+t.O*.3+s.l*.4+(S.bld.some(b=>b.t==='lab')?.35:0)+S.era*.08;
  if(knows(c,'herbs')&&S.cit.some(o=>o.nd.s<.45||o.sick>S.clock))W.heal=.4+s.he*.8;
- if(old){W.forage*=.5;W.story=.3+t.st*.5;if(W.teach)W.teach*=1.4;if(W.craft)W.craft*=1.2}
+ h12W(c,W,food,s,t);if(old){W.forage*=.5;W.story=.3+t.st*.5;if(W.teach)W.teach*=1.4;if(W.craft)W.craft*=1.2}
  if(LIFE.hunt&&LIFE.hunt.mem.includes(c.id))return'hunt';
  W.pass=.35+(1-c.nd.so)*.4+(isBel(c)?.25+c.b.v*.35:0);return pickW(W)}
 function pickW(W){let tot=0;for(const k in W){W[k]=Math.max(0,W[k])**2;tot+=W[k]}let r=Math.random()*tot;for(const k in W){r-=W[k];if(r<=0)return k}return'pass'}
@@ -3749,11 +3749,11 @@ function lifeDo(c,p){const a=c.act,nd=c.nd,t=c.tr;if(!p&&c.tg){c.x=c.tg[0];c.y=c
  switch(a){
  case'sleep':nd.s=Math.min(1,nd.s+.06);break;
  case'eat':nd.h=Math.min(1,nd.h+.1);nd.so=Math.min(1,nd.so+.08);if(LIFE.meatT>S.clock)exp(c,'meat');break;
- case'forage':if(at){skUp(c,'f');exp(c,'forage');nd.pu=Math.min(1,nd.pu+.06);const i=tIdx(c.tg[0],c.tg[1]);if(i>=0&&ECO&&MAP.R[i]===1)ECO.BB[i]=Math.max(0,ECO.BB[i]-.03);
+ case'forage':if(at){h12Forage(c,p);skUp(c,'f');exp(c,'forage');nd.pu=Math.min(1,nd.pu+.06);const i=tIdx(c.tg[0],c.tg[1]);if(i>=0&&ECO&&MAP.R[i]===1)ECO.BB[i]=Math.max(0,ECO.BB[i]-.03);
    if(c.shore||(LIFE.env.water&&Math.random()<.3)){exp(c,'water');if(Math.random()<.4&&ECO&&ECO.A.some(f=>f.sp==='fish'&&Math.hypot(f.x-c.x,f.y-c.y)<7))exp(c,'fish')}
    if(lifeOldCampNear(c.x,c.y)||(S.t.fertile>0&&Math.random()<.4))exp(c,'sprout',S.t.fertile>0);else if(S.camp&&S.clock-S.camp.since>300&&Math.hypot(c.x-VX,c.y-VY)<6&&Math.random()<.04)exp(c,'sprout');
    if(Math.random()<.02&&S.cit.some(o=>o.nd.s<.45))exp(c,'sick')}break;
- case'fish':if(at){skUp(c,'fi');exp(c,'water');exp(c,'fish');if(LIFE.env.sea)exp(c,'sea');if(knows(c,'fishing')||K('fishing')){const m=.16*(1+c.sk.fi)*(K('nets')?2:1)*(K('boats')?1.3:1);if(Math.random()<m){const sc=ECO&&ECO.A.find(f=>f.sp==='fish'&&!f.dead&&f.n>0&&Math.hypot(f.x-c.x,f.y-c.y)<10);if(sc){sc.n--;if(sc.n<=0)sc.dead=1;ECO.st.d['fished']=(ECO.st.d['fished']||0)+1;addFood(3.2)}else addFood(1)}}}break;
+ case'fish':if(at)h12Fish(c,p);break;
  case'wood':if(at){skUp(c,'b',.004);exp(c,'wood');S.mat.wood+=.5;if(LIFE.env.mount>8&&Math.random()<.08||LIFE.env.river&&Math.random()<.04)exp(c,'roll');if(S.camp.set&&Math.random()<.03)exp(c,'roll')}break;
  case'stone':if(at){skUp(c,'c',.004);exp(c,'stone');S.mat.stone+=.4;if(knows(c,'fire')&&knows(c,'tools')&&Math.random()<.06)exp(c,'spark')}break;
  case'fiber':if(at){exp(c,'fiber');S.mat.fiber+=.4;skUp(c,'c',.003)}break;
@@ -4963,6 +4963,428 @@ function healthUI(){const V=S.vit||bdVitNew(),dl=V.dl,eras=CIV[S.civ].eras;const
  return h}
 knBar=function(){const n=Object.keys(S.el||{}).length,m=Object.keys(S.rf||{}).length;return`<div class="knbar"><button class="${knView==='ideas'?'on':''}" onclick="knSet('ideas')">💡 Ideas</button><button class="${knView==='el'?'on':''}" onclick="knSet('el')">⚛️ ${n}/118</button><button class="${knView==='res'?'on':''}" onclick="knSet('res')">⛏️ ${m}</button><button class="${knView==='hl'?'on':''}" onclick="knSet('hl')">🫀 Health</button></div>`};
 {const _k2=lifeKnowUI;lifeKnowUI=function(){const el=$('upList');if(el&&S&&S.lv9&&knView==='hl'){LIFE.dirty=false;el.innerHTML=knBar()+healthUI();return}_k2()}}
+/* ============ v12: Stone Age hunting, fishing & gathering (data) ============ */
+// food units: an adult eats .5/s = 4 units per body-day (8 s) ~ 2,400 kcal, so 1 unit ~ 600 kcal
+const KCALU=600;
+// edible meat (kg) and energy density (kcal/kg) per species — lean game ~1,300-1,500, fat marine/ice-age game more
+const MEATKG={rabbit:[1.1,1400],deer:[42,1300],boar:[38,2300],sheep:[22,1900],goat:[18,1500],bison:[320,1500],horse:[190,1400],camel:[200,1500],reindeer:[50,1500],monkey:[3,1300],
+ wolf:[14,1500],fox:[2.5,1500],bear:[120,2600],lion:[55,1500],tiger:[65,1500],croc:[45,1200],eagle:[2,1300],song:[.03,1500],duck:[.9,2300],crow:[.25,1300],vulture:[2,1300],fish:[1.3,1100],
+ polarbear:[150,3000],seal:[45,3800],penguin:[2.5,2500],lizard:[.4,1200],jaguar:[40,1500],zebra:[140,1300],elephant:[1400,1600],gazelle:[13,1300],parrot:[.2,1300],whale:[8000,4000],shark:[60,1100],
+ stag:[90,1400],mammoth:[2000,2600],thunderbird:[20,1300],leviathan:[9000,4000]};
+const meatU=(sp,kg)=>{const m=MEATKG[sp]||[SP[sp]&&SP[sp].yield?SP[sp].yield*6:5,1400];return(kg==null?m[0]:kg)*m[1]/KCALU};
+// prey size class: s small (<.5), m medium, l large, x giant
+const pcls=d=>d.cls==='flock'?'b':d.cls==='school'?'f':d.sz<.5?'s':d.sz<1.35?'m':d.sz<3.6?'l':'x';
+// weapons: real effectiveness by prey size (hit chance per strike), reach in tiles, wound per hit (vs prey hp ~ size), materials
+const WPN=[
+ {id:'hands',t:null,n:'clubs & thrown stones',i:'🪨',r:.9,e:{s:.18,m:.03,l:0,x:0,b:.04},dm:.35,m:[]},
+ {id:'woodspear',t:'woodspear',n:'wooden thrusting spear',i:'🥢',r:1.2,e:{s:.22,m:.34,l:.24,x:.1,b:0},dm:.8,m:['wood']},
+ {id:'firespear',t:'firespear',n:'fire-hardened spear',i:'🥢',r:1.25,e:{s:.24,m:.4,l:.3,x:.14,b:0},dm:1,m:['wood']},
+ {id:'spear',t:'spear',n:'stone-tipped spear',i:'🔱',r:1.3,e:{s:.26,m:.46,l:.38,x:.22,b:0},dm:1.6,m:['wood','stone','sinew|fiber','resin?']},
+ {id:'throwspear',t:'throwspear',n:'throwing spears',i:'🔱',r:3,e:{s:.2,m:.36,l:.3,x:.16,b:.02},dm:1.25,m:['wood','stone']},
+ {id:'atlatl',t:'atlatl',n:'spear-thrower & darts',i:'🎯',r:5,e:{s:.22,m:.46,l:.4,x:.26,b:.04},dm:1.7,m:['wood|antler','stone','sinew|fiber']},
+ {id:'bow',t:'bow',n:'bow and arrows',i:'🏹',r:7,e:{s:.46,m:.5,l:.3,x:.1,b:.22},dm:.95,m:['wood','sinew|fiber','stone','resin?']},
+ {id:'sling',t:'sling',n:'sling',i:'🪢',r:5,e:{s:.36,m:.06,l:0,x:0,b:.28},dm:.5,m:['fiber|hide','stone']},
+ {id:'tstick',t:'tstick',n:'throwing stick',i:'🪃',r:3.5,e:{s:.34,m:.04,l:0,x:0,b:.34},dm:.6,m:['wood']},
+ {id:'bolas',t:'bolas',n:'bolas',i:'🪀',r:4,e:{s:.3,m:.32,l:.16,x:0,b:.38},dm:.25,ent:1,m:['stone','sinew|fiber']}];
+const WPNI={};for(const w of WPN)WPNI[w.id]=w;
+// hunting & gathering techniques (each an emergent discovery in the v9 knowledge system)
+const H12T={
+ scav:{e:0,i:'🦴',n:'Scavenging',p:[],x:['predkill','vulture'],b:.006,d:'Following circling vultures to a predator\'s kill and taking what is left — marrow, brains and scraps.',f:'Foragers bring home meat from fresh carcasses',h:['{n} followed the vultures and found a half-eaten carcass','{n} cracked a bone left by the lions and sucked out the rich marrow']},
+ pscav:{e:0,i:'🔥',n:'Power Scavenging',p:['scav','fire'],x:['predkill'],x2:['hunt','fire','meat'],b:.002,d:'A group charging in with shouts, stones and burning brands to drive predators off their kill.',f:'Hunters can chase predators off fresh kills',h:['{n} ran at the feeding lions shouting and waving a branch, and they backed off the kill']},
+ track:{e:0,i:'🐾',n:'Tracking & Spoor',p:[],x:['spoor','chase'],b:.004,d:'Reading hoofprints, dung, broken twigs and blood trails to follow an animal out of sight.',f:'Hunters follow prey much further and lose fewer wounded animals',h:['{n} knelt by a hoofprint and saw that the deer had passed only a little while ago','{n} followed drops of blood across the grass to the dying animal']},
+ camo:{e:0,i:'🌿',n:'Stalking & Camouflage',p:[],x:['spooked'],b:.004,d:'Creeping low and slow, downwind, smeared with mud and wrapped in leaves or skins.',f:'Prey notice hunters much later; downwind approach',h:['{n} smeared mud on their skin, crept downwind, and the deer never looked up','{n} noticed the animals smelled them when the wind blew from behind']},
+ woodspear:{e:0,i:'🥢',n:'Wooden Thrusting Spears',p:[],x:['hunt','wood'],b:.004,d:'A long straight shaft whittled to a point, thrust at close range (like the 300,000-year-old Schöningen spears).',f:'Medium and large game can be killed at close range',h:['{n} sharpened a long stick and drove it into a cornered boar']},
+ firespear:{e:0,i:'🔥',n:'Fire-hardened Spears',p:['woodspear','fire'],x:['hunt','spark','meat'],b:.003,d:'Charring the spear tip in the embers so it is harder and sharper.',f:'Spears break less and wound deeper',h:['{n} left a spear tip in the embers by accident and found it hard as bone']},
+ throwspear:{e:0,i:'🔱',n:'Throwing Spears',p:['spear'],x:['miss','chase'],b:.0025,d:'Lighter, balanced spears thrown from a distance.',f:'Reach 3 tiles: strike before the animal bolts',h:['{n} hurled a spear at a fleeing deer and it struck home']},
+ atlatl:{e:0,i:'🎯',n:'Spear-thrower (Atlatl)',p:['throwspear','cord'],x:['throw','miss'],b:.0016,d:'A hooked stick or antler that lengthens the arm and hurls a dart far and hard.',f:'Reach 5 tiles, strong enough for big game',h:['{n} hooked a dart on a forked stick and flung it twice as far']},
+ bolas:{e:0,i:'🪀',n:'Bolas',p:['cord','tools'],x:['chase','birds'],b:.0015,q:()=>lifeOpenLand(),d:'Stones tied to cords, whirled and thrown to tangle legs and wings.',f:'Fleeing animals and birds are tangled and slowed',h:['{n} threw stones tied on a cord and it wrapped around the legs of a running bird']},
+ tstick:{e:0,i:'🪃',n:'Throwing Sticks & Boomerangs',p:['woodspear'],x:['birds','smallgame'],b:.0025,d:'Heavy curved sticks spun at birds and small game.',f:'Better at birds, rabbits and lizards',h:['{n} spun a bent stick into a flock of ducks and knocked one down']},
+ sling:{e:0,i:'🪢',n:'Slings',p:['cord','tools'],x:['stone','birds','smallgame'],b:.0015,d:'A pouch on two cords that whips a stone at great speed.',f:'Small game and birds at 5 tiles',h:['{n} whirled a stone in a strip of hide and it flew further than any arm could throw']},
+ snare:{e:0,i:'🪤',n:'Snares',p:['cord'],x:['smallgame','spoor'],b:.003,d:'A noose of cord set on a rabbit run, checked every few days.',f:'Trappers set snare lines that catch small game while they are away',h:['{n} noticed a rabbit caught by its neck in a tangle of vine and tied a noose on the trail']},
+ deadfall:{e:0,i:'🪨',n:'Deadfall Traps',p:['tools'],x:['smallgame','crush'],b:.0018,d:'A heavy stone propped on a trigger stick with bait beneath.',f:'More traps, catch foxes and bigger small game',h:['{n} saw a rock fall on a fox and built a trigger to make it happen again']},
+ pit:{e:0,i:'🕳️',n:'Pit Traps',p:['digstick'],x:['fall','spoor'],b:.0012,d:'Deep pits dug on game trails and covered with branches, sometimes with sharpened stakes.',f:'Pits on game trails catch deer, boar and even giants',h:['{n} saw a young deer stumble into a hole and dug a deeper one on the trail']},
+ huntnet:{e:0,i:'🕸️',n:'Hunting Nets',p:['cord','weaving'],x:['birds','smallgame'],b:.0015,d:'Long fibre nets strung between trees; birds and hares are driven into them.',f:'Net hunts for birds and hares',h:['{n} stretched a fibre net between two trees and the children drove hares into it']},
+ decoy:{e:0,i:'🦆',n:'Decoys & Animal Calls',p:['story'],x:['birds','spooked'],b:.0015,d:'Imitating animal calls and setting out decoys to lure prey close.',f:'Prey come closer; bird and deer hunts improve',h:['{n} bleated like a fawn and the doe came looking','{n} set a bundle of reeds shaped like a duck on the water and the ducks landed beside it']},
+ persist:{e:0,i:'🥵',n:'Persistence Hunting',p:[],x:['chase'],x2:['heat'],b:.0025,q:()=>lifeOpenLand(),d:'Running an animal down for hours in the midday heat until it collapses from exhaustion.',f:'In hot open country, small parties run game to exhaustion',h:['{n} kept after the antelope through the heat of the day until it lay down, too spent to run']},
+ ambush:{e:0,i:'💧',n:'Ambush at Water & Trails',p:[],x:['waterhole','spoor'],b:.003,d:'Hiding by a water hole or game trail and waiting for animals to come to drink.',f:'Hunters wait hidden where animals must come',h:['{n} lay still behind the reeds at the water hole and the deer walked right up']},
+ drive:{e:0,i:'🐃',n:'Game Drives',p:['woodspear'],x:['herdrun'],x2:['hunt'],b:.0022,q:()=>S.cit.length>=7,d:'The whole band spreads out and drives a herd into a bog, ravine or a line of waiting spears.',f:'Groups of 5+ drive herds toward a trap',h:['{n} noticed the herd always ran away from the shouting, and planned where to make it run']},
+ cliffjump:{e:0,i:'⛰️',n:'Cliff Jumps',p:['drive'],x:['cliff','herdrun'],b:.002,d:'Driving a stampeding herd over a cliff edge — a buffalo jump.',f:'Drives near a cliff can kill several animals at once',h:['{n} watched a panicking animal run off the edge of the bluff, and the band began to steer whole herds there']},
+ corral:{e:0,i:'🪵',n:'Corrals & Drive Lanes',p:['drive','shelter'],x:['herdrun','wood'],b:.0012,d:'Long brush fences funnelling animals into a pound where they can be speared.',f:'The band builds a corral; drives always have a trap',h:['{n} piled brush in two long lines and the herd ran down them into the pound']},
+ firedrive:{e:0,i:'🔥',n:'Fire Drives',p:['drive','fire'],x:['wildfire','herdrun'],b:.0018,d:'Setting dry grass alight so the flames drive animals toward the hunters.',f:'Drives in the dry season use fire (it can get out of hand)',h:['{n} saw animals stampede before a grass fire and set one deliberately downwind of the herd']},
+ poison:{e:0,i:'☠️',n:'Poison Arrows',p:['bow','herbs'],x:['sick','hunt'],b:.0016,q:()=>lifeHotLand(),d:'Arrow tips smeared with beetle larvae, plant latex or frog toxins (like the San, or Amazonian curare).',f:'Even a scratch brings down big game, after it is tracked',h:['{n} smeared the juice of a deadly plant on an arrow and the eland fell after a long chase']},
+ huntdog:{e:0,i:'🐕',n:'Hunting Dogs',p:['dog','track'],x:['hunt'],b:.004,d:'Tamed wolves that track by scent and bay animals until the hunters arrive.',f:'Dogs find, chase and hold prey; much better tracking',h:['{n}\'s dog ran ahead on the scent and held the boar at bay']},
+ // fishing
+ handfish:{e:0,i:'🦪',n:'Shellfish & Hand Fishing',p:[],x:['water','shore'],b:.005,d:'Gathering mussels and limpets, and tickling trout out of the shallows by hand.',f:'Shore and shallow-water food without tools',h:['{n} prised mussels off the rocks at low tide','{n} slid a hand under a resting fish and flicked it onto the bank']},
+ fishspear:{e:0,i:'🔱',n:'Fish Spearing',p:['woodspear'],x:['fish'],b:.003,d:'Standing still in the shallows with a pronged spear.',f:'Better fishing in shallow water',h:['{n} speared a fish that came to rest by their feet']},
+ harpoon:{e:0,i:'🪝',n:'Barbed Harpoons',p:['fishspear','tools'],x:['fish','sea'],b:.0015,q:()=>(S.mat.bone||0)>1||(S.mat.antler||0)>.3,d:'Barbed points of bone or antler that stay in a big fish or seal.',f:'Big fish and seals',h:['{n} carved barbs into a strip of antler so the fish could not shake it off']},
+ weir:{e:0,i:'🪵',n:'Weirs & Fish Traps',p:['cord','tools'],x:['fish','river'],b:.0018,q:()=>LIFE.env&&(LIFE.env.river||LIFE.env.water),d:'Fences of stakes and woven baskets across a stream that funnel fish into a trap.',f:'Fish traps catch fish day and night',h:['{n} saw fish trapped in a pool behind fallen branches, and built a fence of stakes across the stream']},
+ canoefish:{e:0,i:'🛶',n:'Canoe Fishing',p:['boats'],x:['fish','sea'],b:.002,d:'Fishing from dugouts, out over the deep water where the big shoals are.',f:'Fishers reach deeper water: bigger catches',h:['{n} paddled out over the deep water and came back with the canoe full']},
+ // gathering
+ bags:{e:0,i:'🧺',n:'Carrying Bags & Baskets',p:['cord'],x:['forage'],b:.004,d:'Skin bags, net bags and woven baskets to carry food, tools and meat home.',f:'Foragers and hunters carry far more home',h:['{n} tied a hide into a bag and carried home twice as many roots']},
+ digstick:{e:0,i:'🥢',n:'Digging Sticks',p:[],x:['tuber'],b:.005,d:'A pointed, often fire-hardened stick for prying up roots and tubers.',f:'Roots and tubers all year, even in winter',h:['{n} pried a fat root out of hard ground with a sharpened stick']},
+ leach:{e:0,i:'🌰',n:'Leaching Acorns',p:['cord'],x:['nuts','bitter'],b:.0025,d:'Grinding acorns and soaking them in running water to wash out the bitter tannins.',f:'Acorns and bitter nuts become a huge autumn harvest',h:['{n} left bitter acorns in the stream overnight and found them sweet in the morning']},
+ grind:{e:0,i:'🪨',n:'Grinding Stones',p:['tools'],x:['seeds'],b:.0025,d:'Crushing wild grass seeds between a flat stone and a hand stone into flour.',f:'Wild grains and seeds become food',h:['{n} crushed a handful of wild grass seeds between two stones and baked the paste on a hot rock']},
+ mushlore:{e:0,i:'🍄',n:'Mushroom Lore',p:['herbs'],x:['mush'],x2:['sick'],b:.003,d:'Knowing which mushrooms feed you and which kill you.',f:'No more poisonings from mushrooms; more autumn food',h:['{n} remembered which mushroom made the band sick and taught the children the safe ones']},
+ honeysmoke:{e:0,i:'🍯',n:'Smoking out Bees',p:['fire'],x:['bees'],b:.003,d:'Using smouldering grass to calm a wild hive before taking the honeycomb.',f:'Honey and grubs from wild hives',h:['{n} held a smoking torch to a hive and the bees grew sluggish']},
+ // processing & preservation
+ dry:{e:0,i:'🥩',n:'Drying Meat & Fish',p:['cord','tools'],x:['meat','spoil'],x2:['sun','fish','meat'],b:.003,d:'Cutting meat into thin strips and hanging them on racks in sun and wind.',f:'Drying racks: meat and fish keep for months',h:['{n} hung strips of meat on a branch in the wind and they kept instead of rotting']},
+ smoke:{e:0,i:'💨',n:'Smoking',p:['fire','dry'],x:['meat','spoil','fish'],b:.0025,d:'Hanging strips over a smoky fire, which dries them faster and keeps flies away.',f:'Preserved meat keeps longer',h:['{n} hung fish above the fire and the smoke kept the flies away']},
+ pemmican:{e:0,i:'🧈',n:'Pemmican',p:['dry','cooking'],x:['meat','fat'],x2:['forage'],b:.0015,d:'Pounded dried meat mixed with melted fat and berries, packed in hide bags.',f:'Travel food that keeps for a year',h:['{n} pounded dried meat with fat and berries into a cake that would not spoil']},
+ storpit:{e:0,i:'🕳️',n:'Storage Pits',p:['digstick','cord'],x:['spoil','nuts'],b:.0025,d:'Lined pits in cool ground to store nuts, roots and dried food over winter.',f:'Stores spoil far more slowly',h:['{n} buried a basket of nuts in a cool pit and found them good in the spring']},
+ ferment:{e:0,i:'🫙',n:'Fermenting',p:['storpit','dry'],x:['spoil','fish'],b:.0015,d:'Burying fish or roots to sour and keep (like the 9,000-year-old fermented fish of Norje Sunnansund).',f:'Fresh catches that cannot be dried still keep',h:['{n} dug up fish buried weeks before and, though it stank, it was good to eat']}};
+// wild plants: edible or poisonous is learned by the band, sometimes by someone getting sick
+const PLANTS=[
+ {id:'hazel',n:'hazelnuts',k:'nuts',ok:1,b:[3,2,8,4,11]},{id:'acorn',n:'acorns',k:'nuts',ok:1,bit:1,b:[3,8]},{id:'blackb',n:'blackberries',k:'berry',ok:1,b:[3,2,8]},
+ {id:'elder',n:'raw elderberries',k:'berry',ok:0,sev:.3,b:[3,2]},{id:'yew',n:'yew berries',k:'berry',ok:0,sev:.8,b:[3,9,8]},{id:'nshade',n:'deadly nightshade',k:'berry',ok:0,sev:.8,b:[3,2,5]},
+ {id:'wcarrot',n:'wild carrot',k:'root',ok:1,b:[2,8,3]},{id:'hemlock',n:'water hemlock',k:'root',ok:0,sev:1,b:[5,11,10]},{id:'cattail',n:'cattail roots',k:'root',ok:1,b:[5,11,10]},
+ {id:'yam',n:'wild yams',k:'root',ok:1,b:[4,5]},{id:'cassava',n:'bitter cassava',k:'root',ok:0,sev:.6,bit:1,b:[4]},
+ {id:'chant',n:'chanterelles',k:'mush',ok:1,b:[3,4,2]},{id:'deathcap',n:'death caps',k:'mush',ok:0,sev:1,b:[3,4,2]},{id:'flyag',n:'fly agaric',k:'mush',ok:0,sev:.4,b:[3,7,9]},
+ {id:'nettle',n:'nettles',k:'green',ok:1,b:[2,3,5,8]},{id:'foxglove',n:'foxglove leaves',k:'green',ok:0,sev:.7,b:[3,8,2]},{id:'grass',n:'wild grass seed',k:'seed',ok:1,b:[2,6,8]},
+ {id:'baobab',n:'baobab fruit',k:'berry',ok:1,b:[6,2]},{id:'cloud',n:'cloudberries',k:'berry',ok:1,b:[7,9]},{id:'lichen',n:'reindeer lichen',k:'green',ok:1,b:[7]}];
+// what a forager can find by season (spring, summer, autumn, winter): energy per forager-second, and what unlocks it
+const FORI=[
+ {k:'berry',n:'fruit & berries',s:[.25,.85,.75,0],x:'forage'},
+ {k:'green',n:'greens & shoots',s:[.55,.3,.15,.02],x:'forage'},
+ {k:'root',n:'roots & tubers',s:[.35,.35,.55,.4],t:'digstick',w:.25,x:'tuber'},
+ {k:'nuts',n:'nuts & acorns',s:[0,0,1.1,.25],t:'leach',w:.35,x:'nuts',st:1},
+ {k:'seed',n:'wild seeds & grains',s:[0,.55,.6,0],t:'grind',w:.2,x:'seeds'},
+ {k:'mush',n:'mushrooms',s:[.1,.08,.45,0],t:'mushlore',w:.55,x:'mush'},
+ {k:'egg',n:'birds\' eggs',s:[.4,.1,0,0],x:'egg'},
+ {k:'honey',n:'honey & bee grubs',s:[.05,.35,.15,0],t:'honeysmoke',w:.1,x:'bees'},
+ {k:'grub',n:'insects & grubs',s:[.2,.3,.2,.08],x:'grub'},
+ {k:'shell',n:'shellfish',s:[.45,.45,.45,.35],coast:1,t:'handfish',w:.4,x:'shore'},
+ {k:'small',n:'lizards, rodents & tortoises',s:[.1,.2,.18,.04],x:'smallgame'}];
+/* ============ v12: hunting, fishing, gathering, food stores & sleeping indoors ============ */
+const H12B={scav:.5,digstick:.45,handfish:.4,woodspear:.4,camo:.35,track:.35,ambush:.3,persist:.4,bow:1,poison:.25,atlatl:.25,huntdog:.3,canoefish:.25,ferment:.15,pemmican:.15,storpit:.2,corral:.2,cliffjump:.3,firedrive:.25,pscav:.3,harpoon:.25,decoy:.2,huntnet:.25,bolas:.2,sling:.25,smoke:.25,dry:.25,leach:.3,grind:.25,weir:.25};
+for(const id in H12T)H12T[id].b*=(H12B[id]||.3)*.45;TECH.bow.b*=.5;Object.assign(TECH,H12T);for(const id in H12T)if(!TECHK.includes(id))TECHK.push(id);TECHK.sort((a,b)=>TECH[a].e-TECH[b].e);
+TECH.spear.n='Stone-tipped Spears';TECH.spear.p=['tools','woodspear'];TECH.spear.d='A knapped flint or obsidian point hafted with sinew and resin onto a spear shaft.';TECH.spear.f='Stone points wound deeply: medium and big game at close range';TECH.spear.q=()=>h12Knap();
+TECH.bow.p=['throwspear','cord'];TECH.bow.q=()=>S.mat.wood>1&&((S.mat.sinew||0)>.15||S.mat.fiber>.5);TECH.bow.f='Reach 7 tiles: shoot before the animal knows you are there';
+TECH.fishing.n='Gorges & Bone Hooks';TECH.fishing.d='Bone gorges and hooks on a line of cord, baited and left in the water.';
+TECH.tools.n='Stone Tools & Hand Axes';TECH.tools.d='Knapping stones into sharp flakes, choppers and teardrop hand axes for cutting, butchering and woodwork.';
+TECH.dog.f='Tamed wolves live with the band (train them to hunt: Hunting Dogs)';
+TACT.hunt=['woodspear','firespear','spear','throwspear','atlatl','bow','bolas','tstick','sling','camo','track','persist','ambush','drive','cliffjump','firedrive','poison','huntdog','decoy','hides'];
+TACT.fish=['fishing','nets','boats','handfish','fishspear','harpoon','weir','canoefish'];
+TACT.forage=(TACT.forage||[]).concat(['digstick','leach','grind','mushlore','honeysmoke','scav','handfish']);
+TACT.cook=(TACT.cook||[]).concat(['dry','smoke','pemmican','ferment']);TACT.trap=['snare','deadfall','pit','huntnet','decoy','track'];
+LACT.trap=['🪤','checking the trap line'];LACT.shelter=['🏠','sheltering indoors'];LDUR.trap=[22,36];LDUR.shelter=[18,30];LBUB.trap='🪤';LBUB.shelter='🏠';
+function h12S(){if(!S.h12)S.h12={traps:[],weirs:[],fm:0,fp:0,tu:{},plk:{},sp:{},share:null,corral:null,racks:0,st:{t0:S.clock,cur:h12Z(),prev:null},hist:[],ln:[]};return S.h12}
+function h12Z(){return{in:{forage:0,hunt:0,trap:0,fish:0,scav:0,farm:0,store:0},out:{eat:0,effort:0,spoil:0},hunts:0,kills:0,inj:0,dead:0}}
+const H12={fx:[],cliffMap:null,cliff:[],open:null,openT:-1e9,hunts:[]};
+function h12Knap(){const rf=S.rf||{};if(!Object.keys(rf).length)return true;return!!(rf.flint||rf.obsidian||rf.basalt||rf.granite||rf.sandstone||rf.limestone)}
+function h12Mat(m){const o=m.endsWith('?');if(o)return true;return m.split('|').some(k=>{const M=S.mat||{};if(k==='stone')return(M.stone||0)>.2||h12Knap();if(k==='wood')return(M.wood||0)>.3||(LIFE.env&&LIFE.env.trees>0);if(k==='resin')return!!(S.rf&&(S.rf.pine||S.rf.bitumen||S.rf.amber))||K('fire');return(M[k]||0)>.05})}
+function h12WOK(c,w){return(!w.t||knows(c,w.t))&&w.m.every(h12Mat)}
+function lifeOpenLand(){if(S.clock-H12.openT<30&&H12.open!=null)return H12.open;let o=0,n=0;const x0=VX|0,y0=VY|0;for(let dy=-10;dy<=10;dy+=2)for(let dx=-10;dx<=10;dx+=2){const i=tIdx(x0+dx,y0+dy);if(i<0)continue;n++;const b=MAP.B[i];if(b===B_GRASS||b===B_DESERT||b===B_TUNDRA||b===B_HILLS||b===B_BEACH)o++}H12.openT=S.clock;H12.open=n&&o/n>.35;return H12.open}
+function h12Temp(){const i=tIdx(VX,VY);return i>=0&&MAP.TP?MAP.TP[i]:.5}
+function lifeHotLand(){const b=MAP.B[tIdx(VX,VY)];return b===B_DESERT||b===B_JUNGLE||h12Temp()>.62}
+function h12Heat(){return(phase()==='day')&&(S.t.heat>0||SEASON===1&&h12Temp()>.42||h12Temp()>.66||MAP.B[tIdx(VX,VY)]===B_DESERT)}
+const walkH=(x,y)=>{if(!inMap(x,y))return false;const t=MAP.T[y*N+x];return(t===0||t===4||t===3||t===1&&MAP.B[y*N+x]===B_RIVER)&&!OCC[y*N+x]&&Math.hypot(x+.5-RX,y+.5-RY)>3.6};
+// which tiles hunters can actually reach from camp (flood fill, refreshed now and then)
+function h12Reachable(){if(H12.rm===MAP&&S.clock-H12.rt<40&&H12.rx===(VX|0)&&H12.ry===(VY|0))return H12.R;const R=new Uint8Array(N*N),q=[];const sx=VX|0,sy=VY|0;let s0=-1;for(let r=0;r<4&&s0<0;r++)for(let dy=-r;dy<=r&&s0<0;dy++)for(let dx=-r;dx<=r;dx++)if(walkH(sx+dx,sy+dy)){s0=(sy+dy)*N+sx+dx;break}
+ if(s0>=0){R[s0]=1;q.push(s0);for(let h=0;h<q.length;h++){const c=q[h],x=c%N,y=(c/N)|0;for(const[dx,dy]of DIRS){const nx=x+dx,ny=y+dy;if(!inMap(nx,ny))continue;const j=ny*N+nx;if(!R[j]&&walkH(nx,ny)){R[j]=1;q.push(j)}}}}H12.R=R;H12.rm=MAP;H12.rt=S.clock;H12.rx=sx;H12.ry=sy;return R}
+function h12Can(x,y,r){const R=h12Reachable();r=r||1.5;for(let dy=-Math.ceil(r);dy<=Math.ceil(r);dy++)for(let dx=-Math.ceil(r);dx<=Math.ceil(r);dx++){const i=tIdx(x+dx,y+dy);if(i>=0&&R[i])return true}return false}
+const h12P=c=>{const p=VIS.get(c.id);return p||c};
+function h12Wind(){if(LIFE.wa==null)LIFE.wa=Math.random()*6.283;return[Math.cos(LIFE.wa),Math.sin(LIFE.wa)]}
+// cliffs: walkable tiles with a sharp drop next to them (buffalo-jump country)
+function h12Cliffs(){if(H12.cliffMap===MAP)return H12.cliff;H12.cliffMap=MAP;const L=[],drops=[];for(let y=1;y<N-1;y++)for(let x=1;x<N-1;x++){const i=y*N+x;if(!walkH(x,y))continue;let m=0;for(const[dx,dy]of DIRS){const j=(y+dy)*N+x+dx;if(MAP.T[j]===1)continue;m=Math.max(m,MAP.E[i]-MAP.E[j])}drops.push(m);if(m>0)L.push([x,y,m])}
+ drops.sort((a,b)=>a-b);const th=Math.max(.035,drops[Math.floor(drops.length*.975)]||.05);H12.cliff=L.filter(q=>q[2]>=th).map(q=>[q[0]+.5,q[1]+.5]);return H12.cliff}
+/* ---- food stores: fresh meat spoils, dried & smoked meat keeps ---- */
+function h12Add(u,src){const H=h12S();if(!(u>0))return;H.fm+=u;H.st.cur.in[src]=(H.st.cur.in[src]||0)+u}
+function h12Store(dt,offl){const H=h12S(),st=H.st.cur,cons=lifeCons(),cap=Math.max(D.store,10);
+ st.out.eat+=cons*dt;st.in.forage+=lifeFoodRate()*dt*.97;
+ // people eat fresh meat first
+ let x=Math.min(H.fm,cons*dt,Math.max(0,cap-S.food));if(x>0){H.fm-=x;S.food+=x}
+ // lean times: draw on dried stores
+ if(S.food<cons*25&&H.fp>0){const y=Math.min(H.fp,cons*dt*.9,Math.max(0,cap-S.food));H.fp-=y;S.food+=y;st.in.store+=y}
+ // a full larder: the surplus goes into storage pits as nuts, roots and dried berries
+ if(K('storpit')&&S.food>=cap*.97){const z=lifeFoodRate()*dt*.35;H.fp+=z;st.in.store-=0}
+ // spoilage
+ const cold=MAP.B[tIdx(VX,VY)]===B_TUNDRA||h12Temp()<.3;let tau=[75,45,75,190][SEASON]*(cold?2.2:1)*(K('ferment')?1.25:1);
+ const sp=H.fm*(1-Math.exp(-dt/tau));H.fm-=sp;st.out.spoil+=sp;if(sp>.6*dt&&!offl)LIFE.spoilT=S.clock+60;
+ // drying racks & smoke turn fresh meat into stores
+ if((K('dry')||K('smoke'))&&H.fm>0){const r=(K('smoke')?1/16:1/26)*(H.racks>0?1:.5)*(SEASON===3&&!K('smoke')?.5:1);const cv=H.fm*(1-Math.exp(-dt*r));H.fm-=cv;H.fp+=cv*.92}
+ if(H.fp>0){const tp=(K('pemmican')?5200:K('smoke')?2600:1500)*(K('storpit')?1.6:1)*(K('pottery')?1.2:1);const s2=H.fp*(1-Math.exp(-dt/tp));H.fp-=s2;st.out.spoil+=s2}
+ // plant stores slowly rot too (pits and pots help)
+ if(S.food>cons*15){const tq=[1500,1100,1600,3600][SEASON]*(K('storpit')?1.8:1)*(K('pottery')?1.3:1);const s3=(S.food-cons*15)*(1-Math.exp(-dt/tq));S.food-=s3;st.out.spoil+=s3}
+ if(S.clock-H.st.t0>=SEASON_LEN){H.st.prev=st;H.hist.push({t:S.clock,s:SEASON,in:Object.values(st.in).reduce((a,b)=>a+b,0),out:st.out.eat+st.out.effort,sp:st.out.spoil});if(H.hist.length>12)H.hist.shift();H.st.cur=h12Z();H.st.t0=S.clock}}
+/* ---- gathering: what a forager finds depends on the season, the land and what the band knows ---- */
+function h12Sev(){const b=MAP.B[tIdx(VX,VY)];return b===B_JUNGLE?.2:b===B_DESERT?.45:b===B_BEACH?.6:b===B_SWAMP?.8:b===B_TUNDRA?1.15:1}
+function h12ForRate(){const s=SEASON,sev=h12Sev(),coast=LIFE.env&&LIFE.env.beach>0;let r=0;
+ for(const f of FORI){if(f.coast&&!coast)continue;let v=f.s[s];if(s===3)v=v*sev+(f.s[1]+f.s[2])*.5*(1-sev)*.8;let m=1;if(f.t&&!K(f.t))m=f.w;if(f.k==='nuts'&&K('storpit')&&s===3)m*=2;if(f.k==='mush'&&!K('mushlore'))m*=.6;r+=v*m}
+ if(s===3){let su=0;for(const f of FORI){if(f.coast&&!coast)continue;su+=f.s[1]*(f.t&&!K(f.t)?f.w:1)}r=Math.max(r,su*(sev>1?.5:.62))}
+ return r*1.32*(K('hides')||s!==3?1:.9)*(fireLit()||s!==3?1:.9)}
+lifeFoodRate=function(){if(!S.camp)return 0;const tm=(K('tools')?1.15:1)*(typeof resToolMult==='function'?resToolMult():1),sk=LIFE.fsk||.2;
+ return LIFE.fe*h12ForRate()*tm*(K('bags')?1.1:1)*(K('digstick')?1.05:1)*LIFE.lq*(1+sk*.35)+(LIFE.fa||0)*1.2}
+function h12PlantAt(){const b=MAP.B[tIdx(VX,VY)];const L=PLANTS.filter(p=>p.b.includes(b));return L.length?L:PLANTS.filter(p=>p.b.includes(B_FOREST))}
+function h12Forage(c,p){const H=h12S(),s=SEASON,i=tIdx(c.tg[0],c.tg[1]),r=Math.random();
+ // which kind of food this trip turned up
+ const opts=FORI.filter(f=>f.s[s]>0&&(!f.coast||c.shore));const f=pickW(Object.fromEntries(opts.map(o=>[o.k,o.s[s]])));const F=FORI.find(o=>o.k===f);
+ if(F){exp(c,F.x||'forage');if(f==='nuts'&&!K('leach')&&Math.random()<.4)exp(c,'bitter');if(f==='honey'&&Math.random()<.5){exp(c,'bees');if(!K('honeysmoke')&&Math.random()<.25){c.nd.pu=Math.max(0,c.nd.pu-.1);say(c,'Ow! Bees!')}}}
+ if(F&&F.k==='berry'&&s===1)exp(c,'sun');
+ // trying an unfamiliar plant: edible or poison is learned, sometimes the hard way
+ if(r<.05){const P=pick(h12PlantAt());const k=H.plk[P.id];if(k==null){if(P.ok){H.plk[P.id]=1;if(Math.random()<.3)chron(`🌿 ${c.n} tasted ${P.n} for the first time. They were good, and the ${S.name} added them to the things they gather.`,0)}
+   else if(!(P.k==='mush'&&K('mushlore'))){H.plk[P.id]=-1;h12Poison(c,P)}else H.plk[P.id]=-1}}
+ // scavenging: vultures circling over a fresh kill
+ if(ECO&&ECO.C)for(const cp of ECO.C){if(!(cp.meat>0)||cp.t>120)continue;const d=Math.hypot(cp.x-c.tg[0],cp.y-c.tg[1]);if(d>10)continue;exp(c,'predkill');if(ECO.A.some(a=>a.sp==='vulture'&&!a.dead&&Math.hypot(a.x-cp.x,a.y-cp.y)<8))exp(c,'vulture');
+  if(knows(c,'scav')&&d<9&&!ECO.A.some(a=>!a.dead&&SP[a.sp].cls==='pred'&&SP[a.sp].danger&&Math.hypot(a.x-cp.x,a.y-cp.y)<3)){const kg=Math.min(18,(MEATKG[cp.sp]||[5])[0]*.3*Math.min(1,cp.meat/(SP[cp.sp].sz||1)))*(K('tools')?1.4:1);cp.meat=0;h12Add(meatU(cp.sp,kg),'scav');exp(c,'meat');if(p)p.carry=30;if(!H.tu.scav){H.tu.scav=1;chron(`🦴 ${c.n} followed the circling vultures to a fresh ${SP[cp.sp].n.toLowerCase()} carcass and carried home ${Math.round(kg)} kg of meat and marrow bones.`,1)}break}}
+ if(LIFE.env&&LIFE.env.water&&ECO&&ECO.A.some(a=>!a.dead&&SP[a.sp].cls==='herb'&&a.st==='drink'&&Math.hypot(a.x-c.x,a.y-c.y)<9))exp(c,'waterhole');
+ if(ECO&&r>.6)h12Sight(c)}
+function h12Poison(c,P){const sev=P.sev||.5;exp(c,'sick');exp(c,'mush');for(const o of S.cit)if(o!==c&&Math.random()<.4)exp(o,'sick');
+ if(S.lv9&&typeof bodyHit==='function'&&c.bd&&sev>=.9&&Math.random()<.35&&c.age>=6){c.sick=S.clock+120;c.nd.s=Math.max(0,c.nd.s-.5);chron(`☠️ ${c.n} ate ${P.n} and fell terribly ill. The ${S.name} learned to leave ${P.n} alone.`,1);if(Math.random()<.35){chron(`⚰️ ${c.n} died after eating ${P.n}.`,1);if(typeof bodyKill==='function'){c.bd.cod='poisoned by '+P.n;bodyKill(c)}else lifeDeath(c,'poison')}}
+ else{c.sick=S.clock+60*sev;c.nd.s=Math.max(.1,c.nd.s-.3*sev);chron(`🤢 ${c.n} ate ${P.n} and was sick for days. Now everyone knows: ${P.n} are poison.`,0)}}
+// noticing the animals around: these sightings feed discoveries
+function h12Sight(c){if(typeof EGRID==="undefined"||!EGRID)return;const[x,y]=cPos(c);for(const[a,d]of near(x,y,9)){const D2=SP[a.sp];if(D2.cls==='flock'&&d<7)exp(c,'birds');else if(D2.cls==='herb'&&D2.sz<.5&&d<6)exp(c,'smallgame');else if(D2.cls==='herb'){if(a.st==='flee'&&D2.grp==='herd')exp(c,'herdrun');if(a.st==='drink')exp(c,'waterhole');if(Math.random()<.25)exp(c,'spoor')}else if(D2.cls==='pred'&&a.st==='eat')exp(c,'predkill')}
+ if(h12Heat())exp(c,'heat');const cl=h12Cliffs();if(cl.length&&cl.some(q=>Math.hypot(q[0]-x,q[1]-y)<5))exp(c,'cliff')}
+/* ---- fishing by technique ---- */
+function h12Fish(c,p){skUp(c,'fi');exp(c,'water');exp(c,'fish');if(LIFE.env.sea)exp(c,'sea');if(LIFE.env.river)exp(c,'river');const H=h12S();
+ let m=.08+(knows(c,'handfish')?.04:0),how='by hand';if(knows(c,'fishspear')){m=Math.max(m,.18);how='with a fish spear'}if(knows(c,'fishing')||K('fishing')&&c.sk.fi>.2){m=Math.max(m,.24);how='with hook and line'}if(knows(c,'harpoon')){m=Math.max(m,.24);how='with a harpoon'}
+ if(K('nets')&&knows(c,'nets')){m*=1.9;how='with nets'}const canoe=K('boats')&&knows(c,'canoefish');if(canoe)m*=1.35;m*=(1+c.sk.fi);
+ const sc=ECO&&ECO.A.find(f=>f.sp==='fish'&&!f.dead&&f.n>0&&Math.hypot(f.x-c.x,f.y-c.y)<(canoe?14:9));if(!sc)m*=.45;
+ if(Math.random()<m){let kg=rnd(.6,2.2)*(canoe?1.5:1)*(how==='with nets'?rnd(1.5,3):1);if(knows(c,'harpoon')&&LIFE.env.sea&&Math.random()<.08){kg=45;h12Add(meatU('seal',kg),'fish');chron(`🦭 ${c.n} harpooned a seal at the water's edge — a feast of fat and meat.`,0)}else h12Add(meatU('fish',kg),'fish');
+  if(sc){sc.n--;if(sc.n<=0)sc.dead=1;ECO.st.d['fished']=(ECO.st.d['fished']||0)+1}if(p)p.carry=20;if(!H.tu['f_'+how]){H.tu['f_'+how]=1;if(how!=='by hand')chron(`🐟 ${c.n} caught fish ${how} for the first time.`,0)}}
+ // weirs: fences of stakes across the stream, a fish trap that works while people sleep
+ if(knows(c,'weir')&&H.weirs.length<(LIFE.env.river?3:1)&&Math.random()<.12){const t=tileNear(10,(x,y,i)=>MAP.T[i]===1&&nearT(x,y,isOpen),c.x,c.y);if(t&&!H.weirs.some(w=>Math.hypot(w.x-t[0],w.y-t[1])<3)){H.weirs.push({x:t[0],y:t[1],n:0,t:S.clock});if(H.weirs.length===1)chron(`🪵 ${c.n} built a weir of stakes and woven baskets in the water. Fish swim in and cannot find the way out.`,1)}}
+ for(const w of H.weirs)if(w.n>0&&Math.hypot(w.x-c.x,w.y-c.y)<8){h12Add(meatU('fish',w.n*1.2),'fish');w.n=0;if(p)p.carry=25}}
+/* ---- traps: snare lines, deadfalls, pits & nets, set and checked on a routine ---- */
+const TRAPK={snare:{t:'snare',n:'snare',e:['s'],ch:.035,max:3},deadfall:{t:'deadfall',n:'deadfall',e:['s','m1'],ch:.025,max:2},pit:{t:'pit',n:'pit trap',e:['m','l','x'],ch:.012,max:1},net:{t:'huntnet',n:'net',e:['b','s'],ch:.03,max:1}};
+function h12TrapTick(dt){const H=h12S();for(const tr of H.traps){if(tr.c){if(S.clock-tr.c.t>110){H.st.cur.out.spoil+=meatU(tr.c.sp,tr.c.kg)*.6;tr.c=null;tr.lost=(tr.lost||0)+1}continue}
+  const K2=TRAPK[tr.k];if(!K2)continue;const el=near(tr.x,tr.y,tr.k==='pit'?3:4,(a,d)=>{const d2=SP[a.sp];if(a.dom||d2.legend&&tr.k!=='pit')return false;const cl=pcls(d2);return K2.e.includes(cl)||(K2.e.includes('m1')&&cl==='m'&&d2.sz<=1)});
+  if(!el.length)continue;let ch=K2.ch*2*Math.min(4,el.length)*dt/4*(K('decoy')?1.25:1);if(Math.random()<ch){const[a]=pick(el);const d2=SP[a.sp];let kg=(MEATKG[a.sp]||[2])[0];if(d2.cls==='flock'){kg*=rnd(1,3);a.n=(a.n||5)-1;if(a.n<=0)anDie(a,'hunted')}else anDie(a,'hunted');(ECO.hk=ECO.hk||{})[a.sp]=(ECO.hk[a.sp]||0)+1;tr.c={sp:a.sp,kg,t:S.clock};tr.n=(tr.n||0)+1;
+   if(!H.tu['t_'+tr.k]){H.tu['t_'+tr.k]=1;chron(`🪤 The first ${K2.n} of the ${S.name} caught a ${d2.n.toLowerCase()}.`,tr.k==='pit'?1:0)}else if(tr.k==='pit'&&d2.sz>=1.3)chron(`🕳️ A ${d2.n.toLowerCase()} fell into a pit trap on the game trail.`,0)}}
+ for(const w of H.weirs)if(Math.random()<.06*dt/4&&w.n<6)w.n++}
+function h12TrapKinds(c){return Object.keys(TRAPK).filter(k=>knows(c,TRAPK[k].t))}
+function h12TrapId(t){const H=h12S();if(t.id==null)t.id=H.tid=(H.tid||0)+1;return t.id}
+function h12TrapTarget(c){const H=h12S();const ks=h12TrapKinds(c);if(!ks.length)return null;const full=H.traps.filter(t=>t.c);if(full.length){const t=full.sort((a,b)=>a.c.t-b.c.t)[0];c.trap=h12TrapId(t);return[t.x,t.y]}
+ const kn=S.cit.filter(o=>o.age>=12&&h12TrapKinds(o).length).length;const lim={snare:Math.min(14,kn*3),deadfall:Math.min(6,kn*2),pit:Math.min(4,kn),net:Math.min(2,kn)};
+ for(const k of ks.sort(()=>Math.random()-.5)){if(H.traps.filter(t=>t.k===k).length>=lim[k])continue;const t=tileNear(12,(x,y,i)=>walkable(x,y)&&Math.hypot(x+.5-VX,y+.5-VY)>4&&(k==='net'?nearT(x,y,(a,b,j)=>MAP.T[j]===1||MAP.T[j]===3):k==='pit'?MAP.B[i]===B_GRASS||MAP.B[i]===B_FOREST||MAP.B[i]===B_HILLS:nearT(x,y,(a,b,j)=>MAP.T[j]===3)||MAP.B[i]===B_GRASS)&&!H.traps.some(q=>Math.hypot(q.x-x-.5,q.y-y-.5)<1.6));if(t){c.trap=-1;c.trapK=k;return t}}
+ const old=H.traps.slice().sort((a,b)=>a.chk-b.chk)[0];if(old){c.trap=h12TrapId(old);return[old.x,old.y]}return null}
+function h12Trap(c,p){const H=h12S();skUp(c,'h',.003);exp(c,'spoor');exp(c,'smallgame');
+ if(c.trap===-1&&c.trapK){if(c.trapK==='pit'&&Math.random()<.5)return;H.traps.push({x:c.tg[0],y:c.tg[1],k:c.trapK,t:S.clock,chk:S.clock,own:c.id,c:null});if(H.traps.filter(t=>t.k===c.trapK).length===1)chron(`${TECH[TRAPK[c.trapK].t].i} ${c.n} set the band's first ${TRAPK[c.trapK].n} ${c.trapK==='pit'?'on a game trail and covered it with branches':'on a run where the animals pass'}.`,0);c.trap=null;c.trapK=null;return}
+ const tr=H.traps.find(q=>q.id===c.trap);if(!tr){c.trap=null;return}tr.chk=S.clock;if(tr.c){h12Add(meatU(tr.c.sp,tr.c.kg),'trap');S.mat.hide=(S.mat.hide||0)+(SP[tr.c.sp].sz||.3)*.4;exp(c,'meat');if(p)p.carry=25;say(c,'Caught one!');tr.c=null;if(Math.random()<.08)H.traps.splice(H.traps.indexOf(tr),1)}c.trap=null}
+/* ---- the hunt ---- */
+function h12Adults(){return S.cit.filter(c=>c.age>=15&&c.age<58&&!['sleep','mourn','teach','heal','shelter'].includes(c.act)&&!(c.act==='care'&&kidsOf(c).some(k=>k.age<2))&&!(c.sick>S.clock)&&!(typeof bdBusy==='function'&&bdBusy(c))&&!H12.hunts.some(h=>h.mem.includes(c.id))&&!(c.preg&&c.preg>.6))}
+function h12Game(R){return ECO.A.filter(a=>{if(a.dead||a.dom)return false;const d=SP[a.sp];if(d.fly||d.aq)return false;if(d.cls==='legend')return d.look!=='serpent';return(d.cls==='herb'||a.sp==='bear'||a.sp==='polarbear')&&Math.hypot(a.x-VX,a.y-VY)<R&&h12Can(a.x,a.y,1.5)})}
+function h12Reach(mem,cls){let r=.9,e=0;for(const c of mem)for(const w of WPN)if(h12WOK(c,w)&&w.e[cls]>=.15){if(w.r>r)r=w.r;e=Math.max(e,w.e[cls])}return[r,e]}
+function h12Know(mem,id){return mem.some(c=>knows(c,id))}
+function h12WaterNear(x,y,r){return tileNear(r,(tx,ty,i)=>walkH(tx,ty)&&nearT(tx,ty,(a,b,j)=>MAP.T[j]===1),x,y)}
+function h12TrapPoint(mem,a){const out=[];if(h12Know(mem,'cliffjump'))for(const q of h12Cliffs()){const d=Math.hypot(q[0]-a.x,q[1]-a.y);if(d>2.5&&d<11)out.push({k:'cliff',x:q[0],y:q[1],d})}
+ for(let k=0;k<20;k++){const x=Math.floor(a.x+rnd(-9,9)),y=Math.floor(a.y+rnd(-9,9)),i=tIdx(x,y);if(i>=0&&MAP.B[i]===B_SWAMP&&walkH(x,y)){out.push({k:'bog',x:x+.5,y:y+.5,d:Math.hypot(x-a.x,y-a.y)});break}}
+ const H=h12S();if(H.corral&&Math.hypot(H.corral.x-a.x,H.corral.y-a.y)<12)out.push({k:'corral',x:H.corral.x,y:H.corral.y,d:Math.hypot(H.corral.x-a.x,H.corral.y-a.y)});
+ if(!out.length){const t=tileNear(6,(x,y)=>walkH(x,y),a.x,a.y);if(t)out.push({k:'line',x:t[0],y:t[1],d:Math.hypot(t[0]-a.x,t[1]-a.y)})}
+ out.sort((p,q)=>({cliff:0,corral:1,bog:2,line:3}[p.k]-{cliff:0,corral:1,bog:2,line:3}[q.k])||p.d-q.d);return out[0]||null}
+function h12Plan(){if(!ECO||!S.camp||!S.cit.length)return;const H=h12S();const maxH=S.cit.length>26||SEASON===3&&S.cit.length>14?2:1;if(H12.hunts.length>=maxH)return;const ph=phase();if(ph==='night')return;
+ const free=h12Adults();if(free.length<2)return;const cons=lifeCons(),need=clamp(1-S.food/Math.max(10,cons*45),0,1)+(SEASON===3?.35:0)+(S.clock-(LIFE.meatT||0)>400?.25:0);
+ free.sort((a,b)=>(b.sk.h*1.4+(b.job==='hunter'?.6:0)+(1-b.tr.fe)*.3+(b.g==='m'?.18:0)+Math.random()*.35)-(a.sk.h*1.4+(a.job==='hunter'?.6:0)+(1-a.tr.fe)*.3+(a.g==='m'?.18:0)+Math.random()*.35));
+ const pool=free.slice(0,Math.max(2,Math.min(free.length-1,Math.ceil(S.cit.length*.4))));const opts=[];const R=13+(h12Know(pool,'track')?4:0)+(K('huntdog')?4:0);
+ // scavenging & power scavenging
+ if(h12Know(pool,'scav'))for(const cp of ECO.C||[]){if(!(cp.meat>.2)||cp.t>100)continue;const d=Math.hypot(cp.x-VX,cp.y-VY);if(d>R||!h12Can(cp.x,cp.y,1.5))continue;const pr=ECO.A.find(a=>!a.dead&&SP[a.sp].cls==='pred'&&Math.hypot(a.x-cp.x,a.y-cp.y)<3);if(pr&&!(h12Know(pool,'pscav')&&pool.length>=3))continue;const kg=Math.min((MEATKG[cp.sp]||[5])[0]*.5,(MEATKG[cp.sp]||[5])[0]*cp.meat/(SP[cp.sp].sz||1));opts.push({k:pr?'pscav':'scav',cp:cp.id,v:meatU(cp.sp,kg)*.85/(10+d),n:pr?Math.min(pool.length,5):2,risk:pr?(SP[pr.sp].danger||.3)*.5:0})}
+ for(const a of h12Game(R)){const d=SP[a.sp],cls=pcls(d),dist=Math.hypot(a.x-VX,a.y-VY),kcal=meatU(a.sp);const big=cls==='l'||cls==='x';
+  const tech=[['stalk',.35]];if(h12Know(pool,'ambush')&&h12WaterNear(a.x,a.y,7))tech.push(['ambush',.45]);if(h12Know(pool,'drive')&&d.grp==='herd'&&pool.length>=5)tech.push(['drive',big?.6:.5]);if(h12Know(pool,'persist')&&h12Heat()&&lifeOpenLand()&&!big&&cls!=='s')tech.push(['persist',.55]);
+  for(const[k,b]of tech){const n=k==='drive'?Math.min(pool.length,5+Math.floor(Math.random()*4)):k==='persist'?Math.min(pool.length,2+Math.floor(Math.random()*2)):Math.min(pool.length,(big?4:2)+Math.floor(Math.random()*3));const mem=pool.slice(0,n);const[rr,ee]=h12Reach(mem,cls);if(ee<=0)continue;
+   const det=(d.sense||5)*(h12Know(mem,'camo')?.5:.85);let ps=b*Math.min(1,ee*2.2)*(k==='stalk'?clamp(.25+rr/det,.25,1.2):1)*(d.legend?.25:1)*(cls==='x'&&n<6?.3:1);const t=dist/1.4+(k==='drive'?40:k==='ambush'?45:k==='persist'?70:25);
+   const risk=(d.danger||0)*(rr<2?1:.5)*(cls==='x'?1.5:1);opts.push({k,a:a.id,v:kcal*ps/t,n,risk,ps})}}
+ if(!opts.length)return;for(const o of opts){const brave=1-pool.slice(0,o.n).reduce((s,c)=>s+c.tr.fe,0)/o.n;o.w=Math.max(.001,o.v*(1-o.risk*(1.2-brave)*(1-need*.5)))}
+ opts.sort((a,b)=>b.w-a.w);const best=opts[Math.floor(Math.random()*Math.min(3,opts.length)*Math.random())];
+ // well fed bands hunt less often; hungry ones always go
+ if(need<.15&&Math.random()<.35)return;h12Begin(best,pool.slice(0,best.n))}
+function h12Begin(o,mem){const H=h12S();const h={id:(LIFE.hid=(LIFE.hid||0)+1),k:o.k,a:o.a||0,cp:o.cp||0,mem:mem.map(c=>c.id),role:{},ph:'go',t:0,tph:0,end:o.k==='persist'?150:o.k==='drive'?140:o.k==='ambush'?120:100,carcs:[],load:{},hits:0,inj:0,lost:0,sp:null};
+ const a=h.a?AIDX.get(h.a):null,cp=h.cp?(ECO.C||[]).find(q=>q.id===h.cp):null;const tgt=a||cp;if(!tgt)return;h.x=tgt.x;h.y=tgt.y;h.lx=h.x;h.ly=h.y;h.sp=a?a.sp:cp.sp;
+ if(h.k==='drive'){const P=h12TrapPoint(mem,a);if(!P)h.k='stalk';else{h.P=P;mem.forEach((c,i)=>h.role[c.id]=i<Math.ceil(mem.length*.4)?'k':'d')}}
+ if(h.k==='ambush'){const w=h12WaterNear(a.x,a.y,7);if(!w)h.k='stalk';else h.W=w}
+ for(const c of mem){c.act='hunt';c.lt=S.clock+h.end+60;c.with=0;c.tg=[h.x,h.y];exp(c,'hunt');const p=VIS.get(c.id);if(p){p.doing=null;p.sleep=0;p.wait=.2}if(!h.role[c.id])h.role[c.id]=c===mem[0]?'l':'f'}
+ H12.hunts.push(h);LIFE.hunt=H12.hunts[0];H.st.cur.hunts++;S.lh.hunt=(S.lh.hunt||0)+1}
+function h12Mem(h){return h.mem.map(id=>citById(id)).filter(c=>c&&c.act==='hunt')}
+function h12Det(h,c,a){const d=SP[a.sp];let r=(d.sense||5)*.85;const ph=h.ph,role=h.role[c.id];if(ph==='go'||ph==='stalk'||ph==='wait'||ph==='set'){if(knows(c,'camo'))r*=.5;if(K('decoy')&&knows(c,'decoy'))r*=.88;const[wx,wy]=h12Wind(),P=h12P(c),vx=a.x-P.x,vy=a.y-P.y,L=Math.hypot(vx,vy)||1,dot=(vx*wx+vy*wy)/L;r*=dot>.3?1.35:dot<-.3?.65:1;if(ph==='wait')r*=.35;if(ph==='go')r*=1.1}
+ if(ph==='drive'&&role==='d')r=(d.sense||5)*1.7;if(ph==='drive'&&role==='k')r*=.35;if(ph==='chase')r=(d.sense||5);if(ph==='butcher'||ph==='carry')r=1.8;return r}
+// move a hunter towards a point, re-pathing through forest when the target moves
+function h12Move(c,tg,r,spd){c.tg=tg;const p=VIS.get(c.id);if(!p){const dx=tg[0]-c.x,dy=tg[1]-c.y,L=Math.hypot(dx,dy);if(L>r){const s=Math.min(L-r*.8,1.5*spd);c.x+=dx/L*s;c.y+=dy/L*s}return}
+ p.spd=spd;if(p.hidden&&p.inH){h12Exit(p)}const d=Math.hypot(p.x-tg[0],p.y-tg[1]);if(d<=r){if(p.path&&p.pi<p.path.length)p.path=[];p.mv=false;p.doing='hunt';p.wait=Math.min(p.wait||0,.3);p.goal={k:'life'};return}
+ const end=p.path&&p.pi<p.path.length?p.path[p.path.length-1]:null;if(end&&Math.hypot(end[0]-tg[0],end[1]-tg[1])<Math.max(1.1,r)&&p.wait<=0)return;if((p.rpT||0)>S.clock)return;p.rpT=S.clock+.8;
+ let path=bfs(p.x|0,p.y|0,(x,y)=>Math.hypot(x+.5-tg[0],y+.5-tg[1])<Math.max(1.05,r),walkH);if(!path)path=bfs(p.x|0,p.y|0,(x,y)=>Math.hypot(x+.5-tg[0],y+.5-tg[1])<Math.max(3,r+2.2),walkH);
+ if(path&&path.length){c.hstuck=0;p.path=path;p.pi=0;p.goal={k:'life'};p.wait=0;p.doing=null;p.sleep=0}else if(d<5){p.path=[[tg[0],tg[1]]];p.pi=0;p.wait=0;p.goal={k:'life'}}else c.hstuck=(c.hstuck||0)+1}
+function h12Off(c){const p=VIS.get(c.id);if(p){p.hr=null;p.spd=1;p.load=0}}
+function h12Tick(dt){const H=h12S();for(let i=H12.hunts.length-1;i>=0;i--){const h=H12.hunts[i];try{h12Step(h,dt)}catch(e){console.warn('hunt',e);h.done=1}if(h.done){H12.hunts.splice(i,1);for(const id of h.mem){const c=citById(id);if(c){h12Off(c);if(c.act==='hunt')c.lt=Math.min(c.lt,S.clock+rnd(2,5))}}}}LIFE.hunt=H12.hunts[0]||null;
+ for(let i=H12.fx.length-1;i>=0;i--){H12.fx[i].t+=dt;if(H12.fx[i].t>1.2)H12.fx.splice(i,1)}
+ // wounded or exhausted animals recover slowly; poison works
+ for(const a of ECO.A){if(a.slow!=null&&!a.dead){if(a.pois&&S.clock>a.pois){a.hv=0;a.slow=.05;a.st='rest';a.pois=0;a.collapsed=1}const mx=a.hv0?clamp(1-.45*(1-a.hv/a.hv0),.3,1):1;if(!(a.mire>S.clock)&&!a.collapsed)a.slow=Math.min(mx,a.slow+.02*dt);if(a.fat>0&&a.st!=='flee')a.fat=Math.max(0,a.fat-dt/120);if(a.slow>=.999&&!a.fat&&!a.hv0)a.slow=null}}}
+function h12Strike(h,c,a,surprise){const d=SP[a.sp],cls=pcls(d),P=h12P(c),dist=Math.hypot(P.x-a.x,P.y-a.y);if((c.hsT||0)>S.clock)return false;let best=null,bv=0;for(const w of WPN){if(!h12WOK(c,w)||w.r<dist)continue;const v=w.e[cls]||0;if(v>bv){bv=v;best=w}}if(!best)return false;
+ c.hsT=S.clock+rnd(1,1.6);if(a.hv0==null){a.hv0=(d.sz||1)*(d.legend?3:1)*.9+.15;a.hv=a.hv0}if(a.slow==null)a.slow=1;skUp(c,'h',.006);
+ const dogs=K('huntdog')&&knows(c,'huntdog')&&a.st==='flee'?1.2:1;let pc=bv*(.55+.75*c.sk.h)*(surprise?1.55:1)*(a.slow<.6?1.45:1)*(a.collapsed?2.5:1)*dogs;
+ H12.fx.push({x0:P.x,y0:P.y,x1:a.x,y1:a.y,t:0,k:best.id,r:best.r});if(best.r>2)exp(c,'throw');
+ if(Math.random()>=pc){exp(c,'miss');if(best.r>2&&!(a.burst>S.clock)){a.burst=S.clock+4}return true}
+ h.hits++;let dm=best.dm*(knows(c,'firespear')&&best.id==='woodspear'?1.2:1);if(best.id==='bow'&&K('poison')&&knows(c,'poison')&&lifeHotLand()){a.pois=a.pois||S.clock+rnd(18,40);dm*=1.3}
+ a.hv-=dm;if(best.ent){a.slow=Math.min(a.slow,.25)}a.wd=(a.wd||0)+1;
+ if(a.hv<=0){h12Kill(h,c,a,best);return true}
+ a.slow=Math.min(a.slow,clamp(1-.45*(1-a.hv/a.hv0),.3,1));a.st='flee';a.burst=S.clock+3;setT(a,a.x+(a.x-P.x)*3,a.y+(a.y-P.y)*3);exp(c,'chase');
+ // dangerous animals turn on the hunters
+ if(d.danger&&dist<2.4&&Math.random()<d.danger*(d.cls==='pred'?.7:.45)){h.inj++;const pl=bioPlace(a.x,a.y)||placeName(a.x,a.y);const H=h12S();H.st.cur.inj++;const alive=S.cit.length;if(S.lv9&&typeof bodyBeastHit==='function')bodyBeastHit(c,d,'hunt',pl);else{c.nd.s=.2;c.sick=S.clock+80;chron(`${d.e} A ${d.n.toLowerCase()} gored ${c.n} on the hunt.`,0)}if(S.cit.length<alive)H.st.cur.dead++;a.burst=0}
+ return true}
+function h12Kill(h,c,a,w){const d=SP[a.sp],H=h12S(),kg=(MEATKG[a.sp]||[(d.yield||3)*6])[0];anDie(a,'hunted');(ECO.hk=ECO.hk||{})[a.sp]=(ECO.hk[a.sp]||0)+1;
+ h.carcs.push({x:a.x,y:a.y,sp:a.sp,kg,left:kg,t:S.clock});h.killer=c.id;h.kw=w?w.id:'hands';c.hk=(c.hk||0)+1;H.st.cur.kills++;H.sp[a.sp]=(H.sp[a.sp]||0)+1;
+ S.mat.hide=(S.mat.hide||0)+d.sz*.6;S.mat.bone=(S.mat.bone||0)+d.sz*.5;S.mat.sinew=(S.mat.sinew||0)+d.sz*.15;if(['deer','reindeer','stag','goat','sheep','bison'].includes(a.sp))S.mat.antler=(S.mat.antler||0)+.3;
+ for(const m of h12Mem(h)){exp(m,'meat');if(['boar','bear','seal','bison','mammoth','polarbear'].includes(a.sp))exp(m,'fat')}
+ if(d.legend){const pl=bioPlace(a.x,a.y)||placeName(a.x,a.y);divine('legend',a.x,a.y,{pl,sk:'w'})}}
+function h12Nm(mem){const n=mem.map(c=>c.n);return n.length>2?n.slice(0,-1).join(', ')+' and '+n[n.length-1]:n.join(' and ')}
+const H12TN={stalk:'stalked',ambush:'ambushed',drive:'drove',persist:'ran down',scav:'scavenged',pscav:'drove the predators off'};
+function h12Step(h,dt){h.t+=dt;h.tph+=dt;const mem=h12Mem(h);if(!mem.length){h.done=1;return}const H=h12S();
+ const a=h.a?AIDX.get(h.a):null,alive=a&&!a.dead;if(alive){h.x=a.x;h.y=a.y}const d=SP[h.sp]||{};
+ // hunting burns energy
+ const eff=mem.length*dt*(h.k==='persist'?.32:.2);S.food=Math.max(0,S.food-eff);H.st.cur.out.effort+=eff;
+ if(!VIS.size||mem.every(c=>!VIS.get(c.id))){h12Resolve(h,mem,a);return}
+ for(const c of mem){const p=VIS.get(c.id);if(p)p.hr=alive?h12Det(h,c,a):1.8}
+ if(h.t>h.end&&h.ph!=='carry'&&h.ph!=='butcher'){h12Fail(h,mem,'time');return}
+ if(mem.every(c=>(c.hstuck||0)>5)&&h.ph!=='carry'){for(const c of mem)c.hstuck=0;h12Fail(h,mem,'escaped');return}
+ const dn=c=>{const P=h12P(c);return Math.hypot(P.x-h.x,P.y-h.y)};
+ switch(h.ph){
+ case'go':{if(h.k==='scav'||h.k==='pscav'){const cp=(ECO.C||[]).find(q=>q.id===h.cp);if(!cp||!(cp.meat>0)){h12Fail(h,mem,'gone');return}h.x=cp.x;h.y=cp.y;for(const c of mem)h12Move(c,[cp.x,cp.y],1,1.15);
+    if(h.k==='pscav'){for(const pr of ECO.A)if(!pr.dead&&SP[pr.sp].cls==='pred'&&Math.hypot(pr.x-cp.x,pr.y-cp.y)<4&&mem.some(c=>dn(c)<5)){if(SP[pr.sp].danger&&Math.random()<SP[pr.sp].danger*.12*dt){const c=pick(mem);h.inj++;H.st.cur.inj++;if(S.lv9&&typeof bodyBeastHit==='function')bodyBeastHit(c,SP[pr.sp],'hunt',bioPlace(cp.x,cp.y)||placeName(cp.x,cp.y))}pr.st='flee';setT(pr,pr.x+(pr.x-cp.x)*6,pr.y+(pr.y-cp.y)*6);pr.h=Math.max(0,(pr.h||0)-.2)}}
+    if(mem.filter(c=>dn(c)<1.8).length>=Math.ceil(mem.length*.5)){const kg=Math.min((MEATKG[cp.sp]||[5])[0]*.55,(MEATKG[cp.sp]||[5])[0]*cp.meat/(SP[cp.sp].sz||1))*(K('tools')?1.25:1);cp.meat=0;h.carcs.push({x:cp.x,y:cp.y,sp:cp.sp,kg,left:kg,t:S.clock});h.ph='butcher';h.tph=0;h.bt=3+kg/(mem.length*15)}break}
+   if(!alive){h12Fail(h,mem,'gone');return}
+   if(h.k==='ambush'){for(const c of mem)h12Move(c,[h.W[0]+rnd(-.6,.6),h.W[1]+rnd(-.6,.6)],1.2,1);if(mem.every(c=>Math.hypot(h12P(c).x-h.W[0],h12P(c).y-h.W[1])<2.2)||h.tph>40){h.ph='wait';h.tph=0}break}
+   if(h.k==='drive'){h.ph='set';h.tph=0;break}
+   if(h.k==='persist'){h.ph='chase';h.tph=0;a.st='flee';a.burst=S.clock+5;setT(a,a.x+(a.x-VX)*.3,a.y+(a.y-VY)*.3);chronOnce(h,mem);break}
+   // stalking: approach from downwind, spread out
+   const[wx,wy]=h12Wind();const[rr]=h12Reach(mem,pcls(d));mem.forEach((c,i)=>{const ang=Math.atan2(-wy,-wx)+(i-(mem.length-1)/2)*.55;const st=Math.max(rr*.85,1);const tg=[a.x+Math.cos(ang)*st,a.y+Math.sin(ang)*st];const P=h12P(c),dd=Math.hypot(P.x-a.x,P.y-a.y);h12Move(c,tg,.8,dd<(d.sense||5)*1.4?(knows(c,'camo')?.5:.7):1.05);if(dd<=rr+.2)h12Strike(h,c,a,a.st!=='flee')});
+   if(a.st==='flee'){for(const c of mem)exp(c,'spooked');h.ph='chase';h.tph=0}break}
+ case'wait':{// hidden by the water, waiting for animals to come and drink
+   if(Math.random()<.2*dt){const cand=near2(h.W,12).filter(q=>SP[q.sp].cls==='herb'&&!q.dead&&q.st!=='flee');if(cand.length){const q=pick(cand);setT(q,h.W[0]+rnd(-1.2,1.2),h.W[1]+rnd(-1.2,1.2));q.st='water'}}
+   for(const c of mem){h12Move(c,[h.W[0],h.W[1]],1.4,.6);for(const[q]of near(h12P(c).x,h12P(c).y,7,(q,dd)=>SP[q.sp].cls==='herb'&&!q.dom&&pcls(SP[q.sp])!=='b')){const[rr]=h12Reach([c],pcls(SP[q.sp]));if(Math.hypot(h12P(c).x-q.x,h12P(c).y-q.y)<=rr){if(h.a!==q.id){h.a=q.id;h.sp=q.sp}if(h12Strike(h,c,q,q.st!=='flee'))break}}}
+   if(h.carcs.length){h.ph='butcher';h.tph=0;h.bt=h12BT(h,mem);break}if(h.tph>75){h12Fail(h,mem,'nothing came');return}
+   const q=AIDX.get(h.a);if(q&&!q.dead&&q.st==='flee'&&q.wd){h.ph='chase';h.tph=0}break}
+ case'set':{// drivers circle behind the herd; spearmen wait at the trap
+   if(!alive){h12Fail(h,mem,'gone');return}const P=h.P,vx=a.x-P.x,vy=a.y-P.y,L=Math.hypot(vx,vy)||1;let ready=0;const dr=mem.filter(c=>h.role[c.id]==='d');
+   mem.forEach(c=>{if(h.role[c.id]==='k'){h12Move(c,[P.x+rnd(-.8,.8),P.y+rnd(-.8,.8)],1.2,1.1);if(Math.hypot(h12P(c).x-P.x,h12P(c).y-P.y)<2)ready++}else{const j=dr.indexOf(c),ang=Math.atan2(vy,vx)+(j-(dr.length-1)/2)*.6;const tg=[a.x+Math.cos(ang)*4.2,a.y+Math.sin(ang)*4.2];h12Move(c,tg,1.2,1.15);if(Math.hypot(h12P(c).x-tg[0],h12P(c).y-tg[1])<2)ready++}});
+   if(ready>=mem.length*.7||h.tph>35){h.ph='drive';h.tph=0;const fire=h12Know(mem,'firedrive')&&fireLit()&&(SEASON===1||SEASON===2)&&!(ECO.wx&&ECO.wx.k==='rain');h.fire=fire;for(const c of mem)exp(c,'herdrun');if(fire&&Math.random()<.04&&typeof ENVF==='object'&&ECO.FI){const i=tIdx(a.x+vx/L*4,a.y+vy/L*4);if(i>=0&&MAP.T[i]===0)ECO.FI[i]=Math.max(ECO.FI[i]||0,.6)}}
+   if(a.st==='flee'&&h.tph>3){h.ph='drive';h.tph=0}break}
+ case'drive':{if(!alive&&!h.carcs.length){h12Fail(h,mem,'gone');return}const P=h.P;
+   if(alive){const vx=a.x-P.x,vy=a.y-P.y,L=Math.hypot(vx,vy)||1;mem.forEach(c=>{if(h.role[c.id]==='d'){h12Move(c,[a.x+vx/L*1.6+rnd(-1,1),a.y+vy/L*1.6+rnd(-1,1)],1,1.3);if(Math.random()<.3)say(c,h.fire?'Light the grass!':'Hoo! Hoo! Hyaa!')}else{h12Move(c,[P.x,P.y],1.4,1);const Q=h12P(c);if(Math.hypot(Q.x-a.x,Q.y-a.y)<=h12Reach([c],pcls(d))[0])h12Strike(h,c,a,a.st!=='flee')}});
+    if(a.st==='flee'||h.fire){// drive lanes funnel the herd to the trap
+     for(const q of ECO.A){if(q.dead||q.sp!==a.sp||Math.hypot(q.x-a.x,q.y-a.y)>3.5)continue;if(Math.random()<.6)setT(q,P.x+rnd(-.6,.6),P.y+rnd(-.6,.6));q.st='flee';q.burst=S.clock+2}}
+    if(L<1.5){h12TrapHit(h,mem,a)}}
+   if(h.carcs.length&&h.tph>2){h.ph='butcher';h.tph=0;h.bt=h12BT(h,mem);break}
+   if(h.tph>45){h.ph='chase';h.tph=0}break}
+ case'chase':{if(!alive){if(h.carcs.length){h.ph='butcher';h.tph=0;h.bt=h12BT(h,mem);break}h12Fail(h,mem,'gone');return}
+   const tr=8+(h12Know(mem,'track')?6:0)+(K('huntdog')&&h12Know(mem,'huntdog')?6:0)+(a.wd?4:0);const md=Math.min(...mem.map(dn));
+   if(a.st==='flee'||h.k==='persist'){a.fat=(a.fat||0)+dt/(h.k==='persist'?(h12Heat()?28:60):95);if(a.fat>=1&&!a.collapsed){a.collapsed=1;a.slow=.12;a.st='rest';if(h.k==='persist')for(const c of mem)exp(c,'heat')}}
+   if(K('huntdog')&&h12Know(mem,'huntdog')&&md<7){a.slow=Math.min(a.slow==null?1:a.slow,.55)}
+   for(const c of mem){h12Move(c,[a.x,a.y],.9,h.k==='persist'?.95:1);if(dn(c)<=h12Reach([c],pcls(d))[0]+.1)h12Strike(h,c,a,a.collapsed)}
+   if(md>tr)h.lost+=dt;else h.lost=0;const giveUp=h.k==='persist'?140:a.wd&&h12Know(mem,'track')?70:a.wd?35:18;
+   if(h.lost>6||h.tph>giveUp){if(a.wd&&!h12Know(mem,'track'))for(const c of mem)exp(c,'spoor');h12Fail(h,mem,'escaped');return}
+   if(h.carcs.length){h.ph='butcher';h.tph=0;h.bt=h12BT(h,mem)}break}
+ case'butcher':{const cc=h.carcs[0];for(const c of mem)h12Move(c,[cc.x+rnd(-.7,.7),cc.y+rnd(-.7,.7)],1.1,1);if(h.tph>=h.bt&&mem.filter(c=>near2c(c,cc)<2.5).length>=1){h12Load(h,mem);h.ph='carry';h.tph=0;h12Chron(h,mem)}break}
+ case'carry':{let open=0;for(const c of mem){const p=VIS.get(c.id),ld=h.load[c.id]||0;if(ld>0){h12Move(c,[VX+rnd(-1.4,1.4),VY+rnd(-1.4,1.4)],1.6,ld>40?.6:.78);if(p){p.load=ld;p.carry=Math.max(p.carry||0,2)}const P=h12P(c);if(Math.hypot(P.x-VX,P.y-VY)<2.6){h12Deliver(h,c,ld);h.load[c.id]=0;if(p){p.load=0;p.carry=0}}else open++}
+    else if(h.left>0&&h.carcs.length){const cc=h.carcs.find(q=>q.left>0)||h.carcs[0];h12Move(c,[cc.x,cc.y],1.1,1.1);if(near2c(c,cc)<1.8)h12Take(h,c);open++}}
+   if(h.left>0&&h.tph>15&&!h.help)h12Help(h);if(!open||h.tph>110){if(h.left>2&&h.carcs.length){const cc=h.carcs[0];(ECO.C=ECO.C||[]).push({id:ECO.cid++,x:cc.x,y:cc.y,sp:cc.sp,meat:(SP[cc.sp].sz||1)*Math.min(1,h.left/cc.kg),t:0});if(h.left>60)chron(`🦅 The ${S.name} could not carry it all; ${Math.round(h.left)} kg of meat was left for the vultures and wolves.`,0)}h.done=1}break}}}
+function near2(W,r){return near(W[0],W[1],r).map(q=>q[0])}
+function near2c(c,cc){const P=h12P(c);return Math.hypot(P.x-cc.x,P.y-cc.y)}
+function chronOnce(h,mem){}
+function h12BT(h,mem){const kg=h.carcs.reduce((s,q)=>s+q.kg,0);return clamp(2+kg/(mem.length*14)*(h12Know(mem,'tools')?.6:1),3,24)}
+function h12Cap(c){return(c.g==='m'?28:22)*(knows(c,'bags')?1.3:knows(c,'cord')?1.15:1)*(c.age>50?.75:1)}
+function h12Load(h,mem){h.left=h.carcs.reduce((s,q)=>s+q.left,0);for(const c of mem)h12Take(h,c)}
+function h12Take(h,c){if(!(h.left>0))return;let cap=h12Cap(c)-(h.load[c.id]||0);for(const cc of h.carcs){if(cap<=0)break;const t=Math.min(cap,cc.left);cc.left-=t;cap-=t;h.left-=t;h.load[c.id]=(h.load[c.id]||0)+t;h.lsp=cc.sp}}
+function h12Help(h){h.help=1;const cc=h.carcs[0];if(!cc||Math.hypot(cc.x-VX,cc.y-VY)>18)return;const n=Math.min(8,Math.ceil(h.left/25));const hs=h12Adults().filter(c=>c.age<55).slice(0,n);for(const c of hs){c.act='hunt';c.lt=S.clock+120;c.with=0;h.mem.push(c.id);h.role[c.id]='c'}if(hs.length&&h.left>40)chron(`🧺 ${hs.length} more of the ${S.name} walked out to help carry the meat home.`,0)}
+function h12Deliver(h,c,kg){const sp=h.lsp||h.sp;const u=meatU(sp,kg);h12Add(u,h.k==='scav'||h.k==='pscav'?'scav':'hunt');LIFE.meatT=S.clock+200;S.lh.hunted=1;for(const o of S.cit)if(o.age>3&&Math.random()<.5)exp(o,'meat');c.nd.so=Math.min(1,c.nd.so+.1)}
+function h12Chron(h,mem){const H=h12S(),cc=h.carcs[0],d=SP[cc.sp],kg=Math.round(h.carcs.reduce((s,q)=>s+q.kg,0)),nm=h12Nm(mem.filter(c=>h.role[c.id]!=='c')),pl=bioPlace(cc.x,cc.y)||placeName(cc.x,cc.y),kil=citById(h.killer);
+ const first=!H.tu['k_'+h.k],firstSp=(H.sp[cc.sp]||0)<=1,big=kg>=150||d.legend||h.carcs.length>1;H.tu['k_'+h.k]=1;
+ if(!H.share&&kg>=30){H.share=K('bow')?'arrow':'equal'}
+ const how={stalk:`crept up on`,ambush:`waited at the water hole for`,drive:`drove`,persist:`ran down`,scav:`scavenged`,pscav:`chased the predators off`}[h.k];const via=h.kw&&WPNI[h.kw]&&h.kw!=='hands'?` with ${WPNI[h.kw].n}`:'';
+ let tx;if(h.k==='scav')tx=`🦴 ${nm} found a fresh ${d.n.toLowerCase()} kill near ${pl} and brought back ${kg} kg of meat and marrow.`;else if(h.k==='pscav')tx=`🔥 ${nm} charged the feeding predators near ${pl}, drove them off and took the ${d.n.toLowerCase()} carcass.`;
+ else if(h.k==='drive'&&h.carcs.length>1)tx=`${d.e} ${nm} drove a herd of ${d.n.toLowerCase()} ${h.P.k==='cliff'?'over the cliff':'into the '+h.P.k} near ${pl}. ${h.carcs.length} animals died — ${kg} kg of meat.`;
+ else tx=`${d.e} ${nm} ${how} ${d.legend?'the legendary '+d.n:'a '+d.n.toLowerCase()}${h.k==='drive'?' into '+(h.P.k==='line'?'a line of spears':h.P.k==='cliff'?'a fall from the cliff':'the '+h.P.k):''} near ${pl}${kil&&h.k!=='drive'?`; ${kil.n} made the kill${via}`:''}. ${kg} kg of meat.`;
+ const sh=H.share==='arrow'&&kil?` By custom the meat belonged to the owner of the arrow, and ${kil.n} shared it out to every hearth.`:H.share?` The meat was shared out equally, the old and the children first.`:'';
+ if(first||firstSp||big||Math.random()<.12)chron(tx+(big||first?sh:''),first&&h.k!=='stalk'||big?1:0);if(h.inj)H.ln.push(S.clock)}
+function h12TrapHit(h,mem,a){const P=h.P,d=SP[a.sp];if(P.k==='cliff'){const fell=[a];for(const q of ECO.A)if(!q.dead&&q!==a&&q.sp===a.sp&&q.st==='flee'&&Math.hypot(q.x-a.x,q.y-a.y)<2.8&&Math.random()<.5&&fell.length<5)fell.push(q);for(const q of fell){q.x=P.x;q.y=P.y;h12Kill(h,citById(h.mem[0])||mem[0],q,null)}h.kw=null;for(const c of S.cit)if(Math.random()<.3)exp(c,'fall')}
+ else if(P.k==='bog'){a.mire=S.clock+18;a.slow=.12}else if(P.k==='corral'){a.mire=S.clock+25;a.slow=.15}}
+function h12Fail(h,mem,why){h.done=1;const d=SP[h.sp]||{n:'animal',e:'🏹'},nm=h12Nm(mem);if(Math.random()<.15)chron(`🏹 ${why==='escaped'?`The ${(d.n||'animal').toLowerCase()} got away from ${nm}`:why==='nothing came'?`${nm} waited all day at the water hole, but nothing came`:`${nm} lost the trail`} and came home empty-handed.`,0)}
+// a hunt nobody is watching: resolve it by the odds
+function h12Resolve(h,mem,a){if(h.res)return;h.res=1;h.done=1;const H=h12S();if(h.k==='scav'||h.k==='pscav'){const cp=(ECO.C||[]).find(q=>q.id===h.cp);if(cp&&cp.meat>0){const kg=(MEATKG[cp.sp]||[5])[0]*.35;cp.meat=0;h12Add(meatU(cp.sp,kg),'scav')}return}
+ if(!a||a.dead)return;const d=SP[a.sp],cls=pcls(d),[rr,ee]=h12Reach(mem,cls);const ps=clamp(ee*1.5*(h.k==='drive'?1.2:h.k==='ambush'?1:.8)*(.6+rr/8)*(d.legend?.2:1),0,.85);
+ if(Math.random()<ps){const kg=(MEATKG[a.sp]||[10])[0];anDie(a,'hunted');(ECO.hk=ECO.hk||{})[a.sp]=(ECO.hk[a.sp]||0)+1;h12Add(meatU(a.sp,Math.min(kg,mem.length*25)),'hunt');H.st.cur.kills++;LIFE.meatT=S.clock+200}
+ else if(d.danger&&Math.random()<d.danger*.25&&S.lv9&&typeof bodyBeastHit==='function'){H.st.cur.inj++;bodyBeastHit(pick(mem),d,'hunt',bioPlace(a.x,a.y)||placeName(a.x,a.y))}}
+lifeHuntStart=function(){h12Plan()};lifeHuntTick=function(dt){};lifeHuntEnd=function(){};
+/* ---- sleeping indoors: everyone with a home walks to it and goes inside ---- */
+function h12Head(c){const P=[...S.cit].filter(o=>c.kin&&(c.kin[o.id]==='mother'||c.kin[o.id]==='father'));if(c.age<16&&P.length){return h12Head(P.sort((a,b)=>a.id-b.id)[0])}const sp=typeof spouseOf==='function'?spouseOf(c):null;return sp?Math.min(sp.id,c.id):c.id}
+function h12Home(c){const C=S.camp;if(!C)return null;if(C.set){const hs=S.bld.filter(b=>b.t==='home'&&b.prog>=1&&!b.ruin);if(hs.length){let b=hs.find(q=>q.id===c.home);if(!b){b=hs[h12Head(c)%hs.length];c.home=b.id}const s=BLD[b.t].sz;return{k:'b'+b.id,x:b.x+s*.5,y:b.y+s+.35,b}}}
+ const hut=C.huts.filter(h=>h.k==='hut');if(hut.length){const i=h12Head(c)%hut.length,h=hut[i];return{k:'h'+C.huts.indexOf(h),x:VX+h.dx+.62,y:VY+h.dy+.05,h}}return null}
+{const _lt=lifeTarget;lifeTarget=function(c,a){if((a==='sleep'||a==='shelter')&&S.lv9){const H=h12Home(c);if(H){c.sleepAt=H.k;return[H.x,H.y]}c.sleepAt=null;if(a==='sleep'){const q=Math.random()*6.283,r=rnd(1.4,2.3);return[VX+Math.cos(q)*r,VY+Math.sin(q)*r*.9]}}if(a==='trap'){const t=h12TrapTarget(c);if(t)return t}return _lt(c,a)}}
+function h12Enter(p,c){p.hidden=true;p.inH=c.sleepAt;p.inside=Math.max(2,(c.lt||S.clock)-S.clock+.5);p.path=[];p.mv=false;p.doing=c.act;p.sleep=0;const H=h12S();H.inN=(H.inN||0)+1}
+function h12Exit(p){p.inside=0;p.hidden=false;p.inH=null;p.wait=.3;p.doing=null;p.sleep=0;p.y+=.15;p.exitT=S.clock}
+{const _lg=lifeGoal;lifeGoal=function(p){const c=CIDX.get(p.cid);if(c&&c.act==='hunt'&&H12.hunts.some(h=>h.mem.includes(c.id))){p.wait=.25;p.goal={k:'life'};return true}
+ if(c&&(c.act==='sleep'||c.act==='shelter')&&c.sleepAt&&c.tg){const d=Math.hypot(p.x-c.tg[0],p.y-c.tg[1]);if(d<1.15){h12Enter(p,c);return true}if(d<2.6){p.path=[[c.tg[0],c.tg[1]]];p.pi=0;p.goal={k:'life'};p.doing=null;p.sleep=0;p.wait=0;return true}
+  const path=bfs(p.x|0,p.y|0,(x,y)=>Math.hypot(x+.5-c.tg[0],y+.5-c.tg[1])<1.6,walkH);if(path&&path.length){path.push([c.tg[0],c.tg[1]]);p.path=path;p.pi=0;p.goal={k:'life'};p.doing=null;p.sleep=0;return true}}
+ const r=_lg(p);return r}}
+function h12Doors(){for(const p of PPL){if(!p.inH)continue;const c=CIDX.get(p.cid);if(!c||(c.act!=='sleep'&&c.act!=='shelter')||c.sleepAt!==p.inH){h12Exit(p);continue}if(p.inside<1)p.inside=Math.max(1,(c.lt||S.clock)-S.clock+.5)}}
+function h12Occ(){const o={};for(const p of PPL)if(p.inH&&p.hidden)o[p.inH]=(o[p.inH]||0)+1;return o}
+{const _bp=bdProt;bdProt=function(c){let v=_bp(c);const p=VIS.get(c.id);if(p&&p.inH&&p.hidden)v=Math.min(.97,v+(String(p.inH)[0]==='b'?.3:.22));return v}}
+
+// the oldest know-how: every band starts with what humans carried for hundreds of thousands of years
+const H12ANC=['tools','woodspear','digstick','cord','bags','snare','handfish','scav'];
+function h12Anc(){const H=h12S();if(!H.anc){H.anc=1;for(const id of H12ANC){if(!TECH[id])continue;if(!S.kn[id]||S.kn[id].lost)S.kn[id]={t:0,by:0,byN:'the ancestors',byA:0,how:'Known since before memory',god:0,n:0,day:0,first:0}}LIFE.dirty=true;chron('🧰 The band carries the oldest know-how of all: stone hand axes, sharpened wooden spears, digging sticks, cord, carrying bags, snares, gathering shellfish and taking meat from fresh kills.',0)}
+ for(const c of S.cit){if(c.age<6)continue;for(const id of H12ANC)if(TECH[id]&&!c.kn.includes(id)&&TECH[id].p.every(q=>c.kn.includes(q)||H12ANC.includes(q))){c.kn.push(id);if(S.kn[id]){S.kn[id].n=(S.kn[id].n||0)+1;S.kn[id].lost=0}}}}
+/* ---- hooks into the daily life ---- */
+function h12W(c,W,food,s,t){if(phase()!=='day')return;const ks=h12TrapKinds(c);if(ks.length)W.trap=.22+s.h*.4+food*.35+(h12S().traps.some(q=>q.c)?.5:0);
+ if(!W.fish&&LIFE.env&&LIFE.env.water&&(knows(c,'handfish')||knows(c,'fishspear')))W.fish=.25+s.fi*.8+food*.4;
+ const wx=ECO&&ECO.wx&&ECO.wx.k;if((wx==='snow'||wx==='storm'||wx==='rain'&&SEASON!==1)&&h12Home(c))W.shelter=(wx==='rain'?.5:1.4)*(c.age>55||c.age<8?1.6:1)}
+{const _lc=lifeChoose;lifeChoose=function(c){if(H12.hunts.some(h=>h.mem.includes(c.id)))return'hunt';const r=_lc(c);if(r==='hunt'&&!H12.hunts.some(h=>h.mem.includes(c.id)))return'forage';return r}}
+{const _ld=lifeDo;lifeDo=function(c,p){if(c.act==='trap'){const at=!p||(c.tg&&Math.hypot(p.x-c.tg[0],p.y-c.tg[1])<1.8);if(at)h12Trap(c,p);const L=TACT.trap;if(at&&Math.random()<.3){const co=S.cit.find(o=>o!==c&&o.act==='trap'&&L.some(id=>o.kn.includes(id)&&canLearn(c,id)));if(co){const id=L.find(id=>co.kn.includes(id)&&canLearn(c,id));if(Math.random()<.05*(.5+c.tr.cu))lifeLearn(c,id,co,'watched')}}lifeTryDiscover(c);return}
+ if(c.act==='shelter'){c.nd.s=Math.min(1,c.nd.s+.02);if(Math.random()<.3)exp(c,'rain');lifeTryDiscover(c);return}
+ _ld(c,p);if(c.act==='hunt'&&Math.random()<.5){h12Sight(c);if(h12Heat())exp(c,'heat')}if(c.act==='cook'&&h12S().fm>5){exp(c,'meat');if(LIFE.spoilT>S.clock)exp(c,'spoil');exp(c,'smoke')}if(LIFE.spoilT>S.clock&&Math.random()<.3)exp(c,'spoil');if(c.act==='wood'&&Math.random()<.2&&ECO)h12Sight(c)}}
+{const _lT=lifeTick;lifeTick=function(dt,offl){_lT(dt,offl);if(!S.lv9||!S.camp||!S.cit)return;const H=h12S();LIFE.huntT=999;H12.at=(H12.at||0)+dt;if(H12.at>=5||!H.anc){H12.at=0;h12Anc()}
+ LIFE.wa=(LIFE.wa==null?Math.random()*6.283:LIFE.wa)+rnd(-.04,.04)*dt;
+ h12Store(dt,offl);H12.tt=(H12.tt||0)+dt;if(H12.tt>=4){h12TrapTick(H12.tt);H12.tt=0}
+ if(H12.hunts.length)h12Tick(dt);LIFE.h12T=(LIFE.h12T==null?rnd(6,14):LIFE.h12T)-dt;if(LIFE.h12T<=0){const need=clamp(1-S.food/Math.max(10,lifeCons()*45),0,1)+(SEASON===3?.3:0);LIFE.h12T=rnd(14,30)*(need>.5?.6:need<.15?1.5:1);h12Plan()}
+ if(!offl)h12Doors();
+ // traps and weirs left behind when the band moves camp are abandoned
+ if(H.traps.length&&Math.random()<.05){H.traps=H.traps.filter(t=>Math.hypot(t.x-VX,t.y-VY)<16&&inMap(t.x|0,t.y|0));H.weirs=H.weirs.filter(w=>Math.hypot(w.x-VX,w.y-VY)<18&&inMap(w.x|0,w.y|0))}
+ // drying racks appear at camp once people know how to dry meat; the corral gets built once known
+ H.racks=K('dry')?Math.min(4,1+Math.floor(H.fp/40)):0;if(K('corral')&&!H.corral){const t=tileNear(10,(x,y,i)=>walkable(x,y)&&MAP.B[i]===B_GRASS&&Math.hypot(x+.5-VX,y+.5-VY)>5);if(t){H.corral={x:t[0],y:t[1]};chron(`🪵 The ${S.name} built a pound of brush and stakes, with long drive lanes, out on the grassland.`,1)}}}}
+{const _t=threatOf;threatOf=function(a,d){const r=_t(a,d);if(r&&r.kind==='people'&&!(a.bc>S.clock)){a.burst=S.clock+5;a.bc=S.clock+22}return r}}
+/* ============ v12 UI: traps, racks, carcasses, lit doorways, the food panel ============ */
+function h12Trapd(t){const a0=P(t.x,t.y,0);ctx.save();ctx.translate(a0[0],a0[1]);ctx.scale(1.8,1.8);ctx.translate(-a0[0],-a0[1]);h12Trapd0(t);ctx.restore()}
+function h12Trapd0(t){const a=P(t.x,t.y,0),toon=ART==='toon',w=toon?'#8b5a2b':'#5e4630',cord=toon?'#e0c890':'#b9a070';
+ if(t.k==='snare'){line([a[0]-3,a[1]+1],[a[0]-3,a[1]-6],w,1);line([a[0]+3,a[1]+1],[a[0]+3,a[1]-6],w,1);line([a[0]-3,a[1]-6],[a[0]+3,a[1]-6],w,1);ctx.strokeStyle=pal(cord);ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(a[0],a[1]-2,2.2,2.6,0,0,6.3);ctx.stroke()}
+ else if(t.k==='deadfall'){line([a[0]+1,a[1]],[a[0]+1,a[1]-5],w,1);fillPolyD([[a[0]-6,a[1]],[a[0]+5,a[1]-7],[a[0]+7,a[1]-5],[a[0]-4,a[1]+2]],toon?'#a7a9b4':'#7b7d82')}
+ else if(t.k==='pit'){ctx.fillStyle='rgba(25,15,8,.75)';ctx.beginPath();ctx.ellipse(a[0],a[1],9,4.5,0,0,6.3);ctx.fill();for(let i=-2;i<=2;i++)line([a[0]-8,a[1]+i*1.6],[a[0]+8,a[1]-i*1.2],toon?'#9b7a3a':'#6e5a30',1)}
+ else if(t.k==='net'){line([a[0]-8,a[1]+2],[a[0]-8,a[1]-12],w,1.2);line([a[0]+8,a[1]-2],[a[0]+8,a[1]-16],w,1.2);ctx.strokeStyle=pal(cord);ctx.lineWidth=.6;ctx.beginPath();for(let i=0;i<=4;i++){ctx.moveTo(a[0]-8,a[1]-12+i*3.2);ctx.lineTo(a[0]+8,a[1]-16+i*3.2)}for(let i=0;i<=5;i++){ctx.moveTo(a[0]-8+i*3.2,a[1]-12-i*.8);ctx.lineTo(a[0]-8+i*3.2,a[1]+1-i*.8)}ctx.stroke()}
+ if(t.c){disc(a[0]+1,a[1]-1,2.6,t.c.sp==='fox'?'#c8642a':'#8a6a4a');disc(a[0]+3.2,a[1]-2,1.2,'#f0e0d0')}}
+function h12Weird(w){const a=P(w.x,w.y,0),col=ART==='toon'?'#8b5a2b':'#5e4630';for(let i=-3;i<=3;i++)line([a[0]+i*3,a[1]+i*1.5],[a[0]+i*3,a[1]+i*1.5-7],col,1.2);ctx.strokeStyle=pal(ART==='toon'?'#d9b26a':'#a8884a');ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(a[0]+11,a[1]+5,3.5,2.4,0,0,6.3);ctx.stroke();if(w.n>0)disc(a[0]+11,a[1]+5,1.6,'#9fb4c8')}
+function h12Dryd(x,y,i){const a=P(x,y,0),toon=ART==='toon',w=toon?'#8b5a2b':'#5e4630',H=h12S(),n=Math.min(7,2+Math.floor((H.fp+H.fm*.3)/(10+i*10)));
+ line([a[0]-9,a[1]+2],[a[0]-6,a[1]-15],w,1.3);line([a[0]-3,a[1]+2],[a[0]-6,a[1]-15],w,1.3);line([a[0]+9,a[1]-2],[a[0]+6,a[1]-19],w,1.3);line([a[0]+3,a[1]-2],[a[0]+6,a[1]-19],w,1.3);line([a[0]-6,a[1]-15],[a[0]+6,a[1]-19],w,1.4);
+ for(let k=0;k<n;k++){const u=-5+k*10/Math.max(1,n-1),y0=a[1]-15-(u+6)/12*4;fillPolyD([[a[0]+u-1,y0],[a[0]+u+1,y0],[a[0]+u+.6,y0+7+(k%2)*2],[a[0]+u-.6,y0+7+(k%2)*2]],k%3===2?'#c9a070':toon?'#a83a2a':'#7a3424')}
+ if(K('smoke')){for(let k=0;k<2;k++){const z=((T*.3+k/2+i*.3)%1);ctx.globalAlpha=(1-z)*.22;disc(a[0]+Math.sin(T+k)*2,a[1]-4-z*22,2+z*5,'#cfd2d8');ctx.globalAlpha=1}disc(a[0],a[1]+1,2.2,'#ff9a3a')}}
+function h12Corrald(c){const a=P(c.x,c.y,0),col=ART==='toon'?'#7b5a2a':'#55432a';for(let i=0;i<14;i++){const q=i/14*6.28;if(i===0||i===13)continue;const x=a[0]+Math.cos(q)*15,y=a[1]+Math.sin(q)*7.5;line([x,y],[x+rnd(-1,1)*0,y-5],col,1.6)}for(const s of[-1,1]){for(let k=1;k<6;k++){const x=a[0]+15+k*7,y=a[1]+s*(3+k*2.6);line([x,y],[x,y-4],col,1.4)}}}
+function h12Carcd(cc){const a=P(cc.x,cc.y,0);ctx.fillStyle='rgba(120,20,15,.45)';ctx.beginPath();ctx.ellipse(a[0],a[1]+1,10,4,0,0,6.3);ctx.fill();if(typeof aSprite==='function'&&LK[cc.sp]){const s=aSprite(cc.sp,0,false),k=(.35+Math.min(1.6,(SP[cc.sp].sz||1))*.25)/2.2;ctx.save();ctx.translate(a[0],a[1]-2);ctx.scale(k,-k*.6);ctx.globalAlpha=.95;ctx.drawImage(s.c,s.x0,s.y0,s.w,s.h);ctx.restore();ctx.globalAlpha=1}else disc(a[0],a[1]-2,5,'#8a5a3a');
+ if(cc.left<cc.kg){disc(a[0]-6,a[1]-1,1.8,'#d8c8b8')}}
+function h12Fxd(f){if(f.r>2){const u=Math.min(1,f.t/.45);if(u>=1)return;const x=f.x0+(f.x1-f.x0)*u,y=f.y0+(f.y1-f.y0)*u,a=P(x,y,8+Math.sin(u*Math.PI)*(f.k==='bow'?6:10)),b=P(x-(f.x1-f.x0)*.08,y-(f.y1-f.y0)*.08,8+Math.sin(u*Math.PI)*8);line(a,b,f.k==='sling'||f.k==='bolas'?'#9a9aa0':'#6b4a2a',f.k==='bow'?1:1.5);if(f.k==='sling')disc(a[0],a[1],1.4,'#888')}else if(f.t<.25){const a=P(f.x1,f.y1,6);ctx.globalAlpha=1-f.t*4;disc(a[0],a[1],3,'#fff2c0');ctx.globalAlpha=1}}
+function h12Doord(x,y,n,kind){if(!(NIGHT>.12||SEASON===3&&n>0))return;const a=P(x,y,0),g=ctx;g.save();g.globalCompositeOperation='lighter';const gr=g.createRadialGradient(a[0],a[1]-4,1,a[0],a[1]-4,16);gr.addColorStop(0,`rgba(255,170,70,${(.55*NIGHT).toFixed(3)})`);gr.addColorStop(1,'rgba(255,120,30,0)');g.fillStyle=gr;g.beginPath();g.ellipse(a[0],a[1]-4,16,10,0,0,6.3);g.fill();g.restore();
+ if(kind==='h')fillPolyD([[a[0]-2.6,a[1]-.6],[a[0]+2.6,a[1]+.4],[a[0],a[1]-8.5]],'#ffc04a');else fillPolyD([[a[0]-2.5,a[1]-1],[a[0]+2.5,a[1]-1],[a[0]+2.5,a[1]-9],[a[0]-2.5,a[1]-9]],'#ffbe5a')}
+function h12Smoked(x,y,z){const a=P(x,y,z);for(let k=0;k<3;k++){const u=((T*.25+k/3+x*.13)%1);ctx.globalAlpha=(1-u)*.2;disc(a[0]+Math.sin(T*.7+k)*3+u*5,a[1]-u*26,2.2+u*5,'#cfd2d8');ctx.globalAlpha=1}}
+function h12Dogd(x,y,fc){if(typeof aSprite!=='function'||!LK.wolf)return;const a=P(x,y,0),s=aSprite('wolf',Math.sin(T*9)>0?1:0,true),k=.5/2.2;ctx.save();ctx.translate(a[0],a[1]);ctx.scale(fc*k,k);ctx.drawImage(s.c,s.x0,s.y0,s.w,s.h);ctx.restore()}
+{const _lo=lifeObjs;lifeObjs=function(objs,vis){_lo(objs,vis);if(!S.lv9||!S.camp||!townIn())return;const H=h12S(),C=S.camp;
+ for(const t of H.traps)if(inMap(t.x|0,t.y|0))objs.push({k:t.x+t.y-.2,f:()=>h12Trapd(t)});
+ for(const w of H.weirs)objs.push({k:w.x+w.y-.3,f:()=>h12Weird(w)});
+ for(let i=0;i<H.racks;i++){const x=VX-2.8+i*1.1,y=VY+2.4+i*.35;objs.push({k:x+y+.3,f:()=>h12Dryd(x,y,i)})}
+ if(H.corral)objs.push({k:H.corral.x+H.corral.y-.4,f:()=>h12Corrald(H.corral)});
+ for(const h of H12.hunts){for(const cc of h.carcs)if(cc.left>0)objs.push({k:cc.x+cc.y-.1,f:()=>h12Carcd(cc)});if(K('huntdog')&&h12Know(h12Mem(h),'huntdog')){const L=VIS.get(h.mem[0]);if(L){const x=L.x+.45,y=L.y+.35;objs.push({k:x+y,f:()=>h12Dogd(x,y,h.x>L.x?1:-1)})}}}
+ for(const f of H12.fx)objs.push({k:Math.max(f.x0+f.y0,f.x1+f.y1)+.5,f:()=>h12Fxd(f)});
+ const occ=h12Occ();for(const k in occ){if(k[0]==='h'){const h=C.huts[+k.slice(1)];if(!h)continue;const x=VX+h.dx,y=VY+h.dy;objs.push({k:x+y+.45,f:()=>{h12Doord(x+.42,y,occ[k],'h');if(NIGHT>.1||SEASON===3)h12Smoked(x,y,15)}})}
+  else{const b=S.bld.find(q=>'b'+q.id===k);if(!b)continue;const s=BLD[b.t].sz;objs.push({k:b.x+b.y+s*2+.05,f:()=>{h12Doord(b.x+s*.5,b.y+s,occ[k],'b');h12Smoked(b.x+s*.3,b.y+s*.3,24)}})}}}}
+{const _lp=lifeProp;lifeProp=function(p,c){_lp(p,c);if(!c||!(p.load>0)||c.age<12)return;const a=P(p.x,p.y,0),hy=a[1]-15;const big=p.load>30;disc(a[0]-1,hy,big?4.2:3.2,'#9a3a2a');disc(a[0]+2.5,hy+.8,big?2:1.5,'#f0e0d0');if(big)disc(a[0]-3.5,hy+1.2,2.6,'#7a2a20')}}
+/* ---- the food panel ---- */
+const H12G=[['Hunting weapons',['woodspear','firespear','spear','throwspear','atlatl','bow','poison','bolas','tstick','sling']],['Hunting methods',['scav','pscav','track','camo','ambush','persist','drive','cliffjump','corral','firedrive','decoy','dog','huntdog']],['Traps',['snare','deadfall','pit','huntnet']],['Fishing',['handfish','fishspear','fishing','harpoon','nets','weir','boats','canoefish']],['Gathering',['digstick','leach','grind','mushlore','honeysmoke','herbs']],['Keeping food',['cooking','dry','smoke','pemmican','storpit','ferment','pottery']]];
+function foodUI(){const H=h12S(),st=H.st.cur,pv=H.st.prev,cons=Math.max(.01,lifeCons()),bd=u=>(u/(cons*8)).toFixed(u/(cons*8)<10?1:0),kc=u=>u*KCALU>=1e6?(u*KCALU/1e6).toFixed(1)+'M':Math.round(u*KCALU/1000)+'k';
+ const card=(v,l,s)=>`<div class="hcard"><b>${v}</b><span>${l}</span><small>${s}</small></div>`;
+ let h=`<div class="hgrid">${card(bd(S.food),'Plant stores','band-days · '+kc(S.food)+' kcal')}${card(bd(H.fm),'Fresh meat & fish','band-days · spoils in days')}${card(bd(H.fp),'Dried & smoked','band-days · keeps for months')}${card(H12.hunts.length?'🏹 '+H12.hunts.map(q=>H12TN[q.k]||q.k).join(', '):'—','Hunting now',H12.hunts.length?H12.hunts.map(q=>(SP[q.sp]||{n:'?'}).n+' · '+q.ph).join(', '):'no party out')}</div>`;
+ const S2=pv&&Object.values(pv.in).reduce((a,b)=>a+b,0)>Object.values(st.in).reduce((a,b)=>a+b,0)*.6?pv:st;const tin=Object.values(S2.in).reduce((a,b)=>a+b,0)||1;
+ const SRC={forage:['🫐','Gathering'],hunt:['🏹','Hunting'],trap:['🪤','Traps'],fish:['🐟','Fishing'],scav:['🦴','Scavenging'],farm:['🌾','Farming'],store:['🏺','From stores']};
+ h+=`<div class="card"><h4>Calories in — ${S2===pv?'last season':'this season'}</h4>${Object.keys(SRC).filter(k=>S2.in[k]>0).map(k=>`<div class="hbar"><span>${SRC[k][0]} ${SRC[k][1]}</span><i><em style="width:${Math.round(S2.in[k]/tin*100)}%"></em></i><small>${kc(S2.in[k])}</small></div>`).join('')}</div>`;
+ const tout=(S2.out.eat+S2.out.effort+S2.out.spoil)||1;h+=`<div class="card"><h4>Calories out</h4>${[['🍲 Eating',S2.out.eat],['🏃 Hunting effort',S2.out.effort],['🪰 Spoiled',S2.out.spoil]].map(([n,v])=>`<div class="hbar"><span>${n}</span><i><em style="width:${Math.round(v/tout*100)}%"></em></i><small>${kc(v)}</small></div>`).join('')}<p><small>Balance: ${tin-tout>=0?'+':''}${kc(tin-tout)} kcal · ${S2.hunts} hunts, ${S2.kills} kills${S2.hunts?' ('+Math.round(Math.min(1,S2.kills/S2.hunts)*100)+'%)':''}, ${S2.inj} hurt</small></p></div>`;
+ const sp=Object.entries(H.sp).sort((a,b)=>b[1]-a[1]);if(sp.length)h+=`<div class="card"><h4>Kills by animal</h4><div class="hmed">${sp.map(([k,n])=>`<span class="on">${SP[k]?SP[k].e:'🐾'} ${SP[k]?SP[k].n:k} ×${n}</span>`).join('')}</div>${H.share?`<p><small>Custom: ${H.share==='arrow'?'meat belongs to the owner of the arrow, who shares it out':'meat is shared equally between every hearth'}.</small></p>`:''}</div>`;
+ const tr={};for(const t of H.traps)tr[t.k]=(tr[t.k]||0)+1;const wait=H.traps.filter(t=>t.c).length;if(H.traps.length||H.weirs.length)h+=`<div class="card"><h4>Trap line</h4><p>${Object.entries(tr).map(([k,n])=>`${TECH[TRAPK[k].t].i} ${n} ${TRAPK[k].n}${n>1?'s':''}`).join(' · ')}${H.weirs.length?` · 🪵 ${H.weirs.length} weir${H.weirs.length>1?'s':''}`:''}</p><p><small>${wait} catch${wait===1?'':'es'} waiting to be collected.</small></p></div>`;
+ const pk=Object.entries(H.plk);if(pk.length){const pn=id=>(PLANTS.find(p=>p.id===id)||{n:id}).n;h+=`<div class="card"><h4>Plant lore</h4><p><small>✅ ${pk.filter(q=>q[1]>0).map(q=>pn(q[0])).join(', ')||'—'}</small></p><p><small>☠️ ${pk.filter(q=>q[1]<0).map(q=>pn(q[0])).join(', ')||'—'}</small></p></div>`}
+ for(const[g,ids]of H12G)h+=`<div class="card"><h4>${g}</h4><div class="hmed">${ids.filter(id=>TECH[id]).map(id=>`<span class="${K(id)?'on':''}" title="${esc(TECH[id].d)}">${K(id)?TECH[id].i:'❔'} ${K(id)?TECH[id].n:'Unknown'}</span>`).join('')}</div></div>`;
+ const m=FORI.map(f=>`${f.n} ${Math.round(f.s[SEASON]*100)}%${f.t&&!K(f.t)?' (needs '+TECH[f.t].n.toLowerCase()+')':''}`).filter((x,i)=>FORI[i].s[SEASON]>0);h+=`<div class="card"><h4>${SEAS[SEASON].e} What the land offers in ${SEAS[SEASON].n.toLowerCase()}</h4><p><small>${m.join(' · ')}</small></p></div>`;return h}
+knBar=function(){const n=Object.keys(S.el||{}).length,m=Object.keys(S.rf||{}).length;return`<div class="knbar"><button class="${knView==='ideas'?'on':''}" onclick="knSet('ideas')">💡 Ideas</button><button class="${knView==='el'?'on':''}" onclick="knSet('el')">⚛️ ${n}/118</button><button class="${knView==='res'?'on':''}" onclick="knSet('res')">⛏️ ${m}</button><button class="${knView==='hl'?'on':''}" onclick="knSet('hl')">🫀 Health</button><button class="${knView==='food'?'on':''}" onclick="knSet('food')">🍖 Food</button></div>`};
+{const _k3=lifeKnowUI;lifeKnowUI=function(){const el=$('upList');if(el&&S&&S.lv9&&knView==='food'){LIFE.dirty=false;el.innerHTML=knBar()+foodUI();return}_k3()}}
 /* ============ UI ============ */
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;$('toast').appendChild(t);setTimeout(()=>t.remove(),3500);while($('toast').children.length>2)$('toast').firstChild.remove()}
 let mQ=[],mOpen=false,mLock=false;
