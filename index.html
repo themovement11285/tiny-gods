@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="tg-version" content="v13-speed">
+<meta name="tg-version" content="v14-ui">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0e2a">
@@ -972,7 +972,7 @@ function shake(n){shakeA=Math.max(shakeA,n)}
 function flash(n){flashA=Math.max(flashA,n)}
 function circlePts(x,y,r,z){const pts=[];for(let i=0;i<28;i++){const a=i/28*6.2832;pts.push(P(x+Math.cos(a)*r,y+Math.sin(a)*r,z||0))}return pts}
 /* ---- camera, resize, picking ---- */
-function resize(){const r=$('worldWrap').getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1);
+function resize(){const r=$('worldWrap').getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1,Math.sqrt(2.8e6/Math.max(1,r.width*r.height)));
  if(Math.abs(r.width-CW)>1||Math.abs(r.height-CH)>1||dpr!==DPR){CW=r.width;CH=r.height;DPR=dpr;cv.width=Math.max(1,Math.round(CW*DPR));cv.height=Math.max(1,Math.round(CH*DPR))}}
 function localZMin(){return Math.max(.45,Math.min(1,CW/1150),Math.min(1,CH/800))}
 function clampCam(){cam.z=clamp(cam.z,localZMin(),2.4);const a=cam.x/(TW/2),b=cam.y/(TH/2);const tx=clamp((a+b)/2,5,N-5),ty=clamp((b-a)/2,5,N-5);cam.x=(tx-ty)*TW/2;cam.y=(tx+ty)*TH/2}
@@ -5387,7 +5387,7 @@ knBar=function(){const n=Object.keys(S.el||{}).length,m=Object.keys(S.rf||{}).le
 {const _k3=lifeKnowUI;lifeKnowUI=function(){const el=$('upList');if(el&&S&&S.lv9&&knView==='food'){LIFE.dirty=false;el.innerHTML=knBar()+foodUI();return}_k3()}}
 /* ============ v13: time speed control (1/16x .. 16x) ============ */
 const SPD_L=[1/16,1/8,1/4,1/2,1,2,4,8,16],SPD_N=['1/16×','1/8×','¼×','½×','1×','2×','4×','8×','16×'],SPD_KEY='tinygods.speed';
-let SPD_I=4,SPD_EFF=1,SPD_LAG=0;
+let SPD_I=4,SPD_EFF=1,SPD_LAG=0,SPD_PAUSED=false;
 {const v=parseInt(safeLS.get(SPD_KEY),10);if(v>=0&&v<SPD_L.length)SPD_I=v}
 function spdMul(){return SPD_L[SPD_I]}
 function spdSet(i){SPD_I=clamp(i|0,0,SPD_L.length-1);safeLS.set(SPD_KEY,String(SPD_I));if(S)S.spd=SPD_I;spdUI();try{snd&&snd('tap')}catch(e){}}
@@ -5576,7 +5576,7 @@ function startGame(s,resume){if(!CHS.ready){chunkStoreInit(()=>startGame(s,resum
  if(resume){back=catchUp((Date.now()-S.last)/1000)}
  off=false;derive();
  if(!S.q)newQuest();
- if(s.spd!=null&&s.spd>=0&&s.spd<SPD_L.length){SPD_I=s.spd|0;safeLS.set(SPD_KEY,String(SPD_I))}else s.spd=SPD_I;spdInit();spdUI();buildStats();buildPowers();buildBldUI();initLLMUI();renderBanners();setTab(0);resize();centerOn(VX,VY,clamp(CW/(7.2*TW),.85,1.5));syncPeople();updateUI();
+ if(s.spd!=null&&s.spd>=0&&s.spd<SPD_L.length){SPD_I=s.spd|0;safeLS.set(SPD_KEY,String(SPD_I))}else s.spd=SPD_I;spdInit();spdUI();u14Init();buildStats();buildPowers();buildBldUI();initLLMUI();renderBanners();setTab(0);resize();centerOn(VX,VY,clamp(CW/(7.2*TW),1.25,1.7));syncPeople();updateUI();
  if(!S.ev&&S.evT>90)S.evT=30;
  if(resume)glog('Welcome back.');else if(S.lv9){glog(`You created the ${S.name}.`);modal({emoji:'🌄',title:`The ${S.name} awaken`,body:lifeIntro(),btns:[{t:'🙏 Watch over them',cls:'gold'}]})}else{glog(`You created the ${S.name}.`);modal({emoji:CIV[S.civ].e,title:`The ${S.name} awaken`,body:`${CIV[S.civ].d}<br><br>Your town is an isometric map: <b>drag</b> to pan, <b>pinch or scroll</b> to zoom. Open <b>Build</b> to place homes, farms and labs (they take time to construct). Tap a power, then tap the map: bless your farms 🌾, or smite the rival camp 🏴 (tap 🏴 to find it). The wilds are alive: tap an animal to see what it is doing, and open 🦌 <b>Nature</b> to watch the ecosystem. Your world keeps growing while you are away.`,btns:[{t:'🙏 Begin',cls:'gold'}]})}
  if(back&&back.sec>=30)modal({emoji:'🌙',title:'Welcome back, god',body:`You were away ${dur(back.sec)}. Your people kept working:<br><b>+${fmt(back.res)} ${CIV[S.civ].res}</b>${back.pop>=1?`<br><b>+${Math.floor(back.pop)} people</b>`:''}`,btns:[{t:'✨ Continue',cls:'gold'}]});
@@ -5599,6 +5599,215 @@ document.addEventListener('visibilitychange',()=>{
 window.addEventListener('pagehide',save);
 window.addEventListener('beforeunload',save);
 window.addEventListener('error',e=>{try{toast('⚠️ '+e.message)}catch(_){}});
+/* ============ v14: windows & tabs UI (Citizens / World / God Stats / God Powers), floating HUD ============ */
+const UI14={ready:false,open:false,tab:'cit',sub:'now',col:false,prof:null,sort:'name',q:'',last:0,fol:0,seq:0};
+const U14T=[['cit','👥','Citizens'],['wld','🌍','World'],['gst','📊','God Stats'],['pow','✋','Powers']];
+const U14SUB=[['now','🌅','Now',2],['know','📚','Know',1],['nat','🦌','Nature',4],['faith','🕯️','Faiths',3],['chr','📜','Chronicle',2]];
+const U14CSS=`
+body.ui14 #app{max-width:none!important;width:100vw;height:100dvh;display:block!important;position:relative;background:#0a0e1c;padding:0;border:0!important}
+body.ui14 #worldWrap{position:absolute!important;inset:0;margin:0!important;border-radius:0!important;min-height:0!important;grid-column:auto!important;grid-row:auto!important}
+body.ui14 #panel,body.ui14 #tabs{display:none!important}
+body.ui14 #top{position:absolute;left:0;right:0;top:0;padding:calc(8px + env(safe-area-inset-top)) 12px 0!important;z-index:6;pointer-events:none;background:none!important}
+body.ui14 #top .row1{display:flex;align-items:center;gap:8px}
+body.ui14 #top button{pointer-events:auto}
+body.ui14 #eraBtn{background:rgba(10,14,34,.35)!important;backdrop-filter:blur(3px);min-height:30px!important;padding:3px 10px!important;font-size:12px!important;border-radius:16px!important}
+body.ui14 #muteBtn{background:rgba(10,14,34,.35)!important;backdrop-filter:blur(3px);width:34px!important;min-height:34px!important;height:34px;border-radius:50%!important;font-size:15px!important;padding:0}
+body.ui14 #title{text-shadow:0 1px 4px #000,0 0 10px #000a;font-size:14px}
+body.ui14 #title small{text-shadow:0 1px 3px #000}
+body.ui14 #energy{width:min(230px,62vw);height:15px!important;margin-top:3px!important;background:rgba(0,0,0,.28)!important;box-shadow:0 0 0 1px rgba(255,255,255,.14),0 0 12px rgba(120,140,255,.25);border-radius:9px!important}
+body.ui14 #energyTxt{font-size:10px!important}
+body.ui14 #stats{position:absolute;left:12px;top:calc(68px + env(safe-area-inset-top));display:flex!important;gap:1px 9px;padding:0!important;z-index:6;pointer-events:none;max-width:calc(100vw - 70px);flex-wrap:nowrap}
+body.ui14 .st{background:none!important;padding:0!important;display:flex!important;gap:3px;align-items:baseline;overflow:visible!important;text-shadow:0 1px 3px #000,0 0 8px #000b}
+body.ui14 .st span{font-size:12px!important}body.ui14 .st b{font-size:13px!important;display:inline!important}body.ui14 .st i{display:none!important}
+body.ui14 #hud14{position:absolute;left:12px;top:calc(88px + env(safe-area-inset-top));z-index:6;font-size:12px;font-weight:700;text-shadow:0 1px 3px #000,0 0 8px #000b;pointer-events:none;display:flex;flex-direction:column;gap:2px}
+body.ui14 #hud14 .sel{pointer-events:auto;display:inline-flex;align-items:center;gap:6px;background:rgba(255,213,74,.22);backdrop-filter:blur(4px);border-radius:14px;padding:3px 4px 3px 10px;box-shadow:0 0 14px rgba(255,213,74,.35);width:fit-content}
+body.ui14 #hud14 .sel button{width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.35);font-size:12px}
+body.ui14 #questBar{position:absolute!important;left:12px;top:calc(124px + env(safe-area-inset-top));margin:0!important;padding:0!important;background:none!important;min-height:0!important;z-index:6;pointer-events:none;max-width:min(66vw,420px);font-size:11px!important;text-shadow:0 1px 3px #000,0 0 8px #000b;overflow:visible!important}
+body.ui14 #questBar .qp{top:auto!important;bottom:-3px;height:2px;border-radius:2px;background:rgba(120,255,170,.7)!important}
+body.ui14 #vig14{position:fixed;left:0;right:0;top:0;height:170px;background:linear-gradient(rgba(5,7,22,.6),rgba(5,7,22,.25) 55%,transparent);pointer-events:none;z-index:4}
+body.ui14 #vig14b{position:fixed;left:0;right:0;bottom:0;height:90px;background:linear-gradient(transparent,rgba(5,7,22,.5));pointer-events:none;z-index:4}
+body.ui14 #camBtns{top:calc(50px + env(safe-area-inset-top))!important;right:10px!important;z-index:6}
+body.ui14 #camBtns button{background:rgba(10,14,34,.38)!important;backdrop-filter:blur(4px);border:1px solid rgba(255,255,255,.18)!important;border-radius:50%!important;width:40px!important;height:40px!important}
+body.ui14 #spdBar{right:10px!important;bottom:calc(8px + env(safe-area-inset-bottom))!important;background:rgba(10,14,34,.38)!important;backdrop-filter:blur(4px);border:1px solid rgba(255,255,255,.18)!important;border-radius:26px!important}
+body.ui14 #spdBar button{border-radius:50%!important;background:rgba(255,255,255,.12)!important}
+body.ui14 #placeBar,body.ui14 #selCard{bottom:calc(64px + env(safe-area-inset-bottom))!important;z-index:7}
+body.ui14 #banners{top:calc(150px + env(safe-area-inset-top))!important;right:60px!important}
+body.meet #w14,body.meet #rail14,body.meet #hud14{display:none!important}
+#rail14{position:fixed;z-index:13;display:flex;gap:7px;left:10px;bottom:calc(8px + env(safe-area-inset-bottom))}
+#rail14 button{width:44px;height:44px;border-radius:50%;font-size:20px;background:rgba(10,14,34,.42);backdrop-filter:blur(5px);border:1px solid rgba(255,255,255,.2);color:#fff;touch-action:manipulation;position:relative;box-shadow:0 2px 10px rgba(0,0,0,.35)}
+#rail14 button.on{background:rgba(255,213,74,.3);border-color:rgba(255,213,74,.7);box-shadow:0 0 14px rgba(255,213,74,.5)}
+#rail14 button small{position:absolute;left:50%;transform:translateX(-50%);bottom:-13px;font-size:9px;opacity:0;pointer-events:none;white-space:nowrap}
+@media (min-width:700px){#rail14{flex-direction:column;top:50%;bottom:auto;transform:translateY(-50%);left:12px}#rail14 button{width:48px;height:48px}#rail14 button small{left:54px;bottom:auto;top:14px;transform:none;font-size:11px;background:rgba(0,0,0,.6);padding:1px 6px;border-radius:8px}#rail14 button:hover small{opacity:1}}
+#w14{position:fixed;z-index:12;display:flex;flex-direction:column;color:var(--wtx);background:var(--wbg);backdrop-filter:blur(7px) saturate(1.1);-webkit-backdrop-filter:blur(7px);box-shadow:0 0 34px 14px var(--wsh),0 8px 30px rgba(0,0,0,.35);border-radius:30px 24px 32px 22px/24px 30px 22px 32px;overflow:hidden;font-size:13px}
+body[data-art=real]{--wbg:rgba(44,36,24,.84);--wsh:rgba(44,36,24,.5);--wtx:#f3ead6;--wac:#d9b26a;--wca:rgba(255,236,196,.08)}
+body[data-art=toon]{--wbg:linear-gradient(rgba(74,58,150,.84),rgba(52,40,112,.86));--wsh:rgba(74,58,150,.45);--wtx:#fff;--wac:#ffd54a;--wca:rgba(255,255,255,.12)}
+body[data-art=toon] #w14{border-radius:34px 30px 36px 28px/30px 34px 28px 36px}
+@media (max-width:699px){#w14{left:8px;right:8px;bottom:calc(64px + env(safe-area-inset-bottom));height:min(58dvh,520px);transition:transform .18s}#w14.col{height:auto}}
+@media (min-width:700px){#w14{left:76px;top:112px;width:min(430px,46vw);height:min(70dvh,640px)}#w14.col{height:auto}}
+@media (min-width:700px) and (max-height:520px){#w14{left:8px;top:8px;bottom:62px;height:auto;width:min(46vw,400px)}#w14.col{bottom:auto}#rail14{flex-direction:row!important;top:auto!important;bottom:8px!important;transform:none!important;left:10px!important}#rail14 button{width:42px!important;height:42px!important}#rail14 button small{display:none}}
+#w14.hidden{display:none!important}
+#w14 .w14h{display:flex;align-items:center;gap:6px;padding:8px 10px 2px 16px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;position:relative}
+#w14 .w14h .grab{position:absolute;left:50%;top:5px;width:38px;height:4px;margin-left:-19px;border-radius:2px;background:rgba(255,255,255,.35)}
+#w14 .w14h b{flex:1;font-size:14px;letter-spacing:.02em;margin-top:6px}
+#w14 .w14h button{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.12);font-size:15px;margin-top:4px}
+#w14 .w14t{display:flex;gap:4px;padding:2px 12px 6px}
+#w14 .w14t button{flex:1;padding:8px 2px;border-radius:16px;font-size:12px;font-weight:700;background:rgba(255,255,255,.07);min-height:42px;line-height:1.15}
+#w14 .w14t button.on,#w14 .w14sub button.on{background:var(--wac);color:#2a1e08}
+#w14 .w14b{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px 12px 16px;min-height:0;touch-action:pan-y}
+#w14.col .w14b,#w14.col .w14t{display:none}
+#w14 .card{background:var(--wca)!important;border-radius:16px!important}
+#w14 .w14sub{display:flex;gap:4px;margin:0 0 8px;overflow-x:auto;scrollbar-width:none}#w14 .w14sub::-webkit-scrollbar{display:none}
+#w14 .w14sub button{flex:0 0 auto;padding:7px 10px;border-radius:14px;font-size:12px;font-weight:700;background:rgba(255,255,255,.08);min-height:36px}
+#w14 input,#w14 select{background:rgba(0,0,0,.28);color:inherit;border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:8px 10px;font-size:14px;min-height:40px}
+#w14 .w14r{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:14px;background:var(--wca);margin-bottom:4px;min-height:44px;cursor:pointer}
+#w14 .w14r:active,#w14 .w14r:hover{background:rgba(255,255,255,.16)}
+#w14 .w14r .av{font-size:22px;width:28px;text-align:center}#w14 .w14r .nm{flex:1;min-width:0}#w14 .w14r .nm b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#w14 .w14r .nm small{opacity:.75;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#w14 .w14bar{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}#w14 .w14bar button{padding:8px 12px;border-radius:14px;background:rgba(255,255,255,.12);font-weight:700;font-size:12px;min-height:40px}#w14 .w14bar button.on{background:var(--wac);color:#2a1e08}
+#w14 .sheetbox{background:none!important;box-shadow:none!important;max-height:none!important;padding:0!important;animation:none;max-width:none;width:auto;border-radius:0}
+#w14 .gs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}#w14 .gs .hcard,#w14 .gs>div{background:var(--wca);border-radius:14px;padding:8px 10px}#w14 .gs b{display:block;font-size:18px}#w14 .gs span{opacity:.75;font-size:11px}
+#w14 .rep{height:8px;border-radius:5px;background:linear-gradient(90deg,#ff6b81,#8a8a8a 50%,#7dffb0);position:relative;margin:4px 0 2px}#w14 .rep i{position:absolute;top:-3px;width:4px;height:14px;border-radius:2px;background:#fff;box-shadow:0 0 4px #000}
+#w14 .qrow{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}#w14 .qrow button{padding:6px 10px;border-radius:14px;background:rgba(255,255,255,.12);font-size:12px;font-weight:700;min-height:38px}
+#w14 #powers{grid-template-columns:repeat(4,1fr)}
+#w14 .tl{margin:0;padding-left:16px}
+@media (max-width:380px){#rail14 button{width:40px;height:40px}#rail14{gap:5px}}
+`;
+function u14k(){return U14T.findIndex(t=>t[0]===UI14.tab)}
+function u14Init(){
+ if(UI14.ready){u14Labels();return}
+ if(!document.getElementById('app')||!$('worldWrap'))return;
+ UI14.ready=true;document.body.classList.add('ui14');
+ const st=document.createElement('style');st.textContent=U14CSS;document.head.appendChild(st);
+ const mk=(t,id,cls,h)=>{const e=document.createElement(t);if(id)e.id=id;if(cls)e.className=cls;if(h!=null)e.innerHTML=h;return e};
+ document.body.appendChild(mk('div','vig14'));document.body.appendChild(mk('div','vig14b'));
+ $('top').appendChild(mk('div','hud14','','<div id="hud14t"></div><div id="hud14s"></div>'));document.getElementById('app').appendChild($('hud14'));
+ // rail
+ const rail=mk('div','rail14','');rail.innerHTML=U14T.map(t=>`<button data-t="${t[0]}" aria-label="${t[2]}">${t[1]}<small>${t[2]}</small></button>`).join('');document.body.appendChild(rail);
+ rail.onclick=e=>{const b=e.target.closest('button');if(b){ac();u14Toggle(b.dataset.t)}};
+ // window
+ const w=mk('div','w14','hidden');w.className='hidden';
+ w.innerHTML=`<div class="w14h" id="w14h"><span class="grab"></span><b id="w14ti">Citizens</b><button id="w14c" aria-label="Collapse">▁</button><button id="w14x" aria-label="Close">✕</button></div>
+ <div class="w14t" id="w14tabs">${U14T.map(t=>`<button data-t="${t[0]}">${t[1]}<br>${t[2]}</button>`).join('')}</div>
+ <div class="w14b" id="w14b">
+  <div class="w14s" id="s_cit"><div id="w14cl"><div style="display:flex;gap:6px;margin-bottom:8px"><input id="w14q" placeholder="Search name, job, belief…" style="flex:1;min-width:0" autocomplete="off"><select id="w14so"><option value="name">A–Z</option><option value="age">Oldest</option><option value="mood">Mood</option><option value="job">Job</option><option value="bel">Belief</option></select></div><div id="w14rows"></div></div>
+   <div id="w14cp" class="hidden"><div class="w14bar"><button id="w14bk">← List</button><button id="w14lc">📍 Locate</button><button id="w14fo">🎥 Follow</button></div><div id="citBox14" class="sheetbox"></div></div></div>
+  <div class="w14s hidden" id="s_wld"><div class="w14sub" id="w14sub">${U14SUB.map(s=>`<button data-s="${s[0]}">${s[1]} ${s[2]}</button>`).join('')}</div>
+   <div id="ws_now"><div class="card" id="w14time"></div></div><div id="ws_know" class="hidden"></div><div id="ws_nat" class="hidden"></div><div id="ws_faith" class="hidden"></div><div id="ws_chr" class="hidden"><div id="w14chron"></div></div></div>
+  <div class="w14s hidden" id="s_gst"><div id="w14gs"></div><div id="w14gsx"></div></div>
+  <div class="w14s hidden" id="s_pow"><div class="qrow" id="w14qk"></div></div>
+ </div>`;
+ document.body.appendChild(w);
+ // ---- move the existing panes into the windows (ids stay, so every renderer keeps working)
+ const mv=(el,to)=>{if(el&&to)to.appendChild(el)},card=id=>{const e=$(id);return e?e.closest('.card'):null};
+ mv($('powers'),$('s_pow'));mv($('upList'),$('ws_know'));mv($('ecoPane'),$('ws_nat'));mv($('faithList'),$('ws_faith'));
+ for(const id of['worldTxt','rvTitle','actTitle'])mv(card(id),$('ws_now'));
+ mv(card('logList'),$('ws_chr'));
+ for(const id of['questTxt','moralTxt','realmTxt'])mv(card(id),$('w14gsx'));
+ const sx=mk('div','','',`<h4 style="margin:10px 4px 4px">⚙️ Settings</h4>`);$('w14gsx').appendChild(sx);
+ mv(card('llmOn'),$('w14gsx'));mv(card('artOpts2'),$('w14gsx'));mv($('newBtn'),$('w14gsx'));
+ // events
+ $('w14x').onclick=()=>u14Close();$('w14c').onclick=()=>u14Col();
+ $('w14tabs').onclick=e=>{const b=e.target.closest('button');if(b){ac();u14Show(b.dataset.t)}};
+ $('w14sub').onclick=e=>{const b=e.target.closest('button');if(b){ac();u14Sub(b.dataset.s)}};
+ $('w14q').oninput=()=>{UI14.q=$('w14q').value.toLowerCase();u14List()};$('w14so').onchange=()=>{UI14.sort=$('w14so').value;u14List()};
+ $('w14rows').onclick=e=>{const r=e.target.closest('.w14r');if(r){const c=citById(+r.dataset.id);if(c)openCit(c)}};
+ $('w14bk').onclick=()=>u14Back();
+ $('w14lc').onclick=()=>u14Locate();
+ $('w14fo').onclick=()=>{const c=citById(UI14.prof);if(!c)return;if(UI14.fol===c.id){UI14.fol=0}else{UI14.fol=c.id;if(ECO)ECO.follow=0;u14Locate(1)}u14FolBtn()};
+ $('powers').addEventListener('click',e=>{if(e.target.closest('.pw,.pwBig'))setTimeout(()=>{if(u14Small()&&(armed||HAND.on||S.pickChosen))u14Col(true)},30)});
+ $('w14qk').onclick=e=>{const b=e.target.closest('button');if(!b)return;ac();HAND.on=false;S.pickChosen=false;if(armed===b.dataset.p)disarm();else armPower(b.dataset.p);if(u14Small())u14Col(true)};
+ $('world').addEventListener('pointerdown',()=>{UI14.fol=0;u14FolBtn()},{passive:true});
+ $('world').addEventListener('wheel',()=>{UI14.fol=0},{passive:true});
+ // drag (desktop) / swipe-down (phone)
+ {const h=$('w14h');let st=null;h.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;const r=w.getBoundingClientRect();st={x:e.clientX,y:e.clientY,l:r.left,t:r.top,dy:0,phone:u14Phone()};h.setPointerCapture(e.pointerId);h.style.cursor='grabbing'});
+  h.addEventListener('pointermove',e=>{if(!st)return;const dx=e.clientX-st.x,dy=e.clientY-st.y;if(st.phone){st.dy=Math.max(0,dy);w.style.transition='none';w.style.transform=`translateY(${st.dy}px)`}else{w.style.left=Math.max(0,Math.min(innerWidth-120,st.l+dx))+'px';w.style.top=Math.max(0,Math.min(innerHeight-60,st.t+dy))+'px';w.style.right='auto';w.style.bottom='auto'}});
+  const end=e=>{if(!st)return;h.style.cursor='';if(st.phone){w.style.transition='';w.style.transform='';if(st.dy>80)u14Close();else if(Math.abs(e.clientY-st.y)<6&&Math.abs(e.clientX-st.x)<6){}}st=null};h.addEventListener('pointerup',end);h.addEventListener('pointercancel',end)}
+ window.addEventListener('keydown',e=>{const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable))return;if(e.ctrlKey||e.metaKey||e.altKey)return;if(!S||S.dead||$('start')&&!$('start').classList.contains('hidden'))return;
+  if(e.key>='1'&&e.key<='4'){u14Toggle(U14T[+e.key-1][0]);e.preventDefault()}else if(e.key==='Escape'&&UI14.open){u14Close();e.preventDefault()}else if(e.key==='Tab'&&false){}});
+ u14Labels();
+}
+function u14Phone(){return window.matchMedia('(max-width:699px)').matches}
+function u14Small(){return u14Phone()||window.matchMedia('(max-height:520px)').matches}
+function u14Labels(){const g=$('w14ti');if(g)g.textContent=U14T[u14k()][1]+' '+U14T[u14k()][2]}
+function u14Toggle(t){if(UI14.open&&UI14.tab===t&&!UI14.col)u14Close();else{u14Open(t)}}
+function u14Open(t,sub){if(!UI14.ready)return;if(t)UI14.tab=t;if(sub)UI14.sub=sub;UI14.open=true;UI14.col=false;const w=$('w14');w.classList.remove('hidden','col');w.style.transform='';u14Show(UI14.tab)}
+function u14Close(){if(!UI14.ready)return;UI14.open=false;$('w14').classList.add('hidden');u14Rail();_setTab14(0)}
+function u14Col(on){const w=$('w14');UI14.col=on===true?true:on===false?false:!UI14.col;w.classList.toggle('col',UI14.col);$('w14c').textContent=UI14.col?'▔':'▁';if(!UI14.col)u14Render(1)}
+function u14Rail(){document.querySelectorAll('#rail14 button').forEach(b=>b.classList.toggle('on',UI14.open&&b.dataset.t===UI14.tab))}
+function u14Show(t){UI14.tab=t;u14Labels();document.querySelectorAll('#w14tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+ for(const x of U14T)$('s_'+x[0]).classList.toggle('hidden',x[0]!==t);u14Rail();
+ if(t==='wld')u14Sub(UI14.sub);else{_setTab14(0)}
+ if(t==='cit'){UI14.prof?u14ShowProf():u14ShowList()}
+ if(t==='pow'){buildPowers();updateUI()}
+ u14Render(1);$('w14b').scrollTop=0}
+function u14Sub(s){UI14.sub=s;document.querySelectorAll('#w14sub button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));
+ for(const x of U14SUB)$('ws_'+x[0]).classList.toggle('hidden',x[0]!==s);
+ const o=U14SUB.find(x=>x[0]===s);_setTab14(o[3]);if(s==='know'&&S&&S.lv9)lifeKnowUI();u14Render(1)}
+let _setTab14=function(i){};
+function u14ShowList(){UI14.prof=null;$('w14cl').classList.remove('hidden');$('w14cp').classList.add('hidden');UI14.fol=0;u14List()}
+function u14ShowProf(){$('w14cl').classList.add('hidden');$('w14cp').classList.remove('hidden');u14FolBtn()}
+function u14Back(){citOpen=null;u14ShowList();$('w14b').scrollTop=0}
+function u14FolBtn(){const b=$('w14fo');if(b)b.classList.toggle('on',UI14.fol&&UI14.fol===UI14.prof)}
+function u14Locate(quiet){const c=citById(UI14.prof);if(!c)return;const p=VIS.get(c.id);if(p&&VIEW==='local'){centerOn(p.x,p.y,Math.max(cam.z,1.5));if(!quiet&&u14Small())u14Col(true)}else if(!quiet)toast('They are too far away to find on this map.')}
+function u14Av(c){return c.age<12?'🧒':c.age>58?(c.g==='f'?'👵':'👴'):c.g==='f'?'👩':'👨'}
+function u14List(){if(!S||!S.cit)return;const q=UI14.q;let L=S.cit.slice();
+ if(q)L=L.filter(c=>(c.n+' '+c.job+' '+(BST[c.b.s]||'')+' '+(S.lv9&&typeof lifeActName==='function'?lifeActName(c):c.act)).toLowerCase().includes(q));
+ const k=UI14.sort;L.sort(k==='age'?(a,b)=>b.age-a.age:k==='mood'?(a,b)=>b.mood-a.mood:k==='job'?(a,b)=>(a.job||'').localeCompare(b.job||'')||a.n.localeCompare(b.n):k==='bel'?(a,b)=>(isBel(b)-isBel(a))||a.n.localeCompare(b.n):(a,b)=>a.n.localeCompare(b.n));
+ const ch=S.chosen&&S.chosen.id;
+ const h=L.slice(0,200).map(c=>`<div class="w14r" data-id="${c.id}"><span class="av">${u14Av(c)}</span><span class="nm"><b>${esc(c.n)}${c.id===ch?' ⛰️':''}</b><small>${age(c)} · ${JOBS[c.job]||''} ${esc(c.job||'')} · ${esc(cap1(S.lv9&&typeof lifeActName==='function'?lifeActName(c):c.act))}</small></span><span title="${esc(BST[c.b.s])}">${BEM[c.b.s]}</span><span>${c.mood>70?'😊':c.mood<35?'😟':'😐'}</span></div>`).join('');
+ const el=$('w14rows'),sc=$('w14b').scrollTop;el.innerHTML=(h||'<div class="card">Nobody matches.</div>')+(L.length>200?`<small>…and ${L.length-200} more. Narrow the search.</small>`:'');$('w14b').scrollTop=sc}
+const U14KIT=['tools','digstick','woodspear','spear','firespear','throwspear','atlatl','bow','sling','tstick','bolas','cord','bags','snare','deadfall','fishspear','fishing','nets','huntnet','fire','weaving','pottery','dog'];
+function u14Kit(c){const ks=U14KIT.filter(id=>TECH[id]&&c.kn&&c.kn.includes(id));const p=VIS.get(c.id);
+ return`<div class="cps" id="w14kit"><h5>Kit & carrying</h5><p>${ks.length?ks.map(id=>`<span class="kchip">${TECH[id].i} ${esc(TECH[id].n)}</span>`).join(''):'<small>Carries nothing but what any person has.</small>'}${p&&p.carry>0?'<br>🍖 Carrying game or foraged food.':''}</p></div>`}
+function u14Hud(){const t=$('hud14t');if(!t||!S)return;const hr=(6+dayPh()*24)%24,hh=Math.floor(hr),mm=Math.floor((hr-hh)*60),day=Math.floor(S.clock/240)+1,sn=SEAS[SEASON]||SEAS[0],wx=ECO&&WXN[ECO.wx.k]||WXN.clear;
+ const sp=typeof spdMul==='function'?spdMul():1,spt=sp===1?'':' · '+(sp<1?'🐢':'⏩')+' '+(typeof SPD_N!=='undefined'?SPD_N[SPD_I]:sp+'×');
+ const tx=`${NIGHT>.5?'🌙':hr<9?'🌅':hr>17?'🌇':'☀️'} ${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')} · ${sn.e} ${sn.n} · Day ${day} · ${wx[1]} ${wx[0]}${spt}`;if(t.textContent!==tx)t.textContent=tx;
+ const s=$('hud14s');let h='';if(armed&&POW[armed])h=`${POW[armed].e} ${POW[armed].n}: tap the map`;else if(HAND.on)h='✋ Divine Hand: drag someone';else if(S.pickChosen)h='⛰️ Tap a villager to choose';
+ if(s.dataset.h!==h){s.dataset.h=h;s.innerHTML=h?`<span class="sel">${h}<button aria-label="Cancel" id="hud14x">✕</button></span>`:'';const x=$('hud14x');if(x)x.onclick=()=>{armed=null;HAND.on=false;S.pickChosen=false;updateUI()}}}
+function u14Wld(){const el=$('w14time');if(!el)return;const hr=(6+dayPh()*24)%24,hh=Math.floor(hr),mm=Math.floor((hr-hh)*60),day=Math.floor(S.clock/240)+1,yr=Math.floor(S.clock/(SEASON_LEN*4))+1,sn=SEAS[SEASON]||SEAS[0],wx=ECO&&WXN[ECO.wx.k]||WXN.clear,C=S.camp||{},c=CIV[S.civ];
+ const know=S.lv9?TECHK.filter(id=>S.kn[id]&&!S.kn[id].lost).length:0;
+ el.innerHTML=`<h4>🕰️ Time & weather</h4><div>${NIGHT>.5?'🌙':'☀️'} ${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')} · day ${day} of year ${yr}<br>${sn.e} ${sn.n} · ${wx[1]} ${wx[0]}${S.t.rain>0?' · 🌧️ divine rain':''}${S.t.drought>0?' · ☀️ drought':''}${S.t.freeze>0?' · ❄️ frost':''}</div>
+ <h4 style="margin-top:8px">🏕️ Settlement & era</h4><div>${C.set?'🏡 Settled village':'🏕️ Nomadic camp'} · ${(C.huts||[]).length} ${S.lv9&&!K('shelter')?'lean-tos':'huts'} · ${S.bld.filter(b=>b.prog>=1).length} buildings · ${(S.towns||[]).length} town${(S.towns||[]).length===1?'':'s'}<br>${c.eras[S.era]} · ${know} discoveries · 👥 ${S.cit.length} people</div>`}
+function u14Chr(){const el=$('w14chron');if(!el)return;const eco=(ECO&&ECO.log||[]).slice(0,15);
+ el.innerHTML=`<div class="card"><h4>📜 Chronicle</h4><ul class="tl">${S.chron.slice(0,30).map(x=>`<li><small>${ago(x.t)}</small> ${esc(x.m)}</li>`).join('')||'<li><small>Nothing notable yet.</small></li>'}</ul></div><div class="card"><h4>🌿 The wild</h4><ul class="tl">${eco.map(x=>`<li><small>${ago(x.t)}</small> ${esc(x.m)}</li>`).join('')||'<li><small>Quiet.</small></li>'}</ul></div>`}
+function u14Rep(f){const ms=S.cit.filter(c=>c.b.f===f.id);let k=0,w=0,n=0;for(const c of ms){const t=c.b.n||{};k+=(t.m||0)+(t.b||0)+(t.p||0);w+=(t.w||0)+(t.t||0)*.5;n+=Object.values(t).reduce((a,b)=>a+b,0)}
+ if(!ms.length||n<.05)return{v:0,tx:'Undecided',n:ms.length};const v=clamp((k-w)/(k+w+1e-6),-1,1);const top=Object.entries(ms.reduce((a,c)=>{for(const q in c.b.n||{})a[q]=(a[q]||0)+c.b.n[q];return a},{})).sort((a,b)=>b[1]-a[1])[0];
+ return{v,tx:(v>.35?'Kind':v<-.35?'Cruel':'Mixed')+(top?' · seen as '+NAT[top[0]]:''),n:ms.length}}
+function u14Gs(){const el=$('w14gs');if(!el||!S)return;const d=D,aware=S.cit.filter(c=>c.b.s!=='unaware').length,bel=S.cit.filter(isBel).length,n=S.cit.length||1,P=S.p14||{n:{},log:[]},V=S.vit||{dl:[],nb:0},st=S.stats||{};
+ const pc=Object.entries(P.n).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([id,k])=>`${POW[id]?POW[id].e+' '+POW[id].n:id} ×${k}`).join(' · ')||'none yet';
+ const fs=S.fa.filter(f=>!f.dead).map(f=>{const r=u14Rep(f);return`<div class="card"><b>🕯️ ${esc(f.nm)}</b> <small>${r.n} follower${r.n===1?'':'s'}</small><div class="rep"><i style="left:calc(${(r.v+1)/2*100}% - 2px)"></i></div><small>${r.tx}</small></div>`}).join('')||'<div class="card"><small>No faith has formed yet, so no one has an opinion of you.</small></div>';
+ const ch=S.chosen,hist=(S.chosenHist||[]).slice(-5).reverse().map(h=>`<li>${esc(h.n)} <small>· ${h.visits} visit${h.visits===1?'':'s'}, ${esc(h.cause)}</small></li>`).join('');
+ const dv=(S.dv||[]).slice(0,8).map(e=>`<li><small>${ago(e.t)}</small> ${esc(KN[e.k]||e.k)}${e.pl?' at '+esc(e.pl):''}${e.dead?' · ☠️ '+e.dead+' died':''}</li>`).join('')||'<li><small>You have not shown yourself yet.</small></li>';
+ const rec=P.log.slice(0,8).map(x=>`<li><small>${ago(x.t)}</small> ${POW[x.id]?POW[x.id].e+' '+POW[x.id].n:x.id}</li>`).join('')||'<li><small>Nothing yet.</small></li>';
+ el.innerHTML=`<div class="gs"><div><b>⚡ ${Math.floor(S.energy)}/${Math.floor(d.eMax)}</b><span>divine energy (+${d.regen.toFixed(1)}/s)</span></div><div><b>${aware}/${S.cit.length}</b><span>know something is out there</span></div><div><b>🙏 ${bel}</b><span>believers (${Math.round(bel/n*100)}%)</span></div><div><b>❤️ ${Math.floor(S.love)} · 😨 ${Math.floor(S.fear)}</b><span>devotion and fear</span></div></div>
+ <div class="card"><h4>Faith levels</h4><small>😶 unaware ${CNT.un||0} · 🤔 curious ${CNT.cu||0} · 🙏 believers ${CNT.bel||0} (✨ devout ${CNT.dev||0}, 🔥 heretics ${CNT.her||0}) · 🧐 skeptics ${CNT.sk||0}</small></div>
+ <h4 style="margin:8px 4px 4px">How each faith sees you</h4>${fs}
+ <div class="card"><h4>⛰️ Chosen</h4>${ch&&citById(ch.id)?`<p>${citLink(ch.id,ch.n)} · ${ch.visits} visit${ch.visits===1?'':'s'} to the Sacred Place</p>`:'<p><small>No one is chosen.</small></p>'}${hist?`<ul class="tl">${hist}</ul>`:''}</div>
+ <div class="card"><h4>⚡ Powers used</h4><small>${pc}</small><ul class="tl" style="margin-top:4px">${rec}</ul></div>
+ <div class="card"><h4>👁️ Interventions seen by mortals</h4><ul class="tl">${dv}</ul></div>
+ <div class="card"><h4>Lives</h4><small>🌱 ${V.nb||0} born · ☠️ ${V.dl.length} died · 💚 ${(P.n.heal||0)} healings cast · 🌾 ${(P.n.harvest||0)} harvests blessed · 🦠 wrath cast ${st.wrath||0} times · ✋ ${st.lifts||0} lifts</small></div>`;
+ el.querySelectorAll('.cl').forEach(a=>a.onclick=()=>openCit(citById(+a.dataset.cid)))}
+function u14Quick(){const el=$('w14qk');if(!el||!S)return;const P=S.p14||{log:[]},ids=[];for(const x of P.log){if(POW[x.id]&&!ids.includes(x.id))ids.push(x.id);if(ids.length>=5)break}for(const d of['harvest','heal','rain','lightning','inspire'])if(ids.length<5&&!ids.includes(d))ids.push(d);
+ const key=ids.join(',')+'|'+(armed||'')+'|'+Math.floor(S.energy/5);if(el.dataset.k===key)return;el.dataset.k=key;el.innerHTML='<small style="width:100%;opacity:.7">Quick select</small>'+ids.map(id=>{const p=POW[id],cd=S.cd[id]||0;return`<button data-p="${id}" ${S.energy<p.c||cd>0?'style="opacity:.5"':''}>${p.e} ${p.n} <small>${cd>0?'⏳'+Math.ceil(cd):'⚡'+p.c}</small></button>`}).join('')}
+function u14Render(force){if(!UI14.ready||!UI14.open||UI14.col||!S||S.dead)return;const now=performance.now();if(!force&&now-UI14.last<380)return;UI14.last=now;
+ const t=UI14.tab;if(t==='cit'){if(!UI14.prof)u14List();else{const c=citById(UI14.prof);if(!c)u14Back()}}
+ else if(t==='wld'){if(UI14.sub==='now')u14Wld();else if(UI14.sub==='chr')u14Chr()}
+ else if(t==='gst')u14Gs();else if(t==='pow')u14Quick()}
+{const _u=updateUI;updateUI=function(){_u();if(UI14.ready){u14Hud();u14Render(0)}}}
+{const _bs=buildStats;buildStats=function(){_bs();$('stats').querySelectorAll('.st span').forEach(s=>{const t=s.textContent;s.title=t;s.textContent=t.split(' ')[0]})}}
+{const _st=setTab;_setTab14=_st;setTab=function(i){_st(i);if(!UI14.ready||i===0)return;const m={1:['wld','know'],2:['wld','now'],3:['wld','faith'],4:['wld','nat']}[i];if(m)u14Open(m[0],m[1])}}
+{const _oc=openCit;openCit=function(c){if(!c)return;if(!UI14.ready){return _oc(c)}
+  const a=$('citBox'),b=$('citBox14');a.id='citBoxA';b.id='citBox';try{_oc(c)}finally{b.id='citBox14';a.id='citBox'}
+  $('cit').classList.add('hidden');UI14.prof=c.id;if(UI14.fol&&UI14.fol!==c.id)UI14.fol=0;
+  const first=b.querySelector('.cps');if(first)first.insertAdjacentHTML('afterend',u14Kit(c));
+  u14Open('cit');u14ShowProf();$('w14b').scrollTop=0;if(u14Small()&&false)u14Col(true)}}
+{const _cc=closeCit;closeCit=function(){_cc();if(UI14.ready&&UI14.prof&&UI14.open&&UI14.tab==='cit')u14ShowList();else if(UI14.ready)UI14.prof=null}}
+{const _ar=armPower;armPower=function(id){_ar(id);if(UI14.ready&&armed&&u14Small()&&UI14.open)u14Col(true)}}
+let U14IN=false;
+{const _c=cast;cast=function(id,tx,ty){const e0=S?S.energy:0;U14IN=true;let r;try{r=_c(id,tx,ty)}finally{U14IN=false}if(S&&r!==false&&S.energy<e0-.4)u14Log(id);return r}}
+{const _e=envCast;envCast=function(id,tx,ty){if(U14IN)return _e(id,tx,ty);const e0=S?S.energy:0;const r=_e(id,tx,ty);if(S&&r!==false&&S.energy<e0-.4)u14Log(id);return r}}
+function u14Log(id){const P=S.p14=S.p14||{n:{},log:[]};P.n[id]=(P.n[id]||0)+1;P.log.unshift({t:S.clock,id});if(P.log.length>40)P.log.length=40}
+{const _wu=worldUpdate;let lt=0;worldUpdate=function(dt){_wu(dt);if(UI14.fol&&VIEW==='local'){const p=VIS.get(UI14.fol);const n=performance.now(),rd=Math.min(.1,(n-lt)/1000||.016);lt=n;if(p){const q=P(p.x,p.y,0);cam.x+=(q[0]-cam.x)*Math.min(1,rd*4);cam.y+=(q[1]-cam.y)*Math.min(1,rd*4);clampCam()}else UI14.fol=0}}}
+
 loadLegacy();showStart();requestAnimationFrame(frame);
 window.__tg={get S(){return S},get D(){return D},get PPL(){return PPL},get RAID(){return RAID},get cam(){return cam},get MAP(){return MAP},get OCC(){return OCC},get FX(){return FX},get legacy(){return legacy},get armed(){return armed},get placing(){return placing},tick,worldUpdate,derive,cast,armPower,advance,canAdvance,civAction,catchUp,startGame,newState,spawnEvent,openEvent,chooseEvent,spawnRaid,resolveRaid,EVD,CIV,MOR,BLD,bList,bCost,bCount,canBuild,findSpot,placeBuilding,upgradeB,demolishB,selectB,startPlacing,confirmPlace,onTap,s2t,t2s,centerOn,zoomAt,bCenter,bAt,classify,newQuest,checkQuest,save,loadSave,setOff:v=>{off=v},draw,resize};
 </script>
