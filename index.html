@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="tg-version" content="v21-classes">
+<meta name="tg-version" content="v22-rites">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0e2a">
@@ -6569,7 +6569,7 @@ let TBUIT=0;function tbUI(){const host=$('rvTxt');if(!host||!S.tribes)return;let
 {const _r=rzResolve;rzResolve=function(mode,auto){const tb=S.raid&&S.raid.tb?tbById(S.raid.tb):null;if(tb&&tb.rz)return tbOnly(tb,()=>_r(mode,auto));return _r(mode,auto)}}
 {const _l=rzLaunch;rzLaunch=function(att,lead,u){const r=_l(att,lead,u);if(S.raid&&S.rc&&S.rc.tb)S.raid.tb=S.rc.tb;return r}}
 
-/* ===== v21-classes: realistic human movement =====
+/* ===== v22-rites: realistic human movement =====
  Locomotion model (all lengths scale with each person's own v15 height H):
   - Segment lengths: Winter (2009) anthropometric fractions of H (thigh .245, shank .246, ankle .039, foot .152,
     hip→shoulder .288, upper arm .186, forearm .146, shoulder width .259, hip width .191).
@@ -7941,6 +7941,368 @@ if(typeof b20extra==='function'&&typeof BP!=='undefined'){const _be21=b20extra;b
  add('ask_fear',[['dm','You. The dead belong to you.',F=>F.dom==='death'],['dd','The fever. And you, because the fever is yours.',F=>F.dom==='disease'],['dw','The next battle. You will want one.',F=>F.dom==='war']])}
 if(typeof meetOpen==='function'){const _mo21=meetOpen;meetOpen=function(c){const r=_mo21.apply(this,arguments);try{const k=gcPerceived();if(S.chosen&&(k==='death'||k==='disease'||k==='war')&&!S.chosen.gcF){S.chosen.gcF=1;chg('fear',k==='war'?.06:.12);meetHead&&meetHead()}}catch(e){}return r}}
 window.GOD21={GCL,gcS,gcXP,gcUnlock,gcSetClass,gcWorship,gcApply,gcSample,GCX:()=>GCX,gcEligible};
+
+/* ============ v22: rites, pleasures, arts & blood sports ============
+   Everything here is chosen by the people themselves, from their own personalities, knowledge and faith.
+   The god can only nudge (omens, the Chosen, class rite powers). Rivals and tribes run the same rules.
+   Hard rules: humans in sacrifice, intimacy, intoxicants, duels and arena fights are adults (18+) only;
+   no XP bonus for a young human; intimacy is always off-screen; deaths are described without gore. */
+const R22_ADULT=18;
+/* ---- new knowledge the people can stumble on ---- */
+const R22_PLANTS={poppy:[2,3,8],cannabis:[2,8,6],shroom:[3,5,7,4],coca:[9,8,4],tobacco:[4,5,2]};
+function r22Bio(c){let b=-1;try{if(S.rc&&S.rc.ag&&S.rc.ag.includes(c)){const p=rzPos();b=bioAt(p[0],p[1])}else b=bioAt(VX,VY)}catch(e){}return b<0?2:b}
+const R22T={
+ drum:{e:0,i:'🥁',n:'Hide Drums',p:['hides'],x:['rhythm'],b:.003,d:'A hide stretched tight over a hollow log or frame, beaten with hands or sticks.',f:'Dances, signals across the valley, louder hymns',h:['{n} slapped a hide stretched to dry over a log and the whole camp turned at the boom','{n} beat a stretched skin in time with the dancers and the rhythm grew']},
+ flute:{e:0,i:'🪈',n:'Bone Flutes',p:['tools'],x:['music'],x2:['hunt','meat'],b:.0024,d:'A hollow bird or cave-bear bone with finger holes (like the 40,000-year-old vulture-bone flute of Hohle Fels).',f:'Melodies; music lifts every mood',h:['{n} blew across a hollow vulture bone and it sang','{n} bored holes in a hollow bone and found the notes of the birds in it']},
+ horn:{e:0,i:'📯',n:'Horn Trumpets',p:['tools'],x:['music'],x2:['hunt'],b:.0016,d:'A hollowed animal horn that roars across the hills.',f:'Calls to gather, to hunt, to war',h:['{n} blew into the hollow tip of a horn and it bellowed like a stag']},
+ lyre:{e:0,i:'🪕',n:'Lyres',p:['cord','drum'],x:['music'],b:.0013,q:c=>(c.sk.c||0)>.2,d:'Strings of gut stretched over a wooden frame and plucked.',f:'Songs and epics are accompanied; poets gain renown',h:['{n} plucked a taut bowstring and changed its length until it sang different notes']},
+ epic:{e:0,i:'🪶',n:'Oral Epics',p:['story'],x:['fireside'],x2:['music','vision','hymn'],b:.002,d:'Long poems learned by heart and chanted by the fire, generation after generation.',f:'Poems about great deeds spread belief and pride',h:['{n} chanted the story of the great hunt in a rhythm everyone could remember']},
+ drama:{e:0,i:'🎭',n:'Ritual Drama',p:['story'],x:['festival'],x2:['fireside','hymn'],b:.002,d:'Acting out the hunt, the ancestors and the sky in masks by the fire.',f:'Plays that move the crowd; masks and costumes',h:['{n} wore a deer skull and acted out the hunt, and the children screamed with delight']},
+ carving:{e:0,i:'🗿',n:'Figurine Carving',p:['tools'],x:['craft'],x2:['fireside','festival'],b:.0018,d:'Small figures of people and beasts carved in ivory, bone and stone (like the Venus of Hohle Fels).',f:'Sculpture; talismans for luck, love and children',h:['{n} whittled a tiny figure of a mother from mammoth ivory']},
+ paint:{e:0,i:'🖌️',n:'Body Paint & Tattoos',p:['art'],x:['festival','ochre'],b:.002,d:'Ochre, ash and soot on the skin; lines pricked in with a bone needle (Ötzi carried 61 tattoos).',f:'Beauty, belonging and coming-of-age marks',h:['{n} painted red ochre stripes on their face for the dance and everyone wanted the same']},
+ adorn:{e:0,i:'📿',n:'Beads & Jewellery',p:['tools'],x:['craft'],x2:['fireside','festival'],b:.002,d:'Shells, teeth and stone drilled and strung (shell beads are over 100,000 years old).',f:'Adornment, gifts between lovers, status',h:['{n} drilled a hole in a pretty shell and hung it around a lover\'s neck']},
+ perfume:{e:0,i:'🌸',n:'Scented Oils',p:['herbs'],x:['forage'],x2:['festival'],b:.0015,d:'Crushed flowers and resins soaked in fat.',f:'Pleasant scents for festivals and courtship',h:['{n} crushed sweet flowers into warm fat and the whole hut smelled of spring']},
+ bedding:{e:0,i:'🛏️',n:'Soft Bedding',p:['hides'],x:['cold'],x2:['fireside'],b:.002,d:'Layers of grass, aromatic leaves and furs to sleep on (Sibudu cave beds are 77,000 years old).',f:'Better sleep, fewer pests, comfort',h:['{n} piled sedge and fragrant leaves under a fur and slept like never before']},
+ brew:{e:0,i:'🍺',n:'Brewing',p:['tools'],x:['spoil','forage'],x2:['festival','sprout'],b:.0016,d:'Wild grain, honey or fruit left to ferment into beer and mead (13,000-year-old beer residue from Raqefet Cave).',f:'Drink for feasts. Adults only. Too much: addiction and idleness',h:['{n} tasted a forgotten bowl of soaked grain that had turned fizzy and strange, and laughed for an hour']},
+ wine:{e:0,i:'🍷',n:'Wine',p:['brew','pottery'],x:['spoil','forage'],b:.0012,q:c=>[2,3,8].includes(r22Bio(c)),d:'Wild grapes crushed and sealed in clay jars.',f:'Rich drink for feasts and offerings',h:['{n} sealed crushed wild grapes in a jar and found them turned to a heady drink']},
+ poppy:{e:0,i:'🌺',n:'Poppy Lore',p:['herbs'],x:['forage'],x2:['sick','vision','festival'],b:.0014,q:c=>R22_PLANTS.poppy.includes(r22Bio(c)),d:'The milky sap of the poppy dulls pain and brings dreams.',f:'Pain relief and dreams; dangerous habit',h:['{n} licked the bitter milk of a poppy pod and drifted into soft dreams']},
+ cannabis:{e:0,i:'🌿',n:'Hemp Smoke',p:['herbs','fire'],x:['forage'],x2:['fireside','festival'],b:.0014,q:c=>R22_PLANTS.cannabis.includes(r22Bio(c)),d:'Hemp seeds thrown on hot stones in a closed tent (as the Scythians did).',f:'Laughter and calm; visions for the devout',h:['{n} threw hemp seeds on the fire stones and the whole tent began to laugh']},
+ shroom:{e:0,i:'🍄',n:'Spirit Mushrooms',p:['herbs'],x:['forage'],x2:['sick','vision','night'],b:.0013,q:c=>R22_PLANTS.shroom.includes(r22Bio(c)),d:'Small mushrooms that open the doors of vision.',f:'Visions that deepen faith; frightening for some',h:['{n} ate a small brown mushroom and spoke with the dead until dawn']},
+ coca:{e:0,i:'🍃',n:'Coca Leaf',p:['herbs'],x:['forage'],x2:['cold','sick'],b:.0013,q:c=>R22_PLANTS.coca.includes(r22Bio(c)),d:'Leaves chewed with ash against hunger, cold and the thin air of the heights.',f:'Stamina; a habit that is hard to break',h:['{n} chewed a leaf with a pinch of ash and climbed the whole mountain without tiring']},
+ tobacco:{e:0,i:'🚬',n:'Tobacco',p:['herbs','fire'],x:['forage'],x2:['fireside','vision'],b:.0013,q:c=>R22_PLANTS.tobacco.includes(r22Bio(c)),d:'Leaves smoked in pipes for ceremony and pleasure.',f:'Smoke for prayers and treaties; addictive',h:['{n} breathed the smoke of a burning leaf and felt the spirits come close']}
+};
+Object.assign(TECH,R22T);for(const id in R22T)if(!TECHK.includes(id))TECHK.push(id);TECHK.sort((a,b)=>TECH[a].e-TECH[b].e);
+try{const add=(k,ids)=>{if(TACT[k])for(const i of ids)if(!TACT[k].includes(i))TACT[k].push(i)};add('craft',['flute','horn','lyre','drum','carving','adorn']);add('story',['epic','drama','paint']);add('forage',['perfume','brew','poppy','cannabis','shroom','coca','tobacco']);add('cook',['brew','wine'])}catch(e){}
+try{for(const i of ['drum','flute','lyre','epic','drama','carving','paint'])if(!GC_ART.includes(i))GC_ART.push(i);if(!GC_MED.includes('poppy'))GC_MED.push('poppy');if(!GC_WEAP.includes('horn'))GC_TACT.push('horn')}catch(e){}
+const R22_INSTR=['drum','flute','horn','lyre'],R22_COMF=['paint','adorn','perfume','bedding'],R22_DRUG=['brew','wine','poppy','cannabis','shroom','coca','tobacco'];
+/* ---- state ---- */
+function r22S(){if(!S.r22)S.r22={log:[],nud:{},altar:null,ring:null,champ:0,cap:[],st:{},t:0,last:{},wed:[],oath:0,fights:0,coa:{}};return S.r22}
+function r22C(c){if(!c.r22)c.r22={rep:0,wins:0,kills:0,add:0,hi:0,tal:clamp(.55*c.tr.O+.25*(c.sk.c||0)+.2*Math.random(),0,1),it:0};return c.r22}
+const r22Ad=c=>c&&c.age>=R22_ADULT;
+const r22Nud=k=>{const R=S.r22;return R&&R.nud[k]>S.clock?1:0};
+let R22Q=false;/* when true our own chronicle lines are not re-scored by the v21 chronicle classifier */
+function r22Chron(m,imp){R22Q=true;try{chron(m,imp||0)}finally{R22Q=false}}
+if(typeof gcChron==='function'){const _gcc22=gcChron;gcChron=function(m){if(R22Q)return;const r=_gcc22.apply(this,arguments);try{if(/^💕/.test(m)&&S.r22)S.r22.wed.push(S.clock)}catch(e){}return r}}
+function r22Log(k,tx,icon){const R=r22S();R.log.unshift({t:S.clock,k,tx,i:icon||'•'});if(R.log.length>40)R.log.length=40;R.st[k]=(R.st[k]||0)+1}
+/* XP helper: base XP to a class (worship x domain fit x spam still apply inside gcXP); '*' = whatever the god is */
+function r22XP(cls,base,why,key){try{if(!S.gc||!S.gc.id||!(base>0))return 0;const c=cls==='*'?S.gc.id:cls;return gcXP(c,base,why,key)}catch(e){return 0}}
+function r22God(c){return(c&&c.b&&c.b.g)||(()=>{const f=(S.fa||[]).find(f=>!f.dead);const l=f&&citById(f.ld);return(l&&l.b&&l.b.g)||'the sky'})()}
+function r22Pos(c){try{const p=cPos(c);return[p[0],p[1]]}catch(e){return[VX,VY]}}
+function r22Fx(c,em,col){try{const[x,y]=c?r22Pos(c):[VX,VY];fl(em,col||'#ffd77a',x,y)}catch(e){}}
+/* culture: the average temperament of the adults, plus what their faiths value */
+function r22Cult(ag,faiths){const A=ag.filter(c=>c.age>=16);const n=A.length||1,av=k=>A.reduce((s,c)=>s+(c.tr[k]||0),0)/n;
+ const O=av('O'),E=av('E'),Ag=av('A'),pi=av('pi'),am=av('am'),fe=av('fe'),cu=av('cu'),N_=av('N');
+ let cult=0,merci=0;for(const f of faiths||[]){if(f.dead||(f.mem||0)<2)continue;if(f.gcCult||f.nat==='w'||f.nat==='d')cult=Math.max(cult,Math.min(1,(f.mem||0)/6));if(f.nat==='m'||f.nat==='b')merci=Math.max(merci,Math.min(1,(f.mem||0)/6))}
+ return{n:A.length,fest:clamp(E*.55+O*.25+(1-N_)*.2,0,1),harsh:clamp((1-Ag)*.5+am*.3+(1-fe)*.2,0,1),piety:clamp(pi,0,1),art:clamp(O*.6+cu*.4,0,1),love:clamp(Ag*.5+E*.3+(1-N_)*.2,0,1),cult,merci}}
+/* ---- people in, people out (keeps S.pop in step with the citizens, like lifeDeath does) ---- */
+function r22Kill(c,cause){if(!S.cit.includes(c))return;S.pop=Math.max(0,S.pop-1);try{if(K('burial')&&S.camp){const g=toG(clamp(c.x!=null?c.x:VX,VX-6,VX+6),clamp(c.y!=null?c.y:VY,VY-6,VY+6));S.camp.graves.push({gx:g.gx,gy:g.gy,n:c.n,t:S.clock});if(S.camp.graves.length>14)S.camp.graves.shift()}}catch(e){}removeCit(c,cause)}
+function r22Leave(c){if(!S.cit.includes(c))return false;S.pop=Math.max(0,S.pop-1);removeCit(c,'test');return true}
+function r22Join(age,nm){try{if(S.cit.length>=CITMAX)return null;LIFE.newc=1;S.pop+=1;mindsSync();LIFE.newc=0;const k=S.cit[S.cit.length-1];if(!k)return null;k.age=age||rnd(18,30);if(nm)k.n=nm;k.kn=k.kn||[];return k}catch(e){LIFE.newc=0;return null}}
+const r22Adults=()=>S.cit.filter(c=>c.age>=R22_ADULT&&!(c.sick>S.clock));
+const r22Spouse=c=>{for(const id in c.kin)if(c.kin[id]==='spouse'){const k=citById(+id);if(k)return k}return null};
+function r22Crisis(){const sick=S.cit.filter(c=>c.bd&&Object.values(c.bd.dz||{}).some(z=>z.on)).length;const war=!!(S.rc&&!S.rc.dead&&(S.rc.aw>.6||S.raid||(S.rc.war&&S.rc.war[0]&&S.clock-S.rc.war[0].t<400)));const famine=S.food<S.cit.length*1.5;return{sick,war,famine,plague:sick>=2}}
+/* ---- 1. SACRIFICE ---- */
+const R22_YOUTH={young:2.5,juvenile:1.7,adult:1,old:.7,'':1,ancient:1};
+function r22AnimalFor(){if(!ECO||!ECO.A)return null;const tame=ECO.A.filter(a=>!a.dead&&a.dom);let pool=tame;
+ if(!pool.length)pool=ECO.A.filter(a=>!a.dead&&SP[a.sp]&&SP[a.sp].cls==='herb'&&!SP[a.sp].flk&&!SP[a.sp].fly&&Math.hypot(a.x-VX,a.y-VY)<12);if(!pool.length)return null;
+ /* a hungry camp does not give its breeding stock or the young to the altar (unless the god's demand is felt) */
+ const plenty=S.food>S.cit.length*2.5||r22Nud('sacr');if(!plenty)pool=pool.filter(a=>stageOf(a)!=='young');if(!pool.length)return null;
+ /* the people prefer the young: the firstling, the spring lamb */pool.sort((a,b)=>(R22_YOUTH[stageOf(b)]||1)-(R22_YOUTH[stageOf(a)]||1)+Math.random()*.6-.3);return pool[0]}
+function r22AnimalSac(C,why){if(!(K('burial')||(S.fa||[]).some(f=>!f.dead&&f.mem>=2)))return false;const a=r22AnimalFor();if(!a)return false;const R=r22S(),d=SP[a.sp],st=stageOf(a)||'adult';
+ const youth=R22_YOUTH[st]||1,kg=(MEATKG[a.sp]||[10])[0],size=.8+Math.min(1.2,Math.log10(1+kg)*.5);let cnt=0;for(const b of ECO.A)if(!b.dead&&b.sp===a.sp)cnt++;const rar=cnt<6?1.4:1;
+ const v=5*youth*size*rar,pr=r22Adults().sort((x,y)=>y.tr.pi-x.tr.pi)[0];if(!pr)return false;const god=r22God(pr);const age={young:'newborn',juvenile:'young',adult:'grown',old:'old'}[st]||'';
+ const cr=why||r22Crisis();const purpose=SEASON===0||cr.famine&&!cr.war?'firstling':cr.war?'war':cr.plague?'plague':'thanks';
+ try{anDie(a,'hunted')}catch(e){a.dead=1}gcFood&&gcFood(Math.min(kg,60));/* the offering is a feast: all the meat is shared */R.altar=R.altar||{t:S.clock,by:pr.id};R.altar.n=(R.altar.n||0)+1;
+ for(const c of S.cit)if(c.age>8){if(isBel(c))c.b.e=(c.b.e||0)+.05;c.mood=clamp((c.mood||50)+2,0,100)}
+ const txt={firstling:`${pr.n} offered a ${age} ${d.n.toLowerCase()}, the first of the season, to ${god} at the altar stone, and the meat was shared.`,war:`Before facing their enemies, the warriors offered a ${age} ${d.n.toLowerCase()} to ${god} at the altar stone.`,plague:`With sickness in the camp, ${pr.n} offered a ${age} ${d.n.toLowerCase()} to ${god}, begging for the fever to pass.`,thanks:`${pr.n} offered a ${age} ${d.n.toLowerCase()} to ${god} at the altar stone in thanks.`}[purpose];
+ r22Chron(`${d.e} ${txt}`,1);r22Log('asac',txt,d.e);r22Fx(pr,'🔥 offering');
+ const k='asac:'+purpose;if(purpose==='firstling'){r22XP('harvest',v,`Firstling offered: a ${age} ${d.n.toLowerCase()}`,k);r22XP('death',v*.6,`An offering of a ${age} ${d.n.toLowerCase()}`,k)}
+ else if(purpose==='war'){r22XP('war',v,`Blood offering before battle: a ${age} ${d.n.toLowerCase()}`,k);r22XP('death',v*.5,'An offering before battle',k)}
+ else if(purpose==='plague'){r22XP('disease',v,`Offering to end the plague: a ${age} ${d.n.toLowerCase()}`,k);r22XP('death',v*.5,'An offering against the sickness',k)}
+ else{r22XP('death',v,`Offering at the altar: a ${age} ${d.n.toLowerCase()}`,k);r22XP('harvest',v*.3,'An offering of the herd',k)}
+ r22XP('*',1.5,'Your people made an offering to you','asac:any');return true}
+/* human sacrifice: adults (18+) only, never children; valued by WHO, not by age. Only a people whose own faith demands it, or who are pushed hard by omens. */
+function r22Victim(C,R){const ad=r22Adults();const ch=S.chosen&&citById(S.chosen.id);const out=[];
+ if(R.cap.length)out.push({k:'captive',v:18,who:R.cap[0]});
+ for(const c of ad){if(ch&&c===ch)continue;if(c.b.f&&fById(c.b.f)&&fById(c.b.f).gcCult&&c.b.s==='devout'&&c.tr.pi>.7&&Math.random()<.35)out.push({k:'volunteer',v:28,who:c})}
+ const crim=ad.filter(c=>c.tr.A<.22&&Object.values(c.rel||{}).filter(v=>v<-.3).length>=2);if(crim.length)out.push({k:'criminal',v:14,who:pick(crim)});
+ if(C.crisis){const el=ad.filter(c=>c.age>=55&&c!==ch).sort((a,b)=>b.tr.am-a.tr.am)[0];if(el)out.push({k:'elder',v:32,who:el})}
+ if(ch&&r22Ad(ch)&&R.nud.chosenSac>S.clock&&ch.b&&ch.b.s==='devout')out.push({k:'chosen',v:80,who:ch});
+ if(!out.length)return null;out.sort((a,b)=>({captive:5,volunteer:4,criminal:3,elder:2,chosen:6}[b.k])-({captive:5,volunteer:4,criminal:3,elder:2,chosen:6}[a.k]));return out[0]}
+function r22HumanSac(C,force){const R=r22S();if(S.clock-(R.last.hsac||-1e9)<600&&!force)return false;const cultF=(S.fa||[]).find(f=>!f.dead&&(f.gcCult||((f.nat==='w'||f.nat==='d')&&(f.mem||0)>=3)));
+ if(!cultF&&!(r22Nud('sacr')&&C.harsh>.5&&(S.fa||[]).some(f=>!f.dead)))return false;const cr=r22Crisis();C.crisis=cr.war||cr.plague||cr.famine;
+ const V=r22Victim(C,R);if(!V)return false;if(!V.who||!(V.who.age>=R22_ADULT))return false;/* hard rule: adults only, never a child */
+ const lead=cultF&&citById(cultF.ld)||r22Adults().sort((a,b)=>b.tr.pi-a.tr.pi)[0];const god=r22God(lead),fn=cultF?cultF.nm:'the faithful';R.last.hsac=S.clock;R.altar=R.altar||{t:S.clock};R.altar.h=(R.altar.h||0)+1;
+ let name,txt;
+ if(V.k==='captive'){const cp=R.cap.shift();name=cp.n;txt=`At dusk the followers of ${fn} led ${name}, a warrior taken from the ${cp.from}, to the altar stone. The drums fell silent. When the fire was lit again, ${name} was gone, given to ${god}.`;try{if(S.rc&&!S.rc.dead){S.rc.grv=Math.min(1,(S.rc.grv||0)+.35);S.rc.aw=Math.min(1,(S.rc.aw||0)+.2)}}catch(e){}}
+ else{const c=V.who;name=c.n;const how={volunteer:`${name} walked to the altar stone of their own will, singing.`,criminal:`${name}, hated for the harm they had done, was led to the altar stone.`,elder:`In the hour of need, old ${name} was given to the altar stone, as the faith demanded.`,chosen:`${name}, who had climbed to you on the mountain, went to the altar stone believing it was your wish.`}[V.k];
+  txt=`At dusk the followers of ${fn} gathered. ${how} The drums fell silent; when the fire was lit again, ${name} was gone, given to ${god}.`;
+  const kin=Object.keys(c.kin).map(id=>citById(+id)).filter(Boolean);
+  for(const k of kin){k.mood=clamp((k.mood||50)-30,0,100);if(lead&&lead!==k)k.rel[lead.id]=Math.max(-1,(k.rel[lead.id]||0)-.6);addMem(k,{k:'loss',tx:`They gave my ${c.kin[k.id]==='spouse'?'spouse':'kin'} ${name} to the altar. I will not forget.`,c:1})}
+  r22Kill(c,'sacrifice');
+  /* family resentment: some leave for the rivals */for(const k of kin){if(k.age>=R22_ADULT&&Math.random()<(1-k.tr.A)*.35&&S.cit.length>4){if(r22Leave(k)){try{if(S.rc&&!S.rc.dead){const a=rzCit({age:k.age,g:k.g});a.n=k.n}}catch(e){}r22Chron(`🚶 ${k.n} could not forgive the altar and left the band for the ${typeof rzNm==='function'?rzNm():'rivals'}.`,1);r22Log('defect',`${k.n} left over the sacrifice of ${name}`,'🚶')}}}}
+ /* how each person takes it depends on who they are */let ok=0,no=0;for(const c of S.cit){if(c.age<10)continue;const pro=c.tr.pi*.6+(1-c.tr.A)*.4+(c.b.f===(cultF&&cultF.id)?.3:0);if(pro>.6){ok++;if(isBel(c))c.b.e=(c.b.e||0)+.15}else{no++;c.mood=clamp((c.mood||50)-8,0,100);if(c.b.s==='believer'&&c.tr.A>.65&&Math.random()<.3){c.b.s='skeptic';c.b.e=Math.max(0,(c.b.e||0)-.3)}}}
+ S.fear=(S.fear||0)+8;if(no>ok*1.5&&cultF){r22Chron(`😠 Most of the camp turned against ${fn} after the altar; whispers of revolt spread.`,1);r22Log('revolt',`The camp turned against ${fn}`,'😠');for(const c of S.cit)if(c.b.f===cultF.id&&c.tr.A>.5&&Math.random()<.4)leaveFaith(c)}
+ r22Chron(`🌑 ${txt}`,2);r22Log('hsac',txt,'🌑');r22Fx(lead,'🌑','#b58cff');
+ const k='hsac:'+V.k;r22XP('death',V.v,`Human sacrifice (${V.k}): ${name}`,k);if(V.k==='captive')r22XP('war',V.v*.4,`A captive warrior was given to you`,k);if(cr.plague)r22XP('disease',V.v*.5,'A life given to end the plague',k);if(cr.famine)r22XP('harvest',V.v*.3,'A life given for the harvest',k);
+ if(V.k==='chosen'){try{S.energy=Math.max(0,S.energy-30)}catch(e){}}return true}
+/* ---- 2. PLEASURE ---- */
+/* intimacy: consenting adults only (both 18+), always off-screen: the couple goes into a hut, a heart floats up */
+function r22Couples(){const ad=r22Adults(),out=[],seen=new Set();for(const a of ad){if(seen.has(a.id))continue;const sp=r22Spouse(a);if(sp&&r22Ad(sp)&&!seen.has(sp.id)){out.push([a,sp]);seen.add(a.id);seen.add(sp.id);continue}
+  if(sp)continue;for(const b of ad){if(b===a||seen.has(b.id)||b.g===a.g||r22Spouse(b)||a.kin[b.id])continue;if((a.rel[b.id]||0)>.65&&(b.rel[a.id]||0)>.65){out.push([a,b]);seen.add(a.id);seen.add(b.id);break}}}return out}
+function r22Intimacy(C,boost){const ph=phase();if(ph!=='night'&&ph!=='dusk'&&!boost)return false;const cs=r22Couples();if(!cs.length)return false;let done=0;
+ for(const [a,b] of cs){const p=.18*((a.tr.E+b.tr.E+a.tr.A+b.tr.A)/4+.3)*((S.hap||50)/60)*(r22Nud('love')?2:1)*(boost?2:1);if(Math.random()>p)continue;done++;
+  for(const x of[a,b]){x.mood=clamp((x.mood||50)+6,0,100);if(x.nd)x.nd.so=1;r22C(x).it=S.clock}a.rel[b.id]=Math.min(1,(a.rel[b.id]||0)+.05);b.rel[a.id]=Math.min(1,(b.rel[a.id]||0)+.05);
+  r22Fx(a,'💞','#ff8fb8');r22XP('love',1.5,'Lovers shared a night','int');r22XP('pleasure',1.2,'A night of tenderness','int');
+  if(Math.random()<.25){r22Chron(`💞 As night fell, ${a.n} and ${b.n} slipped away to their hut together.`,0);r22Log('int',`${a.n} and ${b.n} spent the night together`,'💞')}
+  /* jealousy: someone else wanted one of them */const riv=S.cit.find(z=>z!==a&&z!==b&&z.age>=R22_ADULT&&((z.rel[a.id]||0)>.6||(z.rel[b.id]||0)>.6)&&!r22Spouse(z));
+  if(riv&&Math.random()<.5){riv.mood=clamp((riv.mood||50)-8,0,100);const t=(riv.rel[a.id]||0)>.6?b:a;riv.rel[t.id]=Math.max(-1,(riv.rel[t.id]||0)-.25);if(Math.random()<.3){r22Chron(`😒 ${riv.n} watched ${a.n} and ${b.n} walk off together and said nothing.`,0);r22Log('jeal',`${riv.n} is jealous of ${t.n}`,'😒')}}
+  /* the same birth path as the base game, for the woman of the pair */const m=a.g==='f'?a:b.g==='f'?b:null;
+  if(m&&m.age<=42&&S.clock-(m.lb||-999)>210&&S.pop<D.cap-.5&&S.food>S.pop*1.2&&S.cit.length<CITMAX&&Math.random()<.04&&r22Spouse(m)){m.lb=S.clock;LIFE.mom=m;S.pop+=1;try{mindsSync()}finally{LIFE.mom=null}}
+  if(done>=2)break}return done>0}
+/* intoxicants: adults only; mood and visions now, habit and idleness later */
+function r22Drugs(C,boost){const known=R22_DRUG.filter(K);if(!known.length)return false;const ph=phase();if(ph==='day'&&!boost)return false;const users=r22Adults().filter(c=>Math.random()<(.15+c.tr.E*.25+c.tr.O*.2+(r22C(c).add||0)*.6)*(boost?1.8:1)).slice(0,8);if(!users.length)return false;
+ const id=pick(known),T=TECH[id],drink=id==='brew'||id==='wine';let vis=0,sick=0;
+ for(const c of users){const r=r22C(c);c.mood=clamp((c.mood||50)+5,0,100);if(c.nd){c.nd.so=1;c.nd.s=Math.max(0,(c.nd.s||1)-.15)}r.hi=S.clock+40;r.add=Math.min(1,(r.add||0)+.02*(.5+(c.tr.N||.5))*(id==='coca'||id==='tobacco'||id==='poppy'?1.6:1));exp(c,'festival');
+  if(!drink&&c.tr.O+c.tr.pi>1&&Math.random()<.5){vis++;exp(c,'vision');const b=c.b;if(b.s==='unaware'&&Math.random()<.4)b.s='curious';else if(b.s==='curious'&&c.tr.pi>.5&&Math.random()<.2)b.s='believer';else if(isBel(b.s?c:c))b.e=(b.e||0)+.15;addMem(c,{k:'saw',tx:`Under the ${T.n.toLowerCase()} I saw the sky open and something looked back at me.`,c:.8})}
+  if(r.add>.7&&Math.random()<.08){sick++;c.mood=clamp((c.mood||50)-10,0,100);if(c.nd)c.nd.pu=Math.max(0,(c.nd.pu||1)-.2)}}
+ S.hap=clamp((S.hap||50)+1,0,100);const lead=users[0];
+ if(Math.random()<.35||vis){const m=drink?`🍻 ${lead.n} passed round the ${id==='wine'?'wine':'beer'}; ${users.length} adults drank, laughed and sang late into the night.`:`🌀 ${users.length} adults shared ${T.n.toLowerCase()} by the fire${vis?`; ${vis} of them saw visions of the sky`:''}.`;r22Chron(m,0);r22Log('drug',m.slice(2),T.i)}
+ if(sick)r22Log('habit',`${sick} ${sick>1?'are':'is'} sick and idle from the habit`,'🥴');
+ r22XP('pleasure',.7+users.length*.2,drink?'Drink and laughter by the fire':'Sacred plants shared by the fire','drug:'+id);if(vis)r22XP('*',vis*1.5,`${vis} saw visions of you`,'vision');return true}
+/* comforts: paint, beads, scents, soft beds, baths and massage */
+function r22Comfort(C){const known=R22_COMF.filter(K);const water=(()=>{try{for(let dy=-6;dy<=6;dy++)for(let dx=-6;dx<=6;dx++){const b=bioAt(VX+dx,VY+dy);if(b===B_RIVER||b===B_LAKE)return true}}catch(e){}return false})();
+ const opts=['massage'].concat(water?['bath']:[]).concat(known);const k=pick(opts);const ppl=r22Adults().filter(c=>Math.random()<.35).slice(0,6);if(!ppl.length)return false;for(const c of ppl)c.mood=clamp((c.mood||50)+3,0,100);
+ const tx={massage:`${ppl[0].n} rubbed aching shoulders with warm fat after the day's work.`,bath:`${ppl.length} people bathed and splashed in the warm shallows.`,paint:`${ppl[0].n} painted bold patterns on the young people's skin.`,adorn:`${ppl[0].n} strung new beads and gave them away as gifts.`,perfume:`The huts smelled of sweet oils tonight.`,bedding:`Fresh fragrant bedding was laid in every hut.`}[k];
+ r22Log('comfort',tx,{massage:'💆',bath:'🛁',paint:'🖌️',adorn:'📿',perfume:'🌸',bedding:'🛏️'}[k]);if(Math.random()<.2)r22Chron(`✨ ${tx}`,0);r22XP('pleasure',.6+known.length*.3,'Comfort: '+k,'comfort:'+k);return true}
+if(typeof lifeHap==='function'){const _lh22=lifeHap;lifeHap=function(){let v=_lh22.apply(this,arguments);try{let n=0;for(const id of R22_COMF.concat(R22_INSTR))if(K(id))n++;v+=Math.min(6,n*.8);if(K('epic'))v+=1;if(K('drama'))v+=1}catch(e){}return v}}
+/* ---- 3. ARTS & ENTERTAINMENT ---- */
+function r22Music(C,boost){const ph=phase();if(ph==='day'&&!boost)return false;const ins=R22_INSTR.filter(K),faith=(S.fa||[]).find(f=>!f.dead&&f.mem>=2);const ppl=S.cit.filter(c=>c.age>=4&&Math.random()<.4+C.fest*.3);if(ppl.length<3)return false;
+ const lead=ppl.slice().sort((a,b)=>r22C(b).tal-r22C(a).tal)[0];const hymn=faith&&Math.random()<.45;
+ for(const c of ppl){c.mood=clamp((c.mood||50)+4,0,100);exp(c,'music');exp(c,'rhythm');exp(c,'fireside');if(hymn){exp(c,'hymn');if(isBel(c))c.b.e=(c.b.e||0)+.03}}r22C(lead).tal=Math.min(1,r22C(lead).tal+.005);
+ const insTx=ins.length?' to '+ins.map(i=>TECH[i].n.toLowerCase()).join(' and '):' with clapping and stamping feet';
+ const m=hymn?`🎶 ${lead.n} led a hymn to ${r22God(lead)}${insTx}; ${ppl.length} voices joined in.`:`🎶 Around the fire ${lead.n} started a song${insTx}, and ${ppl.length} people sang and danced.`;
+ if(Math.random()<.22)r22Chron(m,0);r22Log(hymn?'hymn':'music',m.slice(3),hymn?'🙏':'🎶');
+ r22XP('pleasure',.7+ins.length*.4+(ppl.length>8?.3:0),hymn?'A hymn sung in your honour':'Music and dancing by the fire',hymn?'hymn':'music');if(hymn)r22XP('*',.8,`Your people sang a hymn to you`,'hymn:any');r22XP('peace',1,'Music brought everyone together','music:p');r22XP('love',.6,'Couples danced by the fire','music:l');return true}
+function r22Poem(C){if(!K('story'))return false;const st=S.cit.filter(c=>c.age>=14&&(c.job==='storyteller'||(c.sk.l||0)>.3||c.tr.st>.6)).sort((a,b)=>r22C(b).tal-r22C(a).tal)[0];if(!st)return false;
+ const acts=((S.p14&&S.p14.log)||[]).map(x=>x.id).concat((S.gact||[]).map(a=>a.k)).filter(Boolean);const deed=acts.length?acts[Math.floor(Math.random()*Math.min(6,acts.length))]:null;const ep=K('epic');
+ const what=deed?((KN&&KN[deed])||(POW[deed]&&POW[deed].n.toLowerCase())||'the day the sky moved'):pick(['the great hunt','the ancestors','the long winter','the first fire','a lost lover']);
+ let conv=0;if(deed){for(const c of S.cit){if(c.age<8)continue;if(c.b.s==='unaware'&&Math.random()<.12*(ep?1.5:1)){c.b.s='curious';conv++}else if(c.b.s==='curious'&&Math.random()<.05*(ep?1.5:1)){c.b.s='believer';conv++}}}
+ const m=`🪶 ${st.n} ${ep?'chanted a long epic':'made a poem'} about ${what}${deed?', and the listeners looked up at the sky':''}.${conv?` ${conv} began to wonder about ${r22God(st)}.`:''}`;r22Chron(m,0);r22Log('poem',m.slice(3),'🪶');r22C(st).tal=Math.min(1,r22C(st).tal+.01);exp(st,'fireside');
+ r22XP('pleasure',ep?2.5:1.5,'A poem by the fire','poem');if(deed){const dom=gcDef&&gcDef()&&gcDef().acts.includes(deed);r22XP('*',(3+conv*2)*(dom?1.5:1),`A poem about your ${what} spread belief`,'poem:god')}return true}
+function r22Drama(C){if(!K('drama'))return false;const act=S.cit.filter(c=>c.age>=12&&c.tr.E>.45).slice(0,5);if(act.length<2)return false;const topic=pick(['the great hunt','the anger of the sky','how fire was found','the first ancestors','a love that crossed two tribes']);
+ for(const c of S.cit)c.mood=clamp((c.mood||50)+5,0,100);const m=`🎭 ${act[0].n} and ${act.length-1} others performed a masked play about ${topic}; the whole camp watched.`;r22Chron(m,0);r22Log('drama',m.slice(3),'🎭');
+ r22XP('pleasure',6,'A masked play by the fire','drama');r22XP('peace',2,'The whole camp laughed together','drama:p');r22XP('love',1,'A love story moved the crowd','drama:l');r22XP('*',1.5,'Your deeds were acted out','drama:any');return true}
+function r22Art(C){const art=S.cit.filter(c=>c.age>=12&&(r22C(c).tal>.45||r22C(c).ins>S.clock));if(!art.length)return false;const a=pick(art),opts=[];if(K('art'))opts.push('paint');if(K('carving'))opts.push('carve');if(K('adorn'))opts.push('beads');if(!opts.length)return false;const k=pick(opts),r=r22C(a);
+ const mp=Math.random()<r.tal*.25;r.tal=Math.min(1,r.tal+.01);const m={paint:`${a.n} painted ${pick(['a herd of horses','the hunters and the deer','handprints of the whole family','the sky god'])} on the rock`,carve:`${a.n} carved ${pick(['a little figure of a mother','a lion-headed man','a horse from ivory','a figure of the god'])}`,beads:`${a.n} made a necklace of ${pick(['shells','wolf teeth','red stones'])}`}[k]+(mp?', so fine that people came from every fire to see it.':'.');
+ if(mp||Math.random()<.3)r22Chron(`🖌️ ${m}`,mp?1:0);r22Log('art',m,'🖌️');r22XP('pleasure',mp?8:3,mp?'A masterpiece: '+m:'Art: '+m,mp?'art22:mp':'art22');r22XP('love',k==='carve'?1.5:.5,'A gift of art','art22:l');r22XP('tech',.8,'Skilled hands improved','art22:t');return true}
+/* ---- 4. BLOOD SPORTS ---- */
+function r22Str(c){const r=r22C(c);return(c.g==='m'?1:.8)*(c.age<46?1:c.age<56?.8:.55)*(1+(c.sk.h||0)*.8)*(.85+.3*(1-c.tr.fe))*(1+Math.min(.4,r.rep*.05))*(.75+.5*Math.random())*(c.nd?.7+.3*(c.nd.h||1):1)}
+function r22Ring(){const R=r22S();if(!R.ring&&R.fights>=4&&S.cit.length>=8){const sp=r22PickSpot();R.ring={t:S.clock,lv:1,dx:sp[0],dy:sp[1]};const m='The people marked out a fighting ring of stones beside the camp, about 9 m across, with a bank of earth for the crowd.';r22Chron('🏟️ '+m,1);r22Log('ring',m,'🏟️');r22XP('war',8,'A fighting ring was built','ring');r22XP('pleasure',6,'A place for games and spectacle','ring')}
+ if(R.ring&&R.ring.lv===1&&K('masonry')&&R.fights>=12&&S.cit.length>=16){R.ring.lv=2;R.ring.t2=S.clock;const m='The fighting ring was rebuilt in stone: a true arena 24 m across, with tiers of seats for the whole people.';r22Chron('🏟️ '+m,2);r22Log('ring',m,'🏟️');r22XP('war',15,'A stone arena rose','arena');r22XP('pleasure',12,'A stone arena for spectacles','arena')}}
+const r22Arena=()=>!!(S.r22&&S.r22.ring)||(S.bld||[]).some(b=>b.t==='arena'&&!b.ruin&&b.prog>=1);
+function r22Games(C){if(phase()!=='day')return false;const ys=S.cit.filter(c=>c.age>=14&&c.age<45&&!(typeof bdBusy==='function'&&bdBusy(c)));if(ys.length<2)return false;const a=pick(ys),b=pick(ys.filter(x=>x!==a));if(!b)return false;const R=r22S();R.fights++;
+ const kind=pick(['wrestled','raced','threw stones at a mark with','ran the long course against']);const w=r22Str(a)>r22Str(b)?a:b,l=w===a?b:a;r22C(w).rep+=.2;r22C(w).wins++;for(const c of S.cit)if(Math.random()<.5)c.mood=clamp((c.mood||50)+2,0,100);
+ const m=`${a.n} ${kind} ${b.n} while the camp cheered; ${w.n} won.`;if(Math.random()<.2)r22Chron('🤼 '+m,0);r22Log('games',m,'🤼');r22XP('pleasure',1.8,'Games and contests','games');r22XP('war',1.5,'Young fighters tested their strength','games:w');r22XP('peace',1,'A friendly contest','games:p');r22Ring();return true}
+function r22Duel(C){const ad=r22Adults().filter(c=>!(typeof bdBusy==='function'&&bdBusy(c)));let pair=null;for(const a of ad){for(const b of ad){if(a===b||a.kin[b.id])continue;if((a.rel[b.id]||0)<-.4&&(b.rel[a.id]||0)<-.3&&(a.tr.A+b.tr.A)<1.1){pair=[a,b];break}}if(pair)break}if(!pair)return false;
+ const peace=(typeof GCX!=='undefined'&&(GCX.noRaid||GCX.calm))?.5:1;if(Math.random()>C.harsh*peace*(r22Nud('fight')?1.6:1))return false;const[a,b]=pair,R=r22S();R.fights++;
+ const sa=r22Str(a)+(R.champ===a.id?.3:0),sb=r22Str(b)+(R.champ===b.id?.3:0),w=sa>sb?a:b,l=w===a?b:a;const yield_=Math.random()<.15+l.tr.fe*.25;
+ r22C(w).rep+=1;r22C(w).wins++;for(const c of S.cit)c.mood=clamp((c.mood||50)+(Math.random()<.6?2:-2),0,100);const where=r22Arena()?'in the fighting ring':'beside the camp';
+ if(yield_){const m=`${a.n} and ${b.n} fought ${where} over an old grudge. ${l.n} threw down their weapon and begged for life; ${w.n} spared them.`;r22Chron('🗡️ '+m,1);r22Log('duel',m,'🗡️');w.rel[l.id]=0;l.rel[w.id]=-.2;r22XP('war',6,`Duel: ${w.n} defeated ${l.n}`,'duel');r22XP('pleasure',3,'The crowd watched a duel','duel:x');r22XP('peace',2,'Mercy in the ring','duel:mercy')}
+ else{r22C(w).kills++;const m=`${a.n} and ${b.n} fought to the death ${where} over an old grudge. ${l.n} fell and did not rise; ${w.n} walked away with blood on their spear and a fearsome name.`;r22Kill(l,'duel');r22Chron('🗡️ '+m,1);r22Log('duel',m,'🗡️');r22XP('war',10,`Duel to the death: ${w.n} defeated ${l.n}`,'duel');r22XP('death',8,`${l.n} died in a duel`,'duel:d');r22XP('pleasure',4,'The crowd watched a duel to the death','duel:x')}
+ r22Ring();return true}
+function r22Gladiator(C){if(!r22Arena())return false;const R=r22S();const champ=citById(R.champ);const pool=r22Adults().filter(c=>c.age<50&&c.tr.am+(1-c.tr.fe)>1&&!(typeof bdBusy==='function'&&bdBusy(c)));
+ let foe=null,foeN='';if(R.cap.length&&Math.random()<.6){foe=null;foeN=R.cap[0].n+' the captive'}else{foe=pick(pool.filter(c=>c!==champ));if(!foe)return false;foeN=foe.n}
+ const f1=champ&&r22Ad(champ)?champ:pick(pool.filter(c=>c!==foe));if(!f1)return false;R.fights++;const lethal=C.harsh>.62&&!foe&&Math.random()<.6;
+ const s1=r22Str(f1)+(R.champ===f1.id?.3:0),s2=foe?r22Str(foe):.9+Math.random()*.5;const win=s1>=s2;for(const c of S.cit)c.mood=clamp((c.mood||50)+5,0,100);S.hap=clamp((S.hap||50)+1.5,0,100);
+ let m;if(win){r22C(f1).rep+=1.2;r22C(f1).wins++;if(!R.champ||r22C(f1).rep>r22C(citById(R.champ)||f1).rep)R.champ=f1.id;
+  if(lethal){const cp=R.cap.shift();m=`In the arena ${f1.n} fought ${cp.n}, a captive of the ${cp.from}, to the death. ${cp.n} fell; the crowd roared ${f1.n}'s name.`;r22C(f1).kills++;r22XP('death',7,'A captive died in the arena','glad:d');try{if(S.rc)S.rc.grv=Math.min(1,(S.rc.grv||0)+.15)}catch(e){}}
+  else m=`In the arena ${f1.n} fought ${foeN} until ${foe?foe.n+' yielded':'the captive yielded'}; the crowd roared ${f1.n}'s name.`}
+ else{if(foe){r22C(foe).rep+=1.2;r22C(foe).wins++;R.champ=foe.id}m=`In the arena ${foeN} beat ${f1.n} to the ground; ${f1.n} yielded and the crowd chose a new favourite.`;if(typeof bodyHurt==='function'){}}
+ r22Chron('🏟️ '+m,1);r22Log('glad',m,'🏟️');r22XP('pleasure',4,'A gladiator fight: the crowd roared','glad');r22XP('war',6,'Gladiators honed the arts of war','glad:w');r22Ring();return true}
+/* ---- 5. EXTRAS ---- */
+function r22FuneralGames(C){const R=r22S();const g=S.camp&&S.camp.graves&&S.camp.graves[S.camp.graves.length-1];if(!g||S.clock-g.t>120||R.last.fg===g.t)return false;R.last.fg=g.t;const m=`Funeral games were held for ${g.n}: races, wrestling and a feast by the cairn.`;r22Chron('🏃 '+m,0);r22Log('fgames',m,'🏃');for(const c of S.cit)c.mood=clamp((c.mood||50)+3,0,100);r22XP('death',3,'Funeral games honoured the dead','fgames');r22XP('war',2,'Funeral games','fgames:w');r22XP('pleasure',2,'Funeral games','fgames:x');return true}
+function r22Pilgrim(C,force){const f=(S.fa||[]).find(f=>!f.dead&&f.hx!=null&&(f.mem||0)>=4);if(!f)return false;const ms=S.cit.filter(c=>c.b.f===f.id&&c.age>=12&&Math.random()<.5);if(ms.length<2&&!force)return false;for(const c of ms){c.b.e=(c.b.e||0)+.1;c.mood=clamp((c.mood||50)+4,0,100)}
+ const m=`${ms.length} followers of ${f.nm} walked in pilgrimage to their sacred ground and came home glowing.`;r22Chron('🚶 '+m,0);r22Log('pilg',m,'🚶');r22XP('*',2+ms.length*.15,'A pilgrimage in your honour','pilg');r22XP('peace',2.5,'Pilgrims walked in peace','pilg:p');return true}
+function r22Oath(C){const cr=r22Crisis();if(!cr.war)return false;const R=r22S();if(R.oath>S.clock)return false;const ws=r22Adults().filter(c=>c.age<50&&(c.g==='m'||c.tr.am>.6)).slice(0,8);if(ws.length<2)return false;R.oath=S.clock+300;
+ const m=`${ws.length} warriors swore an oath before ${r22God(ws[0])} to stand together against the ${typeof rzNm==='function'?rzNm():'enemy'}.`;r22Chron('🤞 '+m,0);r22Log('oath',m,'🤞');r22XP('war',3,'Warriors swore an oath','oath');r22XP('*',1,'Oaths sworn in your name','oath:any');return true}
+function r22Ordeal(C){const ac=r22Adults().filter(c=>Object.values(c.rel||{}).filter(v=>v<-.4).length>=2);if(!ac.length||C.harsh<.35)return false;const c=pick(ac);const kind=pick(['carry a hot stone three paces','plunge an arm into the cold river and hold it there','walk between two fires']);
+ const pass=Math.random()<.55+c.tr.pi*.2;if(pass){for(const id in c.rel)if(c.rel[id]<0)c.rel[id]=Math.min(0,c.rel[id]+.4)}else{c.mood=clamp((c.mood||50)-12,0,100);if(c.bd&&typeof bodyHurt==='function'){}}
+ const m=`Accused by their neighbours, ${c.n} had to ${kind}. ${pass?'They came through unhurt, and the camp called them innocent.':'They failed the ordeal and live under a cloud of shame.'}`;r22Chron('⚖️ '+m,0);r22Log('ordeal',m,'⚖️');r22XP('peace',4,'A dispute was settled by ordeal','ordeal');r22XP('*',1.5,'The people trusted you to judge','ordeal:any');return true}
+function r22HarvestFest(C,force){if(SEASON!==2&&!force)return false;const R=r22S();if(R.last.hf>S.clock-200&&!force)return false;if(!(K('agri')||S.food>S.cit.length*5)&&!force)return false;R.last.hf=S.clock;
+ for(const c of S.cit)c.mood=clamp((c.mood||50)+6,0,100);S.hap=clamp((S.hap||50)+3,0,100);const m=`The ${K('agri')?'harvest':'autumn plenty'} was celebrated with a great festival of food, music and dancing.`;r22Chron('🌾 '+m,1);r22Log('hfest',m,'🌾');
+ r22XP('harvest',12,'A harvest festival','hfest');r22XP('pleasure',6,'A harvest festival','hfest:x');r22XP('love',2,'Lovers met at the harvest festival','hfest:l');return true}
+function r22Treaty(C){const R=S.rc;if(!R||R.dead||!R.ag||R.ag.length<6||R.tb)return false;if(!(K('trade')||(R.aw||0)>.5))return false;if((R.grv||0)>.3)return false;const last=(R.war&&R.war[0]&&R.war[0].t)||-1e9;if(S.clock-last<600)return false;const Q=r22S();if(S.clock-(Q.last.treaty||-1e9)<900)return false;
+ const single=r22Adults().filter(c=>!r22Spouse(c)&&c.age<40);if(!single.length)return false;const a=pick(single);const b=R.ag.find(x=>x.age>=R22_ADULT&&x.age<40&&!x.sp&&x.g!==a.g);if(!b)return false;Q.last.treaty=S.clock;
+ const i=R.ag.indexOf(b);R.ag.splice(i,1);try{rzLost(b)}catch(e){}const k=r22Join(b.age,b.n);if(!k)return false;k.g=b.g;link(a,k,'spouse','spouse',.9);R.grv=0;R.aw=Math.min(1,(R.aw||0)+.2);
+ const m=`A peace was sealed with the ${rzNm()}: ${b.n} of their people married ${a.n}, and both camps feasted together.`;r22Chron('💍 '+m,2);r22Log('treaty',m,'💍');r22XP('peace',20,'A peace treaty sealed by marriage','treaty');r22XP('love',12,'A marriage joined two peoples','treaty:l');return true}
+function r22Heal(C,force){if(!(K('herbs')||force))return false;const sick=S.cit.filter(c=>c.bd&&Object.values(c.bd.dz||{}).some(z=>z.on));if(!sick.length)return false;const h=S.cit.filter(c=>c.age>=14&&((c.sk.he||0)>.2||c.job==='healer')).sort((a,b)=>(b.sk.he||0)-(a.sk.he||0))[0]||r22Adults()[0];if(!h)return false;
+ for(const c of sick.slice(0,4)){c.bd.care=S.clock+90;c.mood=clamp((c.mood||50)+3,0,100)}const m=`${h.n} sang healing chants over ${sick.length} sick ${sick.length>1?'people':'person'}, with smoke of herbs and cool water.`;r22Chron('🌿 '+m,0);r22Log('heal',m,'🌿');
+ r22XP('disease',3,'A healing ritual against the sickness','healrite');r22XP('peace',1.2,'The sick were cared for','healrite:p');r22XP('*',.5,'Prayers for healing','healrite:any');return true}
+function r22Wedding(){const R=r22S();if(!R.wed.length)return false;R.wed.shift();for(const c of S.cit)c.mood=clamp((c.mood||50)+3,0,100);const m='The camp held a wedding feast: songs, gifts of beads and dancing until the fire burned low.';r22Chron('💒 '+m,0);r22Log('wed',m,'💒');r22XP('love',6,'A wedding feast','wed');r22XP('pleasure',3,'A wedding feast','wed:x');r22XP('*',1,'Vows sworn before you','wed:any');return true}
+function r22Coming(C){const R=r22S();const cs=S.cit.filter(c=>c.age>=14&&c.age<16&&!R.coa[c.id]);if(!cs.length)return false;const c=cs[0];R.coa[c.id]=S.clock;
+ const opt=[['hunt',`${c.n} went alone into the wild and came back with game: now counted among the hunters.`]];if(K('paint'))opt.push(['mark',`${c.n} received the marks of adulthood in ochre and ash.`]);if(R22_DRUG.some(K)&&c.tr.pi>.5)opt.push(['vision',`${c.n} fasted alone on the hill until a vision came.`]);opt.push(['vigil',`${c.n} kept a night vigil by the fire and was welcomed as a grown member of the band.`]);
+ const[k,m]=pick(opt);r22Chron('🌄 '+m,0);r22Log('coa',m,'🌄');exp(c,k==='vision'?'vision':'fireside');if(k==='hunt'){r22XP('war',3,'A coming-of-age hunt','coa:w');r22XP('harvest',2,'A coming-of-age hunt','coa:h')}else if(k==='mark')r22XP('pleasure',2,'Marks of adulthood','coa:x');else r22XP('*',2,'A coming-of-age rite before you','coa');return true}
+/* ---- the scheduler: every ~12 s of sim time the people may do something, by their own temperament ---- */
+const R22_EV=[
+ ['music',  C=>.55*(.5+C.fest)*(r22Nud('fest')?1.5:1), r22Music],
+ ['int',    C=>.5*(.4+C.love)*(r22Nud('love')?1.5:1), r22Intimacy],
+ ['drug',   C=>.28*(.3+C.fest)*(r22Nud('fest')?1.5:1), r22Drugs],
+ ['comfort',C=>.22*(.5+C.fest), r22Comfort],
+ ['poem',   C=>.12*(.4+C.art), r22Poem],
+ ['drama',  C=>.1*(.4+C.art), r22Drama],
+ ['art',    C=>.12*(.4+C.art)*(r22Nud('art')?2:1), r22Art],
+ ['games',  C=>.16*(.4+C.harsh*.6+C.fest*.4)*(r22Nud('fight')?2:1), r22Games],
+ ['duel',   C=>.06*C.harsh, r22Duel],
+ ['glad',   C=>.08*(.3+C.harsh)*(r22Nud('fight')?2:1), r22Gladiator],
+ ['asac',   C=>(S.clock-(r22S().last.asac||-1e9)<(r22Nud('sacr')?60:150)?0:.07)*(.3+C.piety)*(r22Nud('sacr')?3:1), r22AnimalSac],
+ ['hsac',   C=>(C.harsh<.4&&!r22Nud('sacr')?.3:1)*.035*(C.cult+(r22Nud('sacr')?.5:0))*(.5+C.harsh), r22HumanSac],
+ ['fgames', C=>.5, r22FuneralGames],
+ ['pilg',   C=>(S.clock-(r22S().last.pilg||-1e9)<240?0:.03)*(.5+C.piety)*(r22Nud('pilg')?3:1), r22Pilgrim],
+ ['oath',   C=>.25, r22Oath],
+ ['ordeal', C=>.03*(.3+C.harsh), r22Ordeal],
+ ['hfest',  C=>.2, r22HarvestFest],
+ ['treaty', C=>.05*(.4+C.love+C.merci), r22Treaty],
+ ['heal',   C=>.25*(r22Nud('heal')?2:1), r22Heal],
+ ['wed',    C=>.8, r22Wedding],
+ ['coa',    C=>.5, r22Coming]];
+let R22_T=0,R22_CULT=null;
+function r22Tick(){if(!S||!S.lv9||!S.camp||!S.cit||S.cit.length<2)return;const R=r22S();const C=R22_CULT=r22Cult(S.cit,S.fa);let n=0;
+ for(const[k,pf,fn]of R22_EV.slice().sort(()=>Math.random()-.5)){if(n>=2)break;let p=0;try{p=pf(C)}catch(e){}if(Math.random()>=p)continue;try{if(fn(C)){n++;R.last[k]=S.clock}}catch(e){console.warn('r22',k,e)}}
+ /* addiction: those who have the habit and go without suffer for it */for(const c of S.cit){const r=c.r22;if(!r||!(r.add>0))continue;if(r.hi<S.clock&&r.add>.5){c.mood=clamp((c.mood||50)-1.5,0,100);if(c.nd&&Math.random()<.2)c.nd.pu=Math.max(0,(c.nd.pu||1)-.05)}r.add=Math.max(0,r.add-.002)}
+ /* captives who are not used are eventually adopted into the band */if(R.cap.length&&S.clock-R.cap[0].t>1200){const cp=R.cap.shift();const k=r22Join(cp.age,cp.n);if(k){r22Chron(`🤝🏽 ${cp.n}, once a captive of the ${cp.from}, was adopted into the band.`.replace('🤝🏽','🫱'),0);r22Log('adopt',`${cp.n} was adopted`,'🫱')}}
+ if(R.champ&&!citById(R.champ))R.champ=0;try{r22PowSync()}catch(e){}}
+if(typeof planetTick==='function'){const _pt22=planetTick;planetTick=function(dt){_pt22.apply(this,arguments);try{if(!S||!S.lv9)return;R22_T+=dt;if(R22_T>=12){R22_T=0;r22Tick()}}catch(e){console.warn('r22 tick',e)}}}
+/* ---- rivals and tribes: the same rites, run on their own people (no god, no XP; just their mood, faith and strength) ---- */
+function r22Rival(){const R=S.rc;if(!R||R.dead||!R.ag||R.ag.length<3)return;const Q=R.r22=R.r22||{champ:0,rep:0,fights:0,ring:0,cap:[],last:{}};const C=r22Cult(R.ag,[]);const ad=R.ag.filter(a=>a.age>=R22_ADULT);const kn=id=>rzK(id);
+ const exAll=(k,p)=>{for(const a of R.ag)if(a.age>=4&&Math.random()<p)rzEx(a,k)};
+ if(Math.random()<.5*(.5+C.fest)){exAll('music',.5);exAll('rhythm',.4);exAll('fireside',.4);R.hap=clamp((R.hap||50)+1,5,95)}
+ if(R22_DRUG.some(kn)&&Math.random()<.25){exAll('festival',.3);R.hap=clamp((R.hap||50)+1,5,95);for(const a of ad)if(Math.random()<.1)a.r22a=Math.min(1,(a.r22a||0)+.05)}
+ if(Math.random()<.15*(.4+C.fest))exAll('festival',.4);
+ if(kn('burial')&&Math.random()<.06*(.3+C.piety)){R.food=Math.max(0,(R.food||0)-3);R.hap=clamp((R.hap||50)+2,5,95);rzLog('🐐 They made an animal offering at their altar.',0)}
+ if(kn('burial')&&C.harsh>.6&&Math.random()<.01){const v=Q.cap.length?null:ad.filter(a=>a.tr.pi>.75&&a.tr.A<.4)[0];if(Q.cap.length){const cp=Q.cap.shift();rzLog(`🌑 They gave their captive ${cp.n} to their gods.`,1);if((R.aw||0)>.5){r22Chron(`🌑 Word came that the ${rzNm()} gave ${cp.n}, taken from your people, to their gods.`,1);for(const c of S.cit)if(c.age>12)c.mood=clamp((c.mood||50)-4,0,100)}}else if(v&&v.age>=R22_ADULT){rzDie(v,'sacrifice');rzLog(`🌑 ${v.n} was given to their gods.`,1)}}
+ /* contests and duels: their champion earns a name exactly as ours does */
+ if(Math.random()<.14*(.4+C.harsh)){const ys=R.ag.filter(a=>a.age>=14&&a.age<45);if(ys.length>=2){const a=pick(ys),b=pick(ys.filter(x=>x!==a));if(b){Q.fights++;const w=(a.sk.h||0)+Math.random()>(b.sk.h||0)+Math.random()?a:b;if(w.age>=R22_ADULT&&(!Q.champ||w.id===Q.champ||Math.random()<.3)){Q.champ=w.id;Q.rep=Math.min(8,Q.rep+.3)}}}}
+ if(Math.random()<.04*C.harsh&&ad.length>=4){const a=pick(ad),b=pick(ad.filter(x=>x!==a&&x.sp!==a.id));if(b&&a.tr.A+b.tr.A<1){Q.fights++;const l=Math.random()<.5?a:b,w=l===a?b:a;if(Math.random()<.8){rzDie(l,'wounds');rzLog(`🗡️ ${w.n} killed ${l.n} in a duel.`,0)}Q.champ=w.id;Q.rep=Math.min(8,Q.rep+.6)}}
+ if(R.war&&R.war[0]&&S.clock-R.war[0].t<300&&!(Q.oath>S.clock)&&Math.random()<.3){Q.oath=S.clock+300;rzLog('🤞 Their warriors swore an oath to stand together.',0)}
+ if(!Q.ring&&Q.fights>=4&&R.ag.length>=10)Q.ring=1;if(Q.ring===1&&rzK('masonry')&&Q.fights>=12)Q.ring=2;if(Q.ring&&Math.random()<.06)R.hap=clamp((R.hap||50)+2,5,95);
+ /* the same off-screen intimacy and the same small chance of a child */
+ const cps=ad.filter(a=>a.g==='f'&&a.sp&&a.age<=42);for(const m of cps){if(Math.random()<.18*.5){const f=rzById(m.sp);if(!f||f.age<R22_ADULT)continue;R.hap=clamp((R.hap||50)+.3,5,95);if(S.clock-(m.lb||-999)>210&&R.ag.length<rzCap()-.5&&(R.food||0)>R.ag.length*1.2&&R.ag.length<CITMAX&&Math.random()<.04){m.lb=S.clock;const k=rzCit({age:0,pa:[m,f]});k.par=[m.id,f.id];R.st.b++}}}
+ if(Q.champ&&!rzById(Q.champ)){Q.champ=0;Q.rep=0}}
+if(typeof rzStep==='function'){const _rs22=rzStep;rzStep=function(){_rs22.apply(this,arguments);try{const R=S.rc;R.r22t=(R.r22t||0)+RZ.DT;if(R.r22t>=12){R.r22t=0;r22Rival()}}catch(e){console.warn('r22 rival',e)}}}
+/* champions and oaths in battle: same small, capped bonus on both sides */
+if(typeof rzSide==='function'){const _rsd22=rzSide;rzSide=function(P,att,ids){const o=_rsd22.apply(this,arguments);try{if(!o||!o.n)return o;let m=0;
+  if(P){const Q=S.r22;if(Q){const ch=citById(Q.champ);if(ch&&o.list.some(f=>f.a===ch))m+=Math.min(.05,r22C(ch).rep*.01);if(Q.oath>S.clock)m+=.02}}
+  else{const Q=S.rc&&S.rc.r22;if(Q){const ch=Q.champ&&rzById(Q.champ);if(ch&&o.list.some(f=>f.a===ch))m+=Math.min(.05,Q.rep*.01);if(Q.oath>S.clock)m+=.02}}
+  m=Math.min(.07,m);if(m>0){o.tot*=1+m;o.r22=m}}catch(e){}return o}}
+/* captives: a won battle may bring back an adult enemy warrior; the rivals can do the same to you */
+if(typeof rzRec==='function'){const _rr22=rzRec;rzRec=function(by,res,att,dfn,why){const r=_rr22.apply(this,arguments);try{const R=S.rc;if(!R||R.dead)return r;const pWin=(by==='p'&&res.win==='a')||(by!=='p'&&res.win!=='a');const Q=r22S();R.r22=R.r22||{champ:0,rep:0,fights:0,ring:0,cap:[],last:{}};
+  if(pWin&&Math.random()<.35){const a=R.ag.filter(a=>a.age>=R22_ADULT&&a.age<50).sort(()=>Math.random()-.5)[0];if(a){R.ag.splice(R.ag.indexOf(a),1);try{rzLost(a)}catch(e){}Q.cap.push({n:a.n,age:a.age,g:a.g,from:rzNm(),t:S.clock});r22Chron(`⛓️ Your warriors brought back ${a.n}, an enemy warrior, as a captive.`,1);r22Log('captive',`${a.n} was taken captive`,'⛓️');r22XP('war',4,'A captive was taken','captive')}}
+  else if(!pWin&&Math.random()<.25){const c=S.cit.filter(c=>c.age>=R22_ADULT&&c.age<50&&!(S.chosen&&S.chosen.id===c.id)).sort(()=>Math.random()-.5)[0];if(c&&S.cit.length>4){const nm=c.n,age=c.age;if(r22Leave(c)){R.r22.cap.push({n:nm,age,t:S.clock});r22Chron(`⛓️ The ${rzNm()} dragged ${nm} away as a captive.`,1);r22Log('captive',`${nm} was taken by the ${rzNm()}`,'⛓️')}}}
+  if(R.r22.cap.length&&S.clock-R.r22.cap[0].t>1200){const cp=R.r22.cap.shift();const a=rzCit({age:cp.age});a.n=cp.n}}catch(e){console.warn('r22 rec',e)}return r}}
+/* ---- class rite powers (unlocked at class level 2 for the matching domain): nudges, never commands ---- */
+const R22_POW={death:'r_demand',pleasure:'r_bacchanal',war:'r_champion',love:'r_muse',peace:'r_pilgrim',tech:'r_melody',harvest:'r_firstfruits',disease:'r_healrite'};
+Object.assign(GCP,{r_demand:{n:'Demand Sacrifice',e:'🌑',c:40,cd:600},r_bacchanal:{n:'Bacchanal',e:'🍷',c:45,cd:500},r_champion:{n:"Champion's Blessing",e:'🏆',c:35,cd:400,r:5,own:1},r_muse:{n:"Lover's Muse",e:'💘',c:30,cd:300,r:5,own:1},
+ r_pilgrim:{n:'Call to Pilgrimage',e:'🚶',c:35,cd:500},r_melody:{n:'Divine Melody',e:'🎶',c:30,cd:300,r:5,own:1},r_firstfruits:{n:'Harvest Festival',e:'🌾',c:35,cd:500},r_healrite:{n:'Healing Rite',e:'🌿',c:30,cd:240,r:5,own:1}});
+const r22Nudge=(k,d)=>{const R=r22S();R.nud[k]=Math.max(R.nud[k]||0,S.clock)+d};
+Object.assign(GCF,{
+ r_demand:(x,y)=>{if(!S.cit.length)return false;r22Nudge('sacr',480);const ch=S.chosen&&citById(S.chosen.id);if(ch&&ch.b.s==='devout'&&r22Ad(ch)&&Math.random()<.25)r22S().nud.chosenSac=S.clock+300;const C=r22Cult(S.cit,S.fa);
+  const did=r22AnimalSac(C,'thanks');r22Chron(`🌑 A cold wind moved through the camp at dusk; the people felt the dark one hungry.${did?'':' They wondered what to give.'}`,0);return'The dark one hungers. Your people will decide what to give.'},
+ r_bacchanal:(x,y)=>{if(S.cit.length<3)return false;r22Nudge('fest',360);const C=r22Cult(S.cit,S.fa);let n=0;if(r22Music(C,1))n++;if(r22Drugs(C,1))n++;if(r22Intimacy(C,1))n++;if(r22Comfort(C))n++;for(const c of S.cit)c.mood=clamp((c.mood||50)+4,0,100);return n?'The night came alive with music and revelry.':'A restless joy stirred the camp.'},
+ r_champion:(x,y)=>{let c=gcNear(x,y,5,c=>r22Ad(c)&&c.age<=50).sort((a,b)=>r22C(b).rep-r22C(a).rep||(b.sk.h||0)-(a.sk.h||0))[0];if(!c)c=S.cit.filter(c=>r22Ad(c)&&c.age<=50).sort((a,b)=>r22C(b).rep-r22C(a).rep)[0];if(!c)c=r22Adults()[0];if(!c)return false;r22C(c).rep+=1.5;r22S().champ=c.id;c.sk.h=Math.min(1,(c.sk.h||0)+.1);addMem(c,{k:'saw',tx:'Light poured over me in front of everyone. I will be the one who fights for us.',c:1});r22Fx(c,'🏆','#ffd34d');r22Nudge('fight',240);return c.n+' glows with the favour of the sky.'},
+ r_muse:(x,y)=>{const near=gcNear(x,y,5,r22Ad);if(!near.length)return false;let n=0;for(const a of near)for(const b of near){if(a!==b&&a.g!==b.g&&!a.kin[b.id]&&!r22Spouse(a)&&!r22Spouse(b)&&(a.rel[b.id]||0)>.2){a.rel[b.id]=Math.min(1,a.rel[b.id]+.25);n++}}for(const c of near){c.mood=clamp((c.mood||50)+3,0,100);const r=r22C(c);r.ins=S.clock+300;r.tal=Math.min(1,r.tal+.1)}r22Nudge('love',300);r22Nudge('art',300);return n?'Hearts and hands stir with inspiration.':'A warm, restless feeling settles over them.'},
+ r_pilgrim:(x,y)=>{r22Nudge('pilg',400);const ok=r22Pilgrim(r22Cult(S.cit,S.fa),1);return ok?'Your faithful set out for their sacred ground.':'The faithful feel drawn to a holy place.'},
+ r_melody:(x,y)=>{const near=gcNear(x,y,5);if(!near.length)return false;for(const c of near){exp(c,'music',1);exp(c,'rhythm',1);const r=r22C(c);r.ins=S.clock+300;r.tal=Math.min(1,r.tal+.08)}r22Nudge('fest',200);r22Music(r22Cult(S.cit,S.fa),1);return'A melody nobody taught them hums in their heads.'},
+ r_firstfruits:(x,y)=>{if(!S.cit.length)return false;const ok=r22HarvestFest(r22Cult(S.cit,S.fa),1);r22Nudge('fest',200);return ok?'The people gather to celebrate the bounty.':'A feeling of plenty fills the camp.'},
+ r_healrite:(x,y)=>{r22Nudge('heal',300);const ok=r22Heal(r22Cult(S.cit,S.fa),1);return ok?'Healers gather with smoke and song.':'The healers feel called to their chants.'}});
+Object.assign(GC_MOM.death,{hsac:'The altar has drunk. The dark one is near us tonight.',asac:'The smoke of the offering rises. Take it, silent one.'});
+Object.assign(GC_MOM.pleasure,{hymn:'Sing louder! Every voice reaches the sky.',music:'The drums! I can feel the sky dancing with us.',glad:'Did you see that fight? The whole sky was watching!',poem:'Tell the story again, the one about the god.'});
+Object.assign(GC_MOM.war,{duel:'Blood settles what words cannot.',glad:'The arena makes warriors of us all.'});
+Object.assign(GC_MOM.love,{int:'Two hearts, one hut. The light blessed them.',wed:'They are joined. Sing for them!'});
+Object.assign(GC_MOM.peace,{treaty:'Enemies at one table. Someone up there wanted this.',pilg:'We walked together to the holy place, in peace.'});
+Object.assign(GC_MOM.harvest,{hfest:'The harvest is in! Thank the sky for every grain.',asac:'The first and best of the herd, for the one who feeds us.'});
+Object.assign(GC_MOM.disease,{healrite:'The chants drove the fever out.',asac:'Take the offering, and take the sickness with it.'});
+if(GC_MOM.tech)Object.assign(GC_MOM.tech,{music:'A new sound! Who taught our hands to make it?'});
+function r22PowOk(){const g=S&&S.gc;return g&&g.id&&R22_POW[g.id]&&(g.lvl||0)>=2}
+if(typeof gcPowReg==='function'){const _gpr22=gcPowReg;gcPowReg=function(){_gpr22.apply(this,arguments);try{for(const k in R22_POW)if(POW['c_'+R22_POW[k]]&&!(r22PowOk()&&S.gc.id===k))delete POW['c_'+R22_POW[k]];if(r22PowOk()){const p=R22_POW[S.gc.id],P=GCP[p];POW['c_'+p]={n:P.n,e:P.e,c:P.c,g:1,cd:P.cd,cls:1};if(typeof POW_R!=='undefined')POW_R['c_'+p]=P.r||3}}catch(e){}}}
+let R22_PW=null;function r22PowSync(){const ok=!!r22PowOk();if(ok!==R22_PW){R22_PW=ok;try{gcPowReg();if(typeof buildPowers==='function'&&$('powers'))buildPowers()}catch(e){}}}
+if(typeof KN!=='undefined')Object.assign(KN,{c_r_demand:'a demand for sacrifice',c_r_bacchanal:'a night of revelry',c_r_champion:'a blessed champion',c_r_muse:'a muse of love',c_r_pilgrim:'a call to pilgrimage',c_r_melody:'a divine melody',c_r_firstfruits:'a harvest festival',c_r_healrite:'a healing rite'});
+/* ---- the Chosen can carry the god's wishes: words become nudges, the people decide ---- */
+const R22_WORDS=[[/sacrific|offer|altar|blood/i,'sacr','an offering'],[/music|sing|song|dance|feast|party|drink|celebrat/i,'fest','a celebration'],[/fight|duel|arena|glad|champion|wrestl/i,'fight','contests of strength'],[/love|marry|wed|romance/i,'love','love and weddings'],[/pilgrim|holy place|sacred ground/i,'pilg','a pilgrimage'],[/heal|cure|medicine/i,'heal','healing rites'],[/paint|carve|art|poem|story|play/i,'art','art and stories']];
+if(typeof meetFree==='function'){const _mf22=meetFree;meetFree=function(s){const r=_mf22.apply(this,arguments);try{if(!S||!S.lv9||!s)return r;const ch=S.chosen&&citById(S.chosen.id);if(!ch)return r;for(const[re,k,w]of R22_WORDS)if(re.test(s)){r22Nudge(k,360);if(k==='sacr'&&/chosen|me|yourself|you\b/i.test(s)&&ch.b.s==='devout'&&r22Ad(ch))r22S().nud.chosenSac=S.clock+300;r22Chron(`🗣️ ${ch.n} came down from the meeting place and told the people the god wished for ${w}.`.replace('🗣️','📣'),0);r22Log('nudge',`${ch.n} spoke of ${w}`,'📣');break}}catch(e){}return r}}
+/* ---- the altar and the fighting ring / arena on the map: drawn in both art styles, clickable ---- */
+const R22_ALT=[3.2,2.4];let R22_RNG=[-4.6,3.8];
+/* spot for the fighting ring: the open spot nearest the camp (within 4..9 tiles) with the fewest trees / huts around it */
+function r22PickSpot(){let best=null,bs=1e9;const huts=(S.camp&&S.camp.huts)||[];
+ for(let a=0;a<24;a++){const ang=a/24*6.2832;for(const d of [5.5,7,8.5]){const x=VX+Math.cos(ang)*d,y=VY+Math.sin(ang)*d;if(!inMap(x|0,y|0))continue;let sc=d*.3;
+  for(let ty=Math.floor(y-3);ty<=Math.ceil(y+3);ty++)for(let tx=Math.floor(x-3);tx<=Math.ceil(x+3);tx++){if(!inMap(tx,ty)){sc+=3;continue}const i=ty*N+tx;if(Math.hypot(tx+.5-x,ty+.5-y)>2.8)continue;const t=MAP.T[i];if(t===3)sc+=2;if(t===1||t===2)sc+=6;if(OCC[i])sc+=4}
+  for(const h of huts)sc+=Math.max(0,2.2-Math.hypot(VX+h.dx-x,VY+h.dy-y))*6;if(Math.hypot(x-(VX+R22_ALT[0]),y-(VY+R22_ALT[1]))<2.5)sc+=20;
+  if(sc<bs){bs=sc;best=[+(x-VX).toFixed(2),+(y-VY).toFixed(2)]}}}
+ return best||[-4.6,3.8]}
+/* clear trees on and around the altar / ring so they are never hidden under the forest */
+const r22Spot=()=>{const R=S.r22&&S.r22.ring;return R&&R.dx!=null?[R.dx,R.dy]:R22_RNG};
+function r22ClearAt(x,y,r){try{let ch=0;for(let ty=Math.floor(y-r);ty<=Math.ceil(y+r);ty++)for(let tx=Math.floor(x-r);tx<=Math.ceil(x+r);tx++){if(!inMap(tx,ty)||Math.hypot(tx+.5-x,ty+.5-y)>r)continue;const i=ty*N+tx;if(MAP.T[i]===3){MAP.T[i]=MAP.B[i]===B_DESERT||MAP.B[i]===B_BEACH?4:0;ch=1}if(ECO&&ECO.TS&&ECO.TS[i]>0){ECO.TS[i]=0;ch=1}}return ch}catch(e){return 0}}
+function r22AltOn(){return !!(S&&S.r22&&S.r22.altar)}
+function r22RingR(){const R=S.r22;return R&&R.ring?(R.ring.lv>=2?4:1.5):0}
+function r22DrawAltar(x,y){const a=P(x,y,0),toon=ART==='toon',g=ctx;g.fillStyle='rgba(20,14,10,.35)';g.beginPath();g.ellipse(a[0],a[1]+1,15,6,0,0,6.3);g.fill();
+ fillPolyD([[a[0]-13,a[1]-6],[a[0],a[1]-11],[a[0]+13,a[1]-6],[a[0],a[1]-1]],toon?'#b9b0a2':'#7d776e');fillPolyD([[a[0]-13,a[1]-6],[a[0],a[1]-1],[a[0],a[1]+3],[a[0]-13,a[1]-2]],toon?'#8c8478':'#5d5851');fillPolyD([[a[0],a[1]-1],[a[0]+13,a[1]-6],[a[0]+13,a[1]-2],[a[0],a[1]+3]],toon?'#a1998c':'#6a655d');
+ const R=S.r22,fresh=R.altar&&S.clock-(R.last.asac||R.last.hsac||-1e9)<90;for(const[ox,oy]of[[-15,-2],[15,-2]]){line([a[0]+ox,a[1]+oy],[a[0]+ox,a[1]+oy-12],toon?'#6b4a2a':'#4d3a28',1.3);if(fresh||NIGHT>.3)flame(a[0]+ox,a[1]+oy-12,.25,1)}
+ if(fresh){for(let i=0;i<3;i++){const z=((T*.3+i/3)%1);g.globalAlpha=(1-z)*.3;disc(a[0]+Math.sin(T+i)*2,a[1]-12-z*30,2.5+z*5,'#cfd2d8');g.globalAlpha=1}}}
+function r22DrawRing(x,y,part){const R=S.r22,lv=R.ring.lv||1,rad=r22RingR(),toon=ART==='toon',g=ctx;const z=cam.z;
+ const far=part==='far';const n=36;const seg=[];
+ for(let i=0;i<n;i++){const q0=i/n*6.2832,q1=(i+1)/n*6.2832,qm=(q0+q1)/2;const south=Math.sin(qm)+Math.cos(qm)>0;if(south===far)continue;
+  seg.push([P(x+Math.cos(q0)*rad,y+Math.sin(q0)*rad,0),P(x+Math.cos(q1)*rad,y+Math.sin(q1)*rad,0),P(x+Math.cos(q0)*rad*.72,y+Math.sin(q0)*rad*.72,0),P(x+Math.cos(q1)*rad*.72,y+Math.sin(q1)*rad*.72,0),south,i])}
+ if(far){/* ground: sand floor, then the far stands behind it */
+  const pts=circlePts(x,y,rad,0);g.fillStyle=pal(toon?'#cdb27e':'#9c8a68');g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fill();if(toon){g.strokeStyle=OUT;g.lineWidth=1;g.stroke()}
+  const fl=circlePts(x,y,rad*.72,0);g.fillStyle=pal(lv>=2?(toon?'#e8d6a6':'#b9a781'):(toon?'#dcbd86':'#a8926a'));g.beginPath();fl.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fill()}
+ const H=(lv>=2?12:3)*Math.max(.6,z);
+ for(const[p,q,pi,qi,south,i] of seg){
+  if(lv>=2){/* outer wall (near side) or inner face of the far stands */
+   if(south){fillPolyD([[p[0],p[1]],[q[0],q[1]],[q[0],q[1]-H],[p[0],p[1]-H]],toon?(i%2?'#c2b089':'#b6a47e'):(i%2?'#877a62':'#7d715b'))}
+   else{fillPolyD([[pi[0],pi[1]],[qi[0],qi[1]],[qi[0],qi[1]-H*.8],[pi[0],pi[1]-H*.8]],toon?'#a3916c':'#6e6350')}
+   /* top of the stands: a ring between outer edge and inner edge, raised */
+   const top=south?H:H;fillPolyD([[p[0],p[1]-top],[q[0],q[1]-top],[qi[0],qi[1]-top*.8],[pi[0],pi[1]-top*.8]],toon?(i%2?'#d9c79c':'#cfbc90'):(i%2?'#9a8b6e':'#918266'));
+  }else{const m=[(p[0]+q[0])/2,(p[1]+q[1])/2];disc(m[0],m[1]-1.5*z,2.6*z,toon?'#9b9ea8':'#75777c')}}
+ if(!far){const fresh=S.clock-(R.last.glad||R.last.duel||R.last.games||-1e9)<40;if(fresh){const c=P(x,y,0);g.globalAlpha=.75;disc(c[0]-5,c[1]-4,3,'#c0392b');disc(c[0]+5,c[1]-4,3,'#2e86c1');g.globalAlpha=1}}}
+
+if(typeof lifeObjs==='function'){const _lo22=lifeObjs;lifeObjs=function(objs,vis){_lo22.apply(this,arguments);try{if(!S.lv9||!S.camp||!S.r22||!townIn())return;if(r22AltOn()){const x=VX+R22_ALT[0],y=VY+R22_ALT[1];objs.push({k:x+y+.2,f:()=>r22DrawAltar(x,y)})}
+  if(r22AltOn()&&!S.r22.altar.clr){S.r22.altar.clr=1;r22ClearAt(VX+R22_ALT[0],VY+R22_ALT[1],.9)}
+  if(S.r22.ring){const sp=r22Spot(),x=VX+sp[0],y=VY+sp[1],rr=r22RingR();if(S.r22.ring.clr!==rr){S.r22.ring.clr=rr;r22ClearAt(x,y,rr+.8)}objs.push({k:x+y-2*rr-1.2,f:()=>r22DrawRing(x,y,'far')});objs.push({k:x+y+2*rr+1.2,f:()=>r22DrawRing(x,y,'near')})}}catch(e){}}}
+if(typeof ins15Pick==='function'){const _ip22=ins15Pick;ins15Pick=function(sx,sy){const r=_ip22.apply(this,arguments);try{if(!S||!S.lv9||!S.r22||!townIn())return r;if(r&&['person','anim','hut','bld'].includes(r.kind))return r;const z=cam.z,tol=ins15Coarse()?32:16;let best=null,bd=1e9;
+  const tst=(kind,x,y,zm,rad)=>{const q=t2s(x,y,zm*U15.VPM),d=Math.hypot(q[0]-sx,q[1]-sy);if(d<rad+tol*.4&&d<bd){bd=d;best={kind,ref:null}}};
+  if(r22AltOn())tst('altar22',VX+R22_ALT[0],VY+R22_ALT[1],.3,16*z);if(S.r22.ring){const rr=r22RingR(),sp=r22Spot();tst('ring22',VX+sp[0],VY+sp[1],0,(rr*20+6)*z)}
+  return best&&(!r||r.kind==='tile'||r.kind==='tree'||r.kind==='bush'||bd<14*z)?best:r}catch(e){return r}}}
+if(typeof ins15Build==='function'){const _ib22=ins15Build;ins15Build=function(h){try{const R=S.r22;
+  if(h.kind==='altar22'&&R){const L=R.log.filter(l=>l.k==='asac'||l.k==='hsac').slice(0,3);const fa=(S.fa||[]).find(f=>!f.dead&&f.gcCult)||(S.fa||[]).find(f=>!f.dead);
+   return{ic:'🪨',title:'Altar stone',sub:fa?'Kept by '+esc(fa.nm):'Offering place',html:ins15R('Size','a flat slab about 1.5 m long and 0.8 m high, with two torches')+ins15R('Animal offerings',''+(R.altar.n||0))+ins15R('Human offerings',(R.altar.h||0)+' <small>(adults only, by the faith’s own choice)</small>')+ins15R('Last rite',R.last.asac||R.last.hsac?Math.round(S.clock-Math.max(R.last.asac||-1e9,R.last.hsac||-1e9))+' s ago':'—')+(L.length?ins15R('Remembered',L.map(l=>esc(l.tx.slice(0,90))).join('<br>')):'')+'<div class="god">👁️ What they give here, they give to you.</div>',pos:[VX+R22_ALT[0],VY+R22_ALT[1],.4]}}
+  if(h.kind==='ring22'&&R&&R.ring){const lv=R.ring.lv||1,ch=citById(R.champ);const L=R.log.filter(l=>/games|duel|glad/.test(l.k)).slice(0,3);
+   return{ic:'🏟️',title:lv>=2?'Stone arena':'Fighting ring',sub:lv>=2?'Tiered stone seats':'Ring of stones and an earth bank',html:ins15R('Size',lv>=2?'about 24 m across, seats the whole people':'about 9 m across')+ins15R('Bouts held',''+R.fights)+ins15R('Champion',ch?`${citLink(ch.id,ch.n)} · ${r22C(ch).wins} wins, ${r22C(ch).kills} kills`:'none yet')+ins15R('Captives',R.cap.length?R.cap.map(c=>esc(c.n)).join(', '):'none')+(L.length?ins15R('Recent',L.map(l=>esc(l.tx.slice(0,90))).join('<br>')):'')+'<div class="god">👁️ The crowd roars for its heroes; you hear it too.</div>',pos:[VX+r22Spot()[0],VY+r22Spot()[1],.2]}}}catch(e){console.warn('r22 ins',e)}return _ib22.apply(this,arguments)}}
+/* ---- World ▸ Culture subtab ---- */
+if(typeof U14SUB!=='undefined'&&!U14SUB.some(x=>x[0]==='rites'))U14SUB.splice(U14SUB.length-1,0,['rites','🎭','Culture',2]);
+function r22Pane(){const el=$('ws_rites');if(!el||!S)return;const R=r22S(),C=R22_CULT||r22Cult(S.cit,S.fa);const bar=(n,v,c)=>`<div style="display:flex;align-items:center;gap:6px;font-size:12px;margin:2px 0"><span style="width:84px">${n}</span><span style="flex:1;height:7px;border-radius:4px;background:#0003;overflow:hidden"><i style="display:block;height:100%;width:${Math.round(clamp(v,0,1)*100)}%;background:${c}"></i></span></div>`;
+ const known=(ids)=>ids.filter(K).map(id=>TECH[id].e+' '+TECH[id].n).join(', ')||'<small>none yet</small>';const ch=citById(R.champ);
+ const add=S.cit.filter(c=>c.r22&&c.r22.add>.4).map(c=>`${citLink(c.id,c.n)} <small>${Math.round(c.r22.add*100)}%</small>`).join(', ');
+ const nud=Object.entries(R.nud).filter(([k,t])=>t>S.clock&&k!=='chosenSac').map(([k,t])=>`${{sacr:'🌑 offering',fest:'🎉 celebration',fight:'🤼 contests',love:'💕 love',pilg:'🚶 pilgrimage',heal:'🌿 healing',art:'🖌️ art'}[k]||k} <small>${Math.round(t-S.clock)}s</small>`).join(' · ');
+ const rv=S.rc&&S.rc.r22;const rch=rv&&rv.champ&&S.rc.ag&&rzById(rv.champ);
+ el.innerHTML=`<div class="card"><h4>🎭 Culture & rites</h4><small>Everything here is your people's own invention, shaped by who they are. You can only nudge: omens, your Chosen, your class rites.</small>
+ ${bar('Festive',C.fest,'#f1c40f')}${bar('Harsh',C.harsh,'#c0392b')}${bar('Pious',C.piety,'#9b59b6')}${bar('Artistic',C.art,'#1abc9c')}${bar('Romantic',C.love,'#e84393')}${bar('Merciful',C.merci,'#3498db')}
+ ${nud?`<div style="font-size:12px;margin-top:4px">Nudged toward: ${nud}</div>`:''}</div>
+ <div class="card"><h4>🏛️ Places</h4>${R.altar?`🪨 Altar stone · ${R.altar.n||0} animal, ${R.altar.h||0} human offerings`:'<small>No altar yet.</small>'}<br>${R.ring?(R.ring.lv>=2?'🏟️ Stone arena (24 m)':'🏟️ Fighting ring (9 m)')+` · ${R.fights} bouts`:`<small>No fighting ring yet (${R.fights}/4 bouts).</small>`}</div>
+ <div class="card"><h4>🏆 Champions & captives</h4>${ch?`Your champion: ${citLink(ch.id,ch.n)} · rep ${r22C(ch).rep.toFixed(1)}, ${r22C(ch).wins} wins`:'<small>No champion yet.</small>'}<br>${R.cap.length?'⛓️ Captives: '+R.cap.map(c=>esc(c.n)+' <small>('+esc(c.from||'')+')</small>').join(', '):'<small>No captives.</small>'}${rv?`<br>${rzNm()}: ${rch?'champion '+esc(rch.n)+' · ':''}${rv.ring?(rv.ring>=2?'stone arena':'fighting ring'):'no ring'}${rv.cap.length?' · holding '+rv.cap.map(c=>esc(c.n)).join(', '):''}`:''}</div>
+ <div class="card"><h4>🎶 Arts & pleasures known</h4><div style="font-size:12px">Instruments: ${known(R22_INSTR)}<br>Stories & drama: ${known(['story','epic','drama'])}<br>Crafts & comforts: ${known(['art','carving',...R22_COMF])}<br>Brews & plants: ${known(R22_DRUG)}</div>${add?`<div style="font-size:12px;margin-top:4px">🌀 Dependent: ${add}</div>`:''}</div>
+ <div class="card"><h4>📜 Rites log</h4>${R.log.length?R.log.slice(0,14).map(l=>`<div style="font-size:12px;margin:3px 0">${l.i||''} <small>${Math.round(S.clock-l.t)}s</small> ${esc(l.tx)}</div>`).join(''):'<small>Nothing yet.</small>'}</div>`}
+if(typeof u14Init==='function'){const _ui22=u14Init;u14Init=function(){_ui22.apply(this,arguments);try{if($('s_wld')&&!$('ws_rites')){const d=document.createElement('div');d.id='ws_rites';d.className='hidden';const chr=$('ws_chr');chr.parentNode.insertBefore(d,chr)}}catch(e){}}}
+if(typeof u14Render==='function'){const _ur22=u14Render;u14Render=function(force){_ur22.apply(this,arguments);try{if(UI14.ready&&UI14.open&&!UI14.col&&UI14.tab==='wld'&&UI14.sub==='rites'&&S&&!S.dead){const n=performance.now();if(force||!r22Pane.t||n-r22Pane.t>900){r22Pane.t=n;r22Pane()}}}catch(e){console.warn('r22 pane',e)}}}
+/* ---- Citizen profile: rites & arts ---- */
+if(typeof citHTML==='function'){const _ch22=citHTML;citHTML=function(c){let h=_ch22.apply(this,arguments);try{if(!S.lv9||!c)return h;const r=r22C(c),R=S.r22;const bits=[];
+  bits.push(`🎨 Talent ${Math.round(r.tal*100)}%${r.ins>S.clock?' · ✨ inspired':''}`);if(r.wins||r.rep>0)bits.push(`🏆 ${r.wins} wins${r.kills?`, ${r.kills} killed`:''} · rep ${r.rep.toFixed(1)}${R&&R.champ===c.id?' · <b>champion</b>':''}`);
+  if(r.add>.05&&c.age>=R22_ADULT)bits.push(`🌀 Habit ${Math.round(r.add*100)}%${r.add>.6?' <small>(dependent)</small>':''}`);if(R&&R.coa[c.id])bits.push('🌄 Has passed the coming-of-age rite');if(R&&R.oath>S.clock&&c.age>=R22_ADULT&&c.tr.am>.4)bits.push('🤞 Bound by the war oath');
+  const L=R?R.log.filter(l=>l.tx&&l.tx.indexOf(c.n)>=0).slice(0,3):[];
+  h+=`<div class="r22c" style="margin-top:8px;padding:8px;border-radius:10px;background:#0002"><b>🎭 Rites & arts</b><div style="font-size:12px;margin-top:3px">${bits.join('<br>')}</div>${L.length?`<div style="font-size:11.5px;opacity:.85;margin-top:3px">${L.map(l=>`${l.i||''} ${esc(l.tx.slice(0,110))}`).join('<br>')}</div>`:''}</div>`}catch(e){}return h}}
+/* old saves: no S.r22 yet is fine, r22S() creates it lazily */
+
+/* lesser pleasures: a new brew, plant, comfort or horn is worth less than a new art form */
+if(typeof lifeDiscover==='function'){const _ld22=lifeDiscover;lifeDiscover=function(c,id,how,god){const had=S.kn[id]&&!S.kn[id].lost;const r=_ld22.apply(this,arguments);try{if(!had&&R22T[id]&&!GC_ART.includes(id)&&S.cit.includes(c))gcXP('pleasure',8,`A new pleasure: ${TECH[id].n.toLowerCase()}`,'art:'+id)}catch(e){}return r}}
 
 loadLegacy();showStart();requestAnimationFrame(frame);
 window.__tg={get S(){return S},get D(){return D},get PPL(){return PPL},get RAID(){return RAID},get cam(){return cam},get MAP(){return MAP},get OCC(){return OCC},get FX(){return FX},get legacy(){return legacy},get armed(){return armed},get placing(){return placing},tick,worldUpdate,derive,cast,armPower,advance,canAdvance,civAction,catchUp,startGame,newState,spawnEvent,openEvent,chooseEvent,spawnRaid,resolveRaid,EVD,CIV,MOR,BLD,bList,bCost,bCount,canBuild,findSpot,placeBuilding,upgradeB,demolishB,selectB,startPlacing,confirmPlace,onTap,s2t,t2s,centerOn,zoomAt,bCenter,bAt,classify,newQuest,checkQuest,save,loadSave,setOff:v=>{off=v},draw,resize};
