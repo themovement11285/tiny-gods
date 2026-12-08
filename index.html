@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="tg-version" content="v15-scale">
+<meta name="tg-version" content="v16-rivals">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0e2a">
@@ -429,7 +429,7 @@ function derive(){
  const t=S.t;
  d.resMult=(1+a.res)*m.prod*(1+S.love*c.loveRes+S.fear*c.fearRes)*(.6+S.hap/100*.7)*(t.inspire>0?1.8:1)*(1+legacy*.05)*(t.plague>0?.7:1)*(d.unrest?.5:1);
  d.ps=S.pop*c.base*Math.pow(1.4,S.era)*d.resMult;
- d.rvT=scale(S.era)*(10+S.pop*.7)*(1+S.clock/3600*.4);
+ d.rvT=S.lv9?1:scale(S.era)*(10+S.pop*.7)*(1+S.clock/3600*.4);
  d.actCost=Math.ceil(20*Math.pow(1.9,S.era));
  return d}
 function gainRes(n){S.res+=n;S.life+=n;S.stats.gain+=n}
@@ -482,20 +482,20 @@ function tick(dt,off){
  // mood
  let tgt=d.target-(starving?35:0)-(S.food<S.pop?8:0)-(t.plague>0?12:0)+(S.food>S.pop*3?6:0)-(t.famine>0?6:0)-(t.heat>0?5:0)-(t.freeze>0?6:0);
  S.hap=clamp(S.hap+(tgt-S.hap)*(1-Math.exp(-.08*dt)),0,100);
- mindsTick(dt,off);if(S.lv9)lifeTick(dt,off);
+ mindsTick(dt,off);if(S.lv9)lifeTick(dt,off);if(S.lv9)rzTick(dt,off);
  if(typeof ecoTick==='function')ecoTick(dt,off);planetTick(dt);if(typeof envTick==='function')envTick(dt);if(typeof chosenTick==='function')chosenTick(dt);
  S.fear=clamp(S.fear+(d.fearp-(.03+S.fear*.004))*dt,0,100);
  derive();let g=D.ps*dt;
  if(S.civ==='trade')g+=Math.min(S.res*.0008,D.ps*.5)*dt;
  if(g>0)gainRes(g);
  S.actCd=Math.max(0,S.actCd-dt);
- S.rv.R+=(D.rvT-S.rv.R)*(1-Math.exp(-.02*dt));
+ if(!S.lv9)S.rv.R+=(D.rvT-S.rv.R)*(1-Math.exp(-.02*dt));
  if(off)return;
  if(S.pop<.5){extinct();return}
  if(S.civ==='innov'&&!S.lv9&&Math.random()<dt*.01){const b=D.ps*12;gainRes(b);fl('💡 Eureka! +'+fmt1(b),'#8fe3ff');snd('good');glog('💡 A flash of insight: +'+fmt1(b)+' Tech.')}
  S.autoT-=dt;if(S.autoT<=0){S.autoT=rnd(70,120)*(S.hap>80?.7:1);if(S.hap>=60&&townIn()&&!S.lv9)autoBuild()}
  if(!S.ev){S.evT-=dt;if(S.evT<=0)spawnEvent()}else{S.ev.age+=dt;if(S.ev.age>100)expireEvent()}
- if(!S.raid){S.raidT-=dt;if(S.raidT<=0&&!S.ev)spawnRaid()}else{S.raid.age+=dt;if(S.raid.age>60)resolveRaid(0,true)}
+ if(S.raid){S.raid.age+=dt;if(S.raid.age>60)resolveRaid(0,true)}else if(!S.lv9){S.raidT-=dt;if(S.raidT<=0&&!S.ev)spawnRaid()}
 }
 function catchUp(sec){
  sec=clamp(sec,0,8*3600);if(sec<5)return null;
@@ -572,20 +572,20 @@ function cast(id,tx,ty){if(POW[id]&&POW[id].env)return envCast(id,tx,ty);
   if(id==='rain'){S.t.rain=30;S.t.drought=0;addFood(f*2);addLove(3);addHap(2);FX.push({k:'cloud',x:tx,y:ty,r:POW_R.rain,t:0,d:6,c:'#9cc8ff',drop:1});nearB(tx,ty,POW_R.rain+1).forEach(b=>{b.burn=0});fl('🌧️ Rain falls, fires die','#8fc8ff',tx,ty);glog('🌧️ You sent rain.')}
  }else{S.stats.wrath++;
   if(id==='lightning'){snd('thunder');flash(1);shake(16);FX.push({k:'bolt',x:tx,y:ty,t:0,d:.4});SCORCH.push({x:tx,y:ty,t:60});burst(tx,ty,20,'#ffd54a');
-   if(riv){S.rv.R=R*.9;rivalFire=Math.max(rivalFire,6);addFear(3);addHap(2);addLove(2);fl('⚡ Rival -10%','#ffd54a',tx,ty);glog('⚡ Lightning scorched the '+CIV[S.civ].rival.n+'.')}
+   if(riv){rzHarm(1-.9);rivalFire=Math.max(rivalFire,6);addFear(3);addHap(2);addLove(2);fl('⚡ Rival -10%','#ffd54a',tx,ty);glog('⚡ Lightning scorched the '+CIV[S.civ].rival.n+'.')}
    else if(tgt){damageB(tgt,.55,14);addFear(8);addHap(-3);addLove(-2);let k=0;if(Math.random()<.5){k=1;S.pop=Math.max(0,S.pop-1);BODY_RN='bolt';removeNear(1,tx,ty);BODY_RN=0}fl('⚡ '+BLD[tgt.t].n+' struck!'+(k?' -1 person':''),'#ff8095',tx,ty);glog('⚡ You struck your own '+BLD[tgt.t].n+'.')}
    else{let near=PPL.filter(q=>Math.hypot(q.x-tx,q.y-ty)<1.6&&!q.hidden).length;
     if(near){const k=Math.max(1,Math.round(f*.03));S.pop=Math.max(0,S.pop-k);BODY_RN='bolt';removeNear(k,tx,ty);BODY_RN=0;addFear(10);addHap(-4);addLove(-2);fl(S.lv9?'⚡ '+k+' struck':'⚡ -'+k+' people','#ff8095',tx,ty);glog('⚡ You struck down '+k+' of your own.')}
     else{if(own){addFear(3);addHap(-1)}else addFear(1);fl('⚡ Scorched earth','#ffd54a',tx,ty);glog('⚡ A bolt scars the land.')}}}
   if(id==='plague'){snd('bad');FX.push({k:'cloud',x:tx,y:ty,r:POW_R.plague,t:0,d:5,c:'#a6e22e'});
    if(!riv&&S.lv9){S.t.plague=25;addFear(15);addHap(-8);addLove(-3);const n=bodyPlagueCast(tx,ty);fl('🦠 '+n+' fell sick','#a6e22e',tx,ty);glog('🦠 You sent plague on your own people.')}else if(!riv){const k=f*.08;S.pop-=k;S.t.plague=25;addFear(15);addHap(-8);addLove(-3);removeNear(Math.round(k),tx,ty);fl('🦠 -'+Math.ceil(k)+' people','#a6e22e',tx,ty);glog('🦠 You sent plague on your own people.')}
-   else{S.rv.R=R*.82;rivalFire=Math.max(rivalFire,3);addFear(5);addHap(2);fl('🦠 Rival -18%','#a6e22e',tx,ty);glog('🦠 Plague ravaged the rival camp.')}}
+   else{rzHarm(1-.82);rivalFire=Math.max(rivalFire,3);addFear(5);addHap(2);fl('🦠 Rival -18%','#a6e22e',tx,ty);glog('🦠 Plague ravaged the rival camp.')}}
   if(id==='famine'){snd('bad');FX.push({k:'cloud',x:tx,y:ty,r:POW_R.famine,t:0,d:5,c:'#c89a50'});
    if(!riv){S.food=0;S.t.famine=30;addFear(14);addHap(-8);addLove(-4);fl('🍂 Famine: crops wither','#e0a050',tx,ty);glog('🍂 You withered their fields.')}
-   else{S.rv.R=R*.85;addFear(4);fl('🍂 Rival -15%','#e0a050',tx,ty);glog('🍂 Famine gripped the rival tribe.')}}
+   else{rzHarm(1-.85);addFear(4);fl('🍂 Rival -15%','#e0a050',tx,ty);glog('🍂 Famine gripped the rival tribe.')}}
   if(id==='flood'){snd('thunder');shake(10);S.t.flood=20;FX.push({k:'flood',x:tx,y:ty,r:POW_R.flood,t:0,d:7});
    if(!riv){const k=f*.1;S.pop-=k;S.food*=.6;addFear(18);addHap(-10);addLove(-4);BODY_RN='drown';removeNear(Math.round(k),tx,ty);BODY_RN=0;nearB(tx,ty,POW_R.flood).forEach(b=>damageB(b,.3,0));fl('🌊 -'+Math.ceil(k)+' people, buildings flooded','#6fb8ff',tx,ty);glog('🌊 A great flood swept through your village.')}
-   else{S.rv.R=R*.75;S.raidT+=60;addFear(5);fl('🌊 Rival -25%','#6fb8ff',tx,ty);glog('🌊 The rival camp was washed away.')}}
+   else{rzHarm(1-.75);S.raidT+=60;addFear(5);fl('🌊 Rival -25%','#6fb8ff',tx,ty);glog('🌊 The rival camp was washed away.')}}
   if(navigator.vibrate&&navigator.userActivation&&navigator.userActivation.hasBeenActive)try{navigator.vibrate(40)}catch(e){}
  }
  if(typeof ecoPower==='function')ecoPower(id,tx,ty,wild);
@@ -598,12 +598,12 @@ function civAction(){
  if(S.actCd>0){toast('Still recovering ('+Math.ceil(S.actCd)+'s)');return}
  if(S.res<cost){toast('Need '+fmt(cost)+' '+c.res);snd('tick');return}
  S.res-=cost;S.actCd=25;const R=S.rv.R;
- if(S.civ==='innov'){S.rv.R=R*.7;S.bonus.res+=.03;fl('🔬 Rival -30%, +3% Tech','#8fe3ff');glog('🔬 You out-innovated the rival. Research +3% permanently.');snd('good')}
- if(S.civ==='faith'){S.rv.R=R*.8;const n=Math.max(1,S.pop*.08);addPop(n);addLove(4);fl('📿 +'+Math.ceil(n)+' converts','#ffd54a');glog('📿 Rival believers joined your people.');snd('good')}
- if(S.civ==='trade'){S.rv.R=R*.8;addFood(S.pop*5);gainRes(cost*.5);fl('🤝 Rival -20%, +food','#7ee8a3');glog('🤝 A trade deal bled the rival.');snd('coin')}
- if(S.civ==='spart'){const p=D.def/(D.def+R);
-  if(Math.random()<p){S.rv.R=R*.7;gainRes(cost*2);addFood(S.pop*4);addFear(6);addLove(2);fl('⚔️ Victory! +'+fmt(cost*2)+' Might','#ff9a59',RX,RY);glog('⚔️ Your warriors raided the '+c.rival.n+' and returned with plunder.');snd('era');shake(5)}
-  else{const k=Math.max(1,S.pop*.06);S.pop-=k;S.rv.R=R*1.05;addHap(-4);fl('⚔️ Defeat! -'+Math.ceil(k)+' warriors','#ff6b81',RX,RY);glog('⚔️ The raid failed. Warriors fell.');snd('bad')}}
+ if(S.civ==='innov'){rzHarm(1-.7);S.bonus.res+=.03;fl('🔬 Rival -30%, +3% Tech','#8fe3ff');glog('🔬 You out-innovated the rival. Research +3% permanently.');snd('good')}
+ if(S.civ==='faith'){rzHarm(1-.8);const n=Math.max(1,S.pop*.08);addPop(n);addLove(4);fl('📿 +'+Math.ceil(n)+' converts','#ffd54a');glog('📿 Rival believers joined your people.');snd('good')}
+ if(S.civ==='trade'){rzHarm(1-.8);addFood(S.pop*5);gainRes(cost*.5);fl('🤝 Rival -20%, +food','#7ee8a3');glog('🤝 A trade deal bled the rival.');snd('coin')}
+ if(S.civ==='spart'){const p=S.lv9&&S.rc?rzWinChance():D.def/(D.def+R);
+  if(Math.random()<p){rzHarm(1-.7);gainRes(cost*2);addFood(S.pop*4);addFear(6);addLove(2);fl('⚔️ Victory! +'+fmt(cost*2)+' Might','#ff9a59',RX,RY);glog('⚔️ Your warriors raided the '+c.rival.n+' and returned with plunder.');snd('era');shake(5)}
+  else{const k=Math.max(1,S.pop*.06);S.pop-=k;rzHarm(1-1.05);addHap(-4);fl('⚔️ Defeat! -'+Math.ceil(k)+' warriors','#ff6b81',RX,RY);glog('⚔️ The raid failed. Warriors fell.');snd('bad')}}
  derive();updateUI()}
 
 /* ============ events ============ */
@@ -675,8 +675,8 @@ const EVD=[
   {t:'Shut it down',k:'order',f:()=>{addFear(10);S.res=Math.max(0,S.res-sec(30));return'The lights go out. People whisper.'}},
   {t:'Demand it worship you',k:'cruel',f:()=>{addFear(6);gainRes(sec(60));return'It obeys. Something in it dims.'}}]},
  {id:'i4',civ:'innov',min:1,e:'🕵️',t:'Rival spies steal blueprints',w:1,tx:()=>'Agents of the '+CIV[S.civ].rival.n+' were caught copying your designs.',ch:[
-  {t:'Smite the spies',k:'cruel',cost:15,f:()=>{S.rv.R*=.9;addFear(6);return'⚡ The rival is shaken.'}},
-  {t:'Share the knowledge',k:'kind',f:()=>{addLove(4);S.rv.R*=1.05;return'Knowledge belongs to all. The rival grows slightly.'}},
+  {t:'Smite the spies',k:'cruel',cost:15,f:()=>{rzHarm(1-.9);addFear(6);return'⚡ The rival is shaken.'}},
+  {t:'Share the knowledge',k:'kind',f:()=>{addLove(4);rzHarm(1-1.05);return'Knowledge belongs to all. The rival grows slightly.'}},
   {t:'Ignore them',k:'neutral',f:()=>{S.res=Math.max(0,S.res-sec(10));return'They escape with some notes.'}}]},
  // spartans
  {id:'s1',civ:'spart',e:'👶',t:'A weak newborn',w:1.5,tx:()=>'A baby is born frail. Tradition says the weak are not raised.',ch:[
@@ -684,7 +684,7 @@ const EVD=[
   {t:'Discard the weak',k:'cruel',f:()=>{addFear(10);addHap(-2);gainRes(sec(20));return'🔥 The tribe grows harder.'}},
   {t:'Train the child harder',k:'order',f:()=>{gainRes(sec(15));addHap(-1);return'The child grows tougher than any.'}}]},
  {id:'s2',civ:'spart',e:'🗡️',t:'Warriors demand glory',w:1.5,tx:()=>'Young warriors beg to raid the '+CIV[S.civ].rival.n+'. Their blood is hot.',ch:[
-  {t:'Send them to raid',k:'cruel',f:()=>{if(Math.random()<.6){S.rv.R*=.85;gainRes(sec(40));return'⚔️ They return with spoils and songs.'}kill(3);return'⚔️ Only a few return.'}},
+  {t:'Send them to raid',k:'cruel',f:()=>{if(Math.random()<.6){rzHarm(1-.85);gainRes(sec(40));return'⚔️ They return with spoils and songs.'}kill(3);return'⚔️ Only a few return.'}},
   {t:'Hold them back',k:'order',f:()=>{addHap(-2);return'Discipline holds, but eyes burn.'}},
   {t:'Duel among themselves',k:'cruel',f:()=>{addFear(8);gainRes(sec(20));kill(1);return'🩸 The strongest rise.'}}]},
  {id:'s3',civ:'spart',e:'⛓️',t:'The helots whisper revolt',tag:'unrest',w:1.5,tx:()=>'The servants who till your fields plot against their masters.',ch:[
@@ -692,9 +692,9 @@ const EVD=[
   {t:'Free some of them',k:'free',f:()=>{addHap(6);addLove(6);S.res=Math.max(0,S.res-sec(20));return'🕊️ A new class of free citizens is born.'}},
   {t:'Double the guard',k:'order',f:()=>{addHap(-2);addFear(3);return'The whips fall quiet.'}}]},
  {id:'s4',civ:'spart',min:2,e:'🏆',t:"Rival champion's challenge",w:1.5,tx:()=>'The rival sends a towering champion to challenge your best warrior.',ch:[
-  {t:'Bless your champion',k:'kind',cost:25,f:()=>{S.rv.R*=.8;addLove(8);return'✨ Your champion wins gloriously.'}},
-  {t:'Let fate decide',k:'neutral',f:()=>{if(Math.random()<.5){S.rv.R*=.85;addFear(4);return'Your champion barely wins.'}kill(2);addHap(-4);return'Your champion falls.'}},
-  {t:'Strike down the challenger',k:'cruel',cost:20,f:()=>{S.rv.R*=.85;addFear(10);flash(.9);shake(9);snd('thunder');return'⚡ The champion is nothing but a smoking pair of sandals.'}}]},
+  {t:'Bless your champion',k:'kind',cost:25,f:()=>{rzHarm(1-.8);addLove(8);return'✨ Your champion wins gloriously.'}},
+  {t:'Let fate decide',k:'neutral',f:()=>{if(Math.random()<.5){rzHarm(1-.85);addFear(4);return'Your champion barely wins.'}kill(2);addHap(-4);return'Your champion falls.'}},
+  {t:'Strike down the challenger',k:'cruel',cost:20,f:()=>{rzHarm(1-.85);addFear(10);flash(.9);shake(9);snd('thunder');return'⚡ The champion is nothing but a smoking pair of sandals.'}}]},
  // faithful
  {id:'f1',civ:'faith',e:'🚶',t:'Pilgrims arrive',w:1.5,tx:()=>'A long line of pilgrims reaches the village, having crossed deserts to find you.',ch:[
   {t:'Welcome them',k:'kind',f:()=>{addPop(3);addLove(5);return'💗 Three new families join the people.'}},
@@ -723,8 +723,8 @@ const EVD=[
   {t:'Fine them heavily',k:'order',f:()=>{gainRes(sec(20));return'The law is served. And paid.'}}]},
  {id:'t3',civ:'trade',min:2,e:'🏴‍☠️',t:'Pirates blockade the harbor',w:1.5,tx:()=>'Black sails block the harbor and trade slows to a crawl.',ch:[
   {t:'Pay them off',k:'neutral',f:()=>{S.res=Math.max(0,S.res-sec(30));return'The sails vanish. So does your gold.'}},
-  {t:'Fight them',k:'cruel',f:()=>{if(D.def>S.rv.R*.7){S.rv.R*=.9;gainRes(sec(20));return'⚔️ The pirates are driven off.'}kill(2);return'⚔️ You lose the fight.'}},
-  {t:'Summon a storm',k:'cruel',cost:25,f:()=>{S.rv.R*=.85;addFear(8);shake(8);snd('thunder');return'🌊 The pirates sink.'}}]},
+  {t:'Fight them',k:'cruel',f:()=>{if(D.def>S.rv.R*.7){rzHarm(1-.9);gainRes(sec(20));return'⚔️ The pirates are driven off.'}kill(2);return'⚔️ You lose the fight.'}},
+  {t:'Summon a storm',k:'cruel',cost:25,f:()=>{rzHarm(1-.85);addFear(8);shake(8);snd('thunder');return'🌊 The pirates sink.'}}]},
  {id:'t4',civ:'trade',e:'🥖',t:'Beggars at the market',w:1.5,tx:()=>'Hungry people stand outside the market stalls.',ch:[
   {t:'Give coin',k:'kind',f:()=>{S.res=Math.max(0,S.res-sec(10));addLove(7);return'💗 They bless your name.'}},
   {t:'Put them to work',k:'order',f:()=>{gainRes(sec(15));addHap(-1);return'Labor for bread.'}},
@@ -760,7 +760,7 @@ function openRaid(){
   btns:[{t:'⚔️ Fight them',cls:'red',fn:()=>resolveRaid(0)},{t:'💰 Pay tribute',sub:'-30% food, some '+c.res,fn:()=>resolveRaid(1)},{t:'⚡ Smite them',sub:'⚡20',cls:'gold',dis:S.energy<20,fn:()=>resolveRaid(2)},{t:'Decide later',cls:'gray'}]})}
 function resolveRaid(mode,auto){
  if(!S.raid)return;const P=S.raid.P;let msg='';const c=CIV[S.civ];
- if(mode===2){if(S.energy<20){toast('Not enough divine energy');return}S.energy-=20;S.rv.R*=.85;addFear(8);S.stats.raids++;flash(1);shake(12);snd('thunder');bolt({x:RX,y:RY});rivalFire=6;raidOrder('flee');msg='⚡ You blasted the raiders from the earth. They flee in terror.'}
+ if(mode===2){if(S.energy<20){toast('Not enough divine energy');return}S.energy-=20;rzHarm(1-.85);addFear(8);S.stats.raids++;flash(1);shake(12);snd('thunder');bolt({x:RX,y:RY});rivalFire=6;raidOrder('flee');msg='⚡ You blasted the raiders from the earth. They flee in terror.'}
  else if(mode===1){S.food*=.7;S.res=Math.max(0,S.res-D.ps*10);addHap(-3);msg='💰 Tribute paid. The raiders leave, laughing.';raidOrder('flee')}
  else{const win=D.def*rnd(.75,1.25)>=P;
   if(win){const b=D.ps*30;gainRes(b);if(S.lv9)S.lh.war++;addLove(3);addFear(S.civ==='spart'?5:0);S.stats.raids++;msg=`🛡️ Your defenders hold! Plunder: +${fmt(b)} ${c.res}.`;snd('era');shake(6);raidOrder('flee')}
@@ -896,7 +896,7 @@ function drawB(b){
 /* ---- terrain objects ---- */
 /* ---- rival camp ---- */
 const RCAMP=[[-1.6,.6,'tent'],[.6,-1.3,'tent'],[1.4,1.2,'tent'],[-.9,-1.6,'tower'],[2.1,-.4,'hut'],[-.2,1.9,'hut'],[.4,.4,'fire']];
-function rcampN(){return clamp(3+Math.floor(S.rv.R/Math.max(1,D.rvT)*2.5)+(S.era>=3?1:0),3,7)}
+function rcampN(){if(S.lv9&&S.rc)return S.rc.ag.length?clamp(Math.ceil(S.rc.ag.length/2.5),2,9):0;return clamp(3+Math.floor(S.rv.R/Math.max(1,D.rvT)*2.5)+(S.era>=3?1:0),3,7)}
 function pRival(it){const e=S.era,x=RX+it[0],y=RY+it[1],k=it[2];
  if(k==='tent'){roofPyr(x,y,.9,.9,0,e>=2?12:17,e>=2?'#8a3030':'#a33a3a',.05);faceQuad('L',x,y,.9,.9,0,0,.4,.6,0,0,'#222');const a=P(x+.45,y+.9,0);fillPolyD([[a[0]-3,a[1]+1],[a[0]+3,a[1]+1],[a[0],a[1]-7]],'#2a1010')}
  else if(k==='hut'){isoBox(x,y,.8,.8,e>=3?16:11,0,e>=3?'#7a7f88':'#7a4a2a');roofGable(x-.05,y-.05,.9,.9,e>=3?16:11,8,'#5a2020','#7a4a2a')}
@@ -946,7 +946,7 @@ function stagingTile(){let best=null,bd=1e9;const ddx=RX-VX,ddy=RY-VY,dl=Math.hy
 function raidPath(r,mode,b){r.mode=mode;r.pi=0;if(mode==='attack'&&b)r.path=bfs(r.x|0,r.y|0,adjGoal(b),walkR);else r.path=bfs(r.x|0,r.y|0,(x,y)=>Math.hypot(x+.5-RX,y+.5-RY)<2.5,walkR);if(!r.path){r.path=[];if(mode==='attack')r.mode='flee'}}
 function raidOrder(mode,targets){RAID.forEach((r,i)=>{if(r.mode!=='stage')return;if(mode==='attack'&&targets&&targets.length)raidPath(r,'attack',targets[i%targets.length]);else raidPath(r,'flee')})}
 function raidUpdate(dt){
- if(S.raid&&!RAID.some(r=>r.mode==='stage')){const st=stagingTile(),n=3+Math.min(5,S.era);for(let i=0;i<n;i++)RAID.push({x:st[0]+.5+rnd(-1,1),y:st[1]+.5+rnd(-1,1),path:[],pi:0,mv:false,ph:rnd(0,6),mode:'stage',tx:st[0]+.5,ty:st[1]+.5,wait:rnd(0,2)})}
+ if(S.raid&&!RAID.some(r=>r.mode==='stage')){const st=stagingTile(),n=S.raid.np||3+Math.min(5,S.era);for(let i=0;i<n;i++)RAID.push({x:st[0]+.5+rnd(-1,1),y:st[1]+.5+rnd(-1,1),path:[],pi:0,mv:false,ph:rnd(0,6),mode:'stage',tx:st[0]+.5,ty:st[1]+.5,wait:rnd(0,2)})}
  if(!S.raid&&RAID.some(r=>r.mode==='stage'))raidOrder('flee');
  for(let i=RAID.length-1;i>=0;i--){const r=RAID[i];
   if(r.path&&r.pi<r.path.length){const[tx,ty]=r.path[r.pi],dx=tx-r.x,dy=ty-r.y,dist=Math.hypot(dx,dy),sp=2.2*dt;r.mv=true;if(dist<=sp){r.x=tx;r.y=ty;r.pi++}else{r.x+=dx/dist*sp;r.y+=dy/dist*sp}}
@@ -1883,18 +1883,21 @@ function nearRiver(RIV,i,n,rad){const x=i%n,y=(i/n)|0;for(let dy=-rad;dy<=rad;dy
 // choose a habitable start for the village, and a sensible rival site on the same landmass
 function chooseSites(m,r){const n=m.n,T=m.T,B=m.B;let best=null,bs=-1e9;
  const good={[B_GRASS]:1.2,[B_FOREST]:.8,[B_HILLS]:.3,[B_BEACH]:.2,[B_JUNGLE]:.1,[B_SWAMP]:-.6,[B_DESERT]:-.5,[B_TUNDRA]:-.6};
- for(let cy=10;cy<n-10;cy+=2)for(let cx=10;cx<n-10;cx+=2){let land=0,tot=0,sc=0,res=0,wNear=0;
+ // v16: the SAME site score for the village and for the rival, so neither starts on better or worse land
+ const siteScore=(cx,cy)=>{let land=0,tot=0,sc=0,res=0,wNear=0;
   for(let dy=-6;dy<=6;dy++)for(let dx=-6;dx<=6;dx++){const d=Math.hypot(dx,dy);if(d>6.2)continue;const i=(cy+dy)*n+cx+dx;tot++;const t=T[i];if(t!==1&&t!==2)land++;sc+=(good[B[i]]||0)*(d<4?1:.5);if(t===1&&d>3.5)wNear=1}
-  if(land/tot<.9)continue;
+  if(land/tot<.9)return null;
   for(let dy=-11;dy<=11;dy+=1)for(let dx=-11;dx<=11;dx+=1){const x=cx+dx,y=cy+dy;if(x<0||y<0||x>=n||y>=n)continue;const i=y*n+x;if(m.R[i])res+=.25;if(T[i]===3)res+=.03;if(T[i]===1)wNear+=.004}
-  const dw=m.DW[cy*n+cx];const s=sc/tot*3+Math.min(3,res)+Math.min(1.6,wNear*1.4)+(dw>=3&&dw<=10?1:dw<3?-1:0)-Math.hypot(cx-n/2,cy-n/2)*.06+r()*.9;
-  if(s>bs){bs=s;best=[cx,cy]}}
+  const dw=m.DW[cy*n+cx];return sc/tot*3+Math.min(3,res)+Math.min(1.6,wNear*1.4)+(dw>=3&&dw<=10?1:dw<3?-1:0)};
+ for(let cy=10;cy<n-10;cy+=2)for(let cx=10;cx<n-10;cx+=2){const q=siteScore(cx,cy);if(q==null)continue;const s=q-Math.hypot(cx-n/2,cy-n/2)*.06+r()*.9;if(s>bs){bs=s;best=[cx,cy]}}
  if(!best){best=[n>>1,n>>1]}
  VX=best[0]+.5;VY=best[1]+.5;clearArea(m,VX,VY,5.8,7.8,true);
- // rival: reachable over land, 13-22 tiles away, open
+ // rival: reachable over land, 13-23 tiles away, scored exactly like the village (land, water, ore, trees)
  const reach=new Uint8Array(n*n),q=[(VY|0)*n+(VX|0)];reach[q[0]]=1;for(let h=0;h<q.length;h++){const i=q[h],x=i%n,y=(i/n)|0;for(const[dx,dy]of DIRS4){const nx=x+dx,ny=y+dy;if(nx<1||ny<1||nx>=n-1||ny>=n-1)continue;const j=ny*n+nx;if(!reach[j]&&T[j]!==1&&T[j]!==2){reach[j]=1;q.push(j)}}}
- let rb=null,rs=-1e9;for(let y=5;y<n-5;y++)for(let x=5;x<n-5;x++){const i=y*n+x;if(!reach[i])continue;const d=Math.hypot(x+.5-VX,y+.5-VY);if(d<13||d>23)continue;let land=0,tot=0;for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){if(dx*dx+dy*dy>16)continue;tot++;const t=T[(y+dy)*n+x+dx];if(t!==1&&t!==2)land++}
-  const s=land/tot*4-Math.abs(d-17)*.15+r()*.5;if(land/tot>.8&&s>rs){rs=s;rb=[x,y]}}
+ let rb=null,rs=-1e9;for(let y=10;y<n-10;y+=1)for(let x=10;x<n-10;x+=1){const i=y*n+x;if(!reach[i])continue;const d=Math.hypot(x+.5-VX,y+.5-VY);if(d<13||d>23)continue;const sq=siteScore(x,y);if(sq==null)continue;
+  const s=sq-Math.abs(d-17)*.06+r()*.9;if(s>rs){rs=s;rb=[x,y]}}
+ if(!rb){for(let y=5;y<n-5;y++)for(let x=5;x<n-5;x++){const i=y*n+x;if(!reach[i])continue;const d=Math.hypot(x+.5-VX,y+.5-VY);if(d<13||d>23)continue;let land=0,tot=0;for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){if(dx*dx+dy*dy>16)continue;tot++;const t=T[(y+dy)*n+x+dx];if(t!==1&&t!==2)land++}
+  const s=land/tot*4-Math.abs(d-17)*.15+r()*.5;if(land/tot>.8&&s>rs){rs=s;rb=[x,y]}}}
  if(!rb){const a=r()*6.28;rb=[clamp(Math.round(VX+Math.cos(a)*15),6,n-7),clamp(Math.round(VY+Math.sin(a)*15),6,n-7)]}
  RX=rb[0]+.5;RY=rb[1]+.5;clearArea(m,RX,RY,4.3,5,false)}
 function clearArea(m,cx,cy,r0,r1,dry){const n=m.n;for(let y=Math.floor(cy-r1-1);y<=cy+r1+1;y++)for(let x=Math.floor(cx-r1-1);x<=cx+r1+1;x++){if(x<0||y<0||x>=n||y>=n)continue;const i=y*n+x,d=Math.hypot(x+.5-cx,y+.5-cy);
@@ -2882,7 +2885,7 @@ function regTick(dt){S.reg=S.reg||{};const keys=Object.keys(S.reg);if(keys.lengt
  const yr=dt/YEAR;for(const k in S.reg){const c=S.reg[k],h=(pres[k]||0)/400;for(const sp in c.m){let m=c.m[sp];const d=SP[sp];if(!d)continue;const rr=d.cls==='pred'?.35:d.cls==='herb'?.6:.8;
    if(m<=0){if(Math.random()<.02*yr*10)m=.05}else m+=rr*m*(1-m)*yr-(d.cls!=='flock'?h*(d.cls==='pred'?.4:1)*.25*yr*m:0);c.m[sp]=clamp(m,0,1.6)}c.t=Math.round(S.clock)}
  // tribes grow, spread and found settlements
- for(const t of S.tribes||[]){const cap=80+t.set*90+Math.min(3000,S.clock/20);t.pop=Math.max(3,t.pop+t.pop*.02*(1-t.pop/cap)*dt/30);t.kr=Math.min(9,t.kr+dt/9000);if(t.pop>cap*.8&&Math.random()<.01*dt/30){t.set++;if(t.known)chron(`⛺ The ${t.name} founded a new settlement. They now have ${t.set}.`,0)}t.fear*=Math.pow(.5,dt/1200);t.awe*=Math.pow(.6,dt/3000)}
+ for(const t of S.tribes||[]){const cap=80+t.set*90;t.pop=Math.max(3,t.pop+t.pop*.02*(1-t.pop/cap)*dt/30);t.kr=Math.min(9,t.kr+dt/9000*Math.min(2,t.pop/60));if(t.pop>cap*.8&&Math.random()<.01*dt/30){t.set++;if(t.known)chron(`⛺ The ${t.name} founded a new settlement. They now have ${t.set}.`,0)}t.fear*=Math.pow(.5,dt/1200);t.awe*=Math.pow(.6,dt/3000)}
  for(const t of S.towns||[]){if(t.id===0){t.pop=S.pop;continue}const cap=20+S.era*25;t.pop=Math.min(cap,t.pop+t.pop*.03*(1-t.pop/cap)*dt/30+.02*dt)}
  const col=(S.towns||[]).reduce((s,t)=>s+(t.id?t.pop:0),0);if(col>0&&typeof gainRes==='function')gainRes(col*.012*dt*(1+S.era*.5))}
 function realmPop(){return Math.floor(S.pop+(S.towns||[]).reduce((s,t)=>s+(t.id?t.pop:0),0))}
@@ -3150,7 +3153,7 @@ const ENVF={
   cldAdd(tx,ty,R,-.4,.6);snd('bad');DFX.push({k:'haze',x:tx,y:ty,r:R,t:0,d:10,c:'#ff6a3a',sun:1});return{msg:`🌡️ A heatwave scorches ${bioPlace(tx,ty)||'the land'}.${fires?' The dry woods caught fire.':''}`}},
  quake(tx,ty,R){shake(26);flash(.25);snd('thunder');let hitB=0;for(const b of nearB(tx,ty,R+1)){damageB(b,.3+Math.random()*.45,Math.random()<.25?8:0);hitB++}
   let k=0;const near=citNear(tx,ty,R);if(near.length&&Math.random()<.7)k=envKill(Math.max(1,Math.round(near.length*.12)),tx,ty,'quake');
-  if(Math.hypot(RX-tx,RY-ty)<R+2){S.rv.R*=.85;rivalFire=Math.max(rivalFire,4)}
+  if(Math.hypot(RX-tx,RY-ty)<R+2){rzHarm(1-.85);rivalFire=Math.max(rivalFire,4)}
   const a=Math.random()*Math.PI,ca=Math.cos(a),sa=Math.sin(a),L=R*1.3;let fis=0;
   envTiles(tx,ty,L,(i,x,y)=>{const dx=x+.5-tx,dy=y+.5-ty,along=dx*ca+dy*sa,perp=Math.abs(-dx*sa+dy*ca)+Math.sin(along*2.1)*.25;if(Math.abs(along)<L&&Math.abs(perp)<.55&&!OCC[i]&&MAP.T[i]!==1){tSetE(i,Math.min(MAP.E[i]-.6,-.04));fis++}else if(Math.abs(perp)<1.6&&Math.random()<.18&&!OCC[i]&&MAP.T[i]!==1&&MAP.T[i]!==2){tSetE(i,MAP.E[i]+.18)}});
   for(const an of ECO.A)if(!an.dead&&Math.hypot(an.x-tx,an.y-ty)<R*2&&!SP[an.sp].fly){an.st='flee';setT(an,an.x+(an.x-tx)*3,an.y+(an.y-ty)*3)}
@@ -3169,7 +3172,7 @@ const ENVF={
   let lv=0;envTiles(tx,ty,R,(i,x,y,d)=>{if(MAP.T[i]===1)return;if(d<1.2||Math.random()<.75-d/R*.45){lavaAdd(i,r2(45,80)*(1-d/R*.4));lv++;if(ECO){ECO.TS[i]=0;ECO.SG[i]=0;ECO.GR[i]=0;ECO.BU[i]=1}}});
   envTiles(tx,ty,R*2.4,(i,x,y,d)=>{if(d<R)return;ECO.GR[i]*=.5;ECO.FE[i]=Math.min(2.2,ECO.FE[i]+.5);ECO.BU[i]=Math.max(ECO.BU[i],.35);ecoDirtyT(i)});
   let k=0;const near=citNear(tx,ty,R*.9);if(near.length)k=envKill(near.length,tx,ty,'lava');let hb=0;for(const b of nearB(tx,ty,R)){damageB(b,.7,20);hb++}for(const a of ECO.A)if(!a.dead&&Math.hypot(a.x-tx,a.y-ty)<R*.8&&!SP[a.sp].fly)anDie(a,'lava');
-  if(Math.hypot(RX-tx,RY-ty)<R+2){S.rv.R*=.6;rivalFire=8}const own=Math.hypot(tx-VX,ty-VY)<R*2.4+4;if(own){S.t.famine=Math.max(S.t.famine||0,20);addHap(-8)}cldAdd(tx,ty,R*2,0,-.4);
+  if(Math.hypot(RX-tx,RY-ty)<R+2){rzHarm(1-.6);rivalFire=8}const own=Math.hypot(tx-VX,ty-VY)<R*2.4+4;if(own){S.t.famine=Math.max(S.t.famine||0,20);addHap(-8)}cldAdd(tx,ty,R*2,0,-.4);
   DFX.push({k:'plume',x:tx,y:ty,r:R,t:0,d:45});return{terr:true,msg:`🌋 A volcano tore open the ground at ${bioPlace(tx,ty)||placeName(tx,ty)}. Lava and ash poured out.${hb?' '+hb+' building'+(hb>1?'s':'')+' burned.':''}${k?' '+k+' died.':''} One day the ash will make the soil rich.`,fear:20}},
  river(tx,ty,R){const s0=tIdx(tx,ty);if(s0<0)return{fail:'Tap land.'};if(MAP.T[s0]===1)return{fail:'🏞️ Tap dry land: a river will run there from the nearest water.'};
   let best=-1,bd=1e9;for(let y=Math.floor(ty-20);y<=ty+20;y++)for(let x=Math.floor(tx-20);x<=tx+20;x++){const i=tIdx(x,y);if(i<0||MAP.T[i]!==1)continue;const d=Math.hypot(x+.5-tx,y+.5-ty);if(d<bd){bd=d;best=i}}
@@ -3460,7 +3463,7 @@ function doDeed(c,pd){const d=pd.deed,ch=S.chosen,dtx=pd.dtx||DEEDN[d];let msg='
  else if(d==='help'){S.t.plague=Math.max(0,(S.t.plague||0)-60);addHap(5);for(const b of S.cit.slice(0,12))if(b!==c){bump(c,b,.06)}msg=pd.how==='distort'?`${c.n} began to ${dtx}.`:`${c.n} went house to house, caring for the sick and poor.`}
  else if(d==='explore'){const a=Math.random()*6.28;for(let k=1;k<=3;k++)fogSee(S.home.gx+Math.cos(a)*k*220,S.home.gy+Math.sin(a)*k*140,1);if(typeof pvDirty==='function')pvDirty();msg=`${c.n} journeyed beyond the hills and came back with tales of distant lands.`;if(Math.random()<.12){msg=`${c.n} set out beyond the hills and never came back.`;S.pop=Math.max(0,S.pop-1);removeCit(c,'journey');chron('🧭 '+msg,2);return}}
  else if(d==='peace'){S.raidT=Math.max(S.raidT,300);if(S.raid){S.raid=null;if(typeof renderBanners==='function')renderBanners()}addHap(3);msg=pd.how==='distort'?`${c.n} went to the rivals and swore we would ${dtx}.`:`${c.n} walked alone into the rival camp and came back with a truce.`}
- else if(d==='war'){S.rv.R*=.82;rivalFire=Math.max(rivalFire,6);addFear(4);msg=`${c.n} led a raid on the rival camp, shouting your name.`;if(Math.random()<.3){chron(`⚔️ ${msg} ${c.n} did not come back.`,2);S.pop=Math.max(0,S.pop-1);removeCit(c,'war');return}}
+ else if(d==='war'){rzHarm(1-.82);rivalFire=Math.max(rivalFire,6);addFear(4);msg=`${c.n} led a raid on the rival camp, shouting your name.`;if(Math.random()<.3){chron(`⚔️ ${msg} ${c.n} did not come back.`,2);S.pop=Math.max(0,S.pop-1);removeCit(c,'war');return}}
  chron('📜 '+msg,1);if(VIS.has(c.id))say(c,voice(c,pick(['It is done.','As the mountain asked.','I did what I was told.'])),'s')}
 function chosenDied(c,cause){const ch=S.chosen;if(!ch)return;S.chosenHist=S.chosenHist||[];S.chosenHist.push({id:ch.id,n:ch.n,since:ch.since,died:S.clock,visits:ch.visits,mode:ch.mode,cause:cause||'death',sect:ch.sect});S.chosen=null;
  if(MEET&&MEET.c&&MEET.c.id===ch.id)meetClose(true);const f=ch.sect&&fById(ch.sect);if(f&&!f.dead)f.hist.unshift({t:S.clock,m:`${ch.n}, who spoke with the mountain, has died.`});
@@ -6031,6 +6034,443 @@ function ins15Close0(){if(typeof closeSel==='function')closeSel();if(window.UI14
 {const _oc=openCit;openCit=function(c){ins15Close();return _oc(c)}}
 /* debugging / tests */
 window.__ins15={pick:ins15Pick,show:ins15Show,close:ins15Close,build:ins15Build,INS};
+
+/* ======================================================================
+   v16: the rival people are simulated by the SAME rules as the player's.
+   No rubber band, no clock ramp, no raid timer, no flat bonuses.
+   Their numbers, tech and weapons come only from what their own light
+   agents do: food from the land, births, deaths, discoveries from
+   experience, weapons from what they know and have the materials for.
+   ====================================================================== */
+const RZ={DT:2.2,HUNT_TRY:3,ILL:.0004,MIS:1,AGG:1,FF_MAX:60000};
+// run a pure helper of the player's economy against the rival's own state (same functions, same math)
+function rzWith(fn){const R=S.rc;if(!R)return 0;
+ const sv={kn:S.kn,camp:S.camp,cit:S.cit,pop:S.pop,mat:S.mat,bld:S.bld,el:S.el,rf:S.rf,vx:VX,vy:VY,fe:LIFE.fe,fa:LIFE.fa,fsk:LIFE.fsk,lq:LIFE.lq,env:LIFE.env};
+ S.kn=R.kn;S.camp=R.camp;S.cit=R.ag;S.pop=R.ag.length;S.mat=R.mat;S.bld=R.bld;S.el=R.el;S.rf=R.rf;VX=R.cx;VY=R.cy;LIFE.fe=R.L.fe;LIFE.fa=R.L.fa;LIFE.fsk=R.L.fsk;LIFE.lq=R.L.lq;LIFE.env=R.env;
+ try{return fn()}finally{S.kn=sv.kn;S.camp=sv.camp;S.cit=sv.cit;S.pop=sv.pop;S.mat=sv.mat;S.bld=sv.bld;S.el=sv.el;S.rf=sv.rf;VX=sv.vx;VY=sv.vy;LIFE.fe=sv.fe;LIFE.fa=sv.fa;LIFE.fsk=sv.fsk;LIFE.lq=sv.lq;LIFE.env=sv.env}}
+const rzK=id=>{const k=S.rc&&S.rc.kn[id];return!!(k&&!k.lost)};
+const rzKn=(a,id)=>a.kn.includes(id);
+const rzEx=(a,k)=>{a.ex[k]=S.clock};
+const rzSup=g=>{let s=0;const M=S.rc.mat;for(const id of RGRP[g])s+=M[id]||0;return s};
+const rzNew=()=>({v:1,ag:[],nid:1,kn:(()=>{const k={};for(const id of H12ANC)if(TECH[id])k[id]={t:0,by:0,byN:'the ancestors',n:0};return k})(),camp:{fuel:0,huts:[{k:'lean'},{k:'lean'}],set:0,since:S.clock,moves:0,sn:null,nh:null,bp:0},mat:{wood:6,stone:3,fiber:2,clay:0,hide:1,tools:2},el:{},rf:{},depR:{},depU:{},bld:[],
+ L:{fe:0,fa:0,fsk:.2,lq:.8},H:{fm:0,fp:0},food:70,era:0,lastHi:-1e9,acc:0,t5:0,t10:0,t20:0,huntT:rnd(50,100),natT:rnd(160,320),bT:rnd(20,45),hunt:null,
+ env:{water:0,sea:0,river:0,rock:0,mount:0,trees:0,beach:0,clay:0},bb:.35,herb:4,game:null,dep:[],cx:RX,cy:RY,scanT:0,
+ aw:0,grv:0,hap:60,loss:0,log:[],war:[],st:{b:0,d:0,dh:0,ds:0,da:0,di:0,dw:0,hunts:0,kills:0,disc:0,raids:0,won:0,lost:0,defW:0,defL:0,fish:0,forage:0},pop0:14,hist:[],lastRaid:-1e9,cool:0,why:'',cardT:-1,card:null,id:0});
+function rzLog(m,imp){const R=S.rc;R.log.unshift({t:S.clock,m,i:imp||0});if(R.log.length>24)R.log.length=24}
+function rzName(g){const R=S.rc;for(let i=0;i<30;i++){let n=pick(SY1)+(Math.random()<.55?pick(SY2):'')+pick(g==='f'?SYF:SYM2);n=n[0]+n.slice(1).toLowerCase();if(n.length>=3&&!R.ag.some(c=>c.n===n))return n}return pick(SY1)+'o'+R.nid}
+function rzTraits(pa){const cv=S.civ,mo=S.moral;S.civ=null;S.moral=null;try{return genTraits(pa)}finally{S.civ=cv;S.moral=mo}}
+function rzCit(o){const R=S.rc,g=o.g||(Math.random()<.5?'f':'m');const a={id:R.nid++,n:'',g,age:o.age!=null?o.age:rnd(16,50),tr:rzTraits(o.pa),nd:{h:.8,s:.8,so:.6,pu:.6},kn:[],ex:{},act:null,lt:0,sp:0,par:o.pa?o.pa.map(p=>p.id):[],lb:-999,rel:{},sick:0,hurt:0,with:0,ls:rnd(46,66),mood:60,ik:0};
+ a.n=rzName(g);const t=a.tr,r=()=>Math.random()*.12;a.sk={f:.1+r(),h:(g==='m'?.08:.04)+(1-t.fe)*.08+r(),fi:r()*.5,c:t.C*.08+r(),b:t.C*.06+r(),he:t.A*.06+r()*.5,l:t.st*.08+r()*.6};
+ if(o.pa&&o.pa.length)for(const k in a.sk){const m=o.pa.reduce((s,p)=>s+(p.sk[k]||0),0)/o.pa.length;a.sk[k]=Math.max(a.sk[k],m*.2)}
+ R.ag.push(a);return a}
+function rzSeed(){const R=S.rc,n=14;while(R.ag.length<n){const a=rzCit({age:rnd(20,55)});let left=n-R.ag.length;
+  if(left>0&&Math.random()<.8){const b=rzCit({age:clamp(a.age+rnd(-6,6),18,70),g:a.g==='f'?'m':'f'});a.sp=b.id;b.sp=a.id;left--;const kids=Math.min(left,Math.floor(rnd(0,3.6)));for(let i=0;i<kids;i++)rzCit({age:rnd(1,Math.min(17,a.age-16)),pa:[a,b]})}}}
+const rzById=id=>S.rc.ag.find(a=>a.id===id);
+/* ---- the land around the rival camp (cached whenever the camp is on screen) ---- */
+function rzPos(){const R=S.rc;if(R&&R.cg&&MAP){try{const p=toL(R.cg.gx,R.cg.gy);if(p&&isFinite(p[0]))return p}catch(e){}}return[RX,RY]}
+function rzScan(){const R=S.rc;if(!MAP)return false;const[PX,PY]=rzPos();if(!(PX>=3&&PY>=3&&PX<N-3&&PY<N-3))return false;const x0=Math.round(PX),y0=Math.round(PY);R.cx=PX;R.cy=PY;
+ const e={water:0,sea:0,river:0,rock:0,mount:0,trees:0,beach:0,clay:0};
+ for(let dy=-12;dy<=12;dy++)for(let dx=-12;dx<=12;dx++){const x=x0+dx,y=y0+dy;if(!inMap(x,y))continue;const i=y*N+x,d=Math.hypot(dx,dy);if(d>12)continue;const T=MAP.T[i],B=MAP.B[i];
+  if(T===1){e.water++;if(B===B_OCEAN)e.sea++;if(B===B_RIVER||MAP.RIV[i])e.river++;if(d<10)e.clay++}if(T===2)e.rock++;if(B===B_MOUNT||B===B_HILLS)e.mount++;if(T===3)e.trees++;if(B===B_BEACH)e.beach++}
+ R.env=e;R.biome=MAP.B[tIdx(x0,y0)];
+ if(ECO){let s=0,n=0;for(let dy=-11;dy<=11;dy++)for(let dx=-11;dx<=11;dx++){const i=tIdx(x0+dx,y0+dy);if(i<0)continue;if(MAP.R[i]===1){s+=ECO.BB[i];n++}}R.bb=n?s/n:.3;
+  const g={};let h=0;for(const a of ECO.A){if(a.dead||a.dom)continue;const d=SP[a.sp];if(!d||d.fly||d.aq)continue;if(Math.hypot(a.x-PX,a.y-PY)<16&&(d.cls==='herb'||a.sp==='bear'||a.sp==='polarbear')){g[a.sp]=(g[a.sp]||0)+1;if(d.cls==='herb')h++}}R.game=g;R.herb=h}
+ try{const L=resList();R.dep=L.filter(d=>Math.hypot(d.x-PX,d.y-PY)<16).map(d=>({id:d.r.id,tier:d.tier,sz:d.size,key:d.key}))}catch(e){}
+ return true}
+function rzLQ(){const R=S.rc,stay=(S.clock-R.camp.since)/1600;R.L.lq=clamp(.55+R.bb*.5+Math.min(.3,R.herb*.03)-(R.camp.set?0:stay*.35)+(R.camp.set?.2:0),.35,1.35)}
+/* ---- same helpers as the player's economy, against the rival's state ---- */
+const rzCap=()=>rzWith(()=>{let v=lifeCap();for(const b of S.rc.bld)if(b.t==='home')v+=(2+S.rc.era*.8);return Math.floor(4+v)});
+const rzCons=()=>rzWith(()=>lifeCons());
+const rzStore=()=>(60+S.rc.ag.length*7)*(rzK('pottery')?1.5:1);
+function rzBc(t){let n=0;for(const b of S.rc.bld)if(b.t===t)n++;return n}
+/* ---- discovery: the same TECH table, prerequisites, experiences and base chances ---- */
+function rzTry(a){const R=S.rc;if(a.age<9)return;const m=mind(a)*(LIFE.pace||1),n=R.ag.length;
+ for(const id of Object.keys(TECH)){const T=TECH[id];if(a.kn.includes(id))continue;const sk=R.kn[id];if(sk&&!sk.lost)continue;
+  if(T.e>R.era+1)continue;if(T.e>=1&&n<LPOP[T.e])continue;if(T.e>=2&&S.clock-R.lastHi<70*T.e)continue;let ok=true;for(const p of T.p)if(!a.kn.includes(p)){ok=false;break}if(!ok)continue;
+  if(!exAny(a,T.x)||!exAny(a,T.x2))continue;if(T.q&&!rzWith(()=>T.q(a)))continue;
+  const p=T.b*m*(sk&&sk.lost?1.6:1)*(T.e>=1?1+rzBc('lab')*.35+rzBc('observatory')*.2:1);
+  if(Math.random()<p){rzDiscover(a,id);return}}}
+function rzDiscover(a,id){const R=S.rc,T=TECH[id],prev=R.kn[id];a.kn.push(id);if(T.e>=2)R.lastHi=S.clock;
+ R.kn[id]={t:S.clock,by:a.id,byN:a.n,n:1,re:prev&&prev.lost?1:0};R.st.disc++;a.sk.l=Math.min(1,a.sk.l+.1);
+ rzLog(`${T.i} ${a.n} discovered ${T.n.toLowerCase()}.`,T.e>=1?1:0);if(T.e>=1&&!off&&!R.ff)chron(`🏕️ The ${rzNm()} discovered ${T.n.toLowerCase()} ${T.i}.`,0);
+}
+const rzNm=()=>CIV[S.civ]&&CIV[S.civ].rival?CIV[S.civ].rival.n:'rivals';
+function rzLearn(a,id){if(a.kn.includes(id))return false;a.kn.push(id);const k=S.rc.kn[id];if(k){k.n=(k.n||0)+1;if(k.lost)k.lost=0}return true}
+function rzLost(a){const R=S.rc;for(const id of a.kn){const k=R.kn[id];if(!k||k.lost)continue;if(R.ag.some(o=>o!==a&&o.kn.includes(id))){k.n=Math.max(0,(k.n||1)-1);continue}k.lost=S.clock;k.n=0;rzLog(`🕯️ With ${a.n}'s death the knowledge of ${TECH[id].n.toLowerCase()} was lost.`,1)}}
+/* ---- what one person does: same weights as lifeChoose, same effects as lifeDo ---- */
+function rzSight(a){const R=S.rc,env=R.env;if(R.herb>0&&Math.random()<.5)rzEx(a,'spoor');if(R.herb>2&&Math.random()<.3)rzEx(a,'smallgame');if(Math.random()<.2)rzEx(a,'birds');if(env.water&&R.herb>1&&Math.random()<.2)rzEx(a,'waterhole');if(env.mount>8&&Math.random()<.1)rzEx(a,'cliff');if(R.herb>2&&Math.random()<.1)rzEx(a,'herdrun');if(SEASON===1&&Math.random()<.2)rzEx(a,'heat');if(R.herb>0&&Math.random()<.04){rzEx(a,'predkill');if(Math.random()<.4)rzEx(a,'vulture')}}
+function rzNeed(m,n){return clamp(1-(S.rc.mat[m]||0)/n,0,1)}
+function rzChoose(a){const R=S.rc,t=a.tr,ph=phase(),kid=a.age<12,old=a.age>60,fl=R.camp.fuel>0&&rzK('fire'),W={},cons=rzCons();const food=clamp(1-R.food/Math.max(10,cons*22),0,1)*(SEASON===3?1.15:1);
+ if(a.mourn>S.clock&&!kid&&Math.random()<.6)return'mourn';
+ if(ph==='night'){W.sleep=4;if(fl&&!R.ag.some(o=>o.act==='fire'&&o!==a))W.fire=.6+t.C*.8;if(t.cu>.55&&!kid)W.watch=.08+t.cu*.12;return pickW(W)}
+ if(ph==='dawn'){W.eat=1.2;W.sleep=a.age<5||old?.8:.3;if(fl)W.fire=.2;W.pass=.4;return pickW(W)}
+ if(ph==='dusk'){W.eat=.7;if(fl){W.story=.4+t.st*.9+(old?.4:0);W.listen=1.1;if(rzKn(a,'cooking')&&!kid)W.cook=.6+food*.6;W.fire=R.camp.fuel<.5?.8:.1}else W.sleep=.3;if(kid)W.play=.6;W.pass=.3;if(!kid&&!a.sp&&a.age<40)W.court=.25+t.E*.3;return pickW(W)}
+ if(a.age<4)return Math.random()<.7?'play':'sleep';
+ if(kid){W.play=1.1+t.E*.4;if(a.age>=6){W.forage=.35+food*.4;W.wood=.12;W.stone=.08+t.cu*.15;W.fiber=.08}W.pass=.15;return pickW(W)}
+ const s=a.sk,set=R.camp.set,env=R.env;
+ W.forage=(set&&rzK('agri')?.25:.7)+food*1.1+s.f*.8;
+ if(env.water&&(rzKn(a,'fishing')||t.cu>.6))W.fish=(rzKn(a,'fishing')?.35+s.fi*.9+food*.4:.08);
+ W.wood=.18+rzNeed('wood',18)*.9+(fl&&R.camp.fuel<.4?.4:0)+(R.camp.nh?.2:0);
+ W.stone=.12+rzNeed('stone',10)*.5+t.cu*.12+(rzKn(a,'tools')?.1:0);
+ W.fiber=.08+rzNeed('fiber',8)*.4+(rzKn(a,'cord')?.12:0);
+ if(env.clay&&(rzKn(a,'pottery')||t.cu>.5))W.clay=.06+(rzKn(a,'pottery')?.25:0)+rzNeed('clay',8)*.2;
+ if(rzKn(a,'tools'))W.craft=.2+s.c*.9+rzNeed('tools',R.ag.length*.4)*.6;
+ if(fl&&R.camp.fuel<.6)W.fire=.5+t.C*.6;
+ if(R.ag.some(k=>k.age<5&&k.par.includes(a.id)))W.care=.6+t.A*.6+(a.g==='f'?.2:0);
+ if(R.camp.nh||R.bld.some(b=>b.prog<1))W.build=.5+s.b*.6+t.C*.2;
+ if(a.age>=14&&a.kn.length&&R.ag.some(o=>o!==a&&o.age>=4&&o.age<a.age&&a.kn.some(id=>canLearn(o,id))))W.teach=.2+t.E*.2+t.A*.2+(a.age>38?.4:0)+(rzK('story')?.2:0)+(R.ag.length>8&&a.kn.some(id=>R.kn[id]&&R.kn[id].n<=2)?.6:0);
+ if(!a.sp&&a.age>=16&&a.age<=40)W.court=.45+t.E*.4+(R.noMoms?.7:0)+(R.ag.length<25?.25:0);
+ if(set&&R.bld.some(b=>b.t==='farm'&&b.prog>=1))W.farm=.55+food*.6+s.f*.3;
+ if(R.bld.some(b=>b.t==='pasture'&&b.prog>=1))W.herd=.25;
+ if(rzKn(a,'writing'))W.study=.12+t.cu*.6+t.O*.3+s.l*.4+(R.bld.some(b=>b.t==='lab')?.35:0)+R.era*.08;
+ if(rzKn(a,'herbs')&&R.ag.some(o=>o.nd.s<.45||o.sick>S.clock))W.heal=.4+s.he*.8;
+ if(R.hunt&&R.hunt.mem.includes(a.id))return'hunt';
+ if(old){W.forage*=.5;W.story=.3+t.st*.5;if(W.teach)W.teach*=1.4;if(W.craft)W.craft*=1.2}
+ W.pass=.35+(1-a.nd.so)*.4;return rzMineChoice(a,pickW(W))}
+const RZD={mine:[20,34],prospect:[20,34],eat:[8,14],forage:[24,44],fish:[24,40],wood:[18,30],stone:[16,28],fiber:[16,26],clay:[16,26],craft:[20,34],fire:[12,22],cook:[14,22],care:[16,28],teach:[18,30],learn:[18,30],play:[12,22],court:[14,24],story:[20,34],listen:[20,34],mourn:[16,26],build:[20,36],farm:[24,40],herd:[22,36],study:[26,44],heal:[14,22],watch:[16,26],hunt:[60,60]};
+const rzUp=(a,k,n)=>{a.sk[k]=Math.min(1,a.sk[k]+(1-a.sk[k])*(n||.007))};
+const rzRes=id=>(typeof RESI!=='undefined'&&RESI[id])||null;
+const rzVis=d=>d.tier===0||!!(S.rc.depR&&S.rc.depR[d.key]);
+const rzTier=d=>d.tier===0||(d.tier===1&&rzK('mining'))||(d.tier===2&&(rzK('deepmine')||((d.id==='oil'||d.id==='gas')&&rzK('petrol'))))||(d.tier===3&&rzK('offshore'));
+const rzAcc=d=>rzVis(d)&&((S.rc.depU&&S.rc.depU[d.key])||0)<1&&rzTier(d);
+function rzFind(a,r){const R=S.rc;if(R.rf[r.id])return;R.rf[r.id]={t:S.clock,by:a.id};rzLog(`${r.ic||'⛏️'} ${a.n} found ${r.n.toLowerCase()}.`,0)}
+// a forager or a stone-gatherer who happens to work beside an outcrop learns what it is (same idea as resTouch)
+function rzTouch(a,ac){const R=S.rc;if(!R.dep.length||Math.random()>.5)return;const hit=Math.min(.6,R.dep.filter(rzVis).length*.04);if(Math.random()>hit)return;const L=R.dep.filter(d=>rzVis(d)&&((R.depU[d.key]||0)<1));if(!L.length)return;const d=pick(L),r=rzRes(d.id);if(!r)return;
+ if(!R.rf[d.id]&&a.age>=6)rzFind(a,r);for(const k of r.x)rzEx(a,k);if(ac==='stone'&&r.k!=='fuel'){R.mat[d.id]=(R.mat[d.id]||0)+.25;R.depU[d.key]=(R.depU[d.key]||0)+.125/Math.max(4,d.sz)}}
+/* ---- down-the-line trade: the same rule as the player's resTrade (needs Trade, goods missing at home, scarce tin first) ---- */
+function rzTrade(){const R=S.rc;if(!rzK('trade'))return;if(Math.random()>.35*(rzK('boats')?1.2:1)*(rzK('wheel')?1.2:1)*(rzK('sailing')?1.5:1))return;let tr=null;{const tl=S.tribes||[];let Dk=20;for(const q of tl)if(q.known)Dk=Math.max(Dk,Math.hypot(wdx(q.gx,S.home.gx),q.gy-S.home.gy));const near=tl.filter(q=>Math.hypot(wdx(q.gx,S.rivalG.gx),q.gy-S.rivalG.gy)<=Dk);if(near.length)tr=pick(near)}
+ if(!tr&&Math.random()>.45)return;
+ const mine=Object.keys(R.mat).filter(id=>RESI[id]&&R.mat[id]>3).sort((a,b)=>RESI[b].v*R.mat[b]-RESI[a].v*R.mat[a]);const give=mine[0];
+ const need=RTRADE.filter(id=>(R.mat[id]||0)<1&&(id!=='tin'||rzK('copper'))&&(id!=='niter'&&id!=='sulfur'||rzK('iron'))&&(id!=='coal'||R.era>=2));if(!need.length)return;const want=need.includes('tin')&&rzK('copper')&&Math.random()<.5?'tin':pick(need);
+ {const h=tr?(hash(tr.name.length*31+RTRADE.indexOf(want),(S.seed||1)%997)+(tr.gx||0)%7*.1)%1:Math.random();if(h<.35&&want!=='tin')return}const r=RESI[want],amt=give?Math.min(3,R.mat[give]*.3):1;if(give)R.mat[give]-=amt;R.mat[want]=(R.mat[want]||0)+1.5+Math.random()*2;
+ const c=R.ag.filter(c=>c.age>=15).sort((a,b)=>b.tr.E-a.tr.E)[0];if(!c)return;if(!R.rf[want]){rzFind(c,r);rzLog(`🤝 ${c.n} traded with wandering peoples and came home with ${r.n.toLowerCase()}.`,0)}
+ for(const o of R.ag)if(o.age>=14&&Math.random()<.25)for(const k of r.x)rzEx(o,k)}
+function rzMineList(){return S.rc.dep.filter(d=>{const r=rzRes(d.id);return r&&rzAcc(d)&&r.k!=='org'&&(d.tier>0||r.k==='ore'||r.k==='native'||r.k==='fuel'||r.k==='salt'||r.k==='gem'||d.id==='obsidian'||d.id==='flint'||d.id==='ochre')})}
+function rzMineChoice(a,ac){if(a.age<14||phase()!=='day')return ac;if(!['forage','wood','stone','fiber','craft','pass','clay'].includes(ac))return ac;const R=S.rc;
+ const L=rzMineList();let wm=0;if(L.length&&rzK('tools'))wm=.25+a.sk.c*.35+(rzK('mining')?.3:0)+R.era*.06+(a.tr.cu>.6?.1:0);
+ let wp=0;if(rzK('mining')&&R.dep.some(d=>!rzVis(d)&&d.tier<3))wp=.06+a.tr.cu*.18+(rzK('deepmine')?.08:0);
+ const r=Math.random()*(wm+wp+2.4);if(r<wm)return'mine';if(r<wm+wp)return'prospect';return ac}
+function rzMineDo(a){const R=S.rc,nd=a.nd;nd.pu=Math.min(1,nd.pu+.06);
+ if(a.act==='prospect'){rzUp(a,'c',.004);rzEx(a,'stone');if(Math.random()<.35){const L=R.dep.filter(d=>!rzVis(d)&&d.tier<3&&(d.tier===1||rzK('deepmine')||rzK('petrol')));if(L.length){const d=pick(L);R.depR[d.key]=1;rzEx(a,'ore');const r=rzRes(d.id);if(r&&!R.rf[d.id])rzFind(a,r)}}return}
+ const L=rzMineList();if(!L.length)return;const d=pick(L),r=rzRes(d.id);if(!r)return;rzUp(a,'c',.006);rzUp(a,'b',.003);for(const k of r.x)rzEx(a,k);if(!R.rf[d.id])rzFind(a,r);
+ const g=.35*(1+a.sk.c)*(d.tier===0?1:d.tier===1?1.3:1.8)*(rzK('iron')?1.2:1)*(rzK('steam')&&d.tier===2?1.5:1);R.mat[d.id]=(R.mat[d.id]||0)+g;R.depU[d.key]=Math.min(1,(R.depU[d.key]||0)+g/Math.max(4,d.sz));
+ if(d.tier>=1&&Math.random()<(d.tier===1?.004:.006)*(rzK('engin')?.6:1)){rzHurt(a,'a cave-in',.25);rzEx(a,'crush')}}
+function rzDo(a){const R=S.rc,nd=a.nd,t=a.tr,env=R.env,ac=a.act;
+ if(SEASON===3)rzEx(a,'cold');if(ECO&&ECO.wx&&(ECO.wx.k==='rain'||ECO.wx.k==='storm'))rzEx(a,'rain');
+ switch(ac){
+ case'sleep':nd.s=Math.min(1,nd.s+.06);break;
+ case'eat':nd.h=Math.min(1,nd.h+.1);nd.so=Math.min(1,nd.so+.08);if(R.meatT>S.clock)rzEx(a,'meat');break;
+ case'forage':{rzUp(a,'f');rzEx(a,'forage');nd.pu=Math.min(1,nd.pu+.06);R.st.forage++;
+   const opts=FORI.filter(f=>f.s[SEASON]>0&&(!f.coast||env.beach));if(opts.length){const F=FORI.find(o=>o.k===pickW(Object.fromEntries(opts.map(o=>[o.k,o.s[SEASON]]))));if(F){rzEx(a,F.x||'forage');if(F.k==='nuts'&&!rzK('leach')&&Math.random()<.4)rzEx(a,'bitter');if(F.k==='honey'&&Math.random()<.5)rzEx(a,'bees');if(F.k==='berry'&&SEASON===1)rzEx(a,'sun')}}
+   if(env.beach&&Math.random()<.2||(env.water&&Math.random()<.3)){rzEx(a,'water');if(env.water&&Math.random()<.4*Math.min(1,.3+env.water/40))rzEx(a,'fish')}
+   if(R.camp.moves>0&&Math.random()<.2)rzEx(a,'sprout');else if(S.clock-R.camp.since>300&&Math.random()<.04)rzEx(a,'sprout');
+   if(Math.random()<.02&&R.ag.some(o=>o.nd.s<.45))rzEx(a,'sick');
+   if(Math.random()>.6)rzSight(a);
+   break}
+ case'fish':{rzUp(a,'fi');rzEx(a,'water');rzEx(a,'fish');if(env.sea)rzEx(a,'sea');if(env.river)rzEx(a,'river');
+   let m=.08+(rzKn(a,'handfish')?.04:0);if(rzKn(a,'fishspear'))m=Math.max(m,.18);if(rzKn(a,'fishing')||rzK('fishing')&&a.sk.fi>.2)m=Math.max(m,.24);if(rzKn(a,'harpoon'))m=Math.max(m,.24);
+   if(rzK('nets')&&rzKn(a,'nets'))m*=1.9;const canoe=rzK('boats')&&rzKn(a,'canoefish');if(canoe)m*=1.35;m*=(1+a.sk.fi)*(env.water>12?1:.45/.8);
+   if(Math.random()<m){let kg=rnd(.6,2.2)*(canoe?1.5:1)*(rzK('nets')&&rzKn(a,'nets')?rnd(1.5,3):1);R.H.fm+=meatU('fish',kg);R.st.fish++;R.meatT=S.clock+200}break}
+ case'wood':rzUp(a,'b',.004);rzEx(a,'wood');R.mat.wood+=.5;if(env.mount>8&&Math.random()<.08||env.river&&Math.random()<.04)rzEx(a,'roll');if(R.camp.set&&Math.random()<.03)rzEx(a,'roll');break;
+ case'stone':rzUp(a,'c',.004);rzEx(a,'stone');R.mat.stone+=.4;if(rzKn(a,'fire')&&rzKn(a,'tools')&&Math.random()<.06)rzEx(a,'spark');break;
+ case'mine':case'prospect':rzMineDo(a);break;
+ case'fiber':rzEx(a,'fiber');R.mat.fiber+=.4;rzUp(a,'c',.003);break;
+ case'clay':rzEx(a,'clay');R.mat.clay+=.4;if(t.st>.5&&Math.random()<.2)rzEx(a,'ochre');break;
+ case'craft':rzUp(a,'c');rzEx(a,'stone');if(R.mat.stone>=.3){R.mat.stone-=.3;R.mat.tools+=.12}if(Math.random()<.18)rzEx(a,'spark');if(rzKn(a,'pottery')&&R.mat.clay>.3)R.mat.clay-=.3;if(rzKn(a,'copper')||rzKn(a,'bronze'))rzEx(a,'spark');nd.pu=Math.min(1,nd.pu+.08);break;
+ case'fire':if(R.camp.fuel>0||rzK('firemk')&&rzKn(a,'firemk')){R.camp.fuel=Math.min(1,R.camp.fuel+.12);R.mat.wood=Math.max(0,R.mat.wood-.15)}if(phase()==='night')rzEx(a,'night');rzEx(a,'spark');if(R.mat.clay>0&&Math.random()<.05)rzEx(a,'clay');break;
+ case'cook':rzEx(a,'meat');if(rzK('pottery'))rzEx(a,'boil');if(R.ag.length>=16&&Math.random()<.3)rzEx(a,'count');if(Math.random()<.05)rzEx(a,'clay');nd.pu=Math.min(1,nd.pu+.05);break;
+ case'care':nd.so=Math.min(1,nd.so+.06);for(const k of R.ag)if(k.age<5&&k.par.includes(a.id))k.nd.so=Math.min(1,k.nd.so+.1);break;
+ case'teach':{const l=rzById(a.with);if(!l||l.act!=='learn'){a.lt=0;break}const ids=a.kn.filter(id=>canLearn(l,id));if(!ids.length)break;const n=id=>(R.kn[id]&&R.kn[id].n)||0;ids.sort((x,y)=>(n(x)<=3?-10:0)+n(x)*.05+TECH[x].e*.5-((n(y)<=3?-10:0)+n(y)*.05+TECH[y].e*.5));const id=Math.random()<.75?ids[0]:pick(ids);
+   if(Math.random()<.13*(1+a.sk.l)*(rzK('story')?1.5:1)*(rzK('print')?1.5:1)*(.5+l.tr.cu)){rzLearn(l,id);a.sk.l=Math.min(1,a.sk.l+.02)}nd.pu=Math.min(1,nd.pu+.08);break}
+ case'learn':{const tc=rzById(a.with);if(!tc||tc.act!=='teach')a.lt=0;break}
+ case'play':nd.so=Math.min(1,nd.so+.12);if(a.age>=6&&Math.random()<.05)rzEx(a,Math.random()<.5?'stone':'roll');break;
+ case'court':{const o=rzById(a.with);if(!o){a.lt=0;break}a.rel[o.id]=Math.min(1,(a.rel[o.id]||0)+.08);o.rel[a.id]=Math.min(1,(o.rel[a.id]||0)+.08);nd.so=Math.min(1,nd.so+.1);
+   if((a.rel[o.id]||0)>.5&&!a.sp&&!o.sp&&(o.act==='court'||a.rel[o.id]>.7)){a.sp=o.id;o.sp=a.id;a.lt=0;o.lt=0;rzLog(`💕 ${a.n} and ${o.n} became a pair.`)}break}
+ case'story':case'listen':nd.so=Math.min(1,nd.so+.1);if(R.camp.fuel>0&&rzK('fire'))rzEx(a,'fireside');break;
+ case'mourn':nd.so=Math.max(0,nd.so-.02);if(Math.random()<.05)rzEx(a,'death');break;
+ case'build':rzUp(a,'b');if(!R.bld.some(b=>b.prog<1)&&R.camp.nh&&R.mat.wood>=.5){R.mat.wood-=.5;R.camp.bp+=.09*(1+a.sk.b)*(rzK('wheel')?1.4:1);if(R.camp.bp>=1){R.camp.bp=0;R.camp.huts.push({k:rzK('shelter')?'hut':'lean'});R.camp.nh=null}}rzEx(a,'wood');if(Math.random()<.04)rzEx(a,'roll');break;
+ case'farm':rzUp(a,'f',.004);rzEx(a,'sprout');if(env.river)rzEx(a,'river');if(R.ag.length>=14&&Math.random()<.15)rzEx(a,'count');break;
+ case'herd':rzEx(a,'herd');rzEx(a,'tame');break;
+ case'study':rzUp(a,'l',.01);rzEx(a,'study');if(phase()==='night'||Math.random()<.1)rzEx(a,'night');if(Math.random()<.2)rzEx(a,'count');if(Math.random()<.08)rzEx(a,'spark');if(rzK('pottery')&&Math.random()<.06)rzEx(a,'boil');
+   if(rzK('writing')&&R.bld.some(b=>b.t==='lab')&&Math.random()<.04){const lost=Object.keys(R.kn).filter(id=>R.kn[id].lost&&canLearn(a,id));if(lost.length)rzLearn(a,pick(lost))}rzEl(a);break;
+ case'heal':{const o=rzById(a.with);rzUp(a,'he');rzEx(a,'sick');if(o){o.nd.s=Math.min(1,o.nd.s+.12);o.sick=0}break}
+ case'watch':rzEx(a,'night');break;
+ case'hunt':rzEx(a,'hunt');break}
+ if(ac==='craft'||ac==='fire'||ac==='cook')rzEl(a);
+ if(ac==='hunt'&&Math.random()<.5){rzSight(a);if(SEASON===1)rzEx(a,'heat')}
+ if(ac==='cook'&&R.H.fm>5){rzEx(a,'meat');if(R.spoilT>S.clock)rzEx(a,'spoil');rzEx(a,'smoke')}
+ if(R.spoilT>S.clock&&Math.random()<.3)rzEx(a,'spoil');
+ if(ac==='wood'&&Math.random()<.2)rzSight(a);
+ if(['stone','forage','wood','clay','fish','hunt','fiber'].includes(ac))rzTouch(a,ac);
+ const L=TACT[ac];if(L&&Math.random()<.35*.6){const co=R.ag.find(o=>o!==a&&o.act===ac&&L.some(id=>o.kn.includes(id)&&canLearn(a,id)));if(co){const id=L.find(id=>co.kn.includes(id)&&canLearn(a,id));if(Math.random()<.05*(.5+a.tr.cu)*(ac==='story'?2.2:1))rzLearn(a,id)}}
+ if(ac!=='sleep')rzTry(a)}
+// elements: found by working the materials of their own land, same chance as elTry
+function rzEl(a){const R=S.rc;if(a.age<14||Math.random()>.3||typeof ELT==='undefined')return;
+ const av=ELT.filter(e=>!R.el[e.s]&&(rzK(e.t)||e.s==='Cu'&&rzK('copper'))&&(!e.r.length||e.r.some(id=>R.rf[id]&&(R.mat[id]>0||R.dep.some(d=>d.id===id&&(d.tier===0||(d.tier===1&&rzK('mining'))))))||false)&&(!TECH[e.t]||TECH[e.t].e<=R.era));
+ if(!av.length)return;let my=1e9;for(const e of av)if(e.y<my)my=e.y;const win=my<0?1e5:my<1700?300:my<1900?30:20;const cand=av.filter(e=>e.y<=my+win&&(rzKn(a,e.t)||e.s==='Cu'&&rzKn(a,'copper')));if(!cand.length)return;const e=pick(cand);
+ if(e.y>1600&&S.clock-(R.elT||-1e9)<(e.y>1930?90:e.y>1890?60:30))return;const base=e.y<0?.02:e.y<1700?.008:.005;
+ if(Math.random()<base*mind(a)*(1+rzBc('lab')*.3)*(LIFE.pace||1)){R.el[e.s]={t:S.clock,by:a.id};R.elT=S.clock;a.sk.l=Math.min(1,a.sk.l+.05);rzLog(`⚛️ ${a.n} isolated ${e.n.toLowerCase()}.`,0)}}
+/* ---- group hunts, same weapons table as the player's hunters ---- */
+function rzHuntStart(){const R=S.rc;if(R.hunt)return;const free=R.ag.filter(a=>a.age>=15&&a.age<58&&!['sleep','mourn','teach','heal'].includes(a.act)&&!(a.sick>S.clock)&&!(a.hurt>S.clock)&&!(a.act==='care'&&R.ag.some(k=>k.age<2&&k.par.includes(a.id))));
+ if(free.length<3||R.herb<1)return;const gw=R.game&&Object.keys(R.game).length?R.game:{deer:3,rabbit:3};const sp=pickW(Object.fromEntries(Object.entries(gw).filter(([k])=>SP[k]).map(([k,v])=>[k,Math.max(.1,v)])));if(!sp||!SP[sp])return;
+ const n=clamp(Math.round(free.length*.25),2,5);const mem=free.sort(()=>Math.random()-.5).sort((x,y)=>(y.sk.h+y.tr.fe*-.05)-(x.sk.h+x.tr.fe*-.05)+Math.random()*.2-.1).slice(0,n);
+ for(const a of mem){a.act='hunt';a.lt=S.clock+60}R.hunt={mem:mem.map(a=>a.id),sp,t:S.clock};R.st.hunts++}
+function rzHuntEnd(){const R=S.rc,h=R.hunt;if(!h)return;R.hunt=null;const mem=h.mem.map(rzById).filter(Boolean);if(!mem.length)return;const d=SP[h.sp],cls=pcls(d);
+ rzWith(()=>{let best=null,bv=0,bdm=0;for(const a of mem)for(const w of WPN){if(!h12WOK(a,w))continue;const v=(w.e[cls]||0)*(.55+.75*a.sk.h);if(v>bv){bv=v;best=w;bdm=w.dm}}
+  if(!best)return;
+  const hv0=(d.sz||1)*(d.legend?3:1)*.9+.15,tries=mem.length*RZ.HUNT_TRY*(1+(rzK('track')?.2:0)+(rzK('drive')?.25:0)+(rzK('huntdog')?.25:0)+(rzK('snare')?.1:0)),sur=1.2;
+  const pc=clamp(bv*sur*(rzK('huntdog')?1.2:1),0,.95);let hits=0;for(let i=0;i<tries;i++)if(Math.random()<pc)hits++;
+  for(const a of mem){rzUp(a,'h',.006);rzEx(a,'hunt');rzEx(a,'chase');if(Math.random()<.4)rzEx(a,'miss');if(best.r>2)rzEx(a,'throw');rzEx(a,'spoor');if(Math.random()<.3)rzEx(a,'smallgame');if(Math.random()<.2)rzEx(a,'spooked')}
+  if(hits*bdm>=hv0){const kg=(MEATKG[h.sp]||[(d.sz||1)*20])[0];R.H.fm+=meatU(h.sp,kg);R.mat.hide=(R.mat.hide||0)+(d.sz||.3)*.4;R.st.kills++;R.meatT=S.clock+200;for(const a of R.ag)if(a.age>3&&Math.random()<.5)rzEx(a,'meat');
+   if(ECO&&rzIn()){const v=ECO.A.filter(q=>!q.dead&&q.sp===h.sp).sort((x,y)=>Math.hypot(x.x-rzPos()[0],x.y-rzPos()[1])-Math.hypot(y.x-rzPos()[0],y.y-rzPos()[1]))[0];if(v&&Math.hypot(v.x-rzPos()[0],v.y-rzPos()[1])<20)anDie(v,'hunted')}}
+  // dangerous animals turn on the hunters
+  if(d.danger&&Math.random()<d.danger*(d.cls==='pred'?.7:.45)){const a=pick(mem);rzHurt(a,'a '+d.n.toLowerCase(),d.danger>.5?.3:.12)}})}
+const RZEXI=['blood','pain','cut','frac','wound','headwound','crush','fall','pus'];
+function rzHurt(a,by,pd){const R=S.rc;a.hurt=S.clock+rnd(200,900);a.nd.s=Math.max(0,a.nd.s-.3);rzEx(a,'blood');rzEx(a,'pain');if(Math.random()<.5)rzEx(a,'cut');if(Math.random()<.3)rzEx(a,'frac');if(Math.random()<.3)rzEx(a,'wound');if(Math.random()<.15)rzEx(a,'headwound');
+ for(const o of R.ag)if(o!==a&&Math.random()<.3)rzEx(o,'blood');
+ const prot=(rzK('firstaid')?.6:1)*(rzK('herbs')?.8:1)*(rzK('stitch')?.7:1)*(rzK('antisep')?.5:1)*(rzK('med')?.8:1);
+ if(Math.random()<(pd||.1)*prot*RZ.MIS){rzDie(a,'wounds');return true}if(Math.random()<.15)rzEx(a,'pus');return false}
+/* ---- people die, are born; the same rules as the player's band ---- */
+function rzDie(a,cause){const R=S.rc;const i=R.ag.indexOf(a);if(i<0)return;R.ag.splice(i,1);rzLost(a);if(a.sp){const s=rzById(a.sp);if(s){s.sp=0;s.mourn=S.clock+rnd(60,200)}}
+ const key={age:'da',child:'di',infant:'di',hunger:'dh',wounds:'dw',sick:'ds',war:'dw'}[cause]||'dw';(R.dl=R.dl||[]).push([+a.age.toFixed(1),cause,S.clock|0]);if(R.dl.length>3000)R.dl.shift();R.st[key]=(R.st[key]||0)+1;R.st.d++;R.loss=Math.min(1,R.loss+.04);
+ for(const o of R.ag){if(o.age>12&&Math.random()<.5)rzEx(o,'death');if(o.par.includes(a.id)||a.par.includes(o.id)||a.sp===o.id)o.mourn=S.clock+rnd(100,300)}}
+function rzAging(){const R=S.rc,IV=(R.IV||5)/5,bonus=(rzK('herbs')?5:0)+(rzK('med')?8:0)+(rzK('cooking')?3:0)+R.era*3;
+ for(const a of R.ag.slice()){if(a.age>a.ls+bonus&&Math.random()<.5*IV){rzDie(a,'age');return}if(a.age<2&&!rzK('herbs')&&Math.random()<.0012*IV){rzDie(a,'child');return}}
+ // overcrowding: the same slow die-back the player's band suffers when it outgrows its shelter and stores (cap decay .003/s)
+ {const cap=rzCap(),n=R.ag.length;if(n>cap){const k=(n-cap)*.003*5*(R.IV||5)/5;let m=Math.floor(k)+(Math.random()<k%1?1:0);while(m-->0&&R.ag.length){const old=R.ag.filter(c=>c.age>58);rzDie(old.length&&Math.random()<.6?pick(old):pick(R.ag),'sick')}}}
+ // hunger: the same rate as the player's starving band
+ const cons=rzCons();if(R.food<=0&&R.prod<cons){const k=R.ag.length*.0012*5*IV;let n=Math.floor(k)+(Math.random()<k%1?1:0);while(n-->0&&R.ag.length){const w=R.ag.slice().sort((x,y)=>(y.age>58?.5:0)+(y.age<5?.4:0)+Math.random()-((x.age>58?.5:0)+(x.age<5?.4:0)+Math.random()))[0];rzDie(w,'hunger')}}
+ for(const a of R.ag.slice()){if(a.age>=4&&a.hurt<=S.clock&&Math.random()<.008*5*IV/90*RZ.MIS)rzHurt(a,'a fall',0)}
+ // everything that is not old age, hunger or war (disease, infant loss, childbirth, accidents): the player's own measured rates by age band, cut by remedies they know
+ const MR=[.092,.0117,.0086,.011];for(const a of R.ag.slice()){const b=a.age<2?0:a.age<12?1:a.age<46?2:3;const prot=(rzK('med')?.8:1)*(rzK('germ')?.5:1)*(rzK('antibio')?.3:1)*(rzK('vaccine')?.6:1)*(rzK('firstaid')?.95:1);
+  if(Math.random()<MR[b]*5*IV/90*RZ.MIS*prot){rzDie(a,b===0?'infant':'sick');return}}
+ // illness episodes (no extra deaths: the rates above already cover them; these give the experiences medicine grows from)
+ for(const a of R.ag.slice()){if(a.sick>S.clock)continue;if(Math.random()<RZ.ILL*5*IV/2.2*(R.food<=0?3:1)*(a.age<5||a.age>55?1.8:1)*RZ.MIS){a.sick=S.clock+rnd(80,260);rzEx(a,'sick');if(Math.random()<.3)rzEx(a,'pus');
+   if(R.ag.filter(o=>o.sick>S.clock).length>=3)for(const o of R.ag)rzEx(o,'epid');
+   }}}
+function rzBirths(){const R=S.rc,cap=rzCap(),IV=(R.IV||5)/5;R.noMoms=!R.ag.some(c=>c.g==='f'&&c.age>=16&&c.age<=42&&c.sp);
+ if(R.ag.length>=cap-.5||R.food<R.ag.length*1.2||R.ag.length>=CITMAX)return;const moms=R.ag.filter(c=>c.g==='f'&&c.age>=16&&c.age<=42&&c.sp&&S.clock-c.lb>210&&!(c.sick>S.clock));
+ if(R.ag.length<12&&(R.noMoms||R.ag.length<7)&&Math.random()<.025*IV){const k=rzCit({age:rnd(18,32)});rzLog(`🧍 ${k.n}, a lone wanderer, joined the band.`);return}
+ for(const m of moms){if(Math.random()<.06*IV*(R.hap>50?1.2:.8)){const f=rzById(m.sp);m.lb=S.clock;const k=rzCit({age:0,pa:f?[m,f]:[m]});k.par=f?[m.id,f.id]:[m.id];R.st.b++;rzEx(m,'birth');for(const o of R.ag)if(o!==m&&o.age>14&&Math.random()<.2)rzEx(o,'birth');return}}}
+/* ---- buildings the rival chooses to put up (same rules as lifeBuild) ---- */
+function rzOK(t){const r=BTECH[t];if(!r||!BLD[t])return false;for(const id of r)if(!rzK(id))return false;return true}
+function rzBuild(){const R=S.rc;if(!R.camp.set)return;R.bT-=20;if(R.bT>0)return;R.bT=rnd(20,45)*(R.hap>70?.7:1)*(rzK('wheel')?.7:1);
+ for(const b of R.bld)if(b.prog<1)b.prog=Math.min(1,b.prog+.5);if(R.bld.filter(b=>b.prog<1).length>=2)return;
+ const o=[],n=R.ag.length;if(rzOK('farm')&&(rzBc('farm')<1||R.food<n*3))o.push(['farm',rzBc('farm')<1?20:6]);if(rzOK('home')&&n>=rzCap()-2)o.push(['home',8]);if(rzOK('pasture')&&rzBc('pasture')<2)o.push(['pasture',3]);
+ if(rzOK('shrine')&&rzBc('shrine')<2)o.push(['shrine',2]);if(rzOK('lab')&&rzBc('lab')<1+Math.floor(R.ag.filter(c=>c.age>=12&&rzKn(c,'writing')).length/3))o.push(['lab',3]);if(rzOK('market')&&rzBc('market')<1+Math.floor(n/30))o.push(['market',2]);
+ if(rzOK('tower')&&R.st.defW+R.st.defL>0)o.push(['tower',2]);if(rzOK('wall')&&R.st.defW+R.st.defL>1)o.push(['wall',1]);if(rzOK('barracks')&&R.st.raids+R.st.defW+R.st.defL>0)o.push(['barracks',2]);
+ for(const t of['workshop','observatory','arena','cathedral','harbor','bank','agoge'])if(rzOK(t)&&rzBc(t)<1+Math.floor(n/40))o.push([t,1]);
+ if(!o.length)return;let tot=0;o.forEach(q=>tot+=q[1]);let r=Math.random()*tot,t=o[0][0];for(const q of o){r-=q[1];if(r<=0){t=q[0];break}}if(rzBc(t)>=BLD[t].max)return;if(R.mat.wood<6)return;
+ R.mat.wood-=6;if(['wall','tower','barracks','temple'].includes(t))R.mat.stone=Math.max(0,R.mat.stone-3);R.bld.push({t,prog:0,lv:1});if(rzBc(t)===1)rzLog(`${BLD[t].e} They raised their first ${BLD[t].n.toLowerCase()}.`,0)}
+/* ---- fire, shelter, settling, migrating ---- */
+function rzFireKeep(){const R=S.rc;if(!(R.camp.fuel>0&&rzK('fire'))||R.camp.fuel>.45||R.ag.some(c=>c.act==='fire'))return;const k=R.ag.filter(c=>c.age>=10&&c.act!=='hunt'&&rzKn(c,'fire')).sort((a,b)=>b.tr.C-a.tr.C)[0];if(k){k.act='fire';k.lt=S.clock+rnd(12,22)}}
+function rzMigrate(){const R=S.rc,C=R.camp;if(C.set)return;const sn=SEASON;if(C.sn==null)C.sn=sn;const stay=S.clock-C.since;
+ if(rzK('agri')&&(rzK('pottery')||R.ag.length>=20||stay>900)&&(R.env.water||R.env.river)){C.set=S.clock;rzLog('🏡 They settled in one place to farm.',1);if(!off&&!R.ff)chron(`🏕️ The ${rzNm()} stopped wandering and settled to farm.`,0);return}
+ let go=false;if(sn!==C.sn&&stay>240&&Math.random()<.65)go=true;if(R.L.lq<.62&&stay>300)go=true;if(R.herb<1&&stay>400&&Math.random()<.4)go=true;C.sn=sn;if(!go)return;
+ {const[PX,PY]=rzPos();let best=null,bs=-1e9;if(MAP&&PX>=3&&PY>=3&&PX<N-3&&PY<N-3)for(let k=0;k<50;k++){const a=Math.random()*6.283,r=rnd(10,20),x=Math.floor(PX+Math.cos(a)*r),y=Math.floor(PY+Math.sin(a)*r);if(x<10||y<10||x>N-11||y>N-11)continue;if(Math.hypot(x-VX,y-VY)<12)continue;
+  let open=0,berry=0,water=0;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){if(walkR(x+dx,y+dy))open++}if(open<16)continue;
+  for(let dy=-8;dy<=8;dy+=2)for(let dx=-8;dx<=8;dx+=2){const i=tIdx(x+dx,y+dy);if(i<0)continue;if(MAP.R[i]===1&&ECO)berry+=ECO.BB[i];if(MAP.T[i]===1)water=1}
+  const herb=ECO?ECO.A.filter(q=>!q.dead&&SP[q.sp].cls==='herb'&&Math.hypot(q.x-x,q.y-y)<10).length:0;const sc=berry*.6+herb*1.2+water*3+Math.random()*2;if(sc>bs){bs=sc;best=[x,y]}}
+  if(best){R.cg=toG(best[0],best[1]);R.scanT=0;rzScan()}}
+ C.since=S.clock;C.moves++;const keep=C.fuel>0&&rzK('fire');if(!keep)C.fuel=0;C.huts=C.huts.slice(0,Math.max(2,C.huts.length));C.nh=null;C.bp=0;rzLog(`🚶 The band moved camp, following the herds and seasons.${keep?' They carried embers.':''}`)}
+function rzNature(){const R=S.rc;if(rzIn()&&ECO&&ECO.fire&&ECO.fire.length){let near=false;for(let k=0;k<ECO.fire.length;k+=Math.max(1,(ECO.fire.length/12)|0)){const i=ECO.fire[k],fx=i%N,fy=(i/N)|0;if(Math.hypot(fx-rzPos()[0],fy-rzPos()[1])<14){near=true;break}}if(near){for(const a of R.ag)if(a.age>=5)rzEx(a,'wildfire');if(rzK('fire')&&R.camp.fuel<=0&&R.ag.some(c=>rzKn(c,'fire'))){R.camp.fuel=.8;rzLog('🔥 They carried fire home from a burning field.')}}}
+ R.natT-=10;if(R.natT>0)return;R.natT=rnd(160,320)*(rzK('fire')?2.5:1);const wx=ECO&&ECO.wx&&ECO.wx.k,hot=SEASON===1||wx==='drought';
+ if(Math.random()<(wx==='storm'?.9:wx==='rain'?.55:hot?.5:.25)){for(const a of R.ag)if(a.age>=5&&Math.random()<.7){rzEx(a,'wildfire');rzEx(a,'lightning')}
+  if(rzK('fire')&&R.camp.fuel<=0&&R.ag.some(c=>rzKn(c,'fire'))){R.camp.fuel=.8;rzLog('🔥 They carried fire home from a burning field.')}}
+ if(R.camp.fuel>0&&phase()==='night'&&(R.herb>2||Math.random()<.25))for(const c of R.ag)if(c.act==='fire'||c.act==='watch'||Math.random()<.1)rzEx(c,'tame')}
+/* ---- awareness: they learn where the player lives by living nearby ---- */
+function rzDist(){const p=rzPos();return Math.hypot(p[0]-VX,p[1]-VY)}
+function rzIn(){const p=rzPos();return p[0]>=3&&p[1]>=3&&p[0]<N-3&&p[1]<N-3}
+/* ---- one pass of the rival's life (every 2.2 s), people and the band's food ---- */
+function rzAnc(a){if(a.age<6)return;for(const id of H12ANC)if(TECH[id]&&!a.kn.includes(id)&&TECH[id].p.every(q=>a.kn.includes(q)||H12ANC.includes(q))){a.kn.push(id);const k=S.rc.kn[id];if(k){k.n=(k.n||0)+1;k.lost=0}}}
+function rzThink(a){const R=S.rc,nd=a.nd;a.age+=RZ.DT/90;rzAnc(a);
+ nd.h+=((R.food>R.ag.length*.5?.85:.15)-nd.h)*.2;nd.s+=(.8-nd.s)*.04;nd.so=Math.max(0,nd.so-.05);nd.pu=Math.max(0,nd.pu-.035);a.mood=Math.round(clamp((nd.h+nd.s+nd.so+nd.pu)/4*70+R.hap*.3,0,100));
+ if(a.act&&(RZD[a.act]||a.act==='sleep')&&a.lt>S.clock&&a.act!=='sleep'){rzDo(a);return}
+ let ac=rzChoose(a);if(ac==='pass'){a.lt=S.clock+rnd(8,16);a.with=0;a.act=null;return}
+ if(ac==='teach'){const c=R.ag.filter(o=>o!==a&&o.age>=4&&o.age<a.age&&o.act!=='learn'&&a.kn.some(id=>canLearn(o,id)));const l=c.length?pick(c):null;if(!l)ac='craft';else{a.with=l.id;l.act='learn';l.with=a.id;l.lt=S.clock+20}}
+ if(ac==='craft'&&!rzKn(a,'tools'))ac='stone';
+ if(ac==='court'){const c=R.ag.filter(o=>o!==a&&o.g!==a.g&&!o.sp&&o.age>=16&&Math.abs(o.age-a.age)<14&&!a.par.includes(o.id)&&!o.par.includes(a.id)&&!(a.par.length&&o.par.some(q=>a.par.includes(q))));const o=c.length?pick(c):null;if(!o)ac='forage';else{a.with=o.id;if(o.act!=='court'&&Math.random()<.6){o.act='court';o.with=a.id;o.lt=S.clock+16}}}
+ if(ac==='heal'){const o=R.ag.find(o=>o!==a&&(o.nd.s<.45||o.sick>S.clock));a.with=o?o.id:0}
+ const d=RZD[ac];a.act=ac;a.lt=S.clock+(d?rnd(d[0],d[1]):0);rzDo(a)}
+function rzFood(dt){const R=S.rc,H=R.H,n=R.ag.length;
+ let fo=0,fa=0,sk=0;for(const c of R.ag){if(c.act==='forage'){fo++;sk+=c.sk.f}else if(c.act==='farm')fa++}const ka=1-Math.exp(-dt/110);R.L.fe+=(fo-R.L.fe)*ka;R.L.fa+=(fa-R.L.fa)*ka;if(fo)R.L.fsk=sk/fo;
+ const C=R.camp;if(C.fuel>0){C.fuel=Math.max(0,C.fuel-dt*(ECO&&ECO.wx&&ECO.wx.k==='rain'?.004:.0022));if(C.fuel<=0&&rzK('fire')&&rzK('firemk'))C.fuel=.02}
+ const lf=rzWith(()=>lifeFoodRate()),cons=rzCons();let ff=0;for(const b of R.bld)if(b.t==='farm'&&b.prog>=1)ff+=1.4*b.lv*(1+R.era*.5);
+ const prod=lf+ff*(rzK('calendar')?1.1:1)*(rzK('irrig')?1.25:1),cap=Math.max(rzStore(),10);R.prod=prod;R.cons=cons;R.lf=lf;R.ff=ff;
+ let x=Math.min(H.fm,cons*dt,Math.max(0,cap-R.food));if(x>0){H.fm-=x;R.food+=x}
+ if(R.food<cons*25&&H.fp>0){const y=Math.min(H.fp,cons*dt*.9,Math.max(0,cap-R.food));H.fp-=y;R.food+=y}
+ const cold=R.biome===B_TUNDRA;let tau=[75,45,75,190][SEASON]*(cold?2.2:1)*(rzK('ferment')?1.25:1);const sp=H.fm*(1-Math.exp(-dt/tau));H.fm-=sp;if(sp>.6*dt)R.spoilT=S.clock+60;
+ if((rzK('dry')||rzK('smoke'))&&H.fm>0){const r=(rzK('smoke')?1/16:1/26)*(SEASON===3&&!rzK('smoke')?.5:1);const cv=H.fm*(1-Math.exp(-dt*r));H.fm-=cv;H.fp+=cv*.92}
+ if(H.fp>0){const tp=(rzK('pemmican')?5200:rzK('smoke')?2600:1500)*(rzK('storpit')?1.6:1)*(rzK('pottery')?1.2:1);H.fp-=H.fp*(1-Math.exp(-dt/tp))}
+ if(R.food>cons*15){const tq=[1500,1100,1600,3600][SEASON]*(rzK('storpit')?1.8:1)*(rzK('pottery')?1.3:1);R.food-=(R.food-cons*15)*(1-Math.exp(-dt/tq))}
+ R.food=clamp(R.food+(prod-cons)*dt,0,cap)}
+function rzStep(){const R=S.rc,dt=RZ.DT;
+ for(const a of R.ag.slice())rzThink(a);
+ rzFood(dt);R.t5+=dt;R.t10+=dt;R.t20+=dt;R.huntT-=dt;
+ if(R.hunt&&S.clock-R.hunt.t>=60)rzHuntEnd();
+ if(R.t5>=5){R.IV=R.t5;R.t5=0;rzAging();rzBirths();rzFireKeep();const C=R.camp;if(!C.nh&&C.huts.length<Math.ceil(R.ag.filter(c=>c.age>=14).length/2.6)&&C.huts.length<14)C.nh=[1,1]}
+ if(R.huntT<=0){R.huntT=rnd(50,100);if(!R.hunt&&phase()==='day')rzHuntStart()}
+ if(R.t10>=10){R.t10=0;R.trT=(R.trT||0)+10;if(R.trT>45){R.trT=0;rzTrade()}rzScan();rzLQ();rzNature();if(R.era<5&&GATE[R.era+1]&&rzK(GATE[R.era+1])){R.era++;rzLog(`🏺 They entered a new age: ${['','Bronze','Iron','Steam','Electric','Space'][R.era]}.`,2)}
+  if(R.aw>=.5)for(const c of R.ag)if(c.age>14&&(c.tr.E>.5||c.tr.cu>.6)&&Math.random()<.3)rzEx(c,'tribe');
+  {const[PX,PY]=rzPos();if(rzIn()&&S.cit.some(c=>Math.hypot(c.x-PX,c.y-PY)<14)||S.raid)for(const c of R.ag)if(c.age>14&&Math.random()<.3)rzEx(c,'tribe')} // the same meeting the player's band has when wanderers reach the other camp
+  R.hap=clamp(55+rzWith(()=>lifeHap())+(R.food>R.cons*5?5:R.food<=0?-15:0)-R.loss*18,5,95);R.loss*=.97;
+  if(S.clock-(R.hist.length?R.hist[R.hist.length-1].t:-1e9)>=120)rzHist()}
+ if(R.t20>=20){R.t20=0;rzMigrate();rzBuild();rzDecide()}
+ R.aw=Math.min(1,R.aw+dt/(600+rzDist()*70));R.grv=Math.max(0,R.grv-dt*.00004);
+ R.pw=null;S.rv.R=rzMirror()}
+function rzHist(){const R=S.rc;R.hist.push({t:Math.round(S.clock),n:R.ag.length,e:R.era,k:Object.keys(R.kn).filter(id=>!R.kn[id].lost).length,f:Math.round(R.food)});if(R.hist.length>200)R.hist.splice(0,R.hist.length-200)}
+/* ---- when called from tick: accumulate, step at the same rate as the player's people ---- */
+function rzTick(dt,offl){if(!S.lv9)return;if(!S.rc)rzInit();const R=S.rc;if(R.ag.length===0&&!R.dead){R.dead=S.clock;rzLog('The rival people died out.',2);chron(`🏕️ The ${rzNm()} have died out. Nothing is left of their camp but ashes.`,2)}
+ if(!R.ag.length){S.rv.R=0;return}R.acc+=dt;let k=0;const mx=offl?6000:30;while(R.acc>=RZ.DT&&k++<mx){R.acc-=RZ.DT;rzStep();if(!R.ag.length)break}if(R.acc>RZ.DT*30)R.acc=0}
+function rzInit(){S.rc=rzNew();const R=S.rc;rzScan();rzSeed();R.pop0=R.ag.length;R.biome=R.biome||0;
+ if(S.clock>60){ // an old save: live out their history under the same rules, off-screen
+  R.ff=1;const c0=S.clock,s0=SEASON,T=Math.min(c0,RZ.FF_MAX);S.rc.camp.since=0;
+  try{for(let t=0;t<T&&S.rc.ag.length;t+=RZ.DT){S.clock=t;SEASON=Math.floor(t/SEASON_LEN)%4;rzStep()}}finally{S.clock=c0;SEASON=s0}
+  R.ff=0;R.camp.since=S.clock-Math.min(600,S.clock-R.camp.since);for(const a of R.ag){a.act=null;a.lt=0;a.ex={}}R.hunt=null;rzLog('(Their earlier history was reconstructed when this save was upgraded.)')}
+ S.rv.R=rzMirror()}
+/* ======================= war: the same math for both sides ======================= */
+function rzArms(P,n){const Kf=P?K:rzK,sf=P?(g=>sup(g)):rzSup,M=P?S.mat:S.rc.mat,era=P?S.era:S.rc.era;const T=[];
+ const fe=sf('fe'),cu=sf('cu'),sn=sf('sn')+sf('as');
+ if(era>=4&&Kf('atom'))T.push({id:'auto',nm:'automatic rifles',pw:26,cap:n});else if(era>=3&&Kf('steam'))T.push({id:'rifle',nm:'rifles',pw:14,cap:n*(fe>1?1:0)});else if(Kf('gunpow'))T.push({id:'musket',nm:'muskets',pw:8,cap:fe>=.5?Math.floor(fe/.5):0});
+ if(Kf('iron'))T.push({id:'iron',nm:'iron blades',pw:4.6,cap:Math.floor(fe/.6)});
+ if(Kf('bronze'))T.push({id:'bronze',nm:'bronze blades',pw:3.4,cap:Math.floor(Math.min(cu,sn*2+.01)/.6)});
+ if(Kf('copper')||Kf('nativecu'))T.push({id:'copper',nm:'copper axes',pw:2.4,cap:Math.floor(cu/.5)});
+ if(Kf('bow'))T.push({id:'bow',nm:'bows',pw:2,cap:Math.floor(Math.min((M.wood||0)/.3,((M.fiber||0)+(M.sinew||0))/.25))});
+ if(Kf('spear')||Kf('tools'))T.push({id:'spear',nm:'stone spears',pw:1.7,cap:Math.floor((M.tools||0)/.4)});
+ if(Kf('woodspear')||Kf('firespear'))T.push({id:'wspear',nm:'fire-hardened spears',pw:1.35,cap:n});
+ let left=n,tot=0;const parts=[];for(const t of T){if(left<=0)break;const u=Math.min(left,Math.max(0,t.cap));if(u>0){tot+=u*t.pw;left-=u;parts.push([t.nm,u])}}
+ if(left>0){tot+=left*1;parts.push(['clubs and stones',left])}const pw=n?tot/n:1;
+ const top=parts[0]?parts[0][0]:'clubs and stones';const desc=parts.map(p=>Math.round(p[1]/Math.max(1,n)*100)+'% '+p[0]).slice(0,3).join(', ');
+ const arm=(Kf('hides')?.92:1)*(Kf('bronze')&&cu>=.5?.86:1)*(Kf('iron')&&fe>=.5?.8:1)*(era>=3?.82:1);
+ return{pw,top,desc,arm,armDesc:arm>=.99?'no armor':(Kf('iron')&&fe>=.5?'iron armor and shields':Kf('bronze')&&cu>=.5?'bronze armor and shields':Kf('hides')?'hide shields and padding':'light cover')}}
+function rzBlds(P){const B=P?S.bld:S.rc.bld,o={wall:0,tower:0,barracks:0};for(const b of B){if(b.prog<1||b.ruin)continue;if(o[b.t]!=null)o[b.t]++}return o}
+// one side's fighting strength. att: only the chosen raiding party (ids) and the long walk; def: everyone at home who can fight
+function rzSide(P,att,ids){const ag=P?S.cit:S.rc.ag,R=S.rc,out={P,att:!!att,list:[]};
+ for(const a of ag){if(a.age<14||a.age>60)continue;if(a.sick>S.clock||(!P&&a.hurt>S.clock)||(P&&typeof bdBusy==='function'&&bdBusy(a)))continue;if(a.preg&&a.preg>.6)continue;
+  if(ids&&!ids.includes(a.id))continue;
+  const hf=.65+.35*a.nd.h,ff=.75+.25*a.nd.s;const w=(a.g==='m'?1:.72)*(a.age<18?.6:a.age<46?1:a.age<56?.8:.5)*hf*ff*(1+(a.sk.h||0)*.8)*(.85+.3*(1-a.tr.fe));
+  out.list.push({a,w,hf,ff,asc:(1-a.tr.A)*.5+a.tr.am*.3+(1-a.tr.fe)*.2+(a.sk.h||0)*.3})}
+ if(att&&!ids){const c=out.list.filter(f=>f.a.g==='m'&&f.a.age>=16&&f.a.age<=50).sort((x,y)=>y.asc-x.asc);out.pool=c.length;const L=out.leader=c[0]?c[0].a:null;const ag2=c.length?c.reduce((s,f)=>s+f.asc,0)/c.length:.4;const k=c.length<3?0:Math.max(3,Math.ceil(c.length*(.4+.4*ag2)));out.list=c.slice(0,k)}
+ const n=out.list.length;out.n=n;if(!n){out.mean=0;out.tot=0;out.arms=rzArms(P,0);out.arm=1;out.mor=1;out.lead=1;out.ground=1;out.cond=1;return out}
+ out.arms=rzArms(P,n);out.arm=out.arms.arm;
+ const sw=out.list.reduce((s,f)=>s+f.w,0)/n;out.cond=out.list.reduce((s,f)=>s+f.hf*f.ff,0)/n;
+ const hap=P?S.hap:R.hap,fed=P?S.food:R.food,cons=P?lifeCons():R.cons||rzCons();
+ out.mor=clamp(.82+(hap-50)/200-(P?0:R.loss*.15)-(fed<=0?.1:0)+(P?(S.fear||0)/800:0),.65,1.2);
+ let ld=0;for(const f of out.list)ld=Math.max(ld,(f.a.sk.h||0)*.6+f.a.tr.C*.2+f.a.tr.E*.1+f.a.tr.st*.1);out.lead=1+.25*ld;
+ if(att){const dist=rzDist();out.ground=1-Math.min(.15,dist*.005);out.groundWhy=`a ${Math.round(dist*3)} m march`}
+ else{const b=rzBlds(P);out.ground=1.1*(1+Math.min(.3,b.wall*.07))*(1+Math.min(.2,b.tower*.06))*(1+Math.min(.15,b.barracks*.08));out.b=b;out.groundWhy='home ground'+(b.wall?', walls':'')+(b.tower?', towers':'')+(b.barracks?', a barracks':'')}
+ out.mean=sw*out.arms.pw*out.mor*out.lead*out.ground;out.tot=out.mean*n;
+ out.sw=sw;return out}
+function rzDefOf(P){return rzSide(P,false)}
+function rzMirror(){const R=S.rc;if(!R.ag.length)return 0;const dr=rzSide(false,false),dp=rzSide(true,false);R.pw={r:dr,p:dp};const base=(typeof D!=='undefined'&&D.def)||10;return Math.max(.1,base*dr.tot/Math.max(.5,dp.tot))}
+/* the clash itself: square-law rounds with noise; both sides break when losses are too heavy */
+function rzBattle(A,B){let nA=A.n,nB=B.n;const a0=nA,b0=nB;let r=0,broke=null;
+ while(r<7&&nA>.5&&nB>.5){r++;const ga=Math.exp((Math.random()+Math.random()+Math.random()-1.5)*.5),gb=Math.exp((Math.random()+Math.random()+Math.random()-1.5)*.5);
+  const dB=Math.min(nB,.07*A.mean*nA*ga*B.arm),dA=Math.min(nA,.07*B.mean*nB*gb*A.arm);nB-=dB;nA-=dA;
+  const fa=1-nA/a0,fb=1-nB/b0,sa=nA*A.mean,sb=nB*B.mean;
+  if(nB<=.5||fb>.45+.25*(B.mor-.8)+.1*(B.b&&B.b.wall?1:0)||sb<.3*sa){broke='b';break}
+  if(nA<=.5||fa>.32+.3*(A.mor-.8)||sa<.45*sb){broke='a';break}}
+ let win=broke==='b'?'a':'d';let ra=Math.max(0,nA),rb=Math.max(0,nB),pursuit=0;
+ if(win==='a'&&ra*A.mean>=3*rb*B.mean&&rb>0){pursuit=rb*.25;rb-=pursuit}else if(win==='d'&&rb*B.mean>=3*ra*A.mean&&ra>0){pursuit=ra*.25;ra-=pursuit}
+ const rr=x=>Math.floor(x)+(Math.random()<x%1?1:0);return{win,la:rr(a0-ra),lb:rr(b0-rb),rounds:r,rout:pursuit>0,a0,b0}}
+function rzOdds(A,B,N){if(!A.n||!B.n)return A.n?1:0;let w=0;N=N||40;for(let i=0;i<N;i++)if(rzBattle(A,B).win==='a')w++;return w/N}
+function rzWhy(A,B,res,an,bn){const f=[['numbers',A.n/Math.max(1,B.n),`${A.n} against ${B.n}`],['weapons',A.arms.pw/Math.max(.1,B.arms.pw),`${A.arms.top} against ${B.arms.top}`],['armor',B.arm/Math.max(.1,A.arm),`${A.arms.armDesc} against ${B.arms.armDesc}`],['morale',A.mor/B.mor,`morale ${Math.round(A.mor*100)}% against ${Math.round(B.mor*100)}%`],
+  ['hunger and fatigue',A.cond/Math.max(.1,B.cond),`${Math.round(A.cond*100)}% fit against ${Math.round(B.cond*100)}%`],['leadership',A.lead/B.lead,'the better war-leader'],['ground',A.ground/B.ground,`${B.groundWhy||'the ground'} (+${Math.round((B.ground/A.ground-1)*100)}% to the defenders)`]];
+ const aw=res.win==='a',sc=f.map(x=>[x[0],Math.log(x[1])*(aw?1:-1),x[2],x[1]]).sort((x,y)=>y[1]-x[1]);const good=sc.filter(x=>x[1]>.06).slice(0,2),bad=sc[sc.length-1];
+ const wn=aw?an:bn,ln=aw?bn:an;let s=good.length?`${wn} won on ${good.map(g=>g[0]+' ('+g[2]+')').join(' and ')}`:`${wn} won narrowly on luck`;if(bad&&bad[1]<-.08)s+=`; ${ln} were better in ${bad[0]}, which was not enough`;
+ if(res.rout)s+='; the losers were run down as they fled';return s+'.'}
+/* ======================= the rival decides (their own mind, never a timer) ======================= */
+function rzLeader(R){let b=null,v=-1;for(const a of R.ag){if(a.age<18||a.age>58)continue;const s=(a.sk.h||0)*.5+a.tr.C*.2+a.tr.E*.2+a.tr.am*.2+a.age/200;if(s>v){v=s;b=a}}return b}
+function rzGauss(){return(Math.random()+Math.random()+Math.random()+Math.random()-2)*1.2}
+function rzUtil(att,dfn,lead,need,grv,perceive,dist){const aggr=clamp((1-lead.tr.A)*.5+lead.tr.am*.3+(1-lead.tr.fe)*.2,0,1)*RZ.AGG;const noise=Math.exp(rzGauss()*perceive);const ratio=att.tot/Math.max(.3,dfn.tot/Math.sqrt(dfn.ground||1)*noise);const pw=1/(1+Math.exp(-2.4*Math.log(ratio)));
+ const V=(need*2+grv*1.2+aggr*.25)*(att.P?1:clamp(1-(S.rc.loss||0)*.5,.4,1)),risk=.85+.9*lead.tr.fe,cost=dist*.003+.15*att.n/Math.max(4,att.n+3);const eu=pw*V-(1-pw)*risk-cost;return{eu,pw,V,risk,aggr,ratio,need,grv}}
+function rzDecide(){const R=S.rc;if(!S.lv9||S.raid||S.dead||R.aw<.6||!R.ag.length)return;
+ const lead=rzLeader(R);if(!lead)return;const cons=R.cons||rzCons(),need=clamp(1-R.food/Math.max(10,cons*22),0,1);
+ if(Math.random()>clamp(.15+.2*need+.1*R.grv,0,.5))return;
+ const att=rzSide(false,true);if(!att.n||att.n<3)return;const dfn=rzSide(true,false);R.st.cons=(R.st.cons||0)+1;const u=rzUtil(att,dfn,lead,need,R.grv,.9-.4*R.aw,rzDist());R.lastU={t:S.clock,eu:u.eu,pw:u.pw,V:u.V,aggr:u.aggr,need,grv:R.grv};
+ if(u.eu<=0)return;rzLaunch(att,lead,u)}
+function rzLaunch(att,lead,u){const R=S.rc;const why=[];if(u.need>.35)why.push('their food was running short');if(u.grv>.3)why.push('they wanted revenge for past harm');if(u.aggr>.55)why.push(`${lead.n} is a hard, proud war-leader`);if(u.pw>.65)why.push('they judged your people weak');if(!why.length)why.push('they saw an opening');
+ S.raid={P:att.tot,age:0,rz:1,np:att.n,ids:att.list.map(f=>f.a.id),leader:lead.id,why:why.join(', '),pw:u.pw,arms:att.arms.desc};R.st.raids++;R.lastRaid=S.clock;
+ chron(`⚔️ ${lead.n} led ${att.n} warriors out of the ${rzNm()} camp (${att.arms.top}) because ${S.raid.why}.`,1);snd('bad');renderBanners();toast('⚔️ Raiders approach!')}
+/* the god's choices still exist; the fight itself is real */
+function rzResolve(mode,auto){const R=S.rc,rd=S.raid;if(!rd)return;let msg='';const ids=rd.ids.filter(id=>R.ag.some(a=>a.id===id));const lead=rzById(rd.leader)||rzLeader(R);
+ if(mode===2){if(S.energy<20){toast('Not enough divine energy');return}S.energy-=20;const k=Math.min(ids.length,Math.round(ids.length*rnd(.4,.6)));for(let i=0;i<k;i++){const a=rzById(pick(ids.filter(id=>rzById(id)))||0);if(a)rzDie(a,'war')}R.grv=Math.min(2,R.grv+.5);R.loss=Math.min(1,R.loss+.25);addFear(8);S.stats.raids++;flash(1);shake(12);snd('thunder');bolt({x:RX,y:RY});rivalFire=6;raidOrder('flee');
+  msg=`⚡ You blasted the raiders from the earth: ${k} of ${rd.np} fell and the rest fled in terror. They will remember this.`}
+ else if(mode===1){const g=S.food*.3;S.food*=.7;R.food+=g;S.res=Math.max(0,S.res-D.ps*10);addHap(-3);R.grv=Math.max(0,R.grv-.25);msg='💰 Tribute paid. The raiders took the food and left; for now they have what they came for.';raidOrder('flee')}
+ else{const att=rzSide(false,true,ids),dfn=rzSide(true,false);if(!att.n){msg='The raiders turned back; too few were left to fight.';raidOrder('flee')}else{
+   const res=rzBattle(att,dfn),why=rzWhy(att,dfn,res,`the ${rzNm()} raiders`,'your defenders');rzApply(att,dfn,res,'r');
+   if(res.win==='d'){const b=D.ps*30;gainRes(b);S.lh.war++;addLove(3);addFear(S.civ==='spart'?5:0);S.stats.raids++;msg=`🛡️ Your defenders hold! ${att.n} raiders came, ${res.la} fell${res.lb?'; '+res.lb+' of yours were hurt or killed':''}. ${why} Plunder: +${fmt(b)} ${CIV[S.civ].res}.`;snd('era');shake(6);raidOrder('flee');R.st.lost++;R.grv=Math.min(2,R.grv+.3*res.la/Math.max(1,att.n));R.loss=Math.min(1,R.loss+.2)}
+   else{const loot=Math.min(S.food*.35,att.n*25);S.food-=loot;R.food+=loot;S.lh.war++;addHap(-10);S.pgr=Math.min(2,(S.pgr||0)+.5);msg=`💀 The raiders broke through. ${att.n} came; ${res.la} of them fell, ${res.lb} of yours were hurt or killed, ${Math.round(loot)} food was stolen. ${why}`;snd('bad');shake(10);R.st.won++;R.loss=Math.max(0,R.loss-.1)
+    const tg=S.bld.filter(q=>q.prog>=1&&!q.ruin).sort((a,b)=>Math.hypot(bCenter(a)[0]-RX,bCenter(a)[1]-RY)-Math.hypot(bCenter(b)[0]-RX,bCenter(b)[1]-RY)).slice(0,1+Math.floor(Math.random()*2));tg.forEach(q=>damageB(q,.5,12));raidOrder('attack',tg);if(tg.length)msg+=' '+tg.length+' building(s) are burning!'}
+   rzRec('r',res,att,dfn,why);R.st.defW+=res.win==='d'?1:0;R.st.defL+=res.win==='a'?1:0;
+   chron('⚔️ '+msg.replace(/<[^>]+>/g,''),2)}}
+ if(auto)msg='(No orders were given.) '+msg;S.raid=null;glog('⚔️ Raid: '+msg.replace(/<[^>]+>/g,''));derive();renderBanners();updateUI();checkQuest();
+ setTimeout(()=>modal({emoji:'⚔️',title:'Raid result',body:msg,btns:[{t:'Continue',cls:'gold'}]}),60)}
+// casualties: the rival's go through their light people, the player's through the v11 body model
+function rzApply(A,B,res,aside){const toR=aside==='r'?res.la:res.lb,toP=aside==='r'?res.lb:res.la;const rs=aside==='r'?A:B;
+ for(let i=0;i<toR;i++){const f=rs.list.length?pick(rs.list):null;if(!f||!rzById(f.a.id))continue;const lethal=clamp(.3+.07*(rs.arms.pw-1),.3,.6)*(f.a.hurt>S.clock?1.4:1);if(Math.random()<lethal)rzDie(f.a,'war');else rzHurt(f.a,'the fight',.02)}
+ if(toP>0&&S.lv9&&typeof bodyRaid==='function'){const dead=bodyRaid(Math.max(1,Math.round(toP/1.6)));res.pdead=dead}}
+function rzRec(by,res,att,dfn,why){const R=S.rc;const ratio=att.tot/Math.max(.1,dfn.tot);R.war.unshift({t:S.clock,by,win:res.win==='a',na:att.n,nd:dfn.n,la:res.la,lb:res.lb,why,ratio});if(R.war.length>14)R.war.pop();(R.wl=R.wl||[]).push([by,res.win==='a'?1:0,+ratio.toFixed(2),att.n,dfn.n,+att.tot.toFixed(1),+dfn.tot.toFixed(1)]);if(R.wl.length>400)R.wl.shift()}
+/* the player's people can strike back when their own minds are made up */
+function rzPlayerThink(){if(!S.lv9||!S.rc||S.raid||S.dead||S.rc.dead||S.rc.ag.length<3)return;const R=S.rc;if(Math.random()>.12)return;
+ const men=S.cit.filter(c=>c.age>=18&&c.age<=50&&!(c.sick>S.clock)&&!(typeof bdBusy==='function'&&bdBusy(c)));if(men.length<5)return;
+ const ld=men.slice().sort((a,b)=>((1-b.tr.A)*.4+b.tr.am*.4+(b.sk.h||0)*.3+b.tr.E*.1)-((1-a.tr.A)*.4+a.tr.am*.4+(a.sk.h||0)*.3+a.tr.E*.1))[0];
+ const need=clamp(1-S.food/Math.max(10,lifeCons()*22),0,1),grv=S.pgr||0;S.pgr=Math.max(0,grv-.002);
+ const att=rzSide(true,true);if(!att.n||att.n<3)return;const dfn=rzSide(false,false);
+ const u=rzUtil(att,dfn,ld,need,grv,.65,rzDist());
+ if(u.eu<=0||u.aggr<.35)return;
+ const res=rzBattle(att,dfn);rzApply(att,dfn,res,'p');const why=rzWhy(att,dfn,res,'the raiders from your camp',`the ${rzNm()} defenders`);
+ const why0=u.need>.35?'food was short':grv>.3?'they wanted revenge for the raids on them':`${ld.n} judged the ${rzNm()} weak`;
+ if(res.win==='a'){const loot=Math.min(R.food*.35,att.n*25);R.food-=loot;addFood(loot);R.grv=Math.min(2,R.grv+.4);R.loss=Math.min(1,R.loss+.2);S.pgr=Math.max(0,(S.pgr||0)-.4);addFear(3);
+  chron(`⚔️ Your warriors, led by ${ld.n}, raided the ${rzNm()} camp (${why0}) and won: ${res.lb} of theirs fell, ${res.la} of yours were hurt or killed, ${Math.round(loot)} food carried home. ${why}`,2)}
+ else{R.grv=Math.min(2,R.grv+.3);addHap(-4);chron(`⚔️ ${ld.n} led ${att.n} warriors against the ${rzNm()} camp (${why0}) but were beaten back: ${res.la} of yours were hurt or killed, ${res.lb} of theirs fell. ${why}`,2)}
+ rzRec('p',res,att,dfn,why);R.st.defW+=res.win==='a'?0:1;R.st.defL+=res.win==='a'?1:0;S.lh.war++}
+/* the god's blows land on real people */
+function rzHarm(f){if(!S.lv9||!S.rc){return}const R=S.rc;if(!(f>0)||!R.ag.length)return;const k=Math.min(R.ag.length-1,Math.round(R.ag.length*f*.6+(Math.random()<(R.ag.length*f*.6)%1?1:0)));for(let i=0;i<k;i++){const a=pick(R.ag);if(a)rzDie(a,'war')}
+ R.food*=1-f*.5;R.loss=Math.min(1,R.loss+f);R.grv=Math.min(2,R.grv+f*1.5);S.rv.R=rzMirror()}
+/* ======================= the card: the god sees everything ======================= */
+const RZERA=['Stone Age','Bronze Age','Iron Age','Steam Age','Electric Age','Space Age'];
+function rzCard(){const R=S.rc;if(!R)return'';if(!R.ag.length)return`<b>The ${rzNm()} have died out.</b><br><small>${R.log.slice(0,3).map(l=>l.m).join('<br>')}</small>`;
+ const n=R.ag.length,ad=R.ag.filter(a=>a.age>=14&&a.age<60).length,kids=R.ag.filter(a=>a.age<14).length,eld=n-ad-kids,day=240,net=(R.prod-R.cons)*day,cap=rzCap();
+ const old=R.hist.find(h=>S.clock-h.t<=900&&S.clock-h.t>=250)||R.hist[0],dn=old?n-old.n:0;
+ const starving=R.food<=0&&R.prod<R.cons;let st,why;
+ if(starving){st='Starving';why=`they eat ${Math.round(R.cons*day)} food a day but find only ${Math.round(R.prod*day)}; people are dying of hunger`}
+ else if(n>=cap-.5){st='Stalled';why=`they have no more room: shelter, fire and land cap them at ${Math.floor(cap)} people, so births stop`}
+ else if(net<-5||dn<0){st='Struggling';why=`${net<0?`they eat ${Math.round(R.cons*day)} food a day and gather only ${Math.round(R.prod*day)}`:'deaths from age, illness and injuries outnumber births'}`}
+ else if(dn>0||net>5){st='Growing';why=`they gather ${Math.round(R.prod*day)} food a day against ${Math.round(R.cons*day)} eaten, and ${R.st.b} babies were born against ${R.st.d} deaths so far`}
+ else{st='Steady';why=`food in (${Math.round(R.prod*day)}/day) matches food eaten (${Math.round(R.cons*day)}/day)`}
+ const known=Object.keys(R.kn).filter(id=>!R.kn[id].lost),newest=known.sort((a,b)=>R.kn[b].t-R.kn[a].t).slice(0,4).map(id=>TECH[id].i+' '+TECH[id].n).join(', ');
+ const dr=R.pw&&R.pw.r||rzSide(false,false),dp=R.pw&&R.pw.p||rzSide(true,false),ar=rzSide(false,true),ap=rzSide(true,true);
+ const oThey=ar.n>=3?Math.round(rzOdds(ar,dp,30)*100):null,oYou=ap.n>=3?Math.round(rzOdds(ap,dr,30)*100):null;
+ const col={Growing:'#7ee8a3',Steady:'#cfd2ff',Stalled:'#ffd54a',Struggling:'#ffb04a',Starving:'#ff6b6b'}[st];
+ const row=(l,a,b)=>`<tr><td style="opacity:.7">${l}</td><td>${a}</td><td>${b}</td></tr>`,pc=x=>Math.round(x*100)+'%';
+ const sub=R.biome!=null?[ 'land'].join(''):'';const e=R.env,land=`${e.river?'riverside ':e.sea?'seaside ':e.water?'lakeside ':''}${e.trees>40?'woodland':e.mount>30?'hills':'open land'}, ~${R.herb} game animals near, berries ${R.bb>.6?'plentiful':R.bb>.3?'fair':'scarce'}`;
+ const u=R.lastU;
+ let h=`<div style="font-size:12px;line-height:1.35"><span style="background:${col};color:#111;border-radius:8px;padding:1px 8px;font-weight:800">${st}</span> <b>${RZERA[R.era]}</b> · ${n} people (${ad} adults, ${kids} children${eld?', '+eld+' elders':''})<br>
+ <i>Why:</i> ${why}.<br>
+ 🍖 Food ${Math.round(R.food)} (${(R.food/Math.max(1,R.cons*day)).toFixed(1)} days) · 🛖 ${R.camp.huts.length} huts${R.camp.set?' · settled':' · nomadic'} · ${R.bld.filter(b=>b.prog>=1).length} buildings · 💡 ${known.length} ideas${R.st.disc?'':''}<br>
+ <small style="opacity:.8">Newest: ${newest||'none yet'}<br>Land: ${land}.<br>Life so far: ${R.st.b} born, ${R.st.da} died of age, ${R.st.dh} of hunger, ${R.st.ds} of illness, ${R.st.dw} in wounds or war, ${R.st.hunts} hunts (${R.st.kills} kills).</small>
+ <table style="width:100%;font-size:11px;margin-top:6px;border-collapse:collapse"><tr><th></th><th style="text-align:left;color:#4fc3f7">You</th><th style="text-align:left;color:#ff8a8a">Them</th></tr>
+ ${row('Fighters',dp.n,dr.n)}${row('Weapons',dp.arms.top,dr.arms.top)}${row('Armor',dp.arms.armDesc,dr.arms.armDesc)}${row('Morale',pc(dp.mor),pc(dr.mor))}${row('Fed & rested',pc(dp.cond),pc(dr.cond))}${row('Leadership','×'+dp.lead.toFixed(2),'×'+dr.lead.toFixed(2))}${row('Home ground','×'+dp.ground.toFixed(2),'×'+dr.ground.toFixed(2))}${row('War strength',Math.round(dp.tot),Math.round(dr.tot))}</table>
+ <small style="opacity:.85">If they attacked now with ${ar.n} warriors: ${oThey==null?'too few to march':oThey+'% they would win'}. If you attacked: ${oYou==null?'too few':oYou+'% you would win'}.<br>
+ Their mind: need ${pc(clamp(1-R.food/Math.max(10,R.cons*22),0,1))}, grudge ${R.grv.toFixed(2)}, ${R.aw>=.6?'they know where you live':'they have not found your camp yet'}${u?`, last weighed a raid ${Math.round(S.clock-u.t)}s ago: ${Math.round(u.pw*100)}% chance to win, ${u.eu>0?'worth the risk':'not worth the risk'}`:''}.</small>
+ <br><small>${R.war.slice(0,3).map(w=>`${w.by==='r'?'They raided you':'You raided them'}: ${w.win?'attackers won':'defenders held'} (${w.na} v ${w.nd}, lost ${w.la}/${w.lb}). ${w.why}`).join('<br>')||'No battles yet.'}</small>
+ <small style="opacity:.7"><br>${R.log.slice(0,4).map(l=>l.m).join('<br>')}</small></div>`;return h}
+let RZUIT=0;
+let RZHTML='',RZW=[50,50];
+function rzUI(){const R=S.rc;if(!R||!$('rvTxt'))return;const now=performance.now();
+ if(now-RZUIT>=1200||!RZHTML){RZUIT=now;const dr=R.pw&&R.pw.r,dp=R.pw&&R.pw.p;if(dr&&dp){const t=dr.tot+dp.tot||1;RZW=[dp.tot/t*100,dr.tot/t*100]}RZHTML=rzCard()}
+ // the v15 updateUI rewrites this card every frame, so put ours back whenever it differs
+ if($('rvDef'))$('rvDef').style.width=RZW[0]+'%';if($('rvEn'))$('rvEn').style.width=RZW[1]+'%';
+ $('rvTitle').textContent=`${CIV[S.civ].rival.e} ${CIV[S.civ].rival.n}`;if($('rvTxt').innerHTML!==RZHTML)$('rvTxt').innerHTML=RZHTML}
+{const _u=updateUI;updateUI=function(){_u.apply(this,arguments);try{if(S&&S.lv9&&S.rc)rzUI()}catch(e){console.error('rzUI',e)}}}
+{const _o=openRaid;openRaid=function(){if(!S.raid||!S.raid.rz||!S.rc)return _o();const c=CIV[S.civ],r=c.rival,rd=S.raid;const ids=rd.ids.filter(id=>S.rc.ag.some(a=>a.id===id));const att=rzSide(false,true,ids),dfn=rzSide(true,false);const o=att.n&&dfn.n?Math.round(rzOdds(att,dfn,40)*100):0;
+  modal({emoji:r.e,title:r.n+' attack!',body:`${r.intro}<br><b>${att.n}</b> warriors with ${att.arms.desc}. They come because ${rd.why}.<br>Your <b>${dfn.n}</b> defenders (${dfn.arms.desc}; ${dfn.groundWhy}).<br>If you fight, your people hold about <b>${100-o}%</b> of the time.<br><small style="opacity:.7">A real fight: numbers, weapons, armor, morale, hunger, ground and leaders all count.</small>`,
+   btns:[{t:'⚔️ Let them fight',cls:'red',fn:()=>resolveRaid(0)},{t:'💰 Pay tribute',sub:'-30% food, some '+c.res,fn:()=>resolveRaid(1)},{t:'⚡ Smite them',sub:'⚡20',cls:'gold',dis:S.energy<20,fn:()=>resolveRaid(2)},{t:'Decide later',cls:'gray'}]})}}
+{const _r=resolveRaid;resolveRaid=function(mode,auto){if(S.lv9&&S.rc&&S.raid&&S.raid.rz)return rzResolve(mode,auto);return _r(mode,auto)}}
+{const _s=spawnRaid;spawnRaid=function(){if(S.lv9&&S.rc)return;return _s()}}
+{const _lt=lifeTribes;lifeTribes=function(){_lt();try{rzPlayerThink()}catch(e){console.error('rzPlayerThink',e)}}}
+const rzWinChance=()=>{if(!S.rc||!S.rc.ag.length)return 1;const a=rzSide(true,true),b=rzSide(false,false);return a.n>=3?rzOdds(a,b,30):.15};
 
 loadLegacy();showStart();requestAnimationFrame(frame);
 window.__tg={get S(){return S},get D(){return D},get PPL(){return PPL},get RAID(){return RAID},get cam(){return cam},get MAP(){return MAP},get OCC(){return OCC},get FX(){return FX},get legacy(){return legacy},get armed(){return armed},get placing(){return placing},tick,worldUpdate,derive,cast,armPower,advance,canAdvance,civAction,catchUp,startGame,newState,spawnEvent,openEvent,chooseEvent,spawnRaid,resolveRaid,EVD,CIV,MOR,BLD,bList,bCost,bCount,canBuild,findSpot,placeBuilding,upgradeB,demolishB,selectB,startPlacing,confirmPlace,onTap,s2t,t2s,centerOn,zoomAt,bCenter,bAt,classify,newQuest,checkQuest,save,loadSave,setOff:v=>{off=v},draw,resize};
