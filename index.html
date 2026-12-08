@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="tg-version" content="v17-anim">
+<meta name="tg-version" content="v18-fix">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0e2a">
@@ -5993,7 +5993,7 @@ function ins15Pick(sx,sy){const z=cam.z,tol=ins15Coarse()?32:16,hits=[];const di
   if(K('art'))add('art',null,VX-2.6,VY-2.2,.6,16*z);if(K('hides')||S.mat.hide>2)add('rack',null,VX+2.4,VY-1.6,.9,14*z)}
  if(ECO)for(const cp of ECO.C||[])add('carc',cp,cp.x,cp.y,.2,12*z);
  const H=S.h12;if(H){(H.traps||[]).forEach(t=>add('trap',t,t.x,t.y,.2,10*z));(H.weirs||[]).forEach(w=>add('weir',w,w.x+.5,w.y+.5,.3,16*z))}
- for(const d of resList()){if(rVis(d)){const q=dist(d.x+.5,d.y+.5,.5);if(q<12*z+tol*.15)small.push({kind:'dep',ref:d,d:q})}}
+ for(const d of resList()){if(rVis(d)&&!(hb&&OCC[d.y*N+d.x])){const q=dist(d.x+.5,d.y+.5,.5); /* v18: a deposit under a building can't be tapped; the building wins */if(q<12*z+tol*.15)small.push({kind:'dep',ref:d,d:q})}}
  for(const f of S.fa||[])if(!f.dead&&f.hx!=null&&f.mem>=3)add('holy',f,f.hx,f.hy,.3,14*z);
  if(small.length){small.sort((a,b)=>a.d-b.d);return small[0]}
  // 3 buildings and huts
@@ -6569,7 +6569,7 @@ let TBUIT=0;function tbUI(){const host=$('rvTxt');if(!host||!S.tribes)return;let
 {const _r=rzResolve;rzResolve=function(mode,auto){const tb=S.raid&&S.raid.tb?tbById(S.raid.tb):null;if(tb&&tb.rz)return tbOnly(tb,()=>_r(mode,auto));return _r(mode,auto)}}
 {const _l=rzLaunch;rzLaunch=function(att,lead,u){const r=_l(att,lead,u);if(S.raid&&S.rc&&S.rc.tb)S.raid.tb=S.rc.tb;return r}}
 
-/* ===== v17-anim: realistic human movement =====
+/* ===== v18-fix: realistic human movement =====
  Locomotion model (all lengths scale with each person's own v15 height H):
   - Segment lengths: Winter (2009) anthropometric fractions of H (thigh .245, shank .246, ankle .039, foot .152,
     hip→shoulder .288, upper arm .186, forearm .146, shoulder width .259, hip width .191).
@@ -6893,6 +6893,31 @@ function a17AnFr(a){try{const s=a.a17||(a.a17={x:a.x,y:a.y,t:A17.simT,ph:Math.ra
  if(dS>1e-6)s.v+=(d/dS-s.v)*(1-Math.exp(-dS*6));const L=Math.max(.12,(a.hm15||.6)*.55),Fr=s.v*s.v/(A17.G*L);
  if(s.g===0&&Fr>.5)s.g=1;else if(s.g===1&&Fr<.3)s.g=0;else if(s.g===1&&Fr>2.6)s.g=2;else if(s.g===2&&Fr<1.8)s.g=1;
  if(!a.mv||s.v<.05)return 0;const lam=L*2.3*Math.pow(Math.max(.02,Fr),.3);s.ph=(s.ph+Math.min(.16,d/lam))%1;return 1+s.g*A17Q.N+Math.floor(s.ph*A17Q.N)}catch(e){return a.mv?(Math.sin(a.ph)>0?1:0):0}}
+
+/* ===== v18-fix: keep people where they are when the map window streams =====
+ v7 shiftAll() emptied PPL/RPL/RAID on every window move (camera pan, camp migration near an edge). syncPeople() then
+ rebuilt each visible person with newPerson(), which spawns within 2.5 tiles of the camp unless the citizen's own
+ position is walkable AND within 9 tiles of the camp. So hunters (and anyone else) out in the field snapped back to camp. */
+function w18ShiftPt(q,ox,oy){if(q&&typeof q.x==='number'){q.x+=ox;q.y+=oy}else if(Array.isArray(q)&&typeof q[0]==='number'){q[0]+=ox;q[1]+=oy}}
+function w18ShiftPerson(p,ox,oy){p.x+=ox;p.y+=oy;if(p.path)for(const q of p.path){q[0]+=ox;q[1]+=oy}
+ if(p.goal&&p.goal.x!=null){p.goal.x+=ox;p.goal.y+=oy}if(p.hunt){p.hunt.x+=ox;p.hunt.y+=oy}if(p.tx!=null){p.tx+=ox;p.ty+=oy}}
+function w18ShiftLocal(ox,oy){ // local-coordinate state that shiftAll never moved
+ for(const c of S.cit||[]){if(c.tg){c.tg[0]+=ox;c.tg[1]+=oy}}
+ if(typeof LIFE!=='undefined'&&LIFE&&LIFE.hunt&&!(typeof H12!=='undefined'&&H12&&(H12.hunts||[]).includes(LIFE.hunt))){LIFE.hunt.x+=ox;LIFE.hunt.y+=oy} // usually LIFE.hunt is H12.hunts[0]: shift it once
+ if(typeof H12!=='undefined'&&H12){for(const h of H12.hunts||[]){for(const k of['x','lx'])if(h[k]!=null)h[k]+=ox;for(const k of['y','ly'])if(h[k]!=null)h[k]+=oy; // (k[1] of 'y' is undefined: that shifted hunt y by ox)
+   if(h.P){h.P.x+=ox;h.P.y+=oy}if(h.W){h.W[0]+=ox;h.W[1]+=oy}for(const cc of h.carcs||[]){cc.x+=ox;cc.y+=oy}}
+  for(const f of H12.fx||[]){for(const k of['x0','x1'])if(f[k]!=null)f[k]+=ox;for(const k of['y0','y1'])if(f[k]!=null)f[k]+=oy}}}
+{const _sa=shiftAll;shiftAll=function(ox,oy){const keep={P:PPL.slice(),R:RPL.slice(),D:RAID.slice()};const r=_sa(ox,oy);
+ PPL=keep.P;RPL=keep.R;RAID=keep.D;for(const p of PPL)w18ShiftPerson(p,ox,oy);for(const p of RPL)w18ShiftPerson(p,ox,oy);for(const p of RAID){w18ShiftPerson(p,ox,oy);if(p.path)for(const q of p.path){if(q&&q.x!=null){q.x+=ox;q.y+=oy}}}
+ try{w18ShiftLocal(ox,oy)}catch(e){console.warn('w18',e)}return r}}
+/* a visible person that has to be (re)created appears where its citizen actually is, if that spot is inside the window */
+{const _sp=syncPeople;syncPeople=function(){const before=new Set(PPL);const r=_sp();
+ for(const p of PPL){if(before.has(p)||p.cid==null)continue;const c=CIDX.get(p.cid);if(!c||c.x==null||c.y==null||!isFinite(c.x)||!isFinite(c.y))continue;
+  if(c.x<0||c.y<0||c.x>=N||c.y>=N)continue;if(Math.hypot(p.x-c.x,p.y-c.y)>.75){p.x=c.x;p.y=c.y;p.path=null;p.pi=0}}
+ return r}}
+
+/* the held person is no longer dropped from PPL by the shift, so don't push it back in twice */
+{const _hs=handShift;handShift=function(ox,oy){const had=HELD&&HELD.p&&PPL.includes(HELD.p);const r=_hs(ox,oy);if(had){const i=PPL.lastIndexOf(HELD.p);if(i>=0&&PPL.indexOf(HELD.p)!==i)PPL.splice(i,1)}return r}}
 
 loadLegacy();showStart();requestAnimationFrame(frame);
 window.__tg={get S(){return S},get D(){return D},get PPL(){return PPL},get RAID(){return RAID},get cam(){return cam},get MAP(){return MAP},get OCC(){return OCC},get FX(){return FX},get legacy(){return legacy},get armed(){return armed},get placing(){return placing},tick,worldUpdate,derive,cast,armPower,advance,canAdvance,civAction,catchUp,startGame,newState,spawnEvent,openEvent,chooseEvent,spawnRaid,resolveRaid,EVD,CIV,MOR,BLD,bList,bCost,bCount,canBuild,findSpot,placeBuilding,upgradeB,demolishB,selectB,startPlacing,confirmPlace,onTap,s2t,t2s,centerOn,zoomAt,bCenter,bAt,classify,newQuest,checkQuest,save,loadSave,setOff:v=>{off=v},draw,resize};
