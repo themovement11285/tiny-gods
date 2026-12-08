@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="tg-version" content="v19.1-terrain">
+<meta name="tg-version" content="v20-brain">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0e2a">
@@ -3507,8 +3507,8 @@ function drawMeet(dt){const R=ART==='real',c=ctx;c.setTransform(DPR,0,0,DPR,0,0)
  for(let i=0;i<24;i++){const a=hash(i,9)*6.28,rr=Math.sqrt(hash(i,10))*.85,x=cx+Math.cos(a)*pw*rr,y=py+Math.sin(a)*ph*rr;c.globalAlpha=.6+.4*Math.sin(T*3+i);c.fillStyle=['#ffe08a','#ff9ad0','#9ad8ff','#c8a0ff'][i%4];c.beginPath();c.arc(x,y,R?1.6:2.4,0,6.3);c.fill()}c.globalAlpha=1;
  // the Chosen
  if(MEET&&MEET.c){const ch=MEET.c,k=clamp(vh/105,2.4,4.6),st=mStance(ch);c.save();c.translate(cx,py+ph*.15);c.scale(k,k);
-  const kneel=st==='devoted'||st==='terrified'?4:0;c.translate(0,kneel);const sh=st==='terrified'?Math.sin(T*40)*.4:0;c.translate(sh,0);
-  pPerson(0,0,civCol(CIV[S.civ].color,ch.tint||0),ch.skin||'#d9a066',0,false,false,ch.age<12?.95:1.3,0);c.restore();
+  const E20=typeof b20pose==='function'?b20pose(st):null;const kneel=E20?E20.kneel:(st==='devoted'||st==='terrified'?4:0);c.translate(0,kneel);const sh=E20?E20.sh:(st==='terrified'?Math.sin(T*40)*.4:0);c.translate(sh,0);if(E20){c.rotate(E20.rot);c.scale(1,E20.sy)}
+  pPerson(0,0,civCol(CIV[S.civ].color,ch.tint||0),ch.skin||'#d9a066',0,false,false,ch.age<12?.95:1.3,0);c.restore();if(E20&&typeof b20emote==='function')b20emote(c,cx,py+ph*.15,k,E20);
   for(let i=0;i<10;i++){const s=(T*.3+i/10)%1,x=cx+Math.sin(i*2.1+T)*30*s,y=py-s*90;c.globalAlpha=(1-s)*.7;c.fillStyle='#fff6c0';c.beginPath();c.arc(x,y,1.6,0,6.3);c.fill()}c.globalAlpha=1;
   if(MEET.line&&MEET.lineT>0){MEET.lineT-=dt;const tx=MEET.line.length>70?MEET.line.slice(0,68)+'…':MEET.line;c.font='600 12px system-ui,sans-serif';const lines=wrapTxt(tx,Math.min(W-40,230));const bw=Math.min(W-30,Math.max(...lines.map(l=>c.measureText(l).width))+18),bh=lines.length*15+10,bx=clamp(cx-bw/2,10,W-bw-10),by=py-ph*.1-k*30-bh;
    c.globalAlpha=Math.min(1,MEET.lineT);c.fillStyle=R?'rgba(255,255,255,.93)':'#fff';c.strokeStyle=R?'rgba(0,0,0,.3)':'#2a1550';c.lineWidth=R?1:2.5;c.beginPath();c.roundRect(bx,by,bw,bh,10);c.fill();c.stroke();c.beginPath();c.moveTo(cx-6,by+bh);c.lineTo(cx,by+bh+8);c.lineTo(cx+6,by+bh);c.fill();
@@ -6569,7 +6569,7 @@ let TBUIT=0;function tbUI(){const host=$('rvTxt');if(!host||!S.tribes)return;let
 {const _r=rzResolve;rzResolve=function(mode,auto){const tb=S.raid&&S.raid.tb?tbById(S.raid.tb):null;if(tb&&tb.rz)return tbOnly(tb,()=>_r(mode,auto));return _r(mode,auto)}}
 {const _l=rzLaunch;rzLaunch=function(att,lead,u){const r=_l(att,lead,u);if(S.raid&&S.rc&&S.rc.tb)S.raid.tb=S.rc.tb;return r}}
 
-/* ===== v19.1-terrain: realistic human movement =====
+/* ===== v20-brain: realistic human movement =====
  Locomotion model (all lengths scale with each person's own v15 height H):
   - Segment lengths: Winter (2009) anthropometric fractions of H (thigh .245, shank .246, ankle .039, foot .152,
     hip→shoulder .288, upper arm .186, forearm .146, shoulder width .259, hip width .191).
@@ -7147,6 +7147,465 @@ function g19Card(f){const E=f.env,T=G19T[f.k](E),gx=E.gx,gy=E.gy,b=BIO[E.b]||{n:
 function g19Census(){const c={},E={};let n=0;for(let y=0;y<N;y++)for(let x=0;x<N;x++){const f=g19Feat(x,y,E);if(f){c[f.k]=(c[f.k]||0)+1;n++}}return{n,c}}
 function g19Hash(){let h=0;const E={};for(let y=0;y<N;y++)for(let x=0;x<N;x++){const f=g19Feat(x,y,E);if(f){h=(Math.imul(h,31)+f.k.charCodeAt(0)*97+(f.u*1000|0)+f.x*3+f.y*7)|0}}return h}
 window.__g19={census:g19Census,hash:g19Hash,feat:g19Feat,near:g19Near,env:g19Env,F:G19F};
+
+/* ===== v20-brain shared prompt + output filter. Pure functions, no game globals.
+   The same file is used by the game client (local on-phone engine) and the cloud server template
+   (server/shared/prompt.js is generated from it by src/build.py). Protocol version below. ===== */
+var BRAIN_PROTO=1;
+var BRAIN_EMO=['calm','joy','awe','fear','anger','sad','doubt','devotion','confused','love'];
+var BRAIN_MODERN=['computer','phone','internet','car','truck','gun','rifle','pistol','bomb','robot','plane','airplane','television','tv','radio','electricity','electric','battery','plastic','factory','city','cities','money','dollar','coin','coins','school','book','books','paper','science','scientist','atom','planet','galaxy','universe','dinosaur','game','video','app','software','ai','chatbot','email','camera','engine','train','rocket','satellite','laptop','website','google','minute','minutes','hour','hours','second','seconds','week','weeks','calendar','clock','watch','police','president','king','country','nation','democracy','vaccine','virus','bacteria','germ','doctor','hospital','sugar','coffee','chocolate','pizza','beer'];
+function brainSys(P){P=P||{};const ps=P.persona||{},kn=P.know||{},lv=P.lived||{},fa=P.faith||{},nw=P.now||{},cv=P.convo||{};
+ const fam=(ps.family||[]).map(f=>f.rel+' '+f.name+(f.dead?' (dead)':'')).join(', ')||'no close family';
+ const tr=ps.traits||{};const tw=Object.keys(tr).map(k=>k+' '+Math.round(tr[k]*100)+'%').join(', ');
+ const mem=(lv.memories||[]).slice(0,7).map(m=>'- '+m.tx+(m.ago?' ('+m.ago+')':'')).join('\n')||'- nothing remarkable has happened to you';
+ const heard=(P.history||[]).length?'':'This is the first thing said in this visit.';
+ const god=fa.state==='unaware'?'Before the light took you, you knew nothing of any god.':`About the god: you are ${fa.stateTx||fa.state}${fa.name?', and you call it "'+fa.name+'"':''}${fa.nature?'; you believe it is '+fa.nature:''}${fa.faith?'; your people\'s faith is '+fa.faith+(fa.tenets&&fa.tenets.length?' which teaches: '+fa.tenets.slice(0,3).join(' '):''):''}.`;
+ const acts=(fa.acts||[]).slice(0,4).join('; ');
+ const prom=(cv.promises||[]).map(p=>p.tx+' ['+(p.st||'open')+']').join('; ');
+ return [`You are ${ps.name}, a ${ps.age}-winter-old ${ps.sex==='f'?'woman':'man'} of the ${ps.tribe||'band'} people, a ${ps.job||'forager'} in ${/^[aeiou]/i.test(kn.eraTx||'S')?'an':'a'} ${kn.eraTx||'Stone Age'} camp. You are a real person, not an AI, and you never mention AI, games, players or modern things.`,
+ `Personality: ${tw}. ${(ps.values||[]).length?'You value '+ps.values.join(', ')+'. ':''}${(ps.quirks||[]).length?'Quirks: '+ps.quirks.join('; ')+'. ':''}Speech: ${(ps.style||['plain']).join(', ')}. ${kn.dialectTx||''}`,
+ `Family: ${fam}.`,
+ `You only know what your people know: ${(kn.tech||[]).slice(0,18).join(', ')||'fire and stone tools'}. You do not know words like ${(kn.banned||BRAIN_MODERN).slice(0,14).join(', ')}; if you hear one, you misunderstand it. Count time in suns, moons and winters.`,
+ `Your memories, most important first:\n${mem}`,
+ `Right now: ${nw.season||'summer'}, ${nw.weather||'clear'}. You feel ${lv.moodTx||'ordinary'}. ${lv.healthTx||''} ${lv.needsTx||''}${(nw.recent||[]).length?' Lately in camp: '+nw.recent.slice(0,3).join(' '):''}`,
+ god+(acts?' What it has done that you know of: '+acts+'.':''),
+ `You have been lifted in a pillar of light to a glowing mountaintop above the clouds; a vast shining presence speaks to you. This is visit ${cv.visits||1}. Your trust ${Math.round((cv.trust||0)*100)}%, awe ${Math.round((cv.awe||0)*100)}%, fear ${Math.round((cv.fear||0)*100)}%${cv.clarity!=null&&cv.clarity<.5?', and your mind is slipping':''}.${cv.summary?' Earlier visits: '+cv.summary:''}${prom?' Its promises: '+prom+'.':''}${cv.stance?' Your stance toward it: '+cv.stance+'.':''}`,
+ `Answer as ${ps.name} in 1 to 3 short spoken sentences. Start with one emotion tag in brackets from: ${BRAIN_EMO.join(', ')}. Example: [awe] Your light is warm on my face. You may ask it a question, refuse, argue or be afraid, as you truly would. ${heard}`].join('\n')}
+function brainUser(P){const h=(P.history||[]).slice(-10).map(([w,t])=>(w==='g'?'Presence: ':w==='c'?'Me: ':'')+t).filter(x=>x).join('\n');
+ if(P.kind&&P.kind!=='talk')return brainNarrTask(P);
+ return (h?'Talk so far:\n'+h+'\n':'')+'The presence says: "'+String(P.playerText||'').slice(0,400)+'"\nYour reply:'}
+function brainNarrTask(P){const x=P.task||{},k=P.kind;
+ const T={prayer:'Say a short prayer (1-2 sentences) to the god, in your own words, about what worries you now.',dream:'Describe in 1-2 sentences a strange dream you had last night, shaped by your memories and fears.',myth:'Tell, as a storyteller around the fire, a 2-3 sentence myth that explains this real event: '+(x.event||''),debate:'You are speaking at the camp fire about whether to '+(x.topic||'raid the rivals')+'. Give your opinion in 1-2 sentences, with a reason from your life.',miracle:'You just saw this with your own eyes: '+(x.event||'')+'. React in 1-2 sentences.',thought:'Think one private thought (one sentence) about the light and what it said to you.'};
+ return (T[k]||T.thought)+' Start with an emotion tag in brackets.'}
+function brainMessages(P){return [{role:'system',content:brainSys(P)},{role:'user',content:brainUser(P)}]}
+/* clean a model's raw output: emotion tag, role prefixes, quotes, modern words, length, safety */
+var BRAIN_BAD=/\b(fuck|shit|cunt|nigg|fag|rape|porn|sex(ual)?|nazi|suicide|kill yourself)\w*/i;
+function brainFilter(raw,P){let t=String(raw||'').replace(/\r/g,'').trim();let emo='calm';
+ const m=t.match(/^\s*[\[(]\s*([a-z]+)\s*[\])]\s*/i);if(m){const e=m[1].toLowerCase();emo=BRAIN_EMO.includes(e)?e:emo;t=t.slice(m[0].length)}
+ t=t.replace(/\[[a-z]+\]/gi,'').replace(/^(me|you|reply|answer|[A-Z][a-z]+)\s*:\s*/,'').replace(/^["“”']+|["“”']+$/g,'').replace(/\*[^*]{0,60}\*/g,s=>s).trim();
+ t=t.split('\n').filter(x=>x.trim()).slice(0,2).join(' ');
+ if(/\b(as an ai|language model|assistant|openai|chatgpt|i cannot help|i'm sorry, but)\b/i.test(t))return null;
+ if(BRAIN_BAD.test(t))return null;
+ const banned=(P&&P.know&&P.know.banned)||BRAIN_MODERN;const said=String(P&&P.playerText||'').toLowerCase();
+ for(const w of banned){const re=new RegExp('\\b'+w+'\\b','i');if(re.test(t)&&!said.includes(w))return null}
+ const sents=t.match(/[^.!?…]+[.!?…]+["”']?|[^.!?…]+$/g)||[t];t=sents.slice(0,3).join(' ').replace(/\s+/g,' ').trim();if(t.length>320)t=t.slice(0,317).replace(/\s+\S*$/,'')+'…';
+ if(t.length<2)return null;return{text:t,emotion:emo}}
+
+/* ===================== v20-brain: one pluggable AI brain for every citizen =====================
+   Brain.reply(c,text,state) -> {text,emotion,intent,memoryUpdates,engine}
+   Engines (priority, auto): cloud (URL set + healthy) -> local (on-phone model, downloaded+enabled)
+   -> direct (dev: BYO key, old "AI voices") -> builtin (always on, offline, synchronous).
+   At release: deploy server/ template, put its URL in BRAIN_BUILD.cloudUrl (or Settings > AI > Advanced). */
+var BRAIN_BUILD={cloudUrl:'',ver:'v20-brain',timeout:12000};
+const BRAIN_KEY='tinygods.brain';
+let BCFG=(()=>{const d={engine:'auto',cloud:'',adv:0,local:0,model:'Qwen2.5-0.5B-Instruct-q4f16_1-MLC',dev:0,narr:1,sugg:1,cap:60,used:0,day:''};try{return Object.assign(d,JSON.parse(localStorage.getItem(BRAIN_KEY)||'{}'))}catch(e){return d}})();
+function brainSave(){try{localStorage.setItem(BRAIN_KEY,JSON.stringify(BCFG))}catch(e){}}
+function brainDev(){try{let d=localStorage.getItem('tinygods.devid');if(!d){d='d'+Math.random().toString(36).slice(2,12);localStorage.setItem('tinygods.devid',d)}return d}catch(e){return 'anon'}}
+const BRS={cloud:{ok:null,t:0,err:'',budget:null,lat:0},local:{state:'off',prog:0,err:'',tps:0},last:'builtin',calls:0,fails:0,narrT:{},narrN:0};
+const b20r=a=>a[Math.floor(Math.random()*a.length)];
+const b20cap=s=>s?s[0].toUpperCase()+s.slice(1):s;
+const b20lc=s=>s?s[0].toLowerCase()+s.slice(1):s;
+function b20ago(t){const d=(S.clock-t)/240;if(d<1.5)return 'a sun ago';if(d<10)return Math.round(d)+' suns ago';if(d<40)return Math.round(d/7)+' hands of suns ago';const w=d/96;return w<1.5?'a winter ago':Math.round(w)+' winters ago'}
+const B20_ACT={wood:'gathering wood',hunt:'hunting',forage:'gathering roots and berries',fish:'fishing at the water',build:'building',craft:'shaping stone',heal:'tending the sick',care:'minding the little ones',story:'telling stories by the fire',teach:'teaching the young',pray:'praying',eat:'eating',sleep:'sleeping',watch:'keeping watch',mourn:'mourning',learn:'learning from the elders',play:'playing',farm:'working the fields',walk:'walking'};
+function b20season(){const s=typeof SEASON!=='undefined'?SEASON:(typeof seasonNow==='function'?seasonNow():1);return ['spring','summer','autumn','winter'][((s|0)%4+4)%4]}
+function b20wx(){const k=(typeof ECO!=='undefined'&&ECO.wx&&ECO.wx.k)||(S.eco&&S.eco.wx&&S.eco.wx.k)||'clear';return k}
+function b20era(){return S.era|0}
+/* ---------- facts: everything a citizen actually knows and lived ---------- */
+function bFacts(c){const F={me:c.n,age:Math.floor(c.age),job:c.job||'forager',tribe:S.name||'band',sex:c.g};
+ F.doing=B20_ACT[c.act]||(c.job?'doing my work as a '+c.job:'working');
+ const kin=Object.entries(c.kin||{}).map(([id,r])=>{const k=citById(+id);if(!k)return null;let w=r;try{w=KINW[r]?gWord(k,KINW[r]):r}catch(e){}return{id:+id,r,n:k.n,w,age:Math.floor(k.age),k}}).filter(Boolean);
+ F.kin=kin;const sp=kin.find(k=>k.r==='spouse'),ch=kin.filter(k=>k.r==='child'),pa=kin.filter(k=>k.r==='parent'),sb=kin.filter(k=>k.r==='sibling');
+ if(sp){F.spouse=sp.n;F.spw=sp.w}if(ch.length){const y=ch.slice().sort((a,b)=>a.age-b.age)[0];F.child=y.n;F.childw=y.w;F.childage=y.age;F.kidsN=ch.length;F.kids=ch.length===1?'one child':ch.length+' children'}
+ if(pa.length){F.parent=pa[0].n;F.parentw=pa[0].w}if(sb.length){F.sib=sb[0].n;F.sibw=sb[0].w}
+ const dead=[];for(const m of c.mem||[]){if(m.k==='loss'){const mm=m.tx.match(/Mourned my (\w+) (\S+?)\.?$/);if(mm&&!dead.find(d=>d.n===mm[2]))dead.push({w:mm[1],n:mm[2],t:m.t})}}
+ for(const d of dead){const cm=(c.mem||[]).find(m=>m.k==='loss'&&m.tx.startsWith(d.n+' died'));if(cm)d.how=cm.tx.replace(/^\S+ died /,'').replace(/[,.].*$/,'')}
+ F.deadL=dead;if(dead.length){F.dead=dead[0].n;F.deadw=dead[0].w;F.deadhow=dead[0].how;F.deadago=b20ago(dead[0].t)}
+ const sal={loss:1.2,meet:1,saw:.9,teach:.7,life:.65};
+ const mems=(c.mem||[]).filter(m=>m.tx&&!(m.k==='loss'&&/^Mourned/.test(m.tx))).map(m=>({m,s:(sal[m.k]||.5)*(m.c||.5)*(m.ev?1.3:1)+Math.exp(-(S.clock-m.t)/2400)*.6})).sort((a,b)=>b.s-a.s).map(x=>x.m);
+ F.mems=mems;F.memT=mems.map(b20memSpeech);
+ const life=mems.find(m=>m.k==='life'&&/discovered|found/.test(m.tx));if(life)F.found=b20memSpeech(life).replace(/:.*$/,'').replace(/\.$/,'');
+ const saw=mems.find(m=>m.k==='saw');if(saw)F.saw=b20memSpeech(saw);
+ const meet=mems.find(m=>m.kk==='meet');if(meet)F.meetm=meet.tx;
+ const bd=c.bd||{};const h=(bd.hist||[]);const inj=h.find(x=>/bone|broke|wound|gash|bite|burn|sprain|cut|fell/i.test(x.tx));if(inj)F.injury=b20lc(inj.tx).replace(/\s*\(.*?\)/g,''),F.injago=b20ago(inj.t);
+ const ill=h.find(x=>/Fell ill|sick|fever|cough|cold/i.test(x.tx));if(ill){const m=ill.tx.match(/with an? (.+)$/);F.ill=m?m[1]:'a sickness';F.illago=b20ago(ill.t);F.sickNow=(bd.dis||[]).length>0||!!h.find(x=>x===ill&&/Fell ill/.test(x.tx)&&h.indexOf(x)===0)}
+ if((bd.inj||[]).length)F.hurtNow=1;if((bd.pain||0)>.3)F.pain=1;
+ const nd=c.nd||{};F.hungry=(nd.h!=null&&nd.h<.3)||(S.food<S.pop*1.2);F.unsafe=nd.s!=null&&nd.s<.35;F.lonely=nd.so!=null&&nd.so<.2&&!sp;
+ F.mood=c.mood>72?'glad':c.mood>55?'well enough':c.mood>35?'tired':'low';F.moodN=c.mood;
+ const kn=(c.kn&&c.kn.length?c.kn:Object.keys(S.kn||{})).filter(id=>TECH[id]);F.tech=kn.map(id=>TECH[id].n.replace(/ ?&.*$/,'').toLowerCase());F.techN=kn.length;F.knIds=kn;
+ if(F.tech.length)F.tech1=b20r(F.tech.slice(-6));
+ let bs=null,bv=-1;for(const k in c.sk||{})if(c.sk[k]>bv){bv=c.sk[k];bs=k}F.skill=bs&&SKN[bs]?SKN[bs].toLowerCase():null;
+ F.season=b20season();F.wx=b20wx();F.wxTx={clear:F.season==='winter'?'cold and still':'bright and warm',rain:'wet',drought:'dry and cracked',snow:'snowy',fog:'foggy'}[F.wx]||F.wx;
+ const t=c.tr||{};F.fear=F.deadhow&&/starv/.test(F.deadhow)?'hunger':F.deadhow&&/cold|freez/.test(F.deadhow)?'the cold':t.fe>.6?'the dark beyond the fire':F.injury?'falling again, breaking again':S.rv&&Object.keys(S.rv).length?'the strangers over the hills':F.season==='winter'||F.season==='autumn'?'a long winter':'the big cats at night';
+ F.want=F.hungry?'a full belly for everyone':F.child?'to see '+F.child+' grow tall':F.lonely?'someone to sit by the fire with':t.am>.62?'my name to be spoken long after I am gone':t.cu>.62?'to see what lies past the far hills':t.pi>.62?'to understand you':'a quiet season, with meat and warmth';
+ const b=c.b||{};F.bs=b.s;F.godn=b.g||'the light';F.god=F.godn;try{F.nat=domNat?domNat(c):null}catch(e){}
+ const f=b.f&&fById?fById(b.f):null;if(f){F.faith=f.nm;F.tab=(f.tab||[])}
+ const ch2=S.chosen;if(ch2&&ch2.id===c.id){F.visits=ch2.visits;F.trust=ch2.trust;F.awe=ch2.awe;F.gfear=ch2.fear;F.mad=ch2.mad}
+ F.recent=(S.chron||[]).slice(0,8).map(x=>x.m.replace(/^[^\w"']+/,'').replace(/^(Discovery|Found): [^!]+! /,'')).filter(x=>x.length<140).slice(0,4);
+ F.rival=S.rv&&Object.keys(S.rv).length?'the strangers over the hills':null;
+ return F}
+function b20memSpeech(m){let t=m.tx||'';t=t.replace(/^Saw with my own eyes: /,'I saw it myself: ').replace(/^I was taken up into the light, to a mountain above the clouds, and /,'You took me up here before, and ');if(t.length>150)t=t.slice(0,t.lastIndexOf(' ',148))+'…';return t}
+/* ---------- context builder (used by every engine) ---------- */
+const B20_DIALECT=['You speak in short, plain words of a band of hunters and gatherers. Time is suns, moons and winters.','You speak like a forager who has begun to plant; time is suns, moons and harvests.','You speak like a village farmer who knows fields, herds and pots; time is moons and harvests.','You speak like a townsperson of an early kingdom who knows trade and marks that hold words; time is moons and years.'];
+const B20_ERA=['old Stone Age','late Stone Age','early farming','Bronze Age','Iron Age'];
+function brainCtx(c,kind,extra){const F=bFacts(c),t=c.tr||{},ch=S.chosen&&S.chosen.id===c.id?S.chosen:null,cm=ch?b20cm():null;
+ const traits={openness:t.O,conscientiousness:t.C,extraversion:t.E,agreeableness:t.A,neuroticism:t.N};
+ const vals=[];if(t.pi>.6)vals.push('the spirits');if(t.am>.6)vals.push('standing and renown');if(t.A>.6)vals.push('kin and kindness');if(t.cu>.6)vals.push('new things');if(t.C>.6)vals.push('order and doing things right');if(t.sk>.6)vals.push('seeing for yourself');
+ const quirks=[];if(t.st>.6)quirks.push('tells everything as a story');if(t.fe>.6)quirks.push('jumpy, startles easily');if(t.sk>.6)quirks.push('doubts what cannot be touched');if(t.E<.35)quirks.push('says little');if(t.A<.35)quirks.push('blunt and prickly');
+ let style=['plain'];try{style=styleOf(c)}catch(e){}
+ const era=b20era();
+ const P={v:BRAIN_PROTO,kind:kind||'talk',
+  persona:{id:c.id,name:c.n,age:F.age,sex:c.g,job:F.job,tribe:F.tribe,traits,values:vals,quirks,style,
+   family:F.kin.map(k=>({rel:k.w,name:k.n,age:k.age})).concat(F.deadL.map(d=>({rel:d.w,name:d.n,dead:1})))},
+  know:{era,eraTx:B20_ERA[Math.min(era,4)],tech:F.tech,dialectTx:B20_DIALECT[Math.min(era,3)],banned:BRAIN_MODERN.filter(w=>!(w==='book'&&F.knIds.includes('writing')))},
+  lived:{memories:F.mems.slice(0,7).map(m=>({tx:b20memSpeech(m),k:m.k,ago:b20ago(m.t)})),moodTx:F.mood,healthTx:(F.hurtNow?'You are hurt. ':'')+(F.sickNow?'You are sick. ':'')+(F.injury?'Long ago: '+F.injury+'. ':''),needsTx:(F.hungry?'You are hungry. ':'')+(F.unsafe?'You feel unsafe. ':'')+(F.lonely?'You are lonely. ':''),fear:F.fear,want:F.want},
+  faith:{state:F.bs,stateTx:BST[F.bs]||F.bs,name:c.b&&c.b.g,nature:F.nat&&NAT[F.nat]?NAT[F.nat]:null,faith:F.faith,tenets:F.tab||[],acts:(S.gact||[]).slice(-6).reverse().map(a=>a.tx)},
+  now:{season:F.season,weather:F.wxTx,recent:F.recent},
+  convo:ch?{visits:ch.visits,trust:ch.trust,awe:ch.awe,fear:ch.fear,clarity:1-ch.mad,stance:mStance(c),summary:(cm.sum||[]).slice(-3).join(' '),promises:(cm.prom||[]).slice(-4).map(p=>({tx:p.tx,st:p.st}))}:{visits:0},
+  history:(MEET&&MEET.c===c?MEET.log:[]).filter(l=>l[0]!=='s').slice(-12).map(([w,t])=>[w,String(t).slice(0,240)]),
+  playerText:extra&&extra.text||'',task:extra&&extra.task||null};
+ return P}
+/* ---------- persistent conversation memory (per Chosen, saved with the game) ---------- */
+function b20cm(){const ch=S.chosen;if(!ch)return{used:{},last:[],asked:[],sum:[],prom:[],said:[],op:{},mw:{},turn:0,vt:0};
+ if(!ch.cm)ch.cm={turn:0,used:{},last:[],asked:[],pq:null,sum:[],prom:[],said:[],op:{kind:0,cruel:0,true:0,lie:0},mw:{},vt:0,vis:ch.visits,hist:[]};
+ const m=ch.cm;if(m.vis!==ch.visits){m.vis=ch.visits;m.vt=0;m.pq=null;m.vsaid=[]}m.vsaid=m.vsaid||[];m.hist=m.hist||[];return m}
+/* ---------- NLU: keyword lexicon + character-trigram similarity ---------- */
+const B20_INT=[
+ ['greet',/^\s*(hello|hi|hey|greetings|welcome|good (morning|day|evening)|hail|yo)\b/],
+ ['bye',/\b(goodbye|bye|farewell|go home now|go back now|until next time|see you|for now\b|time to go|i must go|return now)\b/],
+ ['thanks',/\b(thank|thanks|grateful)\b/],
+ ['apology',/\b(sorry|forgive me|apologi[sz]e|i didn'?t mean|i did not mean|my mistake)\b/],
+ ['promise',/\b(i promise|i swear|you have my word|i will (always |never |make sure |)(give|send|bring|protect|keep|watch|heal|save|make|return|come back|feed|help|guard|stop|be)|i'?ll (give|send|bring|protect|keep|watch|heal|save|make|return|come back|feed|help|guard))\b/],
+ ['ask_name',/\b(who are you|your name|what are you called|what do they call you|introduce yourself)\b/],
+ ['ask_feel',/\b(how are you|how do you feel|how('re| are) you (doing|feeling)|are you (ok|okay|well|alright|hurt|sick|happy|sad|tired|cold|hungry)|feeling|how is your (body|health|heart))\b/],
+ ['ask_family',/\b(family|wife|husband|son|daughter|child|children|kids?|baby|mother|father|parents?|brother|sister|mate|kin)\b/],
+ ['ask_work',/\b(work|job|what do you do|your days|your craft|your task|good at|skills?|what were you doing)\b/],
+ ['ask_life',/\b(your life|about yourself|tell me about you|your story|happened to you|best (thing|day|moment)|worst (thing|day)|remember|memories|memory|tell me a story|tell me something)\b/],
+ ['ask_hunt',/\b(hunt|hunting|prey|deer|beasts?|meat|mammoth|bison|spear|trap)\b/],
+ ['ask_food',/\b(hungry|hunger|food|eat|eaten|starv\w*|berries|harvest|roots?|meal|fish)\b/],
+ ['ask_world',/\b(world|land|sky|sun|moon|stars?|sea|river|mountains?|weather|rain|season|winter|summer|spring|autumn|cold|clouds?|earth|where do you live|your home)\b/],
+ ['ask_people',/\b(people|tribe|camp|village|others|neighbou?rs|leaders?|chief|elders?|friends?|band|who do you (like|trust))\b/],
+ ['ask_rival',/\b(rivals?|enem(y|ies)|strangers|other tribes?|war|raids?|outsiders)\b/],
+ ['ask_god',/\b(think of me|think about me|feel about me|do you (like|love|hate|fear|trust|know) me|who am i|what am i|am i (good|bad|real|cruel|kind)|opinion of me|afraid of me|scared of me)\b/],
+ ['ask_belief',/\b(believe|belief|faith|pray|prayers?|worship|religion|gods?|spirits?|sacred|holy)\b/],
+ ['ask_fear',/\b(scares? you|afraid of|fear|frighten\w*|worr(y|ies|ied)|nightmares?|what troubles)\b/],
+ ['ask_want',/\b(what do you want|do you want|wish|desire|hope for|dream of|what would you ask|if you could have)\b/],
+ ['ask_death',/\b(die|death|dead|afterlife|when we die|spirit world|after death|dying)\b/],
+ ['ask_qs',/\b(any questions|ask me (anything|something)|questions? for me|you can ask|what do you want to know|anything you want to ask)\b/],
+ ['ask_recent',/\b(lately|recently|this season|what happened|news|what'?s new|anything new|going on)\b/],
+ ['ask_miss',/\b(do you miss|miss (him|her|them)|grie(f|ve)|mourn|lost someone)\b/],
+ ['praise',/\b(well done|good job|proud of you|you are (brave|wise|strong|good|kind|beautiful|clever)|you did well|i like you|i love you)\b/],
+ ['insult',/\b(stupid|fool|worthless|pathetic|ugly|idiot|useless|i hate you|disgusting|weakling|coward)\b/],
+ ['yes',/^\s*(yes|yeah|yep|yup|indeed|of course|certainly|i do|it is|true|sure|aye|he is|she is|they are)\b/],
+ ['no',/^\s*(no|nope|never|not really|i don'?t|it isn'?t|he isn'?t|she isn'?t|nah)\b/],
+ ['why',/^\s*why\b/]];
+const B20_PROTO={ask_life:['what is it like to be you','what makes you happy','what is your favorite thing','what do you love'],ask_feel:['are you alright','how is it going','what is on your mind'],ask_world:['what is beyond the hills','where does the river go','what is out there'],ask_god:['what am i to you','do you know what i am','what do the others say about me'],ask_want:['what would make you happy','what do you need','what can i do for you'],ask_fear:['what keeps you up at night','what are you scared of'],ask_people:['who is your best friend','who leads you','how many are you'],ask_work:['how do you spend your day','what were you doing before'],ask_belief:['what do you think made the world','who made the sky']};
+function b20tg(s){const m=new Map();s=' '+s.toLowerCase().replace(/[^a-z ]/g,'')+' ';for(let i=0;i<s.length-2;i++){const g=s.substr(i,3);m.set(g,(m.get(g)||0)+1)}return m}
+function b20cos(a,b){let d=0,na=0,nb=0;for(const[k,v]of a){na+=v*v;if(b.has(k))d+=v*b.get(k)}for(const v of b.values())nb+=v*v;return na&&nb?d/Math.sqrt(na*nb):0}
+let B20_PT=null;
+const B20_GUESS={computer:'a stone that thinks',phone:'a shell you speak into',internet:'a great net, for fish',car:'a beast with round feet',truck:'a beast with round feet',gun:'a stick that throws thunder',rifle:'a stick that throws thunder',robot:'a man made of stone',plane:'a wooden bird',airplane:'a wooden bird',television:'a pool you see far places in',tv:'a pool you see far places in',electricity:'lightning kept in a pot',money:'shells for trading',city:'a camp so big you cannot see its end',game:'something children play with sticks',video:'a dream you can share',school:'the elders teaching by the fire',book:'marks on bark',science:'a kind of seeing',planet:'a wandering star',dinosaur:'a lizard as big as a hill',ai:'a spirit with no body',chatbot:'a spirit that only talks',robot2:'',school2:'',hour:'a piece of the sun\'s walk',minute:'a very small piece of the sun\'s walk',week:'a hand and two fingers of suns',king:'a chief over many chiefs',doctor:'a healer',hospital:'a hut for the sick',coffee:'a bitter drink',sugar:'honey without bees',pizza:'flat bread with things on it'};
+function bNLU(text){const raw=String(text||'').trim(),t=' '+raw.toLowerCase().replace(/[’]/g,"'")+' ';const ints=[];
+ for(const[k,re]of B20_INT)if(re.test(t))ints.push(k);
+ const words=t.match(/[a-z']+/g)||[];const modern=[...new Set(words.filter(w=>BRAIN_MODERN.includes(w)||BRAIN_MODERN.includes(w.replace(/s$/,''))))].map(w=>BRAIN_MODERN.includes(w)?w:w.replace(/s$/,''));
+ let game=null;try{game=meetParse(raw)}catch(e){}
+ const gk=game&&game[0];let strong=false;
+ if(gk&&/^(reveal|prophecy|teach|command|test|bless)$/.test(gk))strong=true;
+ if(gk==='threaten'&&/\b(kill|destroy|punish|burn|suffer|crush|wrath|smite|obey or|or else|curse)\b/.test(t))strong=true;
+ if(gk==='comfort'&&/\b(don'?t be afraid|do not (be afraid|fear)|don'?t worry|you are safe|i love|calm|peace be|comfort|it'?s (ok|okay|alright)|you are not alone|proud of you|forgive you|be at peace)\b/.test(t))strong=true;
+ if(!strong&&/\b(do not be afraid|don'?t be afraid|you are safe|be at peace|i am here for you|you are not alone)\b/.test(t)){game=['comfort'];strong=true}
+ if(ints.includes('promise')&&gk==='command'&&!/\b(you must|you shall|i command|go and|build|i want you to)\b/.test(t))strong=false;
+ if(gk==='test'&&/\bdo you believe\b/.test(t)&&!/\bin me\b/.test(t)){strong=false;ints.push('ask_belief')}
+ if(gk==='command'&&/\?\s*$/.test(raw)&&!/\b(will you|would you)\b/.test(t))strong=false;
+ if(!ints.length&&!strong){if(!B20_PT){B20_PT=[];for(const k in B20_PROTO)for(const e of B20_PROTO[k])B20_PT.push([k,b20tg(e)])}const g=b20tg(raw);let best=null,bv=0;for(const[k,v]of B20_PT){const s=b20cos(g,v);if(s>bv){bv=s;best=k}}if(bv>.42)ints.push(best)}
+ const letters=(raw.match(/[a-z]/gi)||[]).length,vow=(raw.match(/[aeiouy]/gi)||[]).length;
+ const known=words.filter(w=>w.length<3||/^(the|you|your|are|is|i|me|my|we|what|who|how|why|where|when|do|did|can|will|a|an|and|or|to|of|in|on|it|that|this|for|with|be|have|not|no|yes|am|was|all|so|but|good|bad|go|come|see|say|tell|know|think|want|like|love|people|life|day|sun|sky|fire|water|eat|now|here|there|they|them|he|she|his|her)$/.test(w)||w.length>3&&/[aeiou]/.test(w)).length;
+ const nonsense=!ints.length&&!strong&&!modern.length&&(letters<2||vow/Math.max(1,letters)<.18||known/Math.max(1,words.length)<.5);
+ const pos=(t.match(/\b(good|love|kind|beautiful|thank|glad|happy|hope|joy|brave|well|safe|friend|gift|peace|wonderful|great)\b/g)||[]).length,neg=(t.match(/\b(bad|hate|stupid|weak|fool|worthless|evil|ugly|sin|shame|die|kill|burn|pain|hurt)\b/g)||[]).length;
+ const q=/\?\s*$/.test(raw)||/^\s*(who|what|where|when|why|how|do|does|did|are|is|can|could|would|will|have|tell me)\b/i.test(raw);
+ return{raw,t,ints,game:strong?game:null,modern,q,pos,neg,nonsense,words}}
+/* ---------- builtin generator: compositional, fact-driven, anti-repetitive ---------- */
+function b20fill(tpl,F){let s=tpl.replace(/\[\[([^\]]+)\]\]/g,(_,x)=>b20r(x.split('|')));let miss=false;
+ s=s.replace(/\{(\w+)\}/g,(_,k)=>{let v=F[k];if(typeof v==='function')v=v();if(v==null||v===''||v===false){miss=true;return''}return v});return miss?null:s.replace(/\s+([,.!?])/g,'$1').replace(/\s{2,}/g,' ').trim()}
+function b20tri(s){const w=String(s).toLowerCase().replace(/[^a-z' ]/g,' ').split(/\s+/).filter(Boolean),o=new Set();for(let i=0;i<w.length-2;i++)o.add(w[i]+' '+w[i+1]+' '+w[i+2]);return o}
+function b20overlap(cm,tx){const a=b20tri(tx);if(!a.size)return 0;let mx=0;for(const l of (cm.last||[]).slice(-14)){const b=b20tri(l);let n=0;for(const g of a)if(b.has(g))n++;mx=Math.max(mx,n/a.size)}return mx}
+function b20pick(cm,pool,F,kp,used){const cs=[];for(const it of pool){const[id,tpl,cond]=it;if(cond&&!cond(F))continue;const tx=b20fill(tpl,F);if(!tx)continue;const k=kp+':'+id;const u=cm.used[k];const age=u==null?99:cm.turn-u;cs.push({k,tx,sc:Math.min(age,60)+Math.random()*5-b20overlap(cm,tx)*80})}
+ if(!cs.length)return null;cs.sort((a,b)=>b.sc-a.sc);const r=cs[0];used&&used.push(r.k);return r}
+const B20_SKL={foraging:'know where the roots and berries hide',hunting:'bring back meat',fishing:'pull fish from the water',crafting:'shape the best stone edges',building:'raise the shelters',healing:'bind wounds and cool fevers',lore:'remember the old stories'};
+function b20traitLine(k){const t=k.tr||{};const L=[];if(t.E>.65)L.push('laughs louder than anyone at the fire');if(t.A>.65)L.push('is kinder than I deserve');if(t.A<.35)L.push('has a sharp tongue, sharper than flint');if(t.C>.65)L.push('never loses a single bone needle');if(t.N>.65)L.push('worries enough for both of us');if(t.O>.65)L.push('is always trying some new thing');if(t.st>.6)L.push('tells the best stories');if(t.pi>.6)L.push('leaves food out for the spirits');if(!L.length)L.push('is good at being a '+(k.job||'forager'));return b20r(L)}
+function b20extra(c,F,cm){const st=mStance(c);F.st=st;F.camp=b20era()>=2?'village':'camp';
+ const GV={devoted:[F.godn,'great one','bright one'],curious:['spirit','bright one','sky-voice',F.godn],defiant:['shiny one','you up there'],doubting:['dream','whatever you are'],terrified:['great one','mighty one'],mad:['sky-teeth','star-mother','big light']}[st]||['spirit'];
+ F.G=()=>b20r(GV.filter(Boolean));F.godcap=b20cap(F.godn);
+ const sp=F.kin.find(k=>k.r==='spouse');if(sp){F.sph=sp.k.g==='f'?'she':'he';F.spline=b20traitLine(sp.k)}
+ const ch=F.kin.filter(k=>k.r==='child').sort((a,b)=>a.age-b.age)[0];if(ch){F.chh=ch.k.g==='f'?'she':'he';F.chline=ch.age<3?'is still small enough to carry on my hip':ch.age<8?'runs everywhere and asks about everything':ch.age<14?'is learning to '+(ch.k.g===c.g?'do what I do':'follow the '+(ch.k.job||'others')):'is grown now, with a fire of '+(ch.k.g==='f'?'her':'his')+' own'}
+ const pa=F.kin.find(k=>k.r==='parent');if(pa){F.pah=pa.k.g==='f'?'she':'he';F.paline=pa.age>45?'is old now, and slow':'still walks faster than me'}
+ const h=(c.bd&&c.bd.hist)||[];const bb=h.find(x=>/bone.*healed/i.test(x.tx));if(bb){const m=bb.tx.match(/The (.+?) bone/i);F.broke=m?m[1].replace(/-/g,' '):'arm';F.brokeago=b20ago(bb.t);const sp2=h.find(x=>/splinted/.test(x.tx));if(sp2)F.healer=sp2.tx.split(' ')[0]}
+ let best=null,bw=0;for(const id in c.rel||{}){if(c.kin&&c.kin[id])continue;const w=c.rel[id];if(w>bw){const k=citById(+id);if(k){bw=w;best=k}}}if(best){F.friend=best.n;F.frjob=best.job}
+ let foe=null,fw=0;for(const id in c.rel||{}){const w=c.rel[id];if(w<fw){const k=citById(+id);if(k){fw=w;foe=k}}}if(foe&&fw<-.2)F.foe=foe.n;
+ const eld=S.cit.filter(x=>x!==c).sort((a,b)=>b.age-a.age)[0];if(eld)F.elder=eld.n;F.pop=S.pop>12?'many hands of people':S.pop>6?'two hands of people':'only a few of us';
+ F.skilltx=F.skill&&B20_SKL[F.skill];
+ // memory rotation: pick the most salient memory not recently spoken of
+ const ms=F.memT.map((tx,i)=>({tx,i,u:cm.used['mem:'+tx.slice(0,40)]})).sort((a,b)=>(a.u==null?-99:a.u)-(b.u==null?-99:b.u)||a.i-b.i);F.mem=ms[0]&&ms[0].tx;F.mem2=ms[1]&&ms[1].tx;F._memk=ms[0]&&'mem:'+ms[0].tx.slice(0,40);
+ const ga=(S.gact||[]).slice(-1)[0];if(ga)F.godact=ga.tx;
+ F.recent1=F.recent.find(x=>!cm.used['rc:'+x.slice(0,30)]);
+ F.when=b20era()>=2?'harvests':'winters';return F}
+/* content pools: [id, template, condition]. [[a|b]] = wording variation, {x} = fact (line skipped if missing) */
+const BP={
+ ask_name:[['a','I am {me}, a {job} of the {tribe}. {age} winters I have walked under your sky.'],['b','{me}. They call me {me}, and I {skilltx}.'],['c','My name is {me}. [[Most suns|Most days]] you would find me {doing}.'],['d','{me}, {spw} of {spouse}.',F=>F.spw==='wife'||F.spw==='husband'?1:0],['e','I am {me}. Just {me}. Nobody important, before you.'],['f','{me}, child of {parent}. My {parentw} named me in the {season}.']],
+ ask_feel:[['g','My heart is light. [[The sun was kind today.|I ate well and slept well.]]',F=>F.moodN>70],['w','Well enough. Like most suns: some good, some hard.',F=>F.moodN>45&&F.moodN<=70],['t','Tired. The {season} wears on me, and my bones are heavy.',F=>F.moodN<=55],['l','Low. There is a stone sitting on my chest.',F=>F.moodN<=35],['h','Hungry, if you want the truth. The food runs short in the {camp}.',F=>F.hungry],['i','I have {ill} again; my chest burns when I breathe.',F=>F.sickNow],['b','My {broke} was broken once, {brokeago}. {healer} bound it. It aches when the [[sky turns wet|cold comes]].'],['p','Everything hurts. My body is not right.',F=>F.pain||F.hurtNow],['s','Up here? Light as a feather. Down there, I am {mood}.']],
+ ask_family:[['sp','{spouse} is my {spw}. {sph} {spline}.'],['ch','My {childw} {child} has seen {childage} winters. {chh} {chline}.'],['kn','I have {kids}. {child} is the youngest.',F=>F.kidsN>1],['pa','My {parentw} {parent} taught me everything I know. {pah} {paline}.'],['sb','My {sibw} {sib} and I fought over every scrap when we were small.'],['dd','And my {deadw} {dead}… is gone. {deadago}. [[I still set out a place for them.|I still hear them some nights.]]'],['ddh','My {deadw} {dead} died {deadhow}. {deadago}. Why did that happen?'],['no','I have no {spw} and no little ones. The band is my family.',F=>!F.spouse&&!F.child],['nk','No family left to speak of. Just {friend}, who shares a fire with me.',F=>!F.kin.length]],
+ ask_work:[['a','I was {doing} when the light took me. [[Someone else will have to finish.|Half the work is still lying there.]]'],['b','I am a {job}. I {skilltx}, better than most.'],['c','We know {techN} crafts in our {camp}. The newest is {tech1}.',F=>F.techN>2],['d','I {skilltx}. My hands know it better than my head.'],['e','Work? Every sun the same: find food, keep the fire, mend what breaks.'],['f','{friend} and I work side by side. {friend} is a {frjob}.']],
+ ask_life:[['a','The thing I think about most: {mem}'],['b','{mem} [[I will never forget it.|It still comes back to me at night.]]'],['c','Let me tell you. {mem}'],['d','There is a story. {mem} The fire still talks of it.',F=>F.c&&F.c.tr.st>.5],['e','I discovered something once: {found}. They sang about it for a moon.'],['f','My life? {age} winters of walking, eating, burying. And now this.'],['g','{mem2} That was [[a hard time|a strange time|a good time]].']],
+ ask_hunt:[['a','The herds come and go with the {season}. When they go, we go hungry.'],['b','I [[am no great hunter|leave the big beasts to others]], but I know where the tracks run.',F=>F.skill!=='hunting'],['c','I bring back meat. A spear, patience, and the wind in your face. That is all of it.',F=>F.skill==='hunting'],['d','We hunt with {tech1} now. It is better than bare hands.',F=>F.techN>1],['e','The beasts are smarter than people think. They know when you are hungry.']],
+ ask_food:[['a','There is not enough. The little ones cry at night.',F=>F.hungry],['b','We eat what the {season} gives us. Roots, berries, meat when the hunt is good.'],['c','Food is enough, for now. Ask me again in the winter.',F=>!F.hungry],['d','I would give anything for a fat {season} haunch of meat.'],['e','Hunger is the oldest enemy. Older than the strangers, older than the cold.']],
+ ask_world:[['a','The world is the {camp}, the river and the hills. Past them I do not know.'],['b','It is {season} down there. The land is {wxTx}.'],['c','The sun walks across the sky every sun. Some say [[you carry it|it is a great fire|it is an eye]].'],['d','From up here the land is small! Like a hide spread out to dry.'],['e','The stars are the fires of the dead, my {parentw} said.'],['f','The rain comes when it wants. We cannot ask it. Can you?']],
+ ask_people:[['a','We are {pop}, the {tribe}. We fight, we laugh, we share the meat.'],['b','{friend} is my friend. I would trust {friend} with my last spear.'],['c','Old {elder} has seen the most winters. People listen when {elder} talks.'],['d','I do not trust {foe}. [[Too many sharp words.|They take more than they give.]]'],['e','The {tribe} are good people, mostly. Loud, but good.']],
+ ask_rival:[['a','The strangers over the hills? They hunt our deer and look at us like wolves.',F=>F.rival],['b','We do not know them, and what you do not know, you fear.'],['c','If they come, we will fight. I do not want to.'],['d','Maybe they are people like us. Maybe not.']],
+ ask_god:[['dv','You are everything. I wake and think of you, I sleep and think of you.',F=>F.st==='devoted'],['dv2','You chose me. Of all of them. I do not know why, but I will not fail you.',F=>F.st==='devoted'],['tr','I am afraid of you. You could crush me like a beetle.',F=>F.st==='terrified'],['tr2','Every time the light comes, my heart stops. Please be kind.',F=>F.st==='terrified'],['df','You shine and you talk. Shining is not the same as good.',F=>F.st==='defiant'],['df2','I think you like having someone to talk to. Maybe you are lonely.',F=>F.st==='defiant'||F.st==='curious'],['dt','I think you are a dream. A very long dream.',F=>F.st==='doubting'],['cu','I do not know what you are yet. You are not like the spirits in the stories.',F=>F.st==='curious'],['act','I saw what you did: {godact}. Was that for us, or against us?'],['md','You are the river talking backwards!',F=>F.st==='mad']],
+ ask_belief:[['un','Before this, I believed in the wind and the fire. Now… I do not know.',F=>F.bs==='unaware'||F.bs==='curious'],['f','We follow {faith}. It teaches us: {tab}',F=>F.faith&&F.tab&&F.tab.length],['f2','The {faith} people say you are {natTx}.',F=>F.faith&&F.natTx],['b','I believe in what I can see. And I can see you, so…',F=>F.bs==='skeptic'||F.c&&F.c.tr.sk>.55],['d','I pray every sun. To you, I think. It is you, is it not?',F=>F.bs==='believer'||F.bs==='devout'],['h','My people pray wrong. I have told them so.',F=>F.bs==='heretic'],['g','{godcap}. That is what I call you. Is that your name?']],
+ ask_fear:[['a','{fear}. That is what I fear.'],['b','[[At night|When the fire is low]] I am afraid of {fear}.'],['c','You. A little. And {fear}.'],['d','Losing {child}. Nothing else matters as much.',F=>F.child],['e','That I will die like {dead}.',F=>F.dead]],
+ ask_want:[['a','I want {want}.'],['b','If you can give anything… {want}.'],['c','Only {want}. Is that too much to ask?'],['d','To go home. And then to come back here, maybe.']],
+ ask_death:[['a','{dead} died {deadhow}. Where did my {deadw} go?',F=>F.dead&&F.deadhow],['b','When we die, we go into the ground, and the ground goes into the trees. That is what we say.'],['c','I have buried people. I do not want to be buried yet.'],['d','Is this where the dead come? Is this place the land of the dead?'],['e','My people say the dead walk the stars. Do they?']],
+ ask_miss:[['a','I miss my {deadw} {dead} every sun. {deadago}, and it still feels like this morning.',F=>F.dead],['b','I miss the {season}s when I was small and had no worries.'],['c','I miss nobody. I do not let myself.']],
+ ask_recent:[['a','In the {camp} they are talking about this: {recent1}'],['b','The {season} has been {wxTx}. People are [[restless|tired|uneasy]].'],['c','Nothing much happens to someone like me. I work, I eat, I sleep.']],
+ thanks:[['a','You thank me? A spirit thanks me?'],['b','[[It is nothing.|You are welcome, I think.]]'],['c','Then I have done something good. Tell my {childw}, one day.']],
+ greet:[['a','[[Hello…|Greetings…|I hear you.]] Where am I?',F=>F.vt0&&F.visits<=1],['b','[[You again!|It is you again.]] I knew the light would come back.',F=>F.vt0&&F.visits>1],['c','You already greeted me. I am still here, {G}.',F=>!F.vt0],['d','Hello, {G}.']],
+ bye:[['a','Will you send me back now? {spouse} will be worried.'],['b','Go well, {G}. Or… stay well. I do not know how spirits say it.'],['c','Wait! Will I see you again?'],['d','Then I go. I will remember all of it.']],
+ apology:[['a','A spirit who says sorry? That is new.'],['b','I forgive you. I think. Do not do it again.'],['c','Sorry does not bring back what was lost.',F=>F.dead]],
+ praise:[['a','Me? I am only {me}, the {job}.'],['b','*grins* Wait until I tell {friend}.'],['c','Good words. They are warm, like the fire.']],
+ insult:[['a','Then why did you call me up here, if I am so worthless?'],['b','*looks down* I know. I am only a {job}.'],['c','You are cruel. I did not know a god could be cruel.'],['d','Say what you like. I have heard worse from {foe}.']],
+ why:[['a','Why? Because that is how it has always been.'],['b','You ask why? I thought you knew everything.'],['c','I do not know why. Do you?']],
+ chat:[['a','You say "{kw}". [[I will think about that.|I do not know what to answer.|Hm.]]'],['b','Your words are strange, {G}, but I am listening.'],['c','Is that true? About "{kw}"?'],['d','I will carry those words home with me.'],['e','I do not understand everything you say. But I like that you talk to me.']],
+ modern:[['a','A "{mw}"? Is that {mwg}?'],['b','I do not know this word, "{mw}". Is it {mwg}? We have nothing like it.'],['c','"{mw}"… The elders never spoke of it. You are teasing me.'],['d','You keep saying "{mw}". I still do not know what it is.',F=>F.mwAgain]],
+ nonsense:[['a','Your words are like birdsong to me.'],['b','I… do not understand. Say it slower?'],['c','Is that the tongue of spirits? It sounds like water on stones.'],['d','*tilts head* Again?']],
+ repeat:[['a','You said that already. Are you testing me?'],['b','Yes, I heard you the first time.'],['c','Again the same words. Do spirits forget?']],
+ promise:[['a','You promise? Then I will hold you to it. I will watch for it.'],['b','A promise from the sky… I will tell no one until I see it come true.'],['c','My {parentw} said: a promise is a stone you carry. Do not drop it.'],['d','I have heard promises before. {dead} was promised things too.',F=>F.dead&&F.st!=='devoted'],['e','Thank you. If it comes, I will believe everything.']],
+ ans_yes:[['a','Then it is true. *breathes out*'],['b','Yes… I thought so. I felt it.'],['c','Good. Then I will not be afraid of it.']],
+ ans_no:[['a','No? Then I was wrong all this time.'],['b','No… *quiet* I did not want that answer.'],['c','Then what is true?']],
+ ans_any:[['a','I will think on your answer for many suns.'],['b','That is not what the elders say. But you would know.'],['c','Hm. I will remember that.']],
+ ask_qs:[['a','I have so many. Let me ask one.']]};
+/* the citizen's own questions to the god (curiosity, worry, grief) */
+const BQ=[['dead','Is my {deadw} {dead} up here with you?',F=>F.dead],['deadw','Why did you let {dead} die {deadhow}?',F=>F.dead&&F.deadhow&&(F.st==='defiant'||F.st==='doubting')],['whyme','Why me? There are stronger ones than me in the {camp}.'],['winter','Will the winter be hard this time?',F=>F.season==='autumn'||F.season==='winter'],['what','What are you? A spirit? The sky itself?',F=>F.visits<=2],['watch','Do you watch us every sun? Even when we sleep?'],['after','Where do we go when we die?'],['sun','Why does the sun walk across the sky?',F=>F.c&&F.c.tr.cu>.45],['kid','Will my {childw} {child} grow strong?',F=>F.child],['rain','Will you send rain? The ground is cracking.',F=>F.wx==='drought'],['food','Why does hunger come? What did we do wrong?',F=>F.hungry],['rival','What do the strangers over the hills want from us?',F=>F.rival],['tell','Can I tell {spouse} about you?',F=>F.spouse],['others','Are there others like you up here?'],['name','What should I call you?',F=>!F.c.b.g],['beasts','Did you make the beasts too? Even the cats that eat us?'],['back','Will you bring me back here again?'],['hurt','Can you fix my {broke}? It never healed right.',F=>F.broke],['wantme','What do you want from me?',F=>F.st!=='devoted'],['fire','Did you give us fire, long ago?']];
+const B20_REACT={curious:['Hm.','Oh!','*blinks*','Ah.'],devoted:['{G}…','Yes, yes.','*kneels lower*'],terrified:['*trembling*','P-please…','I… I…'],defiant:['Tch.','*crosses arms*','Hmph.'],doubting:['If you are real…','Dream or not,','*rubs eyes*'],mad:['*laughs at nothing*','Shh, the stones listen!','Hee.']};
+const B20_TIE={command:[['a','{spouse} will ask me why. What do I tell {sph=}?'.replace('{sph=}','them')],['b','The others will laugh at me. Let them.'],['c','I will start when the sun rises.']],prophecy:[['a','I must warn {child}. And {spouse}.'],['b','How can you know what has not happened yet?'],['c','Old {elder} will not believe me.']],teach:[['a','My hands are slow, but I will learn it.'],['b','{friend} will want to know this too.']],reveal:[['a','All my {age} winters, you were there?'],['b','Then the stories were true.']],threaten:[['a','Not {child}. Please, not {child}.'],['b','If you hurt us, we will hate you.']],bless:[['a','I feel it, warm in my chest.'],['b','I will share it with {spouse}.']],comfort:[['a','Up here, I almost believe it.'],['b','{dead} would have liked to hear that.']],test:[['a','What more do you want from me?'],['b','I have already given you my fear.']]};
+function b20voice(c,tx,cm,st){let style=['plain'];try{style=styleOf(c)||style}catch(e){}const t=c.tr||{};let s=tx;
+ let sents=s.match(/[^.!?…]+[.!?…]+["”']?\s*|[^.!?…]+$/g)||[s];const mx=(t.E<.35||style.includes('hushed')||style.includes('blunt'))?2:3;{let n=0,o=[];for(const x of sents){if(x.trim().length>14)n++;if(n>mx+1)break;o.push(x)}sents=o}s=sents.join(' ').replace(/\s+/g,' ').trim();
+ const R=Math.random;
+ if((style.includes('anxious')||st==='terrified')&&R()<.35)if(!/^(\*[^*]+\*\s*)?(hm|oh|ah|tch|hmph|yes|no)\b/i.test(s))s=s.replace(/^(\*[^*]+\*\s*)?([A-Za-z']+)/,(m,a,w)=>(a||'')+w+'… '+(w==='I'?w:b20lc(w)));
+ if(style.includes('loud')&&R()<.45)s=s.replace(/\.(\s|$)/,'!$1');
+ if(style.includes('hushed')&&R()<.2&&!/^\*/.test(s))s='*quietly* '+s;
+ const tail=[];if(style.includes('formal'))tail.push('It is so.','That is the truth of it.');if(style.includes('dramatic'))tail.push('Like smoke over the river.','As the old songs say.','Like a storm that will not break.');if(style.includes('warm'))tail.push('I am glad you asked.');
+ if(tail.length&&R()<.15&&!/\?\s*$/.test(s)){const k='tail:'+b20r(tail);if(!cm.used[k]||cm.turn-cm.used[k]>12){cm.used[k]=cm.turn;s+=' '+k.slice(5)}}
+ const era=b20era();s=s.replace(/\byears\b/g,era>=3?'years':'winters').replace(/\byear\b/g,era>=3?'year':'winter').replace(/\bdays\b/g,'suns').replace(/\bmonths?\b/g,'moons').replace(/\btomorrow\b/gi,'next sun').replace(/\byesterday\b/gi,'last sun');
+ if(era<2)s=s.replace(/\bvillage\b/g,'camp');s=s.replace(/\brooftops\b/g,'hilltops').replace(/(^|[.!?…]\s+)([a-z])/g,(m,a,b)=>a+b.toUpperCase());return s}
+function b20emo(c,st,intent,nlu,res){const base={devoted:'devotion',terrified:'fear',defiant:'anger',doubting:'doubt',curious:'calm',mad:'confused'}[st]||'calm';
+ const k=intent;if(k==='threaten')return st==='defiant'?'anger':'fear';if(k==='comfort')return st==='terrified'?'calm':st==='devoted'?'love':'joy';if(k==='praise'||k==='thanks')return'joy';
+ if(k==='insult')return c.tr.A<.45?'anger':'sad';if(k==='reveal'||k==='teach')return'awe';if(k==='bless')return st==='devoted'?'devotion':'joy';if(k==='prophecy')return c.tr.N>.55?'fear':'awe';
+ if(k==='ask_death'||k==='ask_miss')return'sad';if(k==='ask_fear')return'fear';if(k==='modern'||k==='nonsense')return'confused';if(k==='promise')return st==='doubting'||st==='defiant'?'doubt':'joy';
+ if(k==='command')return res&&res.how==='refuse'?'anger':st==='devoted'?'devotion':'calm';if(k==='test')return res&&res.pass?'devotion':'doubt';if(k==='greet')return st==='curious'?'awe':base;return base}
+const B20_ORDER=['promise','apology','insult','praise','ask_god','ask_miss','ask_death','ask_fear','ask_want','ask_family','ask_name','ask_feel','ask_work','ask_life','ask_hunt','ask_food','ask_rival','ask_people','ask_belief','ask_world','ask_recent','ask_qs','thanks','why','greet','bye','yes','no'];
+const B20_STOP=/^(the|you|your|are|is|me|my|we|what|who|how|why|where|when|do|did|can|will|and|or|to|of|in|on|it|that|this|for|with|be|have|not|was|all|so|but|there|they|them|i'm|im|just|very|really|about|would|should|could|tell|know|think|like|want|some|any|its|it's|from|then|than|been|were|here)$/;
+/* the builtin engine: synchronous, always available */
+function bReply(c,text,info){info=info||{};const cm=b20cm();cm.turn++;const F=b20extra(c,bFacts(c),cm);F.c=c;F.vt0=cm.vt===0;cm.vt++;if(F.nat&&NAT[F.nat])F.natTx=NAT[F.nat];if(F.tab&&F.tab.length)F.tab=F.tab[0];else F.tab=null;
+ const nlu=info.nlu||(text?bNLU(text):{ints:[],game:null,modern:[],words:[],t:''});const st=F.st,used=[],parts=[];let intent=null,fu=false;
+ const cbs=[];const P=(pool,kp)=>{const r=b20pick(cm,pool,F,kp,used);if(r)parts.push(r.tx);return r};
+ const kw=(nlu.words||[]).filter(w=>w.length>3&&!B20_STOP.test(w)).sort((a,b)=>b.length-a.length)[0];F.kw=kw;
+ const norm=String(text||'').toLowerCase().replace(/[^a-z ]/g,'').trim();const rep=!!text&&norm.length>3&&cm.vsaid.includes(norm);if(text){cm.vsaid.push(norm);if(cm.vsaid.length>30)cm.vsaid.shift()}
+ // returning visitor: remember the last visit and any promise outcome
+ if(F.vt0&&F.visits>1&&!nlu.game){const pr=(cm.prom||[]).filter(p=>p.st!=='open'&&!p.told).slice(-1)[0];
+  if(pr){pr.told=1;cbs.push(pr.st==='kept'?b20r([`You promised ${pr.d}. And it came true!`,`Last time you promised ${pr.d}, and you kept it.`]):b20r([`You promised ${pr.d}. It never came.`,`You said ${pr.d}. I waited and waited.`]));used.push('cb')}
+  else if((cm.prom||[]).some(p=>p.st==='open'&&p.vis<F.visits)){const p=cm.prom.filter(p=>p.st==='open'&&p.vis<F.visits).pop();cbs.push(b20r([`You promised ${p.d}. I am still watching the sky.`,`Your promise, ${p.d} — I have not forgotten it.`]))}
+  else if(cm.sum&&cm.sum.length){const q=cm.lastKey;if(q)cbs.push(b20r([`Last time you told me: "${q}". I have thought about it every sun.`,`I remember your words: "${q}".`,`"${q}" — you said that, before. I told no one. Almost no one.`]))}}
+ // the god is answering a question this citizen asked
+ if(cm.pq&&text&&!nlu.game&&!nlu.q&&(nlu.ints.includes('yes')||nlu.ints.includes('no')||(!nlu.ints.length&&!nlu.modern.length&&!nlu.nonsense))){const a=nlu.ints.includes('yes')||nlu.pos>nlu.neg+0?'yes':nlu.ints.includes('no')||nlu.neg>nlu.pos?'no':'any';
+  if(cm.pq==='dead'&&F.dead)parts.push(a==='yes'?`Then ${F.dead} is not alone. *wipes eyes* Thank you.`:a==='no'?`Then where is ${F.dead}? No… do not tell me.`:`I will think of ${F.dead} when I look at the sky.`);else P(BP['ans_'+a],'ans');
+  intent='answer';cm.ans=(cm.ans||0)+1;cm.pq=null}
+ if(nlu.game){intent=nlu.game[0]||info.k;const k=info.k||intent;const seen=new Set();let best=null,bs=-1e9;
+  for(let i=0;i<6;i++){let g='';try{g=meetReply(c,k,info.arg,info.res||{})}catch(e){g='…'}if(seen.has(g))continue;seen.add(g);const u=cm.used['gr:'+g.slice(0,36)];const sc=(u==null?99:cm.turn-u)-b20overlap(cm,g)*60+Math.random()*3;if(sc>bs){bs=sc;best=g}}
+  parts.push(best);used.push('gr:'+best.slice(0,36));if(B20_TIE[k]&&Math.random()<.5)P(B20_TIE[k],'tie:'+k)}
+ else if(rep&&!intent){intent='repeat';P(BP.repeat,'rep')}
+ else if(!intent||nlu.ints.length){let ints=nlu.ints.slice();
+  if(info.btn==='ask'&&!ints.length){const ts=['ask_life','ask_family','ask_feel','ask_work','ask_fear','ask_want','ask_people'];ints=[ts.sort((a,b)=>(cm.used['t:'+a]||-1)-(cm.used['t:'+b]||-1))[0]]}
+  const ord=B20_ORDER.filter(k=>ints.includes(k)&&!(k==='yes'||k==='no'));let top=ord[0];
+  if(top==='greet'&&ord[1]&&ord[1]!=='bye'){P(BP.greet,'greet');top=ord[1]}
+  if(nlu.modern&&nlu.modern.length){const w=nlu.modern[0];F.mw=w;F.mwg=B20_GUESS[w]||b20r(['a kind of animal','a root you eat','a spirit','a far-off people']);F.mwAgain=!!cm.mw[w];cm.mw[w]=(cm.mw[w]||0)+1;intent='modern';P(BP.modern,'mod')}
+  if(top&&BP[top]){intent=intent==='modern'?intent:top;cm.used['t:'+top]=cm.turn;let r=b20pick(cm,BP[top],F,top,null);if(r&&cm.used[r.k]!=null&&cm.turn-cm.used[r.k]<12){const alt=['ask_life','ask_feel','ask_work','ask_world','ask_people'].filter(x=>x!==top).map(x=>b20pick(cm,BP[x],F,x,null)).filter(z=>z&&(cm.used[z.k]==null||cm.turn-cm.used[z.k]>=12));if(alt.length)r=alt[0]}if(r){parts.push(r.tx);used.push(r.k)}else if(top!=='ask_qs')P(BP.chat,'chat');
+   if(F._memk&&r&&r.tx.includes((F.mem||'').slice(0,20)))used.push(F._memk);
+   if(top==='ask_qs')fu=true;if(top==='ask_recent'&&F.recent1)used.push('rc:'+F.recent1.slice(0,30))}
+  else if(!intent){if(nlu.nonsense){intent='nonsense';P(BP.nonsense,'non')}else if(!parts.length){intent='chat';P(BP.chat,'chat')}}}
+ if(cbs.length){if(intent==='greet')parts.push(...cbs);else parts.unshift(...cbs)}
+ // reaction opener by stance
+ if(parts.length&&Math.random()<.4&&!/^(\*|yes|no\b|tch|hm)/i.test(parts[0])){const rr=b20pick(cm,(B20_REACT[st]||B20_REACT.curious).map((x,i)=>[i,x]),F,'re:'+st,used);if(rr)parts.unshift(rr.tx)}
+ // their own question, worry or curiosity
+ const t=c.tr||{};const pFU=fu?1:intent==='bye'||intent==='answer'&&Math.random()<.5?0:.2+(t.cu||.5)*.25+(t.O||.5)*.1-(st==='terrified'?.1:0);
+ if(fu)cm.pq=null;if(!cm.pq&&(fu||cm.lastFU!==cm.turn-1)&&Math.random()<pFU){const recent=(cm.asked||[]).slice(-10);const qs=BQ.filter(([id,,cond])=>!recent.includes(id)&&(!cond||cond(F)));
+  if(qs.length){const q=b20r(qs);const tx=b20fill(q[1],F);if(tx){parts.push(tx);cm.pq=q[0];cm.asked.push(q[0]);if(cm.asked.length>30)cm.asked.shift();cm.lastFU=cm.turn}}}
+ if(!parts.length)parts.push(b20r(['…','*stares at the light*','Hm.']));
+ let out=parts.join(' ').replace(/\s+/g,' ').trim();if(st==='mad'&&Math.random()<.35)out+=' '+b20r(['The stones are singing again.','Hee, the sky has teeth.','I am the river, the river, the river.']);
+ out=b20voice(c,out,cm,st);for(const k of used)cm.used[k]=cm.turn;cm.last.push(out);if(cm.last.length>16)cm.last.shift();
+ const emo=b20emo(c,st,intent,nlu,info.res);return{text:out,emotion:emo,intent,engine:'builtin',memoryUpdates:{pq:cm.pq,asked:cm.pq?[cm.pq]:[]}}}
+/* ---------- memory updates (engine independent): promises, opinions, what the god said ---------- */
+const B20_PROMK=[['rain',/\b(rain|water|storm|wet)\b/,'rain','rain'],['food',/\b(food|meat|harvest|feed|eat|hunger|plenty|berries|herds?)\b/,'harvest','food'],['heal',/\b(heal|cure|sick|wound|healthy|well again|fix)\b/,'heal','healing'],['protect',/\b(protect|keep you safe|guard|watch over|safe|shield|save)\b/,'lightning','protection'],['return',/\b(come back|return|see you again|visit|bring you back)\b/,'meet','to come back']];
+function bNote(c,text,nlu,game){if(!S.chosen||S.chosen.id!==c.id||!text)return;const cm=b20cm(),t=nlu.t||'';
+ if(nlu.ints.includes('promise')){let k=null;for(const[id,re,,d]of B20_PROMK)if(re.test(t)){k=[id,d];break}
+  if(k){cm.prom=cm.prom||[];if(!cm.prom.find(p=>p.k===k[0]&&p.st==='open'))cm.prom.push({k:k[0],d:k[1],tx:text.slice(0,90),t:S.clock,until:S.clock+240*8,vis:S.chosen.visits,st:'open'});if(cm.prom.length>8)cm.prom.shift();chg('trust',.03)}}
+ const op=cm.op||(cm.op={});const g=game&&game[0];
+ if(g==='comfort'||g==='bless'||nlu.ints.includes('praise')||nlu.ints.includes('thanks')||nlu.ints.includes('apology'))op.kind=(op.kind||0)+1;
+ if(g==='threaten'||nlu.ints.includes('insult')){op.cruel=(op.cruel||0)+1}
+ if(nlu.ints.includes('insult')){chg('trust',-.04);chg('fear',.02);c.mood=clamp(c.mood-3,0,100)}
+ if(nlu.ints.includes('praise')){chg('trust',.02);c.mood=clamp(c.mood+2,0,100)}
+ if(text.length>12&&!/^(hi|hello|bye)/i.test(text))cm.lastKeyCand=text.slice(0,90)}
+function b20promTick(){const ch=S.chosen;if(!ch||!ch.cm||!ch.cm.prom)return;const c=chosenC&&chosenC();if(!c)return;
+ for(const p of ch.cm.prom){if(p.st!=='open')continue;const kk=(B20_PROMK.find(x=>x[0]===p.k)||[])[2];let kept=false;
+  if(p.k==='return')kept=ch.visits>p.vis;else kept=(S.gact||[]).some(a=>a.t>=p.t&&(a.k===kk||p.k==='food'&&/harvest|inspire/.test(a.k)||p.k==='protect'&&a.k==='lightning'&&a.riv));
+  if(p.k==='heal'&&!kept)kept=(S.gact||[]).some(a=>a.t>=p.t&&a.k==='heal');
+  if(kept||S.clock>p.until){p.st=kept?'kept':'broken';p.rt=S.clock;if(kept){chg('trust',.12);chg('awe',.05)}else{chg('trust',-.14);ch.mad=clamp(ch.mad+.03,0,1)}
+   if(p.k!=='return'){const tx=kept?`The light promised me ${p.d}, and it came true.`:`The light promised me ${p.d}, but it never came.`;try{addMem(c,{k:'teach',tx,c:1})}catch(e){}c.th=tx;c.thT=S.clock;try{chron(`⛰️ ${c.n}: "${tx}"`,1)}catch(e){}}}}}
+/* ---------- engines ---------- */
+function brainCloudUrl(){return String(BCFG.cloud||BRAIN_BUILD.cloudUrl||'').trim().replace(/\/+$/,'')}
+function b20capOk(){const d=new Date().toDateString();if(BCFG.day!==d){BCFG.day=d;BCFG.used=0;brainSave()}return BCFG.used<(BCFG.cap||60)}
+async function b20health(force){const u=brainCloudUrl();if(!u){BRS.cloud.ok=null;return null}if(!force&&Date.now()-BRS.cloud.t<60000&&BRS.cloud.ok!==null)return BRS.cloud.ok;BRS.cloud.t=Date.now();
+ const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),5000);try{const r=await fetch(u+'/v1/health',{signal:ctl.signal,headers:{'x-tg-device':brainDev()}});const j=await r.json();BRS.cloud.ok=!!j.ok&&(j.v||1)>=1;BRS.cloud.budget=j.budget||null;BRS.cloud.err=j.ok?'':'server says not ok';BRS.cloud.model=j.model||''}catch(e){BRS.cloud.ok=false;BRS.cloud.err=String(e&&e.message||e)}finally{clearTimeout(to)}brainStatUI();return BRS.cloud.ok}
+async function b20cloud(P,onDelta){const u=brainCloudUrl();if(!u)throw new Error('no cloud url');const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),BRAIN_BUILD.timeout);const t0=performance.now();
+ try{const r=await fetch(u+'/v1/'+(P.kind==='talk'?'talk':'narrate'),{method:'POST',signal:ctl.signal,headers:{'content-type':'application/json',accept:onDelta?'text/event-stream, application/json':'application/json','x-tg-device':brainDev()},body:JSON.stringify(Object.assign({},P,{device:brainDev(),stream:!!onDelta}))});
+  if(!r.ok){let m='';try{m=(await r.json()).error}catch(e){}throw new Error('cloud '+r.status+(m?' '+m:''))}
+  const ct=r.headers.get('content-type')||'';let fin=null;
+  if(/event-stream/.test(ct)&&r.body&&r.body.getReader){const rd=r.body.getReader(),dec=new TextDecoder();let buf='',acc='';
+   for(;;){const{value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;while((i=buf.indexOf('\n\n'))>=0){const blk=buf.slice(0,i);buf=buf.slice(i+2);let ev='message',data='';for(const ln of blk.split('\n')){if(ln.startsWith('event:'))ev=ln.slice(6).trim();else if(ln.startsWith('data:'))data+=ln.slice(5).trim()}
+     if(!data)continue;let j={};try{j=JSON.parse(data)}catch(e){continue}if(ev==='delta'){acc+=j.t||'';onDelta&&onDelta(acc.replace(/^\s*\[[a-z]+\]\s*/i,''))}else if(ev==='done'){fin=Object.assign({text:acc},j)}else if(ev==='error')throw new Error(j.error||'stream error')}}
+   if(!fin)fin={text:acc}}
+  else fin=await r.json();
+  BRS.cloud.lat=Math.round(performance.now()-t0);BRS.cloud.ok=true;if(fin.budget)BRS.cloud.budget=fin.budget;return fin}
+ finally{clearTimeout(to)}}
+/* on-phone engine: WebLLM (WebGPU) or transformers.js (WASM). Lazy-loaded from a CDN only when the player turns it on. */
+const B20_MODELS=[['Qwen2.5-0.5B-Instruct-q4f16_1-MLC','Qwen2.5 0.5B (fast, ~300 MB)','onnx-community/Qwen2.5-0.5B-Instruct'],['Llama-3.2-1B-Instruct-q4f16_1-MLC','Llama 3.2 1B (~700 MB)','onnx-community/Llama-3.2-1B-Instruct'],['Qwen2.5-1.5B-Instruct-q4f16_1-MLC','Qwen2.5 1.5B (best, ~1 GB)','onnx-community/Qwen2.5-1.5B-Instruct']];
+const L20={eng:null,pipe:null,busy:false};
+async function b20localLoad(){if(BRS.local.state==='loading'||BRS.local.state==='ready')return;BRS.local.state='loading';BRS.local.prog=0;BRS.local.err='';brainStatUI();
+ const mdl=B20_MODELS.find(m=>m[0]===BCFG.model)||B20_MODELS[0];
+ try{if(window.__brainLocalMock){await new Promise(r=>setTimeout(r,50));BRS.local.prog=1;BRS.local.state='ready';BRS.local.kind='mock';brainStatUI();return}
+  if(navigator.gpu){const m=await import('https://esm.run/@mlc-ai/web-llm');L20.eng=await m.CreateMLCEngine(mdl[0],{initProgressCallback:p=>{BRS.local.prog=p.progress||0;BRS.local.ptx=p.text||'';brainStatUI()}});BRS.local.kind='webgpu'}
+  else{const T=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3');L20.pipe=await T.pipeline('text-generation',mdl[2],{dtype:'q4',device:'wasm',progress_callback:p=>{if(p.progress!=null){BRS.local.prog=p.progress/100;brainStatUI()}}});BRS.local.kind='wasm'}
+  BRS.local.state='ready';BRS.local.prog=1}catch(e){BRS.local.state='error';BRS.local.err=String(e&&e.message||e).slice(0,120);console.warn('brain local',e)}brainStatUI()}
+async function b20local(P,onDelta){const msgs=brainMessages(P);const t0=performance.now();let out='';
+ if(window.__brainLocalMock)out=await window.__brainLocalMock(msgs,P);
+ else if(L20.eng){if(onDelta){const ch=await L20.eng.chat.completions.create({messages:msgs,max_tokens:90,temperature:.85,stream:true});for await(const d of ch){out+=(d.choices[0].delta&&d.choices[0].delta.content)||'';onDelta(out.replace(/^\s*\[[a-z]+\]\s*/i,''))}}else{const r=await L20.eng.chat.completions.create({messages:msgs,max_tokens:90,temperature:.85});out=r.choices[0].message.content}}
+ else if(L20.pipe){const r=await L20.pipe(msgs,{max_new_tokens:80,temperature:.8,do_sample:true});const g=r[0].generated_text;out=Array.isArray(g)?g[g.length-1].content:String(g)}
+ else throw new Error('local not loaded');
+ const dt=performance.now()-t0;BRS.local.ms=Math.round(dt);if(dt>15000)BRS.local.slow=(BRS.local.slow||0)+1;return{text:out}}
+async function b20direct(P){const m=brainMessages(P);const r=await llmAsk(m[0].content,m[1].content,140);if(!r)throw new Error('direct failed');return{text:r}}
+const BENG={
+ cloud:{id:'cloud',nm:'Cloud AI',paid:1,ready:()=>!!brainCloudUrl()&&(BRS.cloud.ok!==false||Date.now()-BRS.cloud.t>60000)&&b20capOk(),run:b20cloud},
+ local:{id:'local',nm:'On-phone AI',ready:()=>BCFG.local&&BRS.local.state==='ready'&&(BRS.local.slow||0)<3,run:b20local},
+ direct:{id:'direct',nm:'Direct API (dev)',paid:1,ready:()=>{try{return llmReady()&&b20capOk()}catch(e){return false}},run:b20direct},
+ builtin:{id:'builtin',nm:'Built-in mind',ready:()=>true}};
+function brainOrder(){const e=BCFG.engine;const o=e==='cloud'?['cloud']:e==='local'?['local']:e==='builtin'?[]:['cloud','local','direct'];return o.map(k=>BENG[k]).filter(x=>x.ready()).concat([BENG.builtin])}
+const Brain={
+ engines:BENG,order:brainOrder,ctx:brainCtx,nlu:bNLU,
+ active(){return brainOrder()[0]},
+ replySync(c,text,info){return bReply(c,text,info)},
+ async reply(c,text,info,opt){info=info||{};opt=opt||{};const cm=b20cm();
+  for(const eng of brainOrder()){if(eng.id==='builtin')break;
+   try{const P=brainCtx(c,'talk',{text});const r=await eng.run(P,opt.onDelta);if(eng.paid){BCFG.used++;brainSave()}
+    const f=brainFilter(r&&r.text,P);if(!f)throw new Error('filtered');const emo=r.emotion&&BRAIN_EMO.includes(r.emotion)?r.emotion:f.emotion;
+    cm.turn++;cm.vt++;cm.last.push(f.text);if(cm.last.length>16)cm.last.shift();BRS.last=eng.id;BRS.calls++;
+    if(/\?\s*$/.test(f.text))cm.pq=null;return{text:f.text,emotion:emo,intent:r.intent||'talk',engine:eng.id,memoryUpdates:r.memory||null}}
+   catch(e){BRS.fails++;BRS.lastErr=eng.id+': '+String(e&&e.message||e).slice(0,80);if(eng.id==='cloud'){BRS.cloud.ok=false;BRS.cloud.t=Date.now();BRS.cloud.err=BRS.lastErr}}}
+  BRS.last='builtin';return bReply(c,text,info)},
+ narrate(kind,x,cb){return b20narr(kind,x||{},cb)}};
+window.Brain=Brain;
+/* ---------- narration: prayers, dreams, myths, debates, miracle reactions, the Chosen's thoughts ---------- */
+const BN={thought:{devoted:['"{key}" — I will carry those words like a coal.','{godcap} chose me. Me, a {job}.','Should I tell {spouse} what I saw up there?','Every sun I look up and wait for the light.'],terrified:['Do not let the light come back… please.','What if it takes {child} next time?','My knees still shake from that cold stone.'],defiant:['It thinks it owns me. It does not.','Shining is not the same as good.','I will do my own work, light or no light.'],doubting:['Was it real? It cannot have been real.','Bad mushrooms. That is all it was.','But then why do I remember every word?'],curious:['What was that place, above the clouds?','"{key}" — what did it mean?','I want to go back. I have more questions.'],mad:['The stones sing, the stones sing.','Who is the river? I am the river.']},
+ prayer:['{godcap}, keep {child} warm tonight.','{godcap}, send the deer back to the valley.','{godcap}, let the rain come before the roots dry.','{godcap}, I do not ask for much. Only {want}.','{godcap}, keep {fear} away from our fire.','{godcap}, let {dead} rest well, wherever they walk now.'],
+ dream:['I dreamed {dead} stood in the river and called my name.','I dreamed the sky opened like an eye and looked at me.','I dreamed of {fear}. I woke up cold.','I dreamed I was a bird, flying over the {camp}.'],
+ miracle:{rain:['Rain! The sky heard us!','Water from a clear sky… someone is listening.'],lightning:['Fire from the sky! Who is angry?','The sky struck the ground. I felt it in my teeth.'],heal:['The wound closed by itself! I saw it!','Sickness lifted like fog. That was not us.'],harvest:['The plants grew overnight. Look at them!','So much food… from where?'],inspire:['Something lit up inside my head!','Ideas, like sparks from flint!'],plague:['Sickness is everywhere. What did we do?','The coughing will not stop. Someone is punishing us.'],famine:['The food rots in our hands. Why?','Hunger came from nowhere.'],flood:['The water rose like a living thing!','The river came for us.'],any:['Did you see that? Did you?','The world moved by itself.']},
+ myth:['Long ago, the sky {event}. That is why we look up before we hunt.','The elders say: when the world was young, {event}, and the people learned to be careful.'],
+ debate:{war:['We should strike them before they strike us. I have buried enough.','Raid them! Their deer, their fire, ours.'],peace:['No raid. Blood brings more blood. Ask {dead}.','Talk to them first. They are people too.']}};
+function b20narrB(kind,x){const c=x.c;if(!c)return'';const cm=S.chosen&&S.chosen.id===c.id?b20cm():{used:{},last:[],turn:0};const F=b20extra(c,bFacts(c),cm);F.c=c;F.key=S.chosen&&S.chosen.id===c.id?(S.chosen.cm&&S.chosen.cm.lastKey)||null:null;F.event=x.event;
+ let pool=BN[kind]||[];if(kind==='thought')pool=BN.thought[F.st]||BN.thought.curious;if(kind==='miracle')pool=BN.miracle[x.k]||BN.miracle.any;if(kind==='debate')pool=(c.tr.A<.45||c.tr.am>.6)?BN.debate.war:BN.debate.peace;
+ const r=b20pick(cm,pool.map((t,i)=>[i,t]),F,'n:'+kind+':'+(x.k||''),null);if(!r)return'';cm.used['n:'+kind+':'+(x.k||'')+':'+r.k.split(':').pop()]=cm.turn;cm.used[r.k]=cm.turn;return b20voice(c,r.tx,cm,F.st)}
+const B20_NGAP={thought:20000,prayer:25000,dream:60000,miracle:6000,myth:60000,debate:30000};
+function b20narr(kind,x,cb){const now=Date.now();if(BRS.narrT[kind]&&now-BRS.narrT[kind]<(B20_NGAP[kind]||20000)&&!x.force)return null;BRS.narrT[kind]=now;
+ const base=b20narrB(kind,x);const eng=BCFG.narr?brainOrder()[0]:BENG.builtin;
+ if(eng.id!=='builtin'&&x.c&&(BRS.narrN<30||!eng.paid)){BRS.narrN++;const P=brainCtx(x.c,kind,{task:{event:x.event,topic:x.topic}});
+  eng.run(P).then(r=>{const f=brainFilter(r&&r.text,P);if(f&&cb)cb(f.text,eng.id)}).catch(()=>{});}
+ if(cb&&base)cb(base,'builtin');return base}
+function b20say(c,tx){if(!c||!tx)return;c.th=tx;c.thT=S.clock}
+/* god acts are logged so citizens (and promises) can refer to them */
+if(typeof cast==='function'){const _c20=cast;cast=function(id,tx,ty){const e0=S?S.energy:0;const r=_c20.apply(this,arguments);try{if(S&&r!==false&&S.energy<e0-.4&&POW[id]){S.gact=S.gact||[];let riv=false;try{riv=!!(S.rv&&S.rv.R&&Math.hypot(tx-S.rv.R.x,ty-S.rv.R.y)<12)}catch(e){}S.gact.push({k:id,t:S.clock,riv,tx:POW[id].n.toLowerCase()+' near '+(typeof placeName==='function'?placeName(tx,ty):'the camp')});if(S.gact.length>14)S.gact.shift()}}catch(e){}return r}}
+if(typeof divine==='function'){const _d20=divine;divine=function(k,x,y,o){const ev=_d20.apply(this,arguments);try{if(POW[k]&&o&&o.wit&&o.wit.length&&!MEET){const w=b20r(o.wit);if(w&&w.n)Brain.narrate('miracle',{c:w,k},t=>b20say(w,t))}}catch(e){}return ev}}
+if(typeof chosenTick==='function'){const _ct20=chosenTick;let nT=0,pT=0;chosenTick=function(dt){_ct20.apply(this,arguments);try{if(!S)return;b20promTick();
+  const c=S.chosen&&chosenC&&chosenC();if(c&&!c.away&&!MEET&&S.clock-nT>45){nT=S.clock;if(Math.random()<.5)Brain.narrate('thought',{c},t=>b20say(c,t))}
+  if(S.clock-pT>70&&!MEET){pT=S.clock;const pr=S.cit.filter(x=>x.act==='pray'||(x.b&&x.b.s==='devout'&&Math.random()<.2));const p=pr.length?b20r(pr):null;if(p&&p.age>8)Brain.narrate('prayer',{c:p},t=>b20say(p,t))}}catch(e){}}}
+/* ---------- the Sacred Place, rewired through the Brain ---------- */
+function b20godLine(k,arg){let gl=b20r(GLINE[k]||['…']);if(k==='command')gl=arg==='secret'?'Tell no one what you saw here.':arg==='spread'?'Go, and tell everyone that I am real.':`I command you: ${DEEDN[arg]}.`;else if(k==='prophecy')gl=`Hear me: ${PROPHN[arg]}.`;else if(k==='teach')gl=`Let me show you ${TEACHN[arg]}.`;
+ if(k==='ask'){const cm=b20cm();const L=['Tell me about your life.','What troubles your heart?','Tell me about your family.','How do you feel?','What do you want most?','What do you fear?','Tell me about your people.','What were you doing when I called you?'];const ls=L.map(x=>[x,cm.used['gl:'+x]||-1]).sort((a,b)=>a[1]-b[1]);gl=ls[Math.floor(Math.random()*3)][0];cm.used['gl:'+gl]=cm.turn}return gl}
+meetAct=function(k,arg,free){if(!MEET||MEET.busy)return;const c=MEET.c,ch=S.chosen;let said=free;
+ if(!free){said=b20godLine(k,arg);meetPush('g',said)}
+ const nlu=free?bNLU(free):{ints:[],game:k==='ask'?null:[k,arg],modern:[],words:[],t:' '+said.toLowerCase()+' '};
+ if(!free&&k==='ask')nlu.ints=bNLU(said).ints;
+ const game=nlu.game;let res={};
+ if(game){const gk=game[0];if(/reveal|command|prophecy|teach|threaten|bless|test/.test(gk))ch.key=free||said;res=meetEffect(c,gk,game[1])||{}}
+ else if(!free||nlu.q)res=meetEffect(c,'ask')||{};
+ bNote(c,said,nlu,game);
+ const info={k:game?game[0]:k,arg:game?game[1]:arg,res,nlu,btn:free?null:k};
+ const eng=brainOrder()[0];
+ if(eng.id!=='builtin'){MEET.busy=true;const ph=b20typing(c);
+  Brain.reply(c,said,info,{onDelta:tx=>{if(ph){ph.classList.remove('typing');ph.textContent=tx}}}).then(r=>{if(ph&&ph.parentNode)ph.remove();if(!MEET)return;MEET.busy=false;b20sayMeet(c,r);meetAfter(res)}).catch(()=>{if(ph&&ph.parentNode)ph.remove();if(MEET){MEET.busy=false;b20sayMeet(c,bReply(c,said,info));meetAfter(res)}});return}
+ b20sayMeet(c,bReply(c,said,info));meetAfter(res)};
+meetFree=function(s){s=(s||'').trim();if(!s||!MEET||MEET.busy)return;const i=$('mIn');if(i)i.value='';meetPush('g',s);MEET.lastFree=s;meetAct(null,null,s)};
+function b20typing(c){const L=$('mLog');if(!L)return null;const d=document.createElement('div');d.className='ln c typing';d.innerHTML='<i></i><i></i><i></i>';L.appendChild(d);L.scrollTop=L.scrollHeight;MEET.typing=1;return d}
+function b20sayMeet(c,r){if(!MEET)return;MEET.typing=0;meetPush('c',r.text);MEET.emo=r.emotion||'calm';MEET.emoT=7;MEET.eng=r.engine;const L=$('mLog');if(L&&L.lastChild&&r.engine&&r.engine!=='builtin')L.lastChild.title=BENG[r.engine]?BENG[r.engine].nm:r.engine;b20sugg()}
+/* suggested replies */
+function b20sugg(){const w=$('mSug');if(!w||!MEET)return;if(!BCFG.sugg){w.innerHTML='';return}const c=MEET.c,cm=b20cm();let F;try{F=b20extra(c,bFacts(c),{used:{},last:[],turn:0})}catch(e){return}
+ let L=[];if(cm.pq){L=cm.pq==='dead'?['Yes, they are with me.','No. They are not here.','I cannot tell you.']:cm.pq==='name'?['Call me the Light.','I have no name.']:['Yes.','No.','What do you think?']}
+ else{const C=[F.child&&`Tell me about ${F.child}.`,F.dead&&`Do you miss ${F.dead}?`,'What do you fear?','What do you want most?',F.friend&&`Who is ${F.friend}?`,'What happened in your camp lately?','What do you think of me?','Do you have any questions for me?',F.hungry&&'I promise you will not go hungry.',F.wx==='drought'&&'I promise to send rain.','Where do we go when we die?','What do you believe?','How do you feel?','Tell me about your life.'].filter(Boolean);
+  const used=new Set(MEET.log.filter(l=>l[0]==='g').map(l=>l[1]));L=C.filter(x=>!used.has(x)).sort(()=>Math.random()-.5).slice(0,3)}
+ w.innerHTML=L.map(x=>`<button>${x.replace(/</g,'')}</button>`).join('');w.querySelectorAll('button').forEach(b=>b.onclick=()=>{ac&&ac();meetFree(b.textContent)})}
+if(typeof meetUI==='function'){const _mu20=meetUI;meetUI=function(){_mu20.apply(this,arguments);try{if(!document.getElementById('b20CSS')){const st=document.createElement('style');st.id='b20CSS';st.textContent=`#meetUI #mSug{display:flex;gap:5px;overflow-x:auto;margin-top:5px;scrollbar-width:none}#meetUI #mSug button{flex:0 0 auto;font-size:11.5px;padding:5px 9px;border-radius:14px;border:1px solid #ffd77a66;background:#ffd77a1c;color:#ffe9b0;white-space:nowrap}
+#meetUI .ln.typing{display:flex;gap:4px;padding:9px 12px}#meetUI .ln.typing i{width:6px;height:6px;border-radius:50%;background:#fff;opacity:.4;animation:b20dot 1s infinite}#meetUI .ln.typing i:nth-child(2){animation-delay:.15s}#meetUI .ln.typing i:nth-child(3){animation-delay:.3s}@keyframes b20dot{50%{opacity:1;transform:translateY(-3px)}}
+#meetUI .mEng{font-size:9.5px;opacity:.7;margin-left:4px}`;document.head.appendChild(st)}
+  const inp=document.querySelector('#meetUI .mIn');if(inp&&!$('mSug')){const d=document.createElement('div');d.id='mSug';inp.parentNode.insertBefore(d,inp)}
+  const nm=$('mNm');if(nm&&!document.querySelector('#meetUI .mEng')){const e=document.createElement('span');e.className='mEng';e.id='mEng';nm.parentNode.appendChild(e)}b20engTag();
+  b20sugg()}catch(e){console.warn('b20 ui',e)}}}
+function b20engTag(){const e=$('mEng');if(!e)return;const a=brainOrder()[0];e.textContent='🧠 '+a.nm}
+if(typeof meetClose==='function'){const _mc20=meetClose;meetClose=function(silent){try{const M=MEET,ch=S&&S.chosen;if(M&&ch&&ch.cm){const cm=ch.cm;const g=M.log.filter(l=>l[0]==='g').map(l=>l[1]);const open=(cm.prom||[]).filter(p=>p.st==='open'&&p.vis===ch.visits);
+   const key=open.length?open[open.length-1].tx:(g.filter(x=>x.length>14&&!/^(hello|hi|goodbye|bye)/i.test(x)).sort((a,b)=>b.length-a.length)[0]||g[g.length-1]||'');
+   if(key){cm.lastKey=key.slice(0,90).replace(/[.!?…]+$/,'');if(!ch.key)ch.key=key}
+   cm.sum=cm.sum||[];cm.sum.push(`On visit ${ch.visits} it said "${cm.lastKey||'little'}"${open.length?' and promised '+open.map(p=>p.d).join(', '):''}; I left ${mStance(M.c)}.`);if(cm.sum.length>6)cm.sum.shift();
+   cm.hist=cm.hist||[];cm.hist.push({v:ch.visits,t:S.clock,log:M.log.filter(l=>l[0]!=='s').slice(-30).map(([w,t])=>[w,String(t).slice(0,200)])});if(cm.hist.length>5)cm.hist.shift()}}catch(e){console.warn('b20 close',e)}
+  return _mc20.apply(this,arguments)}}
+/* emotion -> pose on the plateau (kneel, tremble, bounce, bow, tilt) + a small emote */
+function b20pose(st){if(!MEET)return null;const e=MEET.emoT>0?MEET.emo:({devoted:'devotion',terrified:'fear',defiant:'anger',doubting:'doubt',mad:'confused'}[st]||'calm');const t=T;
+ const P={kneel:0,sh:0,rot:0,sy:1,e};
+ if(e==='devotion'){P.kneel=4;P.sy=.92}else if(e==='awe'){P.kneel=2;P.rot=-.05}else if(e==='fear'){P.kneel=3;P.sh=Math.sin(t*40)*.5;P.rot=-.07;P.sy=.94}
+ else if(e==='anger'){P.sh=Math.sin(t*9)*.9;P.rot=.05}else if(e==='joy'||e==='love'){P.kneel=-Math.abs(Math.sin(t*6))*2.2}else if(e==='sad'){P.kneel=3;P.rot=.1;P.sy=.95}
+ else if(e==='doubt'){P.rot=Math.sin(t*1.3)*.06}else if(e==='confused'){P.rot=Math.sin(t*2.2)*.09}else{P.sy=1+Math.sin(t*2)*.012}
+ if(MEET.typing){P.rot+=Math.sin(t*3)*.03}return P}
+const B20_EMOJ={joy:'😊',love:'❤️',awe:'✨',fear:'😨',anger:'💢',sad:'💧',doubt:'🤔',devotion:'🙏',confused:'❓',calm:''};
+function b20emote(c,x,y,k,P){if(!MEET)return;if(MEET.dt20==null)MEET.dt20=0;const a=MEET.emoT>0?Math.min(1,MEET.emoT):0;if(MEET.emoT>0)MEET.emoT-=1/60;
+ const g=MEET.typing?'💭':B20_EMOJ[P.e];if(!g||(!a&&!MEET.typing))return;c.save();c.globalAlpha=MEET.typing?.9:a;c.font=Math.round(6*k)+'px system-ui,sans-serif';c.textAlign='center';c.fillText(g,x+9*k,y-29*k+Math.sin(T*3)*k);c.restore()}
+if(typeof meetOpen==='function'){const _mo20=meetOpen;meetOpen=function(c){const r=_mo20.apply(this,arguments);try{if(MEET&&S.chosen&&S.chosen.visits>1){const cm=b20cm();if(cm.vt===0){const rr=bReply(c,'',{nlu:{ints:['greet'],game:null,modern:[],words:[],t:''}});MEET.log.length=0;const L=$('mLog');if(L)L.innerHTML='';const cv2=S.chosen.conv;if(cv2&&cv2.length)cv2.pop();b20sayMeet(c,rr)}}else if(MEET){MEET.emo={devoted:'devotion',terrified:'fear',defiant:'anger',doubting:'doubt',mad:'confused'}[mStance(c)]||'awe';MEET.emoT=6}}catch(e){console.warn('b20 open',e)}return r}}
+/* ---------- Citizens tab: conversation history ---------- */
+if(typeof citHTML==='function'){const _ch20=citHTML;citHTML=function(c){let h=_ch20.apply(this,arguments);try{const ch=S.chosen;if(ch&&ch.id===c.id&&ch.cm&&(ch.cm.hist||[]).length){const cm=ch.cm,esc=t=>String(t).replace(/[<>&]/g,m=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[m]));const last=cm.hist[cm.hist.length-1];
+  const pr=(cm.prom||[]).slice(-4).map(p=>`<div>${p.st==='kept'?'✅':p.st==='broken'?'❌':'⏳'} You promised ${esc(p.d)}</div>`).join('');
+  h+=`<div class="b20h" style="margin-top:8px;padding:8px;border-radius:10px;background:#0002"><b>⛰️ Talks with you</b> <small>(${cm.hist.length} visit${cm.hist.length>1?'s':''} remembered)</small>${pr?'<div style="font-size:11px;margin:4px 0">'+pr+'</div>':''}<div style="font-size:11.5px;line-height:1.35;max-height:180px;overflow:auto">${last.log.slice(-10).map(([w,t])=>`<div style="margin:2px 0;${w==='g'?'text-align:right;opacity:.85':''}">${w==='g'?'You: ':'<b>'+esc(c.n)+':</b> '}${esc(t)}</div>`).join('')}</div>${cm.sum&&cm.sum.length?'<div style="font-size:10.5px;opacity:.75;margin-top:3px">'+esc(cm.sum[cm.sum.length-1])+'</div>':''}</div>`}}catch(e){}return h}}
+/* ---------- Settings > AI ---------- */
+function brainStatUI(){const el=$('brStat');if(el){const a=brainOrder()[0];const u=brainCloudUrl();const lc=BRS.local;
+  el.innerHTML=`Now using: <b>${a.nm}</b><br>Cloud: ${u?(BRS.cloud.ok===true?'🟢 connected'+(BRS.cloud.model?' ('+BRS.cloud.model+')':''):BRS.cloud.ok===false?'🔴 unreachable — using fallback':'⚪ not checked yet'):'not set up (coming at full release)'}${BRS.cloud.budget?`<br>Monthly AI budget: ${Math.round(BRS.cloud.budget.used||0)} / ${Math.round(BRS.cloud.budget.cap||0)} ${BRS.cloud.budget.unit||'replies'}`:''}<br>On-phone: ${!BCFG.local?'off':lc.state==='ready'?'🟢 ready ('+(lc.kind||'')+(lc.ms?', '+(lc.ms/1000).toFixed(1)+' s/reply':'')+')':lc.state==='loading'?'⏳ downloading… '+Math.round((lc.prog||0)*100)+'%':lc.state==='error'?'🔴 '+lc.err+' — using built-in':'off'}${!navigator.gpu?' · no WebGPU here (slower WASM mode)':''}`}
+ const pb=$('brProg');if(pb)pb.innerHTML=BRS.local.state==='loading'?`<div style="height:6px;border-radius:3px;background:#0003;overflow:hidden;margin:4px 0"><i style="display:block;height:100%;width:${Math.round((BRS.local.prog||0)*100)}%;background:#7dffb0"></i></div><small>${(BRS.local.ptx||'').slice(0,80)}</small>`:'';b20engTag()}
+function brainUIInit(){const host=$('w14gsx');if(!host||$('brainCard'))return!!$('brainCard');const d=document.createElement('div');d.className='card';d.id='brainCard';
+ d.innerHTML=`<h4>🧠 AI minds</h4><div class="llmn">Every citizen thinks and talks with a built-in mind that runs offline on this device. You can add a free on-phone AI model; cloud AI will plug in here later.</div>
+ <label class="llmr">Engine <select id="brEng" class="llmi" style="width:auto;margin-left:6px"><option value="auto">Auto (best available)</option><option value="cloud">Cloud AI</option><option value="local">On-phone AI</option><option value="builtin">Built-in only</option></select></label>
+ <label class="llmr"><input type="checkbox" id="brLocal"> On-phone AI (free, one-time download)</label><select id="brModel" class="llmi">${B20_MODELS.map(m=>`<option value="${m[0]}">${m[1]}</option>`).join('')}</select><div id="brProg"></div>
+ <label class="llmr"><input type="checkbox" id="brNarr"> Use AI for prayers, dreams &amp; thoughts</label><label class="llmr"><input type="checkbox" id="brSugg"> Suggested replies at the Sacred Place</label>
+ <div id="brStat" class="llmn"></div><label class="llmr"><input type="checkbox" id="brAdv"> Advanced (developer)</label>
+ <div id="brAdvBox" style="display:none"><input id="brUrl" class="llmi" placeholder="Cloud brain URL, e.g. https://tiny-gods-brain.you.workers.dev" autocomplete="off"><button class="btn gray" id="brTest" style="min-height:34px;padding:5px">Test connection</button><div class="llmn">Direct API (dev only, uses your own key):</div><div id="brDevBox"></div></div>`;
+ const old=host.querySelector('#llmOn');const oc=old&&old.closest('.card');if(oc)host.insertBefore(d,oc);else host.appendChild(d);if(oc){$('brDevBox').appendChild(oc);oc.style.margin='4px 0'}
+ const E=$('brEng'),Lc=$('brLocal'),M=$('brModel'),N=$('brNarr'),Sg=$('brSugg'),A=$('brAdv'),U=$('brUrl');E.value=BCFG.engine;Lc.checked=!!BCFG.local;M.value=BCFG.model;N.checked=!!BCFG.narr;Sg.checked=!!BCFG.sugg;A.checked=!!BCFG.adv;U.value=BCFG.cloud||'';$('brAdvBox').style.display=BCFG.adv?'':'none';
+ E.onchange=()=>{BCFG.engine=E.value;brainSave();brainStatUI()};N.onchange=()=>{BCFG.narr=N.checked?1:0;brainSave()};Sg.onchange=()=>{BCFG.sugg=Sg.checked?1:0;brainSave()};A.onchange=()=>{BCFG.adv=A.checked?1:0;brainSave();$('brAdvBox').style.display=BCFG.adv?'':'none'};
+ M.onchange=()=>{BCFG.model=M.value;brainSave();if(BRS.local.state==='ready'){BRS.local.state='off';L20.eng=null;L20.pipe=null;if(BCFG.local)b20localLoad()}};
+ U.onchange=()=>{BCFG.cloud=U.value.trim();brainSave();BRS.cloud.ok=null;b20health(true)};$('brTest').onclick=()=>{BCFG.cloud=U.value.trim();brainSave();b20health(true)};
+ Lc.onchange=()=>{if(Lc.checked){const m=B20_MODELS.find(x=>x[0]===BCFG.model)||B20_MODELS[0];const ok=window.__brainNoConfirm||confirm(`Download the on-phone AI (${m[1]})? It is stored in this browser's cache and works offline afterwards. Best on Wi-Fi.`);if(!ok){Lc.checked=false;return}BCFG.local=1;brainSave();b20localLoad()}else{BCFG.local=0;brainSave()}brainStatUI()};
+ brainStatUI();if(brainCloudUrl())b20health();return true}
+(function b20boot(){let n=0;const t=setInterval(()=>{if(brainUIInit()||++n>40)clearInterval(t)},500);if(BCFG.local)setTimeout(()=>{if(BCFG.local)b20localLoad()},4000)})();
 
 loadLegacy();showStart();requestAnimationFrame(frame);
 window.__tg={get S(){return S},get D(){return D},get PPL(){return PPL},get RAID(){return RAID},get cam(){return cam},get MAP(){return MAP},get OCC(){return OCC},get FX(){return FX},get legacy(){return legacy},get armed(){return armed},get placing(){return placing},tick,worldUpdate,derive,cast,armPower,advance,canAdvance,civAction,catchUp,startGame,newState,spawnEvent,openEvent,chooseEvent,spawnRaid,resolveRaid,EVD,CIV,MOR,BLD,bList,bCost,bCount,canBuild,findSpot,placeBuilding,upgradeB,demolishB,selectB,startPlacing,confirmPlace,onTap,s2t,t2s,centerOn,zoomAt,bCenter,bAt,classify,newQuest,checkQuest,save,loadSave,setOff:v=>{off=v},draw,resize};
