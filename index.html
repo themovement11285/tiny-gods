@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="tg-version" content="v20-brain">
+<meta name="tg-version" content="v21-classes">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0e2a">
@@ -6569,7 +6569,7 @@ let TBUIT=0;function tbUI(){const host=$('rvTxt');if(!host||!S.tribes)return;let
 {const _r=rzResolve;rzResolve=function(mode,auto){const tb=S.raid&&S.raid.tb?tbById(S.raid.tb):null;if(tb&&tb.rz)return tbOnly(tb,()=>_r(mode,auto));return _r(mode,auto)}}
 {const _l=rzLaunch;rzLaunch=function(att,lead,u){const r=_l(att,lead,u);if(S.raid&&S.rc&&S.rc.tb)S.raid.tb=S.rc.tb;return r}}
 
-/* ===== v20-brain: realistic human movement =====
+/* ===== v21-classes: realistic human movement =====
  Locomotion model (all lengths scale with each person's own v15 height H):
   - Segment lengths: Winter (2009) anthropometric fractions of H (thigh .245, shank .246, ankle .039, foot .152,
     hip→shoulder .288, upper arm .186, forearm .146, shoulder width .259, hip width .191).
@@ -7608,6 +7608,339 @@ function brainUIInit(){const host=$('w14gsx');if(!host||$('brainCard'))return!!$
  Lc.onchange=()=>{if(Lc.checked){const m=B20_MODELS.find(x=>x[0]===BCFG.model)||B20_MODELS[0];const ok=window.__brainNoConfirm||confirm(`Download the on-phone AI (${m[1]})? It is stored in this browser's cache and works offline afterwards. Best on Wi-Fi.`);if(!ok){Lc.checked=false;return}BCFG.local=1;brainSave();b20localLoad()}else{BCFG.local=0;brainSave()}brainStatUI()};
  brainStatUI();if(brainCloudUrl())b20health();return true}
 (function b20boot(){let n=0;const t=setInterval(()=>{if(brainUIInit()||++n>40)clearInterval(t)},500);if(BCFG.local)setTimeout(()=>{if(BCFG.local)b20localLoad()},4000)})();
+
+/* ===================== v21-classes: 8 god classes, devotion XP from worship, skill trees ===================== */
+const GC_WEAP=['spear','bow','woodspear','firespear','throwspear','atlatl','bolas','tstick','sling','poison','copper','nativecu','bronze','iron','gunpow','rocket','huntdog'];
+const GC_TACT=['track','camo','ambush','drive','firedrive','cliffjump','law','engin'];
+const GC_FOOD=['agri','pottery','irrig','dry','smoke','pemmican','storpit','grind','digstick','leach','fishing','nets','weir','harpoon','dog','salt','honeysmoke','cooking','calendar','corral','handfish','fishspear','canoefish','mushlore','bags','snare','deadfall','pit','huntnet'];
+const GC_ART=['art','story','ferment','weaving','pottery','glass','calendar','astro','philo','print'];
+const GC_MED=['herbs','med','firstaid','splint','midwife','trepan','stitch','cauter','boneset','hygiene','quaran','tourniq','amput','prosth','inocul','anesth','germ','antisep','vaccine','transf','antibio','surgery'];
+const GC_PEACE=['trade','law','writing','boats','sailing','wheel','bank','philo'];
+/* N(id,name,icon,tier,branch,cost,desc,fx,req) */
+const GCN=(id,n,e,t,br,c,d,fx,req)=>({id,n,e,t,br,c,d,fx:fx||{},req:req||null});
+function gcTree(L){/* L: root, [3 branches x 4 nodes], cap */const out=[L.r];L.b.forEach((B,bi)=>B.forEach((nd,ti)=>{nd.br=bi;nd.t=ti+1;nd.c=[1,2,2,3][ti];nd.req=ti===0?[L.r.id]:[B[ti-1].id];out.push(nd)}));L.cap.t=5;L.cap.c=4;L.cap.br=1;L.cap.req={any:L.b.map(B=>B[2].id),n:2};out.push(L.cap);return out}
+const GCL={
+ war:{n:'God of War',e:'⚔️',col:'#e0533f',nat:['w','p'],acts:['lightning','storm','quake','volcano'],br:['Fury','Forge','Terror'],
+  d:'Your power grows when your people fight, forge weapons and win.',play:'Grows from weapon discoveries, battle tactics, raids launched and battles won (more for long odds), enemies fallen and battles survived. Strong against rivals; little help with food or sickness.',
+  tree:gcTree({r:GCN('w0','War Drums','🥁',0,1,1,'Your warriors fight 4% harder.',{aura:{battle:.04}}),
+   b:[[GCN('w1','Battle Frenzy','😤',0,0,0,'Power: your warriors near the target fight 20% harder for a day.',{pow:'frenzy'}),GCN('w2','Bloodlust','🩸',0,0,0,'Aura: +6% battle strength and morale.',{aura:{battle:.06}}),GCN('w3','Iron Skin','🛡️',0,0,0,'Aura: wounded fighters get better care; +4% battle strength.',{aura:{battle:.04,careHurt:1}}),GCN('w4','Divine Champion','🦸',0,0,0,'Power: raise one strong adult as your champion (hunting and fighting skill).',{pow:'champion'})],
+      [GCN('w5','Forge Inspiration','🔥',0,0,0,'Aura: weapon and tactics discoveries are 35% likelier.',{aura:{weapB:.35}}),GCN('w6','Tempered Edge','🗡️',0,0,0,'Aura: hunters slowly grow more skilled; weapon discoveries +25% more.',{aura:{weapB:.25,skill:{h:.004}}}),GCN('w7','Spear-Storm','⚡',0,0,0,'Upgrade: Lightning costs 25% less and strikes 30% wider.',{up:{lightning:{c:.75,r:1.3}}}),GCN('w8','Arsenal of the Gods','⚒️',0,0,0,'Aura: +6% battle strength.',{aura:{battle:.06}})],
+      [GCN('w9','War Omen','🦅',0,0,0,'Power: an omen over the rival camp: their warriors fight 15% weaker for 2 days.',{pow:'omen'}),GCN('w10','Smite the Foe','🌩️',0,0,0,'Upgrade: Lightning recharges 40% faster.',{up:{lightning:{cd:.6}}}),GCN('w11','Dread Banner','🚩',0,0,0,'Aura: rival warriors fight 6% weaker.',{aura:{rivmor:.06}}),GCN('w12','Scorched Path','🔥',0,0,0,'Power: burn the rival stores (they lose 40% of their food).',{pow:'scorch'})]],
+   cap:GCN('wC','Avatar of War','👹',5,1,4,'Ultimate: for 2 days your warriors fight 30% harder and the rivals 15% weaker.',{pow:'avatar_war'})})},
+ peace:{n:'God of Peace',e:'🕊️',col:'#7cc6ff',nat:['m','p','b'],acts:['heal','harvest','rain','inspire'],br:['Concord','Trade','Compassion'],
+  d:'Your power grows when your people live without violence, trade, share and care.',play:'Grows from long peace, alliances and trade with other tribes, healing and caring for the sick, sharing food and fair judgments. Keeps raids away; weak at fighting back.',
+  tree:gcTree({r:GCN('p0','Olive Branch','🫒',0,1,1,'Aura: people are a little happier in peacetime.',{aura:{mood:.3}}),
+   b:[[GCN('p1','Calm','😌',0,0,0,'Power: settles quarrels near the target and cools the rivals\' anger.',{pow:'calm'}),GCN('p2','Harmony','☯️',0,0,0,'Aura: rivals are 35% less likely to start a raid.',{aura:{noRaid:.35}}),GCN('p3','Mediator','⚖️',0,0,0,'Aura: grudges between your people fade.',{aura:{rel:.01}}),GCN('p4','Sanctuary','⛲',0,0,0,'Power: for 3 days no rival raid can reach you.',{pow:'sanctuary'})],
+      [GCN('p5',"Dove's Path",'🕊️',0,0,0,'Power: a trade contact: gifts of food and one skill the rivals know.',{pow:'dove'}),GCN('p6','Open Hands','🤲',0,0,0,'Aura: shared food: +0.4% food each moment of peace.',{aura:{food:.004}}),GCN('p7','Healing Light','💚',0,0,0,'Upgrade: Heal costs 25% less and reaches 30% wider.',{up:{heal:{c:.75,r:1.3}}}),GCN('p8','Embassy','🏛️',0,0,0,'Aura: rival grudges fade fast; raids 15% less likely.',{aura:{grv:.02,noRaid:.15}})],
+      [GCN('p9','Mercy','🩹',0,0,0,'Aura: the sick get gentle care (better survival).',{aura:{care:1}}),GCN('p10','Gentle Hearts','💗',0,0,0,'Aura: +mood.',{aura:{mood:.4}}),GCN('p11','Blessed Rest','🌾',0,0,0,'Upgrade: Bless Harvest costs 20% less.',{up:{harvest:{c:.8}}}),GCN('p12','Truce Stone','🪨',0,0,0,'Power: the rivals forget their grudges and lose track of your camp.',{pow:'truce'})]],
+   cap:GCN('pC','Age of Harmony','🌈',5,1,4,'Ultimate: 4 days without raids; everyone\'s mood soars.',{pow:'avatar_peace'})})},
+ tech:{n:'God of Technology',e:'⚙️',col:'#ffd04a',nat:['b','t'],acts:['inspire'],br:['Insight','Teaching','Matter'],
+  d:'Your power grows when your people discover, invent and teach.',play:'Grows from every discovery and invention, new elements and materials, teaching and craft mastery. Speeds up progress; does little directly for food or war.',
+  tree:gcTree({r:GCN('t0','Curiosity','🔍',0,1,1,'Aura: discoveries 5% likelier.',{aura:{pace:.05}}),
+   b:[[GCN('t1','Spark of Insight','💡',0,0,0,'Power: three people near the target are inspired (3x discovery chance for a while).',{pow:'spark'}),GCN('t2','Bright Minds','🧠',0,0,0,'Aura: discoveries 10% likelier.',{aura:{pace:.1}}),GCN('t3','Inspiration+','✨',0,0,0,'Upgrade: Inspire costs 30% less and reaches 40% wider.',{up:{inspire:{c:.7,r:1.4}}}),GCN('t4','Eureka','🤯',0,0,0,'Power: the brightest mind near the target makes a discovery they were ready for.',{pow:'eureka'})],
+      [GCN('t5','Mentor','👨‍🏫',0,0,0,'Aura: knowledge passes between people faster.',{aura:{teach:.08}}),GCN('t6','Living Memory','📜',0,0,0,'Aura: teaching doubles again.',{aura:{teach:.08}}),GCN('t7','Scholars','🎓',0,0,0,'Aura: lore skill grows.',{aura:{skill:{l:.004}}}),GCN('t8','Great Library','🏛️',0,0,0,'Aura: discoveries 10% likelier.',{aura:{pace:.1}})],
+      [GCN('t9','Lucky Find','💎',0,0,0,'Power: someone near the target stumbles on useful stone and materials.',{pow:'find'}),GCN('t10','Keen Eyes','👁️',0,0,0,'Aura: crafting skill grows.',{aura:{skill:{c:.004}}}),GCN('t11','Hard Stone','🪨',0,0,0,'Aura: material discoveries (copper, bronze, iron, glass, mining) 40% likelier.',{aura:{techB:{ids:['nativecu','copper','bronze','iron','mining','glass','pottery','masonry','deepmine','alchemy','chem'],m:.4}}}),GCN('t12',"Alchemist's Dream",'⚗️',0,0,0,'Power: everyone who keeps the lore is inspired at once.',{pow:'alchemy'})]],
+   cap:GCN('tC','Age of Invention','🚀',5,1,4,'Ultimate: two discoveries at once, and 30% faster progress for 3 days.',{pow:'avatar_tech'})})},
+ harvest:{n:'God of Harvest',e:'🌾',col:'#8bcf4a',nat:['b','m'],acts:['harvest','rain','fertile','herd','forest'],br:['Fields','Herds','Seasons'],
+  d:'Your power grows when your people hunt, gather, farm, store and feast.',play:'Grows from good hunts and catches, discovering farming and food crafts, settling, surplus in the stores and feasts. Keeps everyone fed; no help in war.',
+  tree:gcTree({r:GCN('h0','First Fruits','🍎',0,1,1,'Aura: +0.3% food over time.',{aura:{food:.003}}),
+   b:[[GCN('h1','Seed Vision','🌱',0,0,0,'Power: foragers near the target dream of planting (agriculture 3x likelier for 2 days).',{pow:'seedvision'}),GCN('h2','Fertile Soil','🟫',0,0,0,'Upgrade: Fertile Land costs 30% less and reaches 30% wider.',{up:{fertile:{c:.7,r:1.3}}}),GCN('h3','Great Harvest','🌽',0,0,0,'Power: the stores fill (+6 food per person).',{pow:'greatharvest'}),GCN('h4','Irrigation Dream','💧',0,0,0,'Aura: +0.6% food over time; farming discoveries likelier.',{aura:{food:.006,techB:{ids:['irrig','calendar','pottery','agri'],m:.5}}})],
+      [GCN('h5','Fertility of Herds','🐄',0,0,0,'Aura: hunts bring home 15% more meat.',{aura:{hunt:.15}}),GCN('h6','Call the Herd+','🦌',0,0,0,'Upgrade: Call Herd costs 30% less.',{up:{herd:{c:.7}}}),GCN('h7',"Shepherd's Eye",'👁️',0,0,0,'Aura: hunters and foragers grow more skilled.',{aura:{skill:{h:.003,f:.003}}}),GCN('h8','Teeming Wilds','🌳',0,0,0,'Power: game and roots swell around the target (+4 food per person).',{pow:'wilds'})],
+      [GCN('h9','Bountiful Rain','🌦️',0,0,0,'Power: a soft rain that also fills the baskets.',{pow:'bountiful'}),GCN('h10','Rain+','🌧️',0,0,0,'Upgrade: Rain costs 30% less and reaches 30% wider.',{up:{rain:{c:.7,r:1.3}}}),GCN('h11','Storehouse','🏺',0,0,0,'Aura: hunts +10% meat; less spoilage (+0.3% food).',{aura:{hunt:.1,food:.003}}),GCN('h12','Feast of Plenty','🍖',0,0,0,'Power: a great feast: mood and happiness rise.',{pow:'feast'})]],
+   cap:GCN('hC','Horn of Plenty','📯',5,1,4,'Ultimate: the stores overflow (+15 food per person) and nobody goes hungry.',{pow:'avatar_harvest'})})},
+ love:{n:'God of Love',e:'💞',col:'#ff7aa8',nat:['m','b'],acts:['heal','harvest','inspire'],br:['Bonds','Family','Reconciliation'],
+  d:'Your power grows when your people pair, bear children and care for each other.',play:'Grows from courtships and pairs, births, caring for children and elders, strong families and reconciliations. Grows the population and keeps it close; no help in war.',
+  tree:gcTree({r:GCN('l0','Warm Hearth','🔥',0,1,1,'Aura: couples are happier.',{aura:{mood:.2,rel:.003}}),
+   b:[[GCN('l1','Matchmaker','💘',0,0,0,'Power: two single adults near the target fall for each other.',{pow:'match'}),GCN('l2','Heart Bond','❤️',0,0,0,'Power: everyone near the target grows closer.',{pow:'bond'}),GCN('l3','Devotion','💍',0,0,0,'Aura: bonds between people strengthen over time.',{aura:{rel:.006}}),GCN('l4','Soulmates','💑',0,0,0,'Aura: +mood for everyone with a partner.',{aura:{mood:.3}})],
+      [GCN('l5','Fertility Blessing','👶',0,0,0,'Power: a couple near the target is blessed with a child.',{pow:'fertility'}),GCN('l6','Cradle','🍼',0,0,0,'Aura: sick infants and children get care.',{aura:{careKid:1}}),GCN('l7',"Elders' Comfort",'👵',0,0,0,'Aura: the old get care.',{aura:{careOld:1}}),GCN('l8','Big Family','👨‍👩‍👧‍👦',0,0,0,'Aura: a small extra chance of births.',{aura:{births:.012}})],
+      [GCN('l9','Mend Rift','🩹',0,0,0,'Power: enemies near the target make peace with each other.',{pow:'mend'}),GCN('l10','Forgiveness','🤝',0,0,0,'Aura: grudges fade.',{aura:{rel:.006}}),GCN('l11','Tender Heal','💚',0,0,0,'Upgrade: Heal costs 25% less.',{up:{heal:{c:.75}}}),GCN('l12','Open Arms','🫂',0,0,0,'Power: rival grudges melt (their anger falls).',{pow:'openarms'})]],
+   cap:GCN('lC','Eternal Bond','♾️',5,1,4,'Ultimate: every bond deepens, every heart is light, and couples are blessed with children.',{pow:'avatar_love'})})},
+ pleasure:{n:'God of Pleasure',e:'🎭',col:'#c77dff',nat:['b','t'],acts:['inspire','harvest'],br:['Revelry','Arts','Comfort'],
+  d:'Your power grows when your people celebrate, make art, tell stories and live in comfort.',play:'Grows from festivals and feasts, storytelling, art and music, play and leisure, and a happy, comfortable camp. Keeps people content and creative; little help against raids.',
+  tree:gcTree({r:GCN('x0','Merriment','🎶',0,1,1,'Aura: +mood.',{aura:{mood:.3}}),
+   b:[[GCN('x1','Festival','🎉',0,0,0,'Power: a festival: mood +15 and happiness for everyone (costs some food).',{pow:'festival'}),GCN('x2','Feasting','🍗',0,0,0,'Aura: a well-fed camp is a happy camp (+happiness when stores are full).',{aura:{hap:.3}}),GCN('x3',"Wine-Maker's Insight",'🍇',0,0,0,'Power: fermenting is 3x likelier to be discovered for 2 days; if known, a merry evening.',{pow:'ferment'}),GCN('x4','Endless Revel','🥳',0,0,0,'Aura: +happiness.',{aura:{hap:.4}})],
+      [GCN('x5','Muse','🎨',0,0,0,'Power: storytellers and artists near the target are inspired; art and stories likelier.',{pow:'muse'}),GCN('x6','Song & Dance','💃',0,0,0,'Aura: +mood.',{aura:{mood:.4}}),GCN('x7','Painted Caves','🖌️',0,0,0,'Aura: art, music and story discoveries 50% likelier.',{aura:{techB:{ids:['art','story','ferment','weaving','calendar','philo'],m:.5}}}),GCN('x8','Masterpiece','🖼️',0,0,0,'Power: a masterpiece is made; the whole people are proud (+20 happiness).',{pow:'masterpiece'})],
+      [GCN('x9','Bliss','😊',0,0,0,'Aura: +mood.',{aura:{mood:.3}}),GCN('x10','Soft Furs','🧸',0,0,0,'Aura: people feel safer.',{aura:{safe:.01}}),GCN('x11','Inspire+','✨',0,0,0,'Upgrade: Inspire costs 25% less.',{up:{inspire:{c:.75}}}),GCN('x12','Sweet Dreams','🌙',0,0,0,'Aura: nobody\'s mood falls below 30 for long.',{aura:{floor:30}})]],
+   cap:GCN('xC','Grand Revel','🎊',5,1,4,'Ultimate: a celebration everyone will remember: mood 100, +20 happiness, artists inspired.',{pow:'avatar_pleasure'})})},
+ disease:{n:'God of Disease',e:'🦠',col:'#9bc23c',nat:['w','t'],acts:['plague','famine','wither'],br:['Pestilence','Resistance','Fear'],
+  d:'Your power grows with every epidemic: the suffering, the healers who fight it and the survivors.',play:'Grows from outbreaks and infections, plagues spreading, healers fighting back, survivors and fear-driven prayers. Can strike rivals with sickness and also heal and protect your own.',
+  tree:gcTree({r:GCN('d0','Fever Dreams','🤒',0,1,1,'Aura: sickness weakens rival warriors (2%).',{aura:{rivmor:.02}}),
+   b:[[GCN('d1','Pestilence','🦠',0,0,0,'Power: inflicts an illness on people near the target (yours or the rivals\').',{pow:'pestilence'}),GCN('d2','Plague+','☣️',0,0,0,'Upgrade: Plague costs 25% less and spreads 30% wider.',{up:{plague:{c:.75,r:1.3}}}),GCN('d3','Miasma','🌫️',0,0,0,'Aura: now and then sickness creeps into the rival camp.',{aura:{miasma:1}}),GCN('d4','Plague Wind','🌬️',0,0,0,'Power: sickness sweeps the rival camp (a quarter fall ill, a few die).',{pow:'plaguewind'})],
+      [GCN('d5','Immunity Blessing','🛡️',0,0,0,'Power: people near the target become immune to what is going around.',{pow:'immunity'}),GCN('d6','Strong Blood','🩸',0,0,0,'Aura: the sick get care (better survival).',{aura:{care:1}}),GCN('d7','Cure','💊',0,0,0,'Power: a wide healing light that cures sickness.',{pow:'cure'}),GCN('d8','Herd Immunity','🐑',0,0,0,'Aura: children and elders get care too.',{aura:{careKid:1,careOld:1}})],
+      [GCN('d9','Dread of Sickness','😨',0,0,0,'Aura: fear of you grows when sickness spreads.',{aura:{fear:.15}}),GCN('d10','Quarantine Wisdom','🚪',0,0,0,'Aura: hygiene, quarantine and medicine discoveries 50% likelier.',{aura:{techB:{ids:['hygiene','quaran','herbs','med','germ','inocul','vaccine','antisep','antibio'],m:.5}}}),GCN('d11','Heal+','💚',0,0,0,'Upgrade: Heal costs 20% less.',{up:{heal:{c:.8}}}),GCN('d12','Pale Mark','☠️',0,0,0,'Power: the rival leader and those around them fall sick.',{pow:'palemark'})]],
+   cap:GCN('dC','Pale Rider','🐎',5,1,4,'Ultimate: an epidemic in the rival camp, while your own people are healed.',{pow:'avatar_disease'})})},
+ death:{n:'God of Death',e:'💀',col:'#9a9cb8',nat:['w','d'],acts:['lightning','plague','famine','volcano'],br:['Reaping','Ancestors','Dread'],
+  d:'Your power grows from death and how your people honour it: burials, ancestors, sacrifices and death cults.',play:'Grows from deaths, burials and funeral rites, ancestor veneration, offerings and sacrifices, and any death cult your people found themselves. Turns death into divine energy; feared by all.',
+  tree:gcTree({r:GCN('m0','Grave Silence','🪦',0,1,1,'Aura: +1 divine energy for each death among your people.',{aura:{soul:1}}),
+   b:[[GCN('m1','Reap','🌾',0,0,0,'Power: takes one or two rival warriors near the target.',{pow:'reap'}),GCN('m2','Omen of Death','🐦‍⬛',0,0,0,'Power: a death omen over the rivals: they fight 20% weaker for 2 days.',{pow:'omendeath'}),GCN('m3','Lightning+','⚡',0,0,0,'Upgrade: Lightning costs 25% less.',{up:{lightning:{c:.75}}}),GCN('m4','Harvest of Souls','👻',0,0,0,'Aura: +4 more divine energy per death.',{aura:{soul:4}})],
+      [GCN('m5','Ancestor Spirits','👤',0,0,0,'Power: the ancestors visit people near the target: comfort, mood and faith.',{pow:'ancestors'}),GCN('m6','Burial Insight','⚱️',0,0,0,'Aura: burial rites 3x likelier to be discovered.',{aura:{techB:{ids:['burial'],m:2}}}),GCN('m7','Peaceful Passing','🕯️',0,0,0,'Aura: mourners grieve less.',{aura:{passing:1}}),GCN('m8','Whispering Dead','🗣️',0,0,0,'Aura: when someone dies, a relative may recall a skill the dead knew.',{aura:{whisper:1}})],
+      [GCN('m9','Raise Dread','😱',0,0,0,'Power: fear of you spreads; the rivals hesitate to raid.',{pow:'dread'}),GCN('m10','Famine+','🍂',0,0,0,'Upgrade: Famine costs 25% less.',{up:{famine:{c:.75}}}),GCN('m11',"Death's Shadow",'🌑',0,0,0,'Aura: rival warriors fight 5% weaker.',{aura:{rivmor:.05}}),GCN('m12','Cult of the Grave','⚰️',0,0,0,'Aura: death rites give 30% more devotion.',{aura:{cult:.3}})]],
+   cap:GCN('mC','Lord of the Underworld','👑',5,1,4,'Ultimate: a tenth of the rival warriors fall, and for 3 days each death gives triple energy.',{pow:'avatar_death'})})}};
+const GC_IDS=['war','peace','tech','harvest','love','pleasure','disease','death'];
+/* ---------- state ---------- */
+function gcS(){if(!S)return null;if(!S.gc)S.gc={id:null,xp:0,tot:0,lvl:0,sp:0,nodes:{},log:[],src:{},first:{},buf:{},t0:S.clock};return S.gc}
+function gcDef(){const g=gcS();return g&&g.id?GCL[g.id]:null}
+function gcNeed(l){return Math.round(40+22*l+3*l*l)}/* XP for the next level */
+/* ---------- worship: how many know / believe, and how strongly ---------- */
+let GCW={t:-1e9,wf:.05,n:0,bel:0,dom:1,fit:0,nat:0};
+function gcWorship(force){if(!S||!S.cit)return GCW;if(!force&&S.clock-GCW.t<10)return GCW;GCW.t=S.clock;let sum=0,bel=0;
+ for(const c of S.cit){const b=c.b||{},s=b.s;let w=0;if(s==='devout')w=1;else if(s==='believer')w=.55+.25*clamp((b.e||0)/1.5,0,1);else if(s==='heretic')w=.25;else if(s==='curious')w=.18;else if(s==='skeptic')w=.04;if(c.age<8)w*=.4;sum+=w;if(w>=.5)bel++}
+ GCW.n=S.cit.length;GCW.bel=bel;GCW.sum=sum;GCW.wf=clamp(.04+sum/6,.04,2.5);
+ const d=gcDef();if(d){const acts=((S.p14&&S.p14.log)||[]).slice(0,30).map(x=>x.id).concat((S.gact||[]).map(a=>a.k));const own=acts.filter(k=>d.acts.includes(k)||(k&&k.startsWith('c_'))).length;GCW.fit=acts.length?own/acts.length:0;
+  let na=0,nb=0;for(const f of S.fa||[]){const fol=S.cit.filter(c=>c.b&&c.b.f===f.id).length;if(!fol)continue;nb+=fol;if(d.nat.includes(f.nat))na+=fol}GCW.nat=nb?na/nb:0;
+  GCW.dom=1+.35*GCW.nat+.4*GCW.fit}else GCW.dom=1;return GCW}
+/* ---------- devotion XP ---------- */
+function gcXP(cls,base,why,key){const g=gcS();if(!g||!g.id||g.id!==cls||!(base>0))return 0;const W=gcWorship();const k=key||why;
+ const last=g.buf[k]||-1e9;const spam=S.clock-last<30?.5:1;g.buf[k]=S.clock;const cult=(cls==='death'&&/burial|death|sacrific|ancest|cult/.test(k)?1+(GCX.cult||0):1);
+ const xp=base*W.wf*W.dom*spam*cult*(GC_POWT===S.clock?.5:1);if(xp<.01)return 0;g.xp+=xp;g.tot+=xp;g.src[k]=(g.src[k]||0)+xp;
+ if(base>=4||xp>=2){g.log.unshift({t:S.clock,x:+xp.toFixed(1),tx:why});if(g.log.length>40)g.log.pop()}
+ else{const L=g.log[0];if(L&&L.tx===why&&S.clock-L.t<60){L.x=+(L.x+xp).toFixed(1)}else{g.log.unshift({t:S.clock,x:+xp.toFixed(2),tx:why});if(g.log.length>40)g.log.pop()}}
+ if(!g.first[k]&&base>=6){g.first[k]=S.clock;gcMoment(cls,k,why)}
+ while(g.xp>=gcNeed(g.lvl)){g.xp-=gcNeed(g.lvl);g.lvl++;g.sp++;try{chron(`⭐ Your devotion grew: ${GCL[cls].n}, level ${g.lvl}. A skill point is ready.`,g.lvl%3===1?1:0);toast(`⭐ ${GCL[cls].e} Level ${g.lvl}: +1 skill point`)}catch(e){}}
+ gcUIDirty=true;return xp}
+/* key moments, narrated through a worshipper (v20 brain voice) */
+const GC_MOM={war:{win:'We won! The sky fought beside us.',weap:'With this weapon in our hands, who could stand against us?',raid:'Paint the faces. The sky wants blood and glory.'},peace:{ally:'Strangers are friends now. Someone up there wanted this.',peace:'So many suns without a fight. This is a gift.',heal:'We cared for the sick together, and the light smiled.'},tech:{disc:'A new thing in the world! The sky put it into our hands.',el:'A stone nobody has ever seen. What else is hidden?',teach:'Knowledge passed on is a fire that never goes out.'},harvest:{hunt:'Meat for everyone! The land gives because the sky is pleased.',agri:'Seeds become food. The sky taught us patience.',settle:'We stay. The earth will feed us here.'},love:{pair:'Two hearts, one fire. The light blessed them.',birth:'A new child! The sky gives life.'},pleasure:{fest:'Dance! Sing! The gods love a feast.',art:'Look what our hands made. Beauty pleases the sky.',story:'Tell it again! The old stories warm the night.'},disease:{epi:'The sickness spreads… we must pray harder.',surv:'I lived. The fever chose to let me go.',heal:'We fought the sickness and some of us won.'},death:{death:'Another walks into the dark. The silent one takes us all.',burial:'We bury them with care, so the dark one will be kind.',sacr:'We gave our best to the dark one. May it be enough.'}};
+function gcMoment(cls,k,why){const P=GC_MOM[cls]||{};let line=null;for(const kk in P)if(k.indexOf(kk)>=0){line=P[kk];break}if(!line)return;
+ const bel=S.cit.filter(c=>c.age>12&&isBel(c));const c=bel.length?pick(bel):S.cit.find(c=>c.age>12);if(!c)return;
+ let tx=line;try{tx=typeof b20voice==='function'?b20voice(c,line,{used:{},last:[],turn:0},mStance?mStance(c):'curious','awe'):line}catch(e){}c.th=tx;c.thT=S.clock;
+ try{chron(`${GCL[cls].e} ${c.n}: "${tx}"`,1)}catch(e){}}
+/* ---------- computed effects of unlocked nodes ---------- */
+let GCX={},gcUIDirty=true,GC_POWT=-1;const GC_BASE={};
+function gcNode(id){const d=gcDef();return d?d.tree.find(n=>n.id===id):null}
+function gcCanUnlock(nd){const g=gcS();if(!g||!g.id||g.nodes[nd.id])return false;if(g.sp<nd.c)return false;const r=nd.req;if(!r)return true;if(Array.isArray(r))return r.every(x=>g.nodes[x]);return r.any.filter(x=>g.nodes[x]).length>=r.n}
+function gcUnlock(id){const g=gcS(),nd=gcNode(id);if(!nd||!gcCanUnlock(nd))return false;g.sp-=nd.c;g.nodes[id]=S.clock;gcApply();try{chron(`${gcDef().e} You awakened ${nd.e} ${nd.n}.`,nd.t>=4?1:0)}catch(e){}if(nd.fx.pow){try{buildPowers()}catch(e){}}gcUIDirty=true;return true}
+function gcApply(){const g=gcS();GCX={};for(const id in GC_BASE){const b=GC_BASE[id];if(POW[id]){POW[id].c=b.c;POW[id].cd=b.cd}if(typeof POW_R!=='undefined'&&b.r!=null)POW_R[id]=b.r}
+ if(typeof TECH!=='undefined')for(const id in TECH){if(TECH[id].b0==null)TECH[id].b0=TECH[id].b;TECH[id].b=TECH[id].b0}
+ const d=gcDef();if(!d){if(typeof LIFE!=='undefined')LIFE.pace=1;return}
+ for(const nd of d.tree){if(!g.nodes[nd.id])continue;const f=nd.fx;
+  if(f.aura)for(const k in f.aura){const v=f.aura[k];if(k==='skill'){GCX.skill=GCX.skill||{};for(const s in v)GCX.skill[s]=(GCX.skill[s]||0)+v[s]}else if(k==='techB'){for(const id of v.ids)if(TECH[id])TECH[id].b=TECH[id].b*(1+v.m)}else if(k==='floor')GCX.floor=Math.max(GCX.floor||0,v);else GCX[k]=(GCX[k]||0)+v}
+  if(f.up)for(const id in f.up){const u=f.up[id];if(!POW[id])continue;if(!GC_BASE[id])GC_BASE[id]={c:POW[id].c,cd:POW[id].cd,r:typeof POW_R!=='undefined'?POW_R[id]:null};if(u.c)POW[id].c=Math.round(POW[id].c*u.c);if(u.cd)POW[id].cd=Math.round(POW[id].cd*u.cd);if(u.r&&POW_R[id])POW_R[id]=+(POW_R[id]*u.r).toFixed(2)}}
+ if(GCX.weapB)for(const id of GC_WEAP.concat(GC_TACT))if(TECH[id])TECH[id].b=TECH[id].b*(1+GCX.weapB);
+ if(typeof TECH!=='undefined'){const TB=[[g.seed,['agri'],3],[g.ferm,['ferment'],3],[g.muse,['art','story'],2]];for(const[t,ids,m]of TB)if(t>S.clock)for(const id of ids)if(TECH[id])TECH[id].b=TECH[id].b*m}
+ if(typeof LIFE!=='undefined')LIFE.pace=1+(GCX.pace||0)+(S.gc.inv>S.clock?.3:0)}
+/* ---------- class powers ---------- */
+const GCP={
+ frenzy:{n:'Battle Frenzy',e:'😤',c:30,cd:120,r:5,own:1},champion:{n:'Divine Champion',e:'🦸',c:45,cd:400,r:5,own:1},omen:{n:'War Omen',e:'🦅',c:35,cd:240,riv:1},scorch:{n:'Scorched Path',e:'🔥',c:55,cd:400,riv:1},avatar_war:{n:'Avatar of War',e:'👹',c:90,cd:900,riv:0},
+ calm:{n:'Calm',e:'😌',c:20,cd:90,r:4,own:1},sanctuary:{n:'Sanctuary',e:'⛲',c:60,cd:900},dove:{n:"Dove's Path",e:'🕊️',c:35,cd:300},truce:{n:'Truce Stone',e:'🪨',c:45,cd:600},avatar_peace:{n:'Age of Harmony',e:'🌈',c:90,cd:1200},
+ spark:{n:'Spark of Insight',e:'💡',c:25,cd:120,r:5,own:1},eureka:{n:'Eureka',e:'🤯',c:70,cd:600,r:6,own:1},find:{n:'Lucky Find',e:'💎',c:25,cd:180,r:5,own:1},alchemy:{n:"Alchemist's Dream",e:'⚗️',c:50,cd:500},avatar_tech:{n:'Age of Invention',e:'🚀',c:95,cd:1200},
+ seedvision:{n:'Seed Vision',e:'🌱',c:25,cd:300,r:5,own:1},greatharvest:{n:'Great Harvest',e:'🌽',c:45,cd:360},wilds:{n:'Teeming Wilds',e:'🌳',c:40,cd:360},bountiful:{n:'Bountiful Rain',e:'🌦️',c:25,cd:150},feast:{n:'Feast of Plenty',e:'🍖',c:35,cd:360},avatar_harvest:{n:'Horn of Plenty',e:'📯',c:90,cd:1200},
+ match:{n:'Matchmaker',e:'💘',c:25,cd:150,r:6,own:1},bond:{n:'Heart Bond',e:'❤️',c:25,cd:150,r:5,own:1},fertility:{n:'Fertility Blessing',e:'👶',c:45,cd:400,r:6,own:1},mend:{n:'Mend Rift',e:'🩹',c:20,cd:120,r:6,own:1},openarms:{n:'Open Arms',e:'🫂',c:40,cd:500},avatar_love:{n:'Eternal Bond',e:'♾️',c:90,cd:1200},
+ festival:{n:'Festival',e:'🎉',c:30,cd:300},ferment:{n:"Wine-Maker's Insight",e:'🍇',c:25,cd:300},muse:{n:'Muse',e:'🎨',c:30,cd:240,r:6,own:1},masterpiece:{n:'Masterpiece',e:'🖼️',c:55,cd:600},avatar_pleasure:{n:'Grand Revel',e:'🎊',c:90,cd:1200},
+ pestilence:{n:'Pestilence',e:'🦠',c:30,cd:180,r:3},plaguewind:{n:'Plague Wind',e:'🌬️',c:60,cd:600,riv:1},immunity:{n:'Immunity Blessing',e:'🛡️',c:30,cd:240,r:4.5,own:1},cure:{n:'Cure',e:'💊',c:45,cd:300,r:7,own:1},palemark:{n:'Pale Mark',e:'☠️',c:50,cd:500,riv:1},avatar_disease:{n:'Pale Rider',e:'🐎',c:95,cd:1200},
+ reap:{n:'Reap',e:'🌾',c:40,cd:300,riv:1},omendeath:{n:'Omen of Death',e:'🐦‍⬛',c:35,cd:240,riv:1},ancestors:{n:'Ancestor Spirits',e:'👤',c:25,cd:180,r:5,own:1},dread:{n:'Raise Dread',e:'😱',c:35,cd:360},avatar_death:{n:'Lord of the Underworld',e:'👑',c:95,cd:1200}};
+function gcNear(tx,ty,r,f){return S.cit.filter(c=>{const p=cPos(c);return Math.hypot(p[0]-tx,p[1]-ty)<=r&&(!f||f(c))})}
+function gcRiv(){return S.rc&&S.rc.ag&&S.rc.ag.length?S.rc:null}
+function gcStore(){try{return derive().store}catch(e){return 1e9}}
+function gcFood(n){S.food=clamp(S.food+n,0,gcStore())}
+function gcMood(cs,v){for(const c of cs)c.mood=clamp((c.mood||50)+v,0,100)}
+function gcEligible(c){const out=[];for(const id of TECHK){const T=TECH[id];if(c.kn.includes(id))continue;const sk=S.kn[id];if(sk&&!sk.lost)continue;if(T.e>S.era+1)continue;if(T.e>=1&&S.cit.length<LPOP[T.e])continue;if(T.p.some(p=>!c.kn.includes(p)))continue;out.push(id)}return out}
+function gcEureka(c){if(!c)return null;const el=gcEligible(c);if(!el.length)return null;const id=el.sort((a,b)=>TECH[b].b0-TECH[a].b0)[0];lifeDiscover(c,id,null,1);return id}
+function gcSickR(R,frac,die){let n=0,d=0;for(const a of R.ag.slice()){if(a.age<4)continue;if(Math.random()<frac){a.sick=S.clock+rnd(150,360);n++;if(die&&Math.random()<die){rzDie(a,'sick');d++}}}if(n)R.loss=Math.min(1,R.loss+.05);return[n,d]}
+const GCF={
+ frenzy:(x,y)=>{S.gc.frenzy=S.clock+240;gcMood(gcNear(x,y,5),4);return'Your warriors\' blood runs hot.'},
+ champion:(x,y)=>{const c=gcNear(x,y,5,c=>c.age>=16&&c.age<=50).sort((a,b)=>(b.sk.h||0)+b.tr.E-(a.sk.h||0)-a.tr.E)[0];if(!c)return false;c.sk.h=Math.min(1,(c.sk.h||0)+.25);c.champ=1;S.gc.champ=c.id;addMem(c,{k:'saw',tx:'The light filled my arms with strength. I am its champion.',c:1});chron(`🦸 ${c.n} rose as the champion of the sky.`,1);return c.n+' is your champion.'},
+ omen:()=>{if(!gcRiv())return false;S.gc.omen=S.clock+480;return'A dark omen hangs over the rival camp.'},
+ scorch:()=>{const R=gcRiv();if(!R)return false;R.food*=.6;R.loss=Math.min(1,R.loss+.05);return'The rival stores burn.'},
+ avatar_war:()=>{S.gc.avW=S.clock+480;flash&&flash(.5);return'You walk among your warriors.'},
+ calm:(x,y)=>{const cs=gcNear(x,y,4);for(const c of cs)for(const id in c.rel)if(c.rel[id]<0)c.rel[id]=0;gcMood(cs,8);const R=gcRiv();if(R){R.aw=Math.max(0,R.aw-.15);R.grv=(R.grv||0)*.5}return'Anger cools like embers in rain.'},
+ sanctuary:()=>{S.gc.sanct=S.clock+720;return'No raid can reach you for three days.'},
+ dove:()=>{gcFood(S.cit.length*2);const R=gcRiv();if(R)R.grv=Math.max(0,(R.grv||0)-.3);let got='';if(R&&typeof rzK==='function'){const ids=Object.keys(TECH).filter(id=>rzK(id)&&!S.kn[id]);const c=pick(S.cit.filter(c=>c.age>14));for(const id of ids){if(c&&canLearn(c,id)){lifeLearn(c,id,null,'trade');got=TECH[id].n;break}}}chron(`🤝 Traders came in peace and shared gifts${got?' and the secret of '+got.toLowerCase():''}.`,1);return'A dove leads strangers to you.'},
+ truce:()=>{const R=gcRiv();if(!R)return false;R.grv=0;R.aw=Math.max(0,R.aw-.3);return'The rivals forget their grudges.'},
+ avatar_peace:()=>{S.gc.sanct=S.clock+960;gcMood(S.cit,20);S.hap=clamp(S.hap+15,0,100);return'An age of harmony begins.'},
+ spark:(x,y)=>{const cs=gcNear(x,y,5,c=>c.age>=9).sort((a,b)=>mind(b)-mind(a)).slice(0,3);if(!cs.length)return false;for(const c of cs){c.insp=S.clock+150;c.inspG=1}return cs.map(c=>c.n).join(', ')+' feel a spark.'},
+ eureka:(x,y)=>{const c=gcNear(x,y,6,c=>c.age>=12).sort((a,b)=>mind(b)-mind(a)).find(c=>gcEligible(c).length);const id=gcEureka(c);if(!id){toast('Nobody there is ready for a new idea yet.');return false}return c.n+' understood '+TECH[id].n.toLowerCase()+'!'},
+ find:(x,y)=>{const c=gcNear(x,y,5,c=>c.age>=9)[0];if(!c)return false;c.sk.c=Math.min(1,(c.sk.c||0)+.08);const M=S.mat||{};const ks=Object.keys(M);for(const k of ks.sort(()=>Math.random()-.5).slice(0,2))M[k]+=rnd(3,8);S.res=(S.res||0)+10;addMem(c,{k:'life',tx:'The light led my feet to good stone.',c:.8});return c.n+' found good stone and materials.'},
+ alchemy:()=>{const cs=S.cit.filter(c=>(c.sk.l||0)>.25||c.job==='storyteller'||c.job==='elder');for(const c of cs){c.insp=S.clock+150;c.inspG=1}return cs.length+' keepers of lore are inspired.'},
+ avatar_tech:()=>{const cs=S.cit.filter(c=>c.age>=12).sort((a,b)=>mind(b)-mind(a));let n=0,got=[];for(const c of cs){if(n>=2)break;const id=gcEureka(c);if(id){n++;got.push(TECH[id].n)}}S.gc.inv=S.clock+720;gcApply();return got.length?'Invented: '+got.join(', '):'Progress quickens.'},
+ seedvision:(x,y)=>{S.gc.seed=S.clock+480;for(const c of gcNear(x,y,5)){c.insp=S.clock+120;c.inspG=1}gcApply();return S.kn.agri?'The fields remember your vision.':'Foragers dream of planting seeds.'},
+ greatharvest:()=>{gcFood(S.cit.length*6);return'The stores fill.'},
+ wilds:()=>{gcFood(S.cit.length*4);return'Game and roots swell around the camp.'},
+ bountiful:()=>{S.t.rain=Math.max(S.t.rain||0,60);gcFood(S.cit.length*1.5);return'A soft rain fills the baskets.'},
+ feast:()=>{S.hap=clamp(S.hap+10,0,100);gcMood(S.cit,8);gcFood(-S.cit.length);chron('🍖 The people held a feast of plenty.',0);return'A great feast.'},
+ avatar_harvest:()=>{gcFood(S.cit.length*15);for(const c of S.cit)if(c.nd)c.nd.h=1;return'The horn of plenty pours.'},
+ match:(x,y)=>{const single=c=>c.age>=17&&c.age<=45&&!Object.values(c.kin).includes('spouse');const cs=gcNear(x,y,6,single);for(const a of cs){const b=cs.find(o=>o!==a&&o.g!==a.g&&!a.kin[o.id]);if(b){link(a,b,'spouse','spouse',.9);a.rel[b.id]=1;b.rel[a.id]=1;chron(`💕 ${a.n} and ${b.n} became a pair, and built their shelter side by side.`,1);return a.n+' and '+b.n+' fell in love.'}}toast('No two free hearts there.');return false},
+ bond:(x,y)=>{const cs=gcNear(x,y,5);for(const a of cs)for(const b of cs)if(a!==b)a.rel[b.id]=Math.min(1,(a.rel[b.id]||0)+.3);gcMood(cs,4);return'Hearts draw close.'},
+ fertility:()=>{const n0=S.cit.length;try{birth()}catch(e){}if(S.cit.length>n0)return'A child is born!';toast('No couple ready for a child.');return false},
+ mend:(x,y)=>{const cs=gcNear(x,y,6);let n=0;for(const a of cs)for(const id in a.rel)if(a.rel[id]<0){a.rel[id]=Math.min(.2,a.rel[id]+.4);n++}gcMood(cs,3);return n?'Old wounds close.':'There were no rifts to mend.'},
+ openarms:()=>{const R=gcRiv();if(!R)return false;R.grv=0;return'The rivals\' anger melts.'},
+ avatar_love:()=>{for(const a of S.cit)for(const id in a.kin)if(a.kin[id]==='spouse')a.rel[id]=1;gcMood(S.cit,20);try{birth();birth()}catch(e){}return'Every bond deepens.'},
+ festival:()=>{gcMood(S.cit,15);S.hap=clamp(S.hap+10,0,100);gcFood(-S.cit.length*.8);chron('🎉 A festival filled the night with music and dancing.',1);return'A festival begins!'},
+ ferment:()=>{S.gc.ferm=S.clock+480;gcApply();if(S.kn.ferment){S.hap=clamp(S.hap+6,0,100);gcMood(S.cit,6)}return S.kn.ferment?'A merry evening of brew.':'Someone will soon notice fruit turning sweet and strange.'},
+ muse:(x,y)=>{S.gc.muse=S.clock+480;const cs=gcNear(x,y,6,c=>c.age>=9);for(const c of cs){c.insp=S.clock+120;c.inspG=1}gcApply();return'The muse stirs.'},
+ masterpiece:()=>{S.hap=clamp(S.hap+20,0,100);const c=pick(S.cit.filter(c=>c.age>12));if(c)chron(`🖼️ ${c.n} made ${S.kn.art?'a painting':'a carving'} so beautiful that people came from every fire to see it.`,1);return'A masterpiece!'},
+ avatar_pleasure:()=>{for(const c of S.cit)c.mood=100;S.hap=clamp(S.hap+20,0,100);for(const c of S.cit)if(c.job==='storyteller'||(c.sk.l||0)>.3){c.insp=S.clock+150;c.inspG=1}chron('🎊 A Grand Revel: songs, dances and stories that will be remembered for generations.',1);return'A Grand Revel!'},
+ pestilence:(x,y)=>{const z=classify(x,y);if(z==='rival'){const R=gcRiv();if(!R)return false;gcSickR(R,.35,0);return'Sickness enters the rival camp.'}const cs=gcNear(x,y,3);let n=0;for(const c of cs)if(Math.random()<.6&&bodyCatch(c,Math.random()<.5?'dysen':'cold',1))n++;return n?n+' fall ill.':'No one there caught it.'},
+ plaguewind:()=>{const R=gcRiv();if(!R)return false;const[n,d]=gcSickR(R,.25,.2);return n+' rivals fall ill'+(d?', '+d+' die':'')+'.'},
+ immunity:(x,y)=>{const cs=gcNear(x,y,4.5);for(const c of cs){c.im=c.im||{};for(const id in DZ)c.im[id]=1;const b=c.bd;if(b)for(const k in b.dz)if(!b.dz[k].on)delete b.dz[k]}return cs.length+' are protected.'},
+ cure:(x,y)=>{const r0=POW_R.heal;POW_R.heal=7;let n=0;try{n=bodyHealCast(x,y)}finally{POW_R.heal=r0}return n?n+' are cured.':'No one there was sick.'},
+ palemark:()=>{const R=gcRiv();if(!R)return false;const L=typeof rzLeader==='function'?rzLeader(R):null;if(L)L.sick=S.clock+360;gcSickR(R,.12,0);return'A pale mark falls on the rival leader.'},
+ avatar_disease:()=>{const R=gcRiv();if(R)gcSickR(R,.4,.2);for(const c of S.cit){const b=c.bd;if(b)for(const k in b.dz)delete b.dz[k]}return'The Pale Rider passes.'},
+ reap:()=>{const R=gcRiv();if(!R)return false;const ws=R.ag.filter(a=>a.age>=16&&a.age<=50).sort(()=>Math.random()-.5).slice(0,Math.random()<.5?1:2);for(const a of ws)rzDie(a,'war');return ws.length+' rival warrior'+(ws.length>1?'s':'')+' fall.'},
+ omendeath:()=>{if(!gcRiv())return false;S.gc.omen2=S.clock+480;return'Crows circle the rival camp.'},
+ ancestors:(x,y)=>{const cs=gcNear(x,y,5);gcMood(cs,10);for(const c of cs){if(c.b)c.b.e=(c.b.e||0)+.1;addMem(c,{k:'saw',tx:'The ancestors came to me in the night, and they were at peace.',c:.9})}return'The ancestors visit.'},
+ dread:()=>{S.fear=(S.fear||0)+12;const R=gcRiv();if(R)R.aw=Math.max(0,R.aw-.15);S.gc.dread=S.clock+480;return'Dread of you spreads far.'},
+ avatar_death:()=>{const R=gcRiv();let n=0;if(R)for(const a of R.ag.slice())if(a.age>=14&&Math.random()<.1){rzDie(a,'war');n++}S.gc.soul3=S.clock+720;return n+' rivals fall; death feeds you.'}};
+function gcPowReg(){/* register unlocked class powers as POW entries so the normal arming flow works */for(const k in POW)if(k.startsWith('c_')&&!(gcDef()&&gcDef().tree.some(n=>n.fx.pow===k.slice(2)&&S.gc.nodes[n.id])))delete POW[k];
+ const d=gcDef();if(!d)return;for(const nd of d.tree){const p=nd.fx.pow;if(!p||!S.gc.nodes[nd.id])continue;const P=GCP[p];POW['c_'+p]={n:P.n,e:P.e,c:P.c,g:P.riv?0:1,cd:P.cd,cls:1};if(typeof POW_R!=='undefined')POW_R['c_'+p]=P.r||3}}
+if(typeof cast==='function'){const _c21=cast;cast=function(id,tx,ty){if(id&&String(id).startsWith('c_')&&POW[id]){const p=POW[id],k=id.slice(2);if(!S||S.dead)return false;
+  if(S.cd[id]>0){toast(p.n+' recharging ('+Math.ceil(S.cd[id])+'s)');return false}if(S.energy<p.c){toast('⚡ Not enough divine energy');return false}
+  if(tx==null){tx=VX;ty=VY}const P=GCP[k];if(P.own&&classify(tx,ty)==='rival'){toast('Use this on your own people.');return false}
+  let r=false;GC_POWT=S.clock;try{r=GCF[k](tx,ty)}catch(e){console.warn('gc pow',k,e);r=false}if(r===false)return false;
+  S.energy-=p.c;S.cd[id]=p.cd;S.gact=S.gact||[];S.gact.push({k:id,t:S.clock,tx:p.n.toLowerCase()});if(S.gact.length>14)S.gact.shift();
+  try{FX.push({k:'beam',x:tx,y:ty,t:0,d:1,c:gcDef().col});burst(tx,ty,12,gcDef().col)}catch(e){}if(typeof r==='string')toast(p.e+' '+r);try{if(typeof u14Log==='function')u14Log(id)}catch(e){}derive();updateUI();return true}
+ return _c21.apply(this,arguments)}}
+/* ---------- devotion hooks: real sim events by the god's own people ---------- */
+function gcAll(fn){const g=gcS();if(g&&g.id)fn(g.id)}
+const gcIs=(k)=>{const g=S&&S.gc;return g&&g.id===k};
+if(typeof lifeDiscover==='function'){const _ld21=lifeDiscover;lifeDiscover=function(c,id,how,god){const had=S.kn[id]&&!S.kn[id].lost;const r=_ld21.apply(this,arguments);try{if(!had&&S.cit.includes(c)){const T=TECH[id],nm=T.n;
+  gcXP('tech',8+4*(T.e||0),`${c.n} discovered ${nm.toLowerCase()}`,'disc:'+id);
+  if(GC_WEAP.includes(id))gcXP('war',25,`${c.n} discovered a weapon: ${nm.toLowerCase()}`,'weap:'+id);else if(GC_TACT.includes(id))gcXP('war',15,`Your people learned a way of fighting: ${nm.toLowerCase()}`,'tact:'+id);
+  if(id==='agri')gcXP('harvest',40,'Your people discovered agriculture','agri');else if(GC_FOOD.includes(id))gcXP('harvest',15,`A new food craft: ${nm.toLowerCase()}`,'food:'+id);
+  if(GC_ART.includes(id))gcXP('pleasure',20,`A new art: ${nm.toLowerCase()}`,'art:'+id);if(GC_MED.includes(id))gcXP('disease',15,`Healers learned ${nm.toLowerCase()}`,'med:'+id);
+  if(id==='burial')gcXP('death',30,'Your people began to bury their dead with rites','burial:tech');if(GC_PEACE.includes(id))gcXP('peace',22,`A craft of peace: ${nm.toLowerCase()}`,'pc:'+id);if(id==='midwife')gcXP('love',12,'Midwives now help mothers','midwife')}}catch(e){console.warn('gc disc',e)}return r}}
+if(typeof lifeLearn==='function'){const _ll21=lifeLearn;lifeLearn=function(c,id,from,how){const r=_ll21.apply(this,arguments);try{if(r!==false&&S.cit.includes(c)){if(GC_WEAP.includes(id)||GC_TACT.includes(id))gcXP('war',2,'Warriors trained with new weapons','train');gcXP('tech',.6,'Knowledge was passed on','teach')}}catch(e){}return r}}
+if(typeof rzRec==='function'){const _rr21=rzRec;rzRec=function(by,res,att,dfn,why){const r=_rr21.apply(this,arguments);try{const ratio=att.tot/Math.max(.1,dfn.tot),nm=typeof rzNm==='function'?rzNm():'rivals';S.gc&&(S.gc.lastWar=S.clock);
+  if(by==='p'){if(res.win==='a'){const odds=clamp(1/ratio,.6,2.5);gcXP('war',30*odds,`Your warriors won a raid against the ${nm}${odds>1.2?' against the odds':''}`,'win');}else gcXP('war',6,`Your warriors were beaten back by the ${nm}, but they fought`,'loss')}
+  else{if(res.win!=='a'){const odds=clamp(ratio,.6,2.5);gcXP('war',25*odds,`Your people drove off a raid by the ${nm}`,'win:def')}else gcXP('war',5,`The ${nm} raided you; your people fought back`,'defend:lost')}
+  const theirs=by==='p'?res.lb:res.la,ours=by==='p'?res.la:res.lb;if(theirs>0){gcXP('war',2.5*theirs,`${theirs} enemy warrior${theirs>1?'s':''} fell`,'kills');gcXP('death',2*theirs,`${theirs} died in battle`,'death:war')}if(ours>0)gcXP('death',1.5*ours,'Your fighters bled for the tribe','death:war2')}catch(e){console.warn('gc war',e)}return r}}
+if(typeof rzSide==='function'){const _rs21=rzSide;rzSide=function(P,att,ids){const o=_rs21.apply(this,arguments);try{const g=S.gc;if(!g||!g.id||!o||!o.n)return o;
+  if(P){let m=GCX.battle||0;if(g.frenzy>S.clock)m+=.2;if(g.avW>S.clock)m+=.3;if(!att&&g.sanct>S.clock)m+=.2;if(g.champ&&citById(g.champ))m+=.05;m=Math.min(m,.45);if(m>0){o.tot*=1+m;o.mor=Math.min(1.35,o.mor*(1+m/2))}}
+  else{let m=GCX.rivmor||0;if(g.omen>S.clock)m+=.15;if(g.omen2>S.clock)m+=.2;if(g.avW>S.clock)m+=.15;m=Math.min(m,.4);if(m>0){o.tot*=1-m;o.mor=Math.max(.5,o.mor*(1-m/2))}}}catch(e){}return o}}
+if(typeof rzDecide==='function'){const _rd21=rzDecide;rzDecide=function(){const g=S&&S.gc;if(g&&g.id){if(g.sanct>S.clock)return;const p=Math.min(.7,(GCX.noRaid||0)+(g.dread>S.clock?.4:0));if(p>0&&Math.random()<p)return}return _rd21.apply(this,arguments)}}
+if(typeof removeCit==='function'){const _rc21=removeCit;removeCit=function(c,cause){const own=S&&S.cit.includes(c);const kin=own?Object.keys(c.kin||{}).map(id=>citById(+id)).filter(Boolean):[];const kn=own?(c.kn||[]).slice():[];const r=_rc21.apply(this,arguments);
+  try{if(own&&cause!=='test'&&S.gc&&S.gc.id){const dz=/disease|epidemic|infection|fever|plague|pox|sick/.test(String(cause));gcXP('death',5,`${c.n} died${dz?' of sickness':''}`,'death');if(dz)gcXP('disease',4,`${c.n} was taken by sickness`,'epideath');
+   const soul=(GCX.soul||0)*(S.gc.soul3>S.clock?3:1);if(soul){try{S.energy=Math.min(derive().eMax,S.energy+soul)}catch(e){}}
+   if(GCX.passing)gcMood(kin,8);if(GCX.whisper&&kin.length&&kn.length&&Math.random()<.6){const k=pick(kin.filter(x=>x.age>8)||kin);const id=kn.find(t=>k&&!k.kn.includes(t)&&canLearn(k,t));if(k&&id){lifeLearn(k,id,null,'dream');addMem(k,{k:'saw',tx:`${c.n} whispered to me from the dark how to do ${TECH[id].n.toLowerCase()}.`,c:.9})}}}}catch(e){console.warn('gc death',e)}return r}}
+if(typeof bodyCatch==='function'){const _bc21=bodyCatch;bodyCatch=function(c,id,force){const r=_bc21.apply(this,arguments);try{if(r&&S.cit.includes(c)&&id!=='cold')gcXP('disease',1.5,`${c.n} caught ${DZ[id].n}`,'infect')}catch(e){}return r}}
+if(typeof bdHist==='function'){const _bh21=bdHist;bdHist=function(c,tx){const r=_bh21.apply(this,arguments);try{if(/^Recovered from/.test(tx)&&S.cit.includes(c)){const cold=/chest cold/.test(tx);gcXP('disease',cold?.6:4,`${c.n} survived ${tx.slice(15)}`,cold?'surv:cold':'surv')}}catch(e){}return r}}
+if(typeof chooseEvent==='function'){const _ce21=chooseEvent;chooseEvent=function(i){const ev=S&&S.ev?S.ev.id:null;const r=_ce21.apply(this,arguments);try{
+  if(ev==='sacrifice'){if(i===0){gcXP('death',20,'Hunters offered a sacrifice on the altar','sacr');gcXP('harvest',5,'The best kill was offered','sacr:h');gcXP('war',3,'Hunters offered blood before the hunt','sacr:w')}else if(i===1){gcXP('peace',8,'You refused a sacrifice; your people marvel at your kindness','kind');gcXP('love',3,'Kindness from the sky','kind:l')}else{gcXP('pleasure',12,'The offering became a feast for all','fest:sacr');gcXP('harvest',6,'A feast of the hunt','feast')}}
+  else if(ev==='festival'){if(i===0){gcXP('pleasure',25,'Your people held a festival in your honour','fest');gcXP('love',4,'Couples danced at the festival','fest:l')}else if(i===2)gcXP('pleasure',10,'Everyone came to the festival','fest:m')}
+  else if(ev==='feud'){if(i===0)gcXP('peace',10,'A feud was judged fairly','judge');else if(i===2){gcXP('death',8,'Both feuding clans were struck down','death:feud');gcXP('war',4,'Blood was shed over land','feud')}}}catch(e){}return r}}
+/* chronicle lines are the sim's own record of what happened: classify them */
+if(typeof chron==='function'){const _ch21=chron;chron=function(m,imp){const r=_ch21.apply(this,arguments);try{if(S&&S.gc&&S.gc.id&&typeof m==='string')gcChron(m)}catch(e){}return r}}
+function gcChron(m){const rn=typeof rzNm==='function'?rzNm():'@@';const riv=rn&&m.indexOf('The '+rn)>=0&&!/Your warriors/.test(m);if(riv)return;const e=m.slice(0,3);
+ if(/^🤝 The .* became allies/.test(m))gcXP('peace',30,'Two peoples became allies','ally');else if(/^🤝 .*(Traders|traders)/.test(m))gcXP('peace',12,'Traders came and went in peace','trade');else if(/^🤝 .* learned /.test(m)){gcXP('peace',6,'Your people learned from another tribe','trade:learn');gcXP('tech',5,'Knowledge came from strangers','learn:tribe')}
+ else if(/^💕/.test(m))gcXP('love',15,m.replace(/^💕 /,'').replace(/, and built.*$/,''),'pair');else if(/^👶/.test(m))gcXP('love',12,m.replace(/^👶 /,''),'birth');
+ else if(/^⚰️/.test(m)){if(/cairn|buried|grave|rite|mourned/.test(m))gcXP('death',6,'A funeral rite was held','burial')}
+ else if(/^🤒/.test(m)){gcXP('disease',25,m.replace(/^🤒 /,''),'epi')}
+ else if(/^🩺/.test(m)){gcXP('disease',5,'Healers fought the sickness','heal:dz');gcXP('peace',4,'Someone cared for the sick','heal')}
+ else if(/drove a herd|brought down/.test(m)){const kg=+(m.match(/(\d+) kg/)||[0,0])[1];gcXP('harvest',4+Math.min(12,kg/20),'A good hunt'+(kg?': '+kg+' kg of meat':''),'hunt');if(GCX.hunt&&kg)gcFood(Math.min(kg*GCX.hunt*.5,S.cit.length*2));if(/shared out equally/.test(m))gcXP('peace',3,'The meat was shared equally','share')}
+ else if(/^🦭|^🐟|^🪤|^🕳️ A /.test(m))gcXP('harvest',4,'A good catch','fish');else if(/^🪵/.test(m))gcXP('harvest',8,'Your people built a trap that feeds many','weir');
+ else if(/^🏡/.test(m))gcXP('harvest',30,'Your people settled down to farm','settle');
+ else if(/^🗣️ The tale grows/.test(m))gcXP('pleasure',8,'A story grew in the telling','story');
+ else if(/^📖 .* taught /.test(m))gcXP('tech',1.5,m.replace(/^📖 /,''),'teach');
+ else if(/^🔍/.test(m))gcXP('tech',8,'A hidden deposit was found','find');else if(/^⚛️/.test(m))gcXP('tech',15,m.replace(/^⚛️ /,'').replace(/!.*$/,''),'el');
+ else if(/^🩹 .* wounded fighting off/.test(m))gcXP('war',5,'Your people fought off an attack','defend');
+ else if(/^⚔️ .* led \d+ warriors out of/.test(m))gcXP('war',3,'Rivals marched against you','raid');
+ else if(/^🎉|^🍖|^🎊/.test(m))gcXP('pleasure',m[0]==='🍖'?10:25,m.replace(/^\S+ /,''),'fest');else if(/^🖼️/.test(m))gcXP('pleasure',15,'A masterpiece was made','art:mp');
+ else if(/^🤢|^☠️/.test(m))gcXP('disease',3,'Someone fell ill','poison');
+ else if(/^🕯️ A religion is born/.test(m)){const d=gcDef();const f=(S.fa||[])[S.fa.length-1];if(f&&d.nat.includes(f.nat))gcXP(S.gc.id,20,`A new faith sees you as ${NAT[f.nat]}, fitting your domain`,'faith')}}
+/* ---------- sampler: steady devotion and passive auras ---------- */
+let GC_T=0,GC_TB=0;
+function gcSample(){const g=gcS();if(!g||!g.id||!S.cit.length)return;const W=gcWorship(true);gcApply();const cs=S.cit,n=cs.length,k=g.id;
+ const acts={};for(const c of cs)acts[c.act]=(acts[c.act]||0)+1;const sick=cs.filter(c=>c.bd&&Object.values(c.bd.dz||{}).some(z=>z.on)).length;const avgM=cs.reduce((s,c)=>s+(c.mood||50),0)/n;
+ if(k==='war'){if(acts.hunt)gcXP('war',.08*acts.hunt,'Hunters trained their aim','drill')}
+ if(k==='peace'){const last=Math.max(g.lastWar||0,(S.rc&&S.rc.war&&S.rc.war[0]&&S.rc.war[0].t)||0,g.t0||0);if(S.clock-last>480)gcXP('peace',2,'Days pass without violence','peace');if(acts.care||acts.heal)gcXP('peace',.4*((acts.care||0)+(acts.heal||0)),'Your people cared for each other','care')}
+ if(k==='tech'){if(acts.craft)gcXP('tech',.15*acts.craft,'Crafters honed their skills','craft');for(const c of cs)if((c.sk.c||0)>.8&&!c.gcM){c.gcM=1;gcXP('tech',5,`${c.n} became a master crafter`,'master')}}
+ if(k==='harvest'){if(S.food>n*4)gcXP('harvest',.7,'The stores are full','surplus');const w=(acts.farm||0)*.2+(acts.forage||0)*.05+(acts.fish||0)*.08;if(w)gcXP('harvest',w,'Your people worked the land','work')}
+ if(k==='love'){const pairs=cs.filter(c=>Object.values(c.kin).includes('spouse')).length/2,kids=cs.filter(c=>c.age<12).length;gcXP('love',.06*pairs+.02*kids,'Families held together','family');if(acts.care)gcXP('love',.3*acts.care,'Children and elders were cared for','care')}
+ if(k==='pleasure'){if(avgM>58)gcXP('pleasure',3*(avgM-55)/20,'The camp is content and comfortable','joy');const a=(acts.story||0)*1+(acts.play||0)*.5;if(a)gcXP('pleasure',a,'Stories and games by the fire','play')}
+ if(k==='disease'){if(sick)gcXP('disease',.3*sick,'Sickness walks among your people','sick');if(sick&&acts.pray)gcXP('disease',.25*acts.pray,'The sick pray to you in fear','fearpray');if(sick&&acts.heal)gcXP('disease',.3*acts.heal,'Healers fight the sickness','heal:dz')}
+ if(k==='death'){if(acts.mourn)gcXP('death',.4*acts.mourn,'The living mourn their dead','mourn');const anc=cs.filter(c=>c.act==='pray'&&c.mem.some(m=>m.k==='loss')).length;if(anc)gcXP('death',.25*anc,'Prayers for the ancestors','ancest');
+  let cult=0;for(const f of S.fa||[]){if(f.nat!=='w'&&f.nat!=='d')continue;const fol=cs.filter(c=>c.b&&c.b.f===f.id).length;if(fol>=3){cult+=fol;if(!f.gcCult){f.gcCult=S.clock;chron(`⚰️ The followers of ${f.nm} began to honour the dark one with grave offerings: a death cult, by their own choice.`,1)}}}if(cult)gcXP('death',.08*cult,'A death cult keeps its rites','cult')}
+ // auras (bounded, believable)
+ const X=GCX;if(X.mood)for(const c of cs)c.mood=clamp((c.mood||50)+X.mood,0,100);if(X.hap)S.hap=clamp(S.hap+X.hap*.5,0,100);if(X.food&&S.food>0)gcFood(Math.min(S.food*X.food,n*.5));
+ if(X.floor)for(const c of cs)if(c.mood<X.floor)c.mood+=2;if(X.safe)for(const c of cs)if(c.nd)c.nd.s=Math.min(1,c.nd.s+X.safe);
+ if(X.care||X.careKid||X.careOld||X.careHurt)for(const c of cs){const b=c.bd;if(!b)continue;const sk=Object.values(b.dz||{}).some(z=>z.on),hurt=(b.inj||[]).length>0;if((X.care&&sk)||(X.careKid&&c.age<10&&sk)||(X.careOld&&c.age>55&&sk)||(X.careHurt&&hurt))b.care=Math.max(b.care||0,S.clock+40)}
+ if(X.rel)for(const c of cs)for(const id in c.rel){const v=c.rel[id];c.rel[id]=v<0?Math.min(0,v+X.rel*3):Math.min(1,v+X.rel)}
+ if(X.skill)for(const c of cs)if(c.age>12)for(const s in X.skill)c.sk[s]=Math.min(1,(c.sk[s]||0)+X.skill[s]);
+ if(X.teach&&Math.random()<Math.min(.9,X.teach*n/3)){const a=pick(cs.filter(c=>c.age>8));const o=pick(cs.filter(c=>c!==a&&c.kn.length));if(a&&o){const id=o.kn.find(t=>!a.kn.includes(t)&&canLearn(a,t));if(id)lifeLearn(a,id,o,'taught')}}
+ if(X.births&&Math.random()<X.births)try{birth()}catch(e){}
+ if(X.fear&&sick)S.fear=(S.fear||0)+X.fear;
+ const R=gcRiv();if(R){if(X.grv)R.grv=Math.max(0,(R.grv||0)-X.grv);if(X.miasma&&Math.random()<.12)gcSickR(R,.06,0)}
+ gcUIDirty=true}
+if(typeof planetTick==='function'){const _pt21=planetTick;planetTick=function(dt){_pt21.apply(this,arguments);try{if(!S||!S.lv9)return;GC_T+=dt;if(GC_T>=20){GC_T=0;gcSample();const q=S.gc,bits=(q.seed>S.clock?1:0)|(q.ferm>S.clock?2:0)|(q.muse>S.clock?4:0)|(q.inv>S.clock?8:0);if(bits!==GC_TB){GC_TB=bits;gcApply()}}}catch(e){console.warn('gc sample',e)}}}
+/* ---------- UI: class select, Class & Skills panel, Powers section, God Stats card ---------- */
+const GC_CSS=`#gcSel,#gcTree{position:fixed;inset:0;z-index:60;background:radial-gradient(circle at 50% 0,#2b2060,#0b0820 70%);color:#f4ecff;font-family:system-ui,sans-serif;overflow-y:auto;padding:calc(8px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom))}
+body[data-art=toon] #gcSel,body[data-art=toon] #gcTree{background:radial-gradient(circle at 50% 0,#6a3fc0,#2a1660 75%)}
+#gcSel h2,#gcTree h2{margin:2px 0 1px;text-align:center;font-size:20px;letter-spacing:.04em}#gcSel .sub{text-align:center;opacity:.8;font-size:12.5px;margin-bottom:10px}
+#gcSel .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;max-width:900px;margin:0 auto}
+#gcSel .cl{border-radius:14px;padding:7px 9px;background:#ffffff10;border:2px solid #ffffff22;text-align:left;color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:3px}
+body[data-art=toon] #gcSel .cl{border:3px solid #1d1240;background:#ffffff1c}
+#gcSel .cl.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 22%,transparent);box-shadow:0 0 18px color-mix(in srgb,var(--c) 50%,transparent)}
+#gcSel .cl .ic{font-size:24px;line-height:1}#gcSel .cl b{font-size:14.5px;color:var(--c)}#gcSel .cl small{font-size:11.5px;opacity:.85;line-height:1.3}
+#gcSel .det{max-width:900px;margin:10px auto 0;padding:10px 12px;border-radius:12px;background:#0006;font-size:12.5px;line-height:1.4;min-height:48px}
+#gcSel .go{display:block;margin:10px auto 0;font-size:16px;font-weight:800;padding:12px 26px;border-radius:14px;border:0;background:linear-gradient(#ffe7a0,#f3c45a);color:#2a1a00}#gcSel .go:disabled{opacity:.4}
+#gcTree .hd{display:flex;align-items:center;gap:8px;max-width:760px;margin:0 auto}#gcTree .hd .ic{font-size:30px}#gcTree .hd .nm{flex:1}#gcTree .hd b{font-size:16px}#gcTree .x{border:1px solid #ffd77a;background:#0005;color:#ffd77a;border-radius:12px;padding:6px 12px;font-weight:700}
+#gcTree .xpb{max-width:760px;margin:8px auto;height:10px;border-radius:5px;background:#0006;overflow:hidden}#gcTree .xpb i{display:block;height:100%;background:var(--c)}
+#gcTree .meta{max-width:760px;margin:0 auto;font-size:12px;opacity:.9;display:flex;flex-wrap:wrap;gap:6px 14px}
+#gcTree .tw{position:relative;max-width:760px;margin:10px auto 0}#gcTree svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#gcTree .row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;position:relative}#gcTree .row.one{grid-template-columns:1fr;justify-items:center}
+#gcTree .bh{text-align:center;font-size:11px;font-weight:700;letter-spacing:.06em;opacity:.75;text-transform:uppercase}
+#gcTree .nd{position:relative;z-index:1;border-radius:12px;padding:6px 4px;min-height:58px;text-align:center;background:#1a1438;border:2px solid #ffffff22;color:inherit;font-size:11px;line-height:1.2;width:100%;max-width:220px}
+body[data-art=toon] #gcTree .nd{background:#3b2a7a;border:3px solid #1d1240}
+#gcTree .nd .e{font-size:20px;display:block}#gcTree .nd .c{display:block;font-size:10px;opacity:.8;margin-top:2px}
+#gcTree .nd.got{border-color:var(--c);background:color-mix(in srgb,var(--c) 30%,#140f2c);box-shadow:0 0 10px color-mix(in srgb,var(--c) 45%,transparent)}#gcTree .nd.can{border-color:#ffd77a;animation:gcp 1.4s infinite}#gcTree .nd.lock{opacity:.45;filter:grayscale(.6)}
+@keyframes gcp{50%{box-shadow:0 0 14px #ffd77a99}}
+#gcTree .info{max-width:760px;margin:6px auto;padding:10px;border-radius:12px;background:#0007;font-size:12.5px;line-height:1.4;min-height:40px}#gcTree .info button{margin-top:6px;border:0;border-radius:10px;padding:8px 14px;font-weight:800;background:linear-gradient(#ffe7a0,#f3c45a);color:#2a1a00}
+#gcTree .log{max-width:760px;margin:8px auto;font-size:12px;line-height:1.45}#gcTree .log div{display:flex;gap:8px;border-bottom:1px solid #ffffff12;padding:3px 0}#gcTree .log b{color:var(--c);min-width:50px;text-align:right}
+.gcCard .gcBar{height:7px;border-radius:4px;background:#0003;overflow:hidden;margin:4px 0}.gcCard .gcBar i{display:block;height:100%}.gcCard button{margin-top:6px}
+.pwCls{grid-column:1/-1;font-size:11px;font-weight:800;letter-spacing:.05em;opacity:.8;margin:6px 2px 0}`;
+function gcCSS(){if(!document.getElementById('gcCSS')){const st=document.createElement('style');st.id='gcCSS';st.textContent=GC_CSS;document.head.appendChild(st)}}
+function gcSelect(cb,resume){gcCSS();let el=$('gcSel');if(!el){el=document.createElement('div');el.id='gcSel';document.body.appendChild(el)}el.style.display='';let sel=null;
+ el.innerHTML=`<h2>${resume?'Your world awaits a domain':'Choose your divinity'}</h2><div class="sub">${resume?'Gods now have domains. Pick yours once; your existing world carries on.':'All base powers stay yours. Your class adds a skill tree that only grows when your people worship you through its domain.'}</div>
+ <div class="grid">${GC_IDS.map(k=>{const d=GCL[k];return`<button class="cl" data-k="${k}" style="--c:${d.col}"><span class="ic">${d.e}</span><b>${d.n}</b><small>${d.d}</small></button>`}).join('')}</div><div class="det" id="gcDet">Tap a class to read how it plays.</div><button class="go" id="gcGo" disabled>Choose a class</button>`;
+ el.querySelectorAll('.cl').forEach(b=>b.onclick=()=>{try{ac()}catch(e){}sel=b.dataset.k;el.querySelectorAll('.cl').forEach(x=>x.classList.toggle('on',x===b));const d=GCL[sel];$('gcDet').innerHTML=`<b style="color:${d.col}">${d.e} ${d.n}</b> · branches: ${d.br.join(' · ')}<br>${d.play}<br><small>Capstone: ${d.tree[d.tree.length-1].e} ${d.tree[d.tree.length-1].n}</small>`;const g=$('gcGo');g.disabled=false;g.textContent=`Become the ${d.n}`});
+ $('gcGo').onclick=()=>{if(!sel)return;el.style.display='none';cb(sel)}}
+function gcSetClass(k){const g=gcS();g.id=k;g.t0=S.clock;g.lastWar=S.clock;gcApply();gcPowReg();try{chron(`${GCL[k].e} You became the ${GCL[k].n}. Your people do not know it yet; they will judge you by what you do.`,1)}catch(e){}try{buildPowers();updateUI()}catch(e){}gcCard(true)}
+/* new world: pick a class first */
+(function(){const b=$('contBtn');if(!b)return;const old=b.onclick;b.onclick=function(ev){const r=old.call(this,ev);try{const ask=()=>{if(!S||!S.lv9&&!S.cit){return}const g=gcS();if(!g.id&&!g.asked){g.asked=1;gcSelect(k=>gcSetClass(k),true)}};setTimeout(ask,700)}catch(e){}return r}})();
+(function(){const b=$('beginBtn');if(!b)return;const old=b.onclick;b.onclick=function(ev){if(window.__noClassPick)return old.call(this,ev);try{ac()}catch(e){}gcSelect(k=>{window.__gcPending=k;old.call(b,ev)})}})();
+if(typeof startGame==='function'){const _sg21=startGame;startGame=function(s,resume){const r=_sg21.apply(this,arguments);try{if(!S)return r;const g=gcS();if(!g.id&&window.__gcPending){gcSetClass(window.__gcPending);window.__gcPending=null}else if(g.id){gcApply();gcPowReg();try{buildPowers()}catch(e){}}
+  gcCard(true)}catch(e){console.warn('gc start',e)}return r}}
+if(typeof buildPowers==='function'){const _bp21=buildPowers;buildPowers=function(){_bp21.apply(this,arguments);try{const d=gcDef();if(!d||!S)return;const el=$('powers');if(!el)return;gcPowReg();const ids=Object.keys(POW).filter(k=>k.startsWith('c_'));
+  const h=document.createElement('div');h.className='pwCls';h.style.color=d.col;h.textContent=`${d.e} ${d.n.toUpperCase()} · ${ids.length?'class powers':'unlock powers in Class & Skills'}`;const hint=el.querySelector('.hint');el.insertBefore(h,hint||null);
+  for(const id of ids){const p=POW[id];const b=document.createElement('button');b.className='pw '+(p.g?'good':'bad');b.id='pw_'+id;b.style.borderColor=d.col;b.innerHTML=`<span class="em">${p.e}</span>${p.n}<span class="co">⚡${p.c}</span>`;b.onclick=()=>{try{ac()}catch(e){}HAND.on=false;S.pickChosen=false;if(armed===id)disarm();else armPower(id)};el.insertBefore(b,hint||null)}
+  const t=document.createElement('button');t.className='pw good';t.innerHTML=`<span class="em">⭐</span>Class & Skills<span class="co">${S.gc.sp?S.gc.sp+' pt':''}</span>`;t.onclick=()=>{try{ac()}catch(e){}gcTreeOpen()};el.insertBefore(t,hint||null)}catch(e){console.warn('gc powers',e)}}}
+function gcCard(force){gcCSS();const host=$('w14gsx');if(!host||!S)return;let c=$('gcCard');if(!c){c=document.createElement('div');c.className='card gcCard';c.id='gcCard';host.insertBefore(c,host.firstChild)}
+ const g=gcS(),d=gcDef();if(!d){c.innerHTML=`<h4>⭐ Class & Skills</h4><small>No domain chosen yet.</small><br><button class="btn" id="gcPick">Choose a class</button>`;$('gcPick').onclick=()=>gcSelect(k=>gcSetClass(k),true);return}
+ const W=gcWorship(),need=gcNeed(g.lvl);c.innerHTML=`<h4>${d.e} ${d.n} · level ${g.lvl}</h4><div class="gcBar"><i style="width:${Math.round(100*g.xp/need)}%;background:${d.col}"></i></div><small>${Math.floor(g.xp)}/${need} devotion · <b>${g.sp}</b> skill point${g.sp===1?'':'s'} · worship ×${W.wf.toFixed(2)} (${W.bel} believers) · domain fit ×${W.dom.toFixed(2)}</small>
+ <div style="font-size:11.5px;margin-top:4px;opacity:.9">${g.log.slice(0,3).map(l=>`+${l.x} ${l.tx.replace(/[<>]/g,'')}`).join('<br>')||'No devotion yet: your people must worship you through your domain.'}</div><button class="btn" id="gcOpen">⭐ Open Class & Skills</button>`;$('gcOpen').onclick=()=>gcTreeOpen()}
+let gcSelN=null;
+function gcTreeOpen(){gcCSS();let el=$('gcTree');if(!el){el=document.createElement('div');el.id='gcTree';document.body.appendChild(el)}el.style.display='';gcTreeDraw()}
+function gcTreeDraw(){const el=$('gcTree');if(!el||el.style.display==='none')return;const g=gcS(),d=gcDef();if(!d){el.style.display='none';gcSelect(k=>gcSetClass(k),true);return}
+ el.style.setProperty('--c',d.col);const W=gcWorship(),need=gcNeed(g.lvl),T=d.tree;
+ const nodeH=nd=>{const got=!!g.nodes[nd.id],can=!got&&gcCanUnlock(nd);return`<button class="nd ${got?'got':can?'can':'lock'}" data-id="${nd.id}"><span class="e">${nd.e}</span>${nd.n}<span class="c">${got?'✓ awakened':nd.c+' pt'}</span></button>`};
+ const root=T[0],cap=T[T.length-1];let rows=`<div class="row one">${nodeH(root)}</div><div class="row">${d.br.map(b=>`<div class="bh">${b}</div>`).join('')}</div>`;
+ for(let t=1;t<=4;t++)rows+=`<div class="row">${[0,1,2].map(b=>nodeH(T.find(n=>n.br===b&&n.t===t&&n!==root&&n!==cap))).join('')}</div>`;rows+=`<div class="row one">${nodeH(cap)}</div>`;
+ const top=Object.entries(g.src).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([k,v])=>`${k.split(':')[0]} ${Math.round(v)}`).join(' · ');
+ el.innerHTML=`<div class="hd"><span class="ic">${d.e}</span><div class="nm"><b>${d.n}</b><br><small>Level ${g.lvl} · ${g.sp} skill point${g.sp===1?'':'s'} to spend</small></div><button class="x" id="gcX">Close</button></div>
+ <div class="xpb"><i style="width:${Math.round(100*g.xp/need)}%"></i></div><div class="meta"><span>Devotion ${Math.floor(g.xp)}/${need}</span><span>Total ${Math.round(g.tot)}</span><span>Worship ×${W.wf.toFixed(2)} · ${W.bel}/${W.n} believe</span><span>Domain fit ×${W.dom.toFixed(2)}</span></div>
+ <div class="tw" id="gcTW"><svg id="gcSvg"></svg>${rows}</div><div class="info" id="gcInfo">Tap a skill to read it. Skills unlock top to bottom; the capstone needs two tier-3 skills.</div>
+ <h4 style="max-width:760px;margin:10px auto 2px">Recent devotion</h4><div class="log">${g.log.slice(0,14).map(l=>`<div><b>+${l.x}</b><span>${l.tx.replace(/[<>]/g,'')}</span></div>`).join('')||'<div><span>Nothing yet. Devotion comes only from what your people do in your domain, and grows with how many believe in you.</span></div>'}</div><div class="meta" style="margin-top:4px"><small>Top sources: ${top||'none yet'}</small></div>`;
+ $('gcX').onclick=()=>{el.style.display='none';try{buildPowers()}catch(e){}};
+ el.querySelectorAll('.nd').forEach(b=>b.onclick=()=>{gcSelN=b.dataset.id;gcInfo()});if(gcSelN)gcInfo();
+ requestAnimationFrame(gcLinks)}
+function gcInfo(){const nd=gcNode(gcSelN),I=$('gcInfo');if(!nd||!I)return;const g=gcS(),got=!!g.nodes[nd.id],can=gcCanUnlock(nd);const req=nd.req?(Array.isArray(nd.req)?'Needs: '+nd.req.map(r=>gcNode(r).n).join(', '):'Needs any 2 of: '+nd.req.any.map(r=>gcNode(r).n).join(', ')):'';
+ const P=nd.fx.pow?GCP[nd.fx.pow]:null;I.innerHTML=`<b>${nd.e} ${nd.n}</b> <small>(tier ${nd.t}, ${nd.c} pt)</small><br>${nd.d}${P?`<br><small>Power: ⚡${P.c} · recharge ${P.cd}s</small>`:''}<br><small>${req}</small><br>${got?'<b>✓ Awakened</b>':`<button id="gcBuy" ${can?'':'disabled style="opacity:.45"'}>${can?'Awaken ('+nd.c+' pt)':g.sp<nd.c?'Not enough points':'Locked'}</button>`}`;
+ const b=$('gcBuy');if(b&&can)b.onclick=()=>{try{ac()}catch(e){}if(gcUnlock(nd.id)){try{snd('good')}catch(e){}gcTreeDraw()}}}
+function gcLinks(){const tw=$('gcTW'),svg=$('gcSvg');if(!tw||!svg)return;const R=tw.getBoundingClientRect();const d=gcDef(),g=gcS();let h='';
+ const pos=id=>{const b=tw.querySelector(`.nd[data-id="${id}"]`);if(!b)return null;const r=b.getBoundingClientRect();return[r.left-R.left+r.width/2,r.top-R.top,r.top-R.top+r.height]};
+ for(const nd of d.tree){const rq=nd.req?(Array.isArray(nd.req)?nd.req:nd.req.any):[];const p=pos(nd.id);if(!p)continue;for(const r of rq){const q=pos(r);if(!q)continue;const on=g.nodes[r]&&g.nodes[nd.id];h+=`<line x1="${q[0]}" y1="${q[2]}" x2="${p[0]}" y2="${p[1]}" stroke="${on?d.col:'#ffffff40'}" stroke-width="${on?3:2}" ${on?'':'stroke-dasharray="4 4"'}/>`}}
+ svg.setAttribute('viewBox',`0 0 ${R.width} ${R.height}`);svg.innerHTML=h}
+setInterval(()=>{try{if(!S||!gcUIDirty)return;gcUIDirty=false;gcCard();const t=$('gcTree');if(t&&t.style.display!=='none'&&!t.contains(document.activeElement&&document.activeElement.id==='gcBuy'?document.activeElement:null))gcTreeDraw()}catch(e){}},1500);
+/* ---------- v20 brain: what the citizens perceive of the god's domain ---------- */
+const GC_PERC={war:['a god of war','You sense the light loves battle and strong arms.'],peace:['a god of peace','You sense the light wants people to live without fighting.'],tech:['a god of making and knowing','You sense the light loves new ideas and clever hands.'],harvest:['a god of plenty','You sense the light feeds the land and the herds.'],love:['a god of love','You sense the light cares about families and hearts.'],pleasure:['a god of joy and feasts','You sense the light loves song, art and celebration.'],disease:['a god of fevers and healing','You sense the light holds sickness in one hand and healing in the other.'],death:['a god of the dead','You sense the light walks with the dead; it is cold.']};
+function gcPerceived(){const g=S&&S.gc;if(!g||!g.id)return null;const W=gcWorship();return(W.fit>.25||W.nat>.4||g.lvl>=3)?g.id:null}
+if(typeof brainCtx==='function'){const _bx21=brainCtx;brainCtx=function(c,kind,extra){const P=_bx21.apply(this,arguments);try{const k=gcPerceived();if(k&&P.faith){P.faith.domain=GC_PERC[k][0];P.faith.domainTx=GC_PERC[k][1];P.faith.nature=(P.faith.nature?P.faith.nature+', ':'')+GC_PERC[k][0]}}catch(e){}return P}}
+if(typeof b20extra==='function'&&typeof BP!=='undefined'){const _be21=b20extra;b20extra=function(c,F,cm){const r=_be21.apply(this,arguments);try{const k=gcPerceived();if(k){r.dom=k;r.domTx=GC_PERC[k][0]}}catch(e){}return r};
+ const add=(pool,arr)=>{for(const a of arr)BP[pool].push(a)};
+ add('ask_god',[['gw','They say you are {domTx}. When the men sharpen spears, they look up at you.',F=>F.dom==='war'],['gp','They say you are {domTx}. Since you came, fewer fists are raised.',F=>F.dom==='peace'],['gt','You put new ideas in our heads. {domTx}, the elders call you.',F=>F.dom==='tech'],['gh','You fill the baskets. People call you {domTx}.',F=>F.dom==='harvest'],['gl','People say you are {domTx}. Every new pair at the fire thanks you.',F=>F.dom==='love'],['gx','When we sing and feast, we feel you smiling. {domTx}, they say.',F=>F.dom==='pleasure'],['gd','When the fever comes, we pray to you. You are {domTx}… are you angry, or testing us?',F=>F.dom==='disease'],['gm','You are {domTx}. I am afraid to say it out loud. Will you take me too?',F=>F.dom==='death']]);
+ add('ask_belief',[['dom','My people say you are {domTx}. I think they are right.',F=>!!F.dom]]);
+ add('ask_fear',[['dm','You. The dead belong to you.',F=>F.dom==='death'],['dd','The fever. And you, because the fever is yours.',F=>F.dom==='disease'],['dw','The next battle. You will want one.',F=>F.dom==='war']])}
+if(typeof meetOpen==='function'){const _mo21=meetOpen;meetOpen=function(c){const r=_mo21.apply(this,arguments);try{const k=gcPerceived();if(S.chosen&&(k==='death'||k==='disease'||k==='war')&&!S.chosen.gcF){S.chosen.gcF=1;chg('fear',k==='war'?.06:.12);meetHead&&meetHead()}}catch(e){}return r}}
+window.GOD21={GCL,gcS,gcXP,gcUnlock,gcSetClass,gcWorship,gcApply,gcSample,GCX:()=>GCX,gcEligible};
 
 loadLegacy();showStart();requestAnimationFrame(frame);
 window.__tg={get S(){return S},get D(){return D},get PPL(){return PPL},get RAID(){return RAID},get cam(){return cam},get MAP(){return MAP},get OCC(){return OCC},get FX(){return FX},get legacy(){return legacy},get armed(){return armed},get placing(){return placing},tick,worldUpdate,derive,cast,armPower,advance,canAdvance,civAction,catchUp,startGame,newState,spawnEvent,openEvent,chooseEvent,spawnRaid,resolveRaid,EVD,CIV,MOR,BLD,bList,bCost,bCount,canBuild,findSpot,placeBuilding,upgradeB,demolishB,selectB,startPlacing,confirmPlace,onTap,s2t,t2s,centerOn,zoomAt,bCenter,bAt,classify,newQuest,checkQuest,save,loadSave,setOff:v=>{off=v},draw,resize};
