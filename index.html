@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="tg-version" content="v22-rites">
+<meta name="tg-version" content="v23-events-gfx">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0e2a">
@@ -730,7 +730,7 @@ const EVD=[
   {t:'Put them to work',k:'order',f:()=>{gainRes(sec(15));addHap(-1);return'Labor for bread.'}},
   {t:'Banish them',k:'cruel',f:()=>{addFear(6);addHap(-3);return'The market is quiet.'}}]}
 ];
-const evById=id=>EVD.find(e=>e.id===id);
+let evById=id=>EVD.find(e=>e.id===id);
 function spawnEvent(){
  const m=MOR[S.moral];
  const pool=EVD.filter(e=>(!e.civ||e.civ===S.civ)&&(!e.min||S.era>=e.min)&&(!e.cond||e.cond())&&(!S.lastEv||e.id!==S.lastEv));
@@ -1019,7 +1019,7 @@ function draw(dt){
  drawFX(dt);if(typeof drawDivFX==='function')drawDivFX(dt);
  drawParts(dt);
  ctx.restore();
- if(NIGHT>.05){ctx.fillStyle='rgba(8,12,50,'+(NIGHT*.38).toFixed(3)+')';ctx.fillRect(0,0,CW,CH)}
+ if(!(typeof g23Post==='function'&&g23Post(dt))){if(NIGHT>.05){ctx.fillStyle='rgba(8,12,50,'+(NIGHT*.38).toFixed(3)+')';ctx.fillRect(0,0,CW,CH)}}
  if(S.t.plague>0){ctx.fillStyle='rgba(120,220,60,.10)';ctx.fillRect(0,0,CW,CH)}
  if(typeof ecoWeatherFX==='function')ecoWeatherFX();
  if(S.t.rain>0){ctx.strokeStyle='rgba(180,210,255,.45)';ctx.lineWidth=1;ctx.beginPath();for(let i=0;i<45;i++){const x=((i*53+T*60)%(CW+40))-20,y=((i*37+T*340)%CH);ctx.moveTo(x,y);ctx.lineTo(x-4,y+11)}ctx.stroke()}
@@ -6569,7 +6569,7 @@ let TBUIT=0;function tbUI(){const host=$('rvTxt');if(!host||!S.tribes)return;let
 {const _r=rzResolve;rzResolve=function(mode,auto){const tb=S.raid&&S.raid.tb?tbById(S.raid.tb):null;if(tb&&tb.rz)return tbOnly(tb,()=>_r(mode,auto));return _r(mode,auto)}}
 {const _l=rzLaunch;rzLaunch=function(att,lead,u){const r=_l(att,lead,u);if(S.raid&&S.rc&&S.rc.tb)S.raid.tb=S.rc.tb;return r}}
 
-/* ===== v22-rites: realistic human movement =====
+/* ===== v23-events-gfx: realistic human movement =====
  Locomotion model (all lengths scale with each person's own v15 height H):
   - Segment lengths: Winter (2009) anthropometric fractions of H (thigh .245, shank .246, ankle .039, foot .152,
     hip→shoulder .288, upper arm .186, forearm .146, shoulder width .259, hip width .191).
@@ -8303,6 +8303,480 @@ if(typeof citHTML==='function'){const _ch22=citHTML;citHTML=function(c){let h=_c
 
 /* lesser pleasures: a new brew, plant, comfort or horn is worth less than a new art form */
 if(typeof lifeDiscover==='function'){const _ld22=lifeDiscover;lifeDiscover=function(c,id,how,god){const had=S.kn[id]&&!S.kn[id].lost;const r=_ld22.apply(this,arguments);try{if(!had&&R22T[id]&&!GC_ART.includes(id)&&S.cit.includes(c))gcXP('pleasure',8,`A new pleasure: ${TECH[id].n.toLowerCase()}`,'art:'+id)}catch(e){}return r}}
+
+/* ===================== v23-events data: class-tailored + biome/season/personality event templates =====================
+ tokens: {a}{b}{k}{o}{s}{h}{y} citizen names, {aT}/{bT} temperament word, {rel} what {b} is to {a}, {pl} home, {ss} season,
+ {g} what the people call their god, {an} a nearby animal, {rv} the rival band, {mem} recent memory, {dead} last buried.
+ choice: [label, moral kind, effects, result text(s), class XP]   effects: hap fear food res mood:a rel:ab sk:a.h pi:a sick:a heal:a kill:b leave:b join nud:key:t rv:hap rv:aw rv:food */
+const E23=[
+/* ---------------- WAR ---------------- */
+{id:"w_duel",c:"war",e:"🤺",t:["A challenge at the fire","Two spears, one insult"],n:"ab",x:["{a} and {b} have been circling each other since {mem}. Tonight {a} threw down a spear at {b}'s feet.","{b} called {a} a coward in front of everyone. {a}, {aT} as ever, wants to settle it with spears at dawn.","Words between {a} and {b} have turned to shoving. The band waits to see whether there will be blood."],
+ ch:[["Let them fight","cruel","fear+3 hap+1 sk:a.h+.03 sk:b.h+.03 rel:ab-.3",["They fought until {b} yielded. {a} walks taller; the whole band watched.","{a} won with a cut cheek and a grin. The young ones talk of nothing else."],14],["Make them hunt together","order","rel:ab+.3 food+4 hap+1",["They came back with meat and a grudging respect.","A day chasing deer together and the quarrel cooled into rivalry."],8],["Stay silent","neutral","",["They glared, and the night passed."],0]]},
+{id:"w_youth",c:"war",e:"🗡️",t:["A youth wants blood","Restless young arms"],n:"y",x:["{y} is tired of gathering roots. {y} wants to be a warrior and stalks around the camp with a sharpened stick.","{y} has been practising throws at a tree stump all {ss}, and now begs to go out with the hunters."],
+ ch:[["Bless the boldness","free","sk:y.h+.05 mood:y+12 fear+1",["{y} goes out with the hunters and returns with the first kill of a lifetime.","{y} trains until the stick becomes a true spear."],12],["Teach patience","order","mood:y-4 sk:y.c+.02",["{y} sulks, but learns to wait and watch."],4]]},
+{id:"w_scout",c:"war",e:"👁️",t:["Scouts see smoke","Strangers on the ridge"],n:"h",q:e=>e.rv,x:["{h} saw cookfires of {rv} beyond the {pl}. Some want to strike first.","Tracks of {rv} were found near the water. {h} says they were armed."],
+ ch:[["Strike first","cruel","rv:hap-6 rv:aw+.15 fear+4 hap+2 sk:h.h+.02",["A band of spears went out at night. {rv} will remember this.","The raid was quick. The people return shouting and painted."],16],["Watch and wait","order","fear+1",["Sentries are posted. {h} sleeps with a spear."],5],["Send a gift","kind","food-4 rv:aw-.12 rv:hap+2",["{rv} took the meat and left in peace, for now."],0]]},
+{id:"w_forge",c:"war",e:"🔨",t:["A better spear","Sharp stone, sharper idea"],n:"a",x:["{a} has found a way to knap a longer point from the dark stone. The hunters crowd around.","{a} spent all night binding a stone head to a shaft with sinew. It flies straighter than any before."],
+ ch:[["Inspire the craft","free","sk:a.c+.05 sk:a.h+.02 hap+2",["{a}'s spears are soon in every hand.","The others learn the trick, clumsily at first."],13],["Let it be","neutral","sk:a.c+.02",["{a} keeps the new spear close and says little."],3]]},
+{id:"w_scars",c:"war",e:"🩸",t:["The old warrior's scars","Stories of the last fight"],n:"o",x:["{o} shows the young ones the scars from a fight long before most of them were born.","By the fire, {o} tells how a single spear held off three men. The tale grows every winter."],
+ ch:[["Let the tale grow","free","hap+2 mood:o+10 fear+1",["The children play at war for days.","Every boy wants to be {o}."],9],["Remind them of the cost","kind","hap-1 mood:o+3",["{o} goes quiet, then talks of the friends who did not come home."],2]]},
+{id:"w_paint",c:"war",e:"🎨",t:["War paint","Faces of red ochre"],n:"a",x:["{a} has ground red earth and painted stripes across the hunters' faces. They look like something from a dream.","The hunters want to paint themselves before every hunt. {a} says it makes the spirits afraid."],
+ ch:[["Make it sacred","order","hap+2 fear+2 pi:a+.03",["The paint becomes a rite. No one hunts bare-faced now."],11],["It is only paint","neutral","",["Some keep painting, some laugh at it."],1]]},
+{id:"w_coward",c:"war",e:"🏃",t:["A hunter ran","Fear in the tall grass"],n:"ab",x:["When the {an} charged, {a} dropped the spear and ran. {b} was nearly gored.","{b} says {a} fled at the worst moment. {a} says nobody saw it clearly."],
+ ch:[["Shame the runner","cruel","mood:a-15 rel:ab-.3 fear+3",["{a} sleeps at the edge of the camp now.","The band turns its back on {a} for a moon."],10],["Forgive the fear","kind","mood:a+6 rel:ab+.1",["{a} swore to stand next time. {b} grunted and let it go."],2],["Test {a} again","order","sk:a.h+.03",["{a} went out alone and came back with a hide. Honour restored."],7]]},
+{id:"w_drums",c:"war",e:"🥁",t:["Drums in the dark","A beat for battle"],n:"a",x:["{a} beats a hollow log until the whole camp is stamping. The young men chant {g}'s name.","Night after night now, someone drums. The rhythm makes the hunters bold."],
+ ch:[["Answer the drums","free","hap+3 fear+2 nud:fest:200",["The camp dances a war dance until the fire dies."],10],["Hush them","order","hap-1",["The drums go quiet. The night feels bigger."],0]]},
+{id:"w_insult",c:"war",e:"😤",t:["{rv} mock you","An insult from the far camp"],n:"a",q:e=>e.rv,x:["A trader says {rv} laugh at {g} and call your people weak.","{a} came back from the river angry: {rv} had pissed in it upstream, laughing."],
+ ch:[["Swear revenge","cruel","rv:aw+.12 hap+2 fear+2",["The band carves a mark for every insult. Some day it will be paid."],12],["Shrug it off","kind","hap-1 rv:aw-.05",["{a} spits, but nothing more is done."],0]]},
+{id:"w_captive",c:"war",e:"⛓️",t:["A captured scout","A stranger caught"],n:"h",q:e=>e.rv,x:["{h} caught a young scout from {rv} hiding in the reeds. The prisoner shakes.","A thin stranger from {rv} was found stealing dried meat. {h} has him bound."],
+ ch:[["Kill the spy","cruel","fear+6 rv:aw+.2 rv:hap-3",["The scout's body was left where {rv} will find it.","The people watched in silence. Fear of you grows."],16],["Adopt the stranger","kind","join hap+1 rv:aw-.05",["The stranger stays, learns your words, and becomes one of you."],3],["Send him home","free","rv:aw-.1",["The scout ran home with a story of mercy."],1]]},
+{id:"w_train",c:"war",e:"🛡️",t:["Mock battles","The hunters drill"],n:"h",x:["{h} wants the hunters to practise fighting each other with blunt sticks, in case {rv} come.","{h} has started drilling the young ones at dusk: throw, step, throw."],
+ ch:[["Bless the drill","order","sk:h.h+.04 hap+1 fear+1",["Bruises and laughter. They are learning to fight as one."],12],["Too much play","neutral","hap+1",["They drill twice, then lose interest."],2]]},
+{id:"w_border",c:"war",e:"🪨",t:["Marking the land","Stones on the border"],n:"a",x:["{a} wants to pile stones where your hunting grounds end, so {rv} know where they stop.","Cairns are rising on the hills around the {pl}. {a} says they are a warning."],
+ ch:[["Raise the cairns","order","fear+2 hap+1 rv:aw+.05",["The cairns stand on every rise. Nobody crosses lightly."],9],["The land is everyone's","free","rv:aw-.05",["{a} shrugs and goes back to work."],0]]},
+{id:"w_vengeance",c:"war",e:"🔥",t:["Blood for blood","Grief turns to rage"],n:"a",q:e=>e.dead,x:["{a} cannot stop talking about {dead}. Someone must pay, {a} says, even if it was only sickness.","Since {dead} was buried, {a} sharpens spears at night and glares toward the far camps."],
+ ch:[["Turn grief to fury","cruel","fear+3 rv:aw+.1 mood:a+8",["{a} paints the face black and swears an oath on the grave."],12],["Comfort {a}","kind","mood:a+10 hap+1",["{a} weeps for a long time, and is lighter afterwards."],1]]},
+/* ---------------- PEACE ---------------- */
+{id:"p_share",c:"peace",e:"🥣",t:["Who eats first?","A quarrel over meat"],n:"ab",x:["{a} says {b} took the best cut again. Voices are rising over the cooking stones.","{b} hid meat in the brush while others went hungry. {a} found it."],
+ ch:[["Share everything equally","order","rel:ab+.2 hap+2",["The meat is cut into equal pieces. Grumbling, but fair.","From now on the oldest woman divides the food."],12],["Let them work it out","free","rel:ab-.1",["They shout, then sulk, then eat."],2]]},
+{id:"p_stranger",c:"peace",e:"🚶",t:["A stranger at dusk","Someone walks in from the wild"],x:["A thin stranger walks into camp carrying nothing but a sling. The children stare.","A woman from far away asks, in broken words, if she can stay the {ss}."],
+ ch:[["Welcome them","kind","join hap+2",["The stranger stays and teaches a new song.","She shares the fire, and soon nobody remembers she was a stranger."],13],["Send them on","order","",["The stranger leaves before dawn."],0]]},
+{id:"p_gift",c:"peace",e:"🎁",t:["A gift for {rv}","Meeting at the river"],n:"a",q:e=>e.rv,x:["{a} wants to carry a basket of food to {rv}, so the next meeting is not with spears.","{a} met a woman of {rv} at the river. They traded beads. {a} wants to go back with more."],
+ ch:[["Send the gift","kind","food-4 rv:aw-.18 rv:hap+3 hap+1",["{rv} sent back a carved bone comb. Something like friendship begins."],14],["Keep the food","neutral","",["The basket stays home."],0]]},
+{id:"p_elder",c:"peace",e:"🧓",t:["The elder's judgement","An old voice speaks"],n:"oab",x:["{a} and {b} bring their quarrel to {o}, who listens a long time before speaking.","{o} sits the band down in a circle and says no one sleeps until {a} and {b} make peace."],
+ ch:[["Honour the elder","order","rel:ab+.35 mood:o+10 hap+2",["{o}'s word is taken. The circle becomes a habit.","They clasp hands. The band breathes again."],13],["Let the young decide","free","hap+1",["The young ones talk over {o}; nothing is settled."],2]]},
+{id:"p_thief",c:"peace",e:"🫳",t:["A thief in the camp","Missing beads"],n:"ab",x:["{a}'s shell necklace is gone. Everyone looks at {b}.","Food keeps vanishing from the store. {a} caught {b} with full cheeks."],
+ ch:[["Make {b} repay","order","rel:ab+.1 hap+1",["{b} works double for a moon. The necklace is returned."],11],["Cast {b} out","cruel","leave:b fear+3",["{b} walks away with nothing. The camp is quieter, and colder."],0],["Forgive","kind","rel:ab-.05 hap+1",["{b} weeps. It does not happen again, so far."],8]]},
+{id:"p_council",c:"peace",e:"⭕",t:["A circle of voices","The first council"],x:["The adults have started sitting in a circle each night to decide where to hunt. Everyone may speak.","Arguments are settled with a talking-stick now. Whoever holds it speaks."],
+ ch:[["Bless the circle","order","hap+3",["The talking-stick is carved and kept by the fire."],14],["Leave it to them","free","hap+1",["The circle comes and goes."],4]]},
+{id:"p_lost",c:"peace",e:"🧒",t:["A lost child of {rv}","Small footprints"],n:"a",q:e=>e.rv,x:["{a} found a crying child of {rv} by the water, alone and cold.","A child from {rv} has wandered into your camp, following a dog."],
+ ch:[["Return the child","kind","rv:aw-.2 rv:hap+3 hap+2",["{a} walked the child home. {rv} wept with relief."],15],["Keep the child","cruel","join rv:aw+.2",["The child stays. {rv} will not forget."],0]]},
+{id:"p_trade",c:"peace",e:"🐚",t:["A trading day","Shells for flint"],n:"a",x:["{a} has heard of people downriver who trade shells for good stone.","A trader with a pack of strange flint camps nearby and offers to swap."],
+ ch:[["Trade fairly","order","res+8 hap+2 sk:a.c+.02",["Shells for flint, and news of far places."],12],["Haggle hard","cruel","res+12 rv:aw+.03",["{a} wins a fine bargain. The trader will not come back."],4]]},
+{id:"p_vow",c:"peace",e:"🤝",t:["An oath of friendship","Blood brothers"],n:"ab",x:["{a} and {b}, once rivals, want to cut their palms and swear friendship.","{a} and {b} have hunted together all {ss}. They want the band to see them swear."],
+ ch:[["Witness the oath","order","rel:ab+.5 hap+2",["Palms are cut and pressed together. Their bond is sacred now."],12],["Words are enough","neutral","rel:ab+.15",["They hug and laugh instead."],3]]},
+{id:"p_spears",c:"peace",e:"🕊️",t:["Laying down spears","No weapons at the fire"],n:"a",x:["{a} wants a rule: no spears inside the circle of huts. Some hunters scowl.","After a scuffle, {a} asks that weapons be left by the trees at night."],
+ ch:[["Make it law","order","hap+2 fear-2",["Spears rest against the trees. The fire is safer."],13],["Hunters keep them","free","",["Nothing changes."],0]]},
+{id:"p_feud",c:"peace",e:"🏚️",t:["Two families feud","Old grudge, new night"],n:"ab",x:["The families of {a} and {b} won't sit near each other since {mem}.","{a}'s kin and {b}'s kin argue about who gathers on the far slope."],
+ ch:[["Arrange a marriage","order","rel:ab+.3 hap+2",["A match between the families. The feud cools into a wedding."],13],["Split the land","free","rel:ab+.1",["Each family takes a slope. Peace of a kind."],6]]},
+{id:"p_meal",c:"peace",e:"🍲",t:["A shared feast","Everyone at one fire"],x:["The hunters came back heavy-laden. Some want a feast with every last person at one fire.","It has been a good {ss}. The band wants a meal where nobody eats alone."],
+ ch:[["Feast together","kind","food-5 hap+5",["They eat, sing and fall asleep in a pile like puppies."],12],["Save the food","order","",["The meat is dried and stored."],3]]},
+{id:"p_silence",c:"peace",e:"🤫",t:["A vow of silence","Quiet for a quarrel"],n:"a",x:["{a}, ashamed of harsh words, has vowed not to speak until the next moon.","{a} said something cruel to {b} and now refuses to speak at all."],
+ ch:[["Honour the vow","order","mood:a+5 pi:a+.03",["Silence becomes a way to make amends."],9],["Coax {a} back","kind","mood:a+8",["{a} laughs at last and the silence breaks."],4]]},
+/* ---------------- TECHNOLOGY ---------------- */
+{id:"t_idea",c:"tech",e:"💡",t:["{a} has an idea","A strange contraption"],n:"a",x:["{a}, {aT} and restless, has been tying sticks together into something nobody understands.","{a} says if you roll a log under a heavy stone, it moves easier. People laugh."],
+ ch:[["Whisper inspiration","free","sk:a.c+.06 res+4",["It works! {a} drags a boulder alone while the band gawks.","Half of {a}'s ideas fail. This one doesn't."],15],["Let them laugh","neutral","sk:a.c+.01",["{a} goes back to it quietly."],2]]},
+{id:"t_fire",c:"tech",e:"🔥",t:["The fire won't catch","Wet wood, cold hands"],n:"a",x:["Rain soaked everything. {a} has been twirling a stick for an hour and only got blisters.","The embers died in the night. {a} insists there's a faster way to make fire."],
+ ch:[["Show a spark","free","hap+2 sk:a.c+.04",["{a} strikes two stones and a spark leaps into dry moss. Cheering."],13],["They'll manage","neutral","hap-1",["Cold until noon, then smoke at last."],1]]},
+{id:"t_stars",c:"tech",e:"✨",t:["Counting the stars","Marks on a bone"],n:"a",x:["{a} has been scratching a mark on a bone each night the moon changes.","{a} says the moon comes back round after a set number of nights, and wants to prove it."],
+ ch:[["Encourage the count","free","sk:a.c+.05 pi:a+.02",["The bone fills with marks. The band begins to know when the rains come."],14],["It's only a bone","neutral","",["{a} loses the bone in the river."],0]]},
+{id:"t_clay",c:"tech",e:"🏺",t:["Clay that hardens","A bowl from the fire"],n:"a",x:["A lump of mud {a} dropped near the fire came out hard as stone.","{a} is shaping mud into little bowls and baking them in the embers."],
+ ch:[["Bless the work","free","sk:a.c+.05 food+3",["Hard bowls that hold water! Food keeps longer."],13],["Mud is mud","neutral","",["Most crack. {a} gives up for now."],1]]},
+{id:"t_elder_no",c:"tech",e:"👴",t:["The old ways","An elder forbids it"],n:"oa",x:["{o} says {a}'s new kind of trap is an insult to the old ones who taught the band.","{a} wants to try a new way of hunting. {o} says it will anger {g}."],
+ ch:[["Side with the new","free","sk:a.c+.04 mood:o-8 hap+1",["{a} tries it, and it works. {o} mutters but eats the meat."],14],["Honour the elder","order","mood:o+8 mood:a-6",["The old way stays. {a} waits for another day."],3]]},
+{id:"t_boat",c:"tech",e:"🛶",t:["Will it float?","A hollowed log"],n:"a",q:e=>e.wat,x:["{a} has been burning out the middle of a fallen log by the water.","{a} lashed reeds into a bundle and wants to cross the water on it."],
+ ch:[["Give a steady current","free","sk:a.c+.05 food+4",["{a} paddles across and back, grinning. Fishing will never be the same."],15],["Let the water decide","neutral","",["It tips over. {a} swims home laughing."],2]]},
+{id:"t_trap",c:"tech",e:"🪤",t:["A clever trap","Snares in the grass"],n:"h",x:["{h} has been twisting fibre into loops that snap shut on rabbits.","{h} dug a pit and covered it with branches. The children are told to stay away."],
+ ch:[["Make it work","free","food+5 sk:h.h+.03",["The trap catches a fat {an} by morning."],12],["Watch","neutral","food+1",["A squirrel or two."],2]]},
+{id:"t_burn",c:"tech",e:"💥",t:["An experiment goes wrong","Burnt hands"],n:"a",x:["{a} threw strange yellow rocks on the fire and they flared and stank. {a}'s hands are blistered.","{a} was testing which wood burns hottest and set the brush alight."],
+ ch:[["Heal and encourage","kind","heal:a sk:a.c+.04",["{a}'s burns heal fast. The questions keep coming."],12],["A lesson in caution","order","mood:a-5",["{a} learns to keep a skin of water nearby."],4]]},
+{id:"t_child",c:"tech",e:"❓",t:["\"Why?\"","A child asks questions"],n:"k",x:["{k} wants to know why the river never runs out. Nobody knows.","{k} pulls apart a beetle to see what makes it walk."],
+ ch:[["Let curiosity bloom","free","sk:k.c+.06",["{k} spends days at the river, watching. Clever child."],11],["Tell a story instead","order","pi:k+.03",["{k} is told {g} made it so. The question waits."],2]]},
+{id:"t_basket",c:"tech",e:"🧺",t:["A tighter weave","Baskets that hold seeds"],n:"a",x:["{a} has learned to weave grass so tightly it holds even small seeds.","{a} wants to waterproof baskets with pine resin."],
+ ch:[["Inspire the weaver","free","sk:a.c+.04 food+3",["Seeds keep. The band can gather for lean days."],12],["Leave it","neutral","",["The baskets stay loose."],0]]},
+{id:"t_rock",c:"tech",e:"🪨",t:["The ringing stone","A new kind of rock"],n:"a",x:["{a} found a stone that rings like a bell when struck and flakes into razor edges.","{a} came back from the hills with a green-streaked rock nobody has seen before."],
+ ch:[["Guide the hand","free","sk:a.c+.05 res+6",["{a}'s blades from the new stone cut hide like water."],13],["Just a rock","neutral","",["It ends up holding down a hide."],0]]},
+{id:"t_marks",c:"tech",e:"✍️",t:["Marks that mean things","Signs on the rock"],n:"a",x:["{a} draws one line for each deer killed on the cave wall, so nobody can lie about it.","{a} has made a sign for 'water this way' and scratched it on trees."],
+ ch:[["Bless the marks","free","sk:a.c+.05 hap+1",["The signs spread. Hunters leave messages for each other."],15],["Pointless","neutral","",["The rain washes them off."],0]]},
+{id:"t_rival_tool",c:"tech",e:"🔭",t:["{rv} have a new tool","Envy across the river"],n:"a",q:e=>e.rv,x:["{a} saw a hunter of {rv} with a thrower that hurls spears twice as far.","Word is that {rv} cook in water inside stone pits. {a} wants to learn how."],
+ ch:[["Steal the secret","cruel","sk:a.c+.04 rv:aw+.08",["{a} watched from the bushes until the trick was clear."],12],["Ask to learn","kind","sk:a.c+.03 rv:aw-.06",["{rv} show {a}, proud of it. A small bridge between peoples."],10]]},
+/* ---------------- HARVEST ---------------- */
+{id:"h_berries",c:"harvest",e:"🫐",t:["Bushes heavy with fruit","A berry glut"],q:e=>e.ss<3,x:["The {ss} sun has ripened every bush near the {pl}. There is more than anyone can eat.","Children come back purple-mouthed. The berries are everywhere this {ss}."],
+ ch:[["Dry and store them","order","food+7",["Berries dry on hides in the sun. Winter will be sweeter."],12],["Feast now","free","food+3 hap+3",["A sticky, happy day."],8]]},
+{id:"h_sprout",c:"harvest",e:"🌱",t:["Seeds where they fell","Green shoots by the midden"],n:"a",x:["{a} noticed grain sprouting exactly where seeds were spilled last {ss}.","{a} says if you put seeds in the ground, food grows. Nobody believes it."],
+ ch:[["Make them grow","free","sk:a.f+.05 food+3",["A little patch of grain by the huts. {a} guards it like a child."],15],["Nature's whim","neutral","",["Birds eat the shoots."],1]]},
+{id:"h_birds",c:"harvest",e:"🐦",t:["Birds in the stores","Thieves with wings"],x:["Crows have found the drying racks. They take a little more each day.","A flock of birds stripped the berry bushes before the band could gather."],
+ ch:[["Scare them off","order","food+2",["Children with sticks guard the racks, shrieking."],10],["Let them eat","kind","food-3",["The birds grow fat and loud."],2]]},
+{id:"h_first",c:"harvest",e:"🧺",t:["The first fruits","An offering of the season"],x:["The first ripe things of the {ss} have been gathered. Some say they belong to {g}.","{a} lays the first basket of the {ss} beside the fire and waits to see what the others do."],n:"a",
+ ch:[["Accept the offering","order","food-2 hap+2 pi:a+.04",["The basket is left out overnight. In the morning it feels like a promise."],13],["Food is for eating","free","food+2",["They eat the basket. No one is struck down."],2]]},
+{id:"h_fish",c:"harvest",e:"🐟",t:["The fish are running","Silver in the shallows"],q:e=>e.wat,x:["The water is thick with fish. {h} is wading in with a sharpened stick.","Fish crowd the shallows near the {pl}. Even the children catch them by hand."],n:"h",
+ ch:[["Bless the catch","free","food+7 sk:h.f+.02",["Baskets of fish, smoked over the fire."],13],["Take only what you need","order","food+3",["A few fish each, and many left for next time."],6]]},
+{id:"h_honey",c:"harvest",e:"🍯",t:["A hive in the oak","Bees and courage"],n:"a",x:["{a} found a hive humming in a hollow tree. Stings are worth it, {a} says.","There's honey in the old oak. {a} wants to smoke the bees out."],
+ ch:[["Guide the smoke","free","food+4 hap+3",["{a} comes back stung and sticky and very popular."],10],["Leave the bees","kind","",["The bees hum on."],1]]},
+{id:"h_rot",c:"harvest",e:"🤢",t:["The stores have spoiled","Rot in the pit"],q:e=>e.food>3,x:["Damp got into the storage pit. Half the dried meat is green.","Maggots in the meat. The smell drifts across the camp."],
+ ch:[["Teach them to dry it better","order","food-3 hap-1",["They learn to smoke the meat longer. Less waste next time."],12],["Eat it anyway","cruel","sick:a",["{a} eats it and spends a night vomiting."],0]],n:"a"},
+{id:"h_herd",c:"harvest",e:"🦌",t:["A herd in the valley","Hoofbeats at dawn"],n:"h",x:["{h} spotted a great herd of {an} crossing near the {pl}.","The ground shook this morning. {h} says the herd will pass by again tomorrow."],
+ ch:[["Drive them to the hunters","free","food+8 sk:h.h+.02",["A great hunt. Meat for many days."],14],["Hunt one only","order","food+3",["One fat beast, and the herd will return."],7]]},
+{id:"h_mush",c:"harvest",e:"🍄",t:["Strange mushrooms","Pale caps after rain"],n:"a",x:["After the rain, pale mushrooms ring the trees. {a} wants to eat them.","{a} picked a basket of mushrooms nobody recognises."],
+ ch:[["Warn {a} in a dream","kind","pi:a+.03",["{a} wakes afraid and throws them away. Good."],10],["Let {a} learn","free","sick:a sk:a.f+.04",["{a} is sick for two days, and will know them next time."],4]]},
+{id:"h_seasonend",c:"harvest",e:"🍂",t:["Before the cold","The last gathering"],q:e=>e.ss===2,x:["The leaves are turning. The band argues about how much to store for winter.","Geese fly south. {a} says the band must gather twice as hard now."],n:"a",
+ ch:[["Gather hard","order","food+6 hap-1",["Long days of work. The stores fill."],13],["Enjoy the last warm days","free","hap+3",["They laze in the sun. Winter can wait."],2]]},
+{id:"h_soil",c:"harvest",e:"🌧️",t:["Rain on dry earth","The smell of rain"],q:e=>e.ss!==3,x:["The first rain in weeks falls on the {pl}. People run out into it.","Soft rain all night. {a} says the plants are drinking."],n:"a",
+ ch:[["More rain","free","food+4 hap+2",["Green returns to everything."],11],["Enough","neutral","food+1",["The clouds pass."],2]]},
+{id:"h_waste",c:"harvest",e:"🗑️",t:["Wasted meat","Bones not cracked"],n:"ab",x:["{a} scolds {b} for throwing away bones with marrow still inside.","{b} left half a deer for the scavengers. {a} is furious."],
+ ch:[["Nothing is wasted","order","food+3 rel:ab-.05",["Every bone is cracked, every hide scraped. The band eats better."],12],["There is plenty","free","rel:ab+.05",["{b} laughs it off."],1]]},
+{id:"h_locust",c:"harvest",e:"🦗",t:["A cloud of insects","Hoppers in the grass"],q:e=>e.ss===1,x:["Grasshoppers swarm the grass. Some of the band want to roast them.","The air buzzes. Insects strip leaves everywhere."],
+ ch:[["Roast them!","free","food+5 hap+1",["Crunchy, salty, and plentiful. The children love it."],10],["Drive them off","order","fear+1",["Smoke and shouting. The swarm moves on."],5]]},
+/* ---------------- LOVE ---------------- */
+{id:"l_glance",c:"love",e:"💞",t:["Glances across the fire","Something new between two"],n:"ab",q:e=>e.pair,x:["{a} keeps finding reasons to sit near {b}. Everyone has noticed except {b}.","{a} brought {b} the softest hide from the hunt. {b} blushed."],
+ ch:[["Kindle it","kind","rel:ab+.4 mood:a+8 mood:b+6",["They walk out under the stars together and come back holding hands."],15],["Let it be","neutral","rel:ab+.1",["Maybe one day."],2]]},
+{id:"l_quarrel",c:"love",e:"💔",t:["Lovers quarrel","A shouting match"],n:"ab",q:e=>e.spouse,x:["{a} and {b}, {rel} and mate, are shouting so loud the dogs bark.","{a} accuses {b} of looking at someone else. Bowls fly."],
+ ch:[["Soothe them","kind","rel:ab+.3 hap+1",["By morning they are curled together again."],13],["Let it burn out","free","rel:ab-.15",["Cold silence for days."],1]]},
+{id:"l_jealous",c:"love",e:"😒",t:["Jealousy","Two hearts, one hope"],n:"abc",x:["Both {a} and {c} want {b}. The tension at the fire is thick.","{c} is spreading stories about {a}, hoping {b} will listen."],
+ ch:[["Let {b} choose","free","rel:ab+.2 mood:c-8",["{b} chose {a}. {c} walks alone for a while."],12],["Calm the jealous","kind","mood:c+6",["{c} finds someone else to look at, eventually."],8]]},
+{id:"l_widow",c:"love",e:"🕯️",t:["A lonely heart","Grief and company"],n:"ab",q:e=>e.dead,x:["{a} has not smiled since {dead} died. {b} keeps bringing food.","{b} sits with {a} at the graves every evening."],
+ ch:[["Let love grow from grief","kind","rel:ab+.35 mood:a+12",["{a} laughs for the first time in a moon."],14],["Grief must be honoured","order","mood:a+4",["{a} mourns a full season. The band respects it."],5]]},
+{id:"l_baby",c:"love",e:"👶",t:["A baby is coming","New life"],n:"a",q:e=>e.fem,x:["{a} is with child. The women fuss and the men pretend not to.","{a}'s belly is round. {a} asks {g} for a safe birth."],
+ ch:[["Bless the child","kind","mood:a+12 hap+3 pi:a+.03",["{a} glows. The whole band waits for the baby."],15],["It is in nature's hands","neutral","hap+1",["The band waits."],3]]},
+{id:"l_disapprove",c:"love",e:"🙅",t:["Forbidden love","The family says no"],n:"ab",x:["{a} wants to pair with {b}, but {a}'s kin call {b} lazy.","{b}'s family wants {b} to pair with a better hunter than {a}."],
+ ch:[["Love wins","free","rel:ab+.4 hap+1",["They pair anyway. The kin grumble, then soften."],14],["Obey the family","order","rel:ab-.2 mood:a-10",["{a} weeps by the river."],2]]},
+{id:"l_song",c:"love",e:"🎶",t:["A love song","Singing for someone"],n:"ab",x:["{a} has made up a song about {b}'s eyes and sings it terribly at the fire.","{a} hums the same tune every time {b} passes."],
+ ch:[["Give {a} a voice","kind","rel:ab+.3 hap+2",["The song gets better. {b} hums it too now."],12],["Laugh with them","free","hap+2",["Everyone sings along, mocking. {a} laughs too."],5]]},
+{id:"l_elope",c:"love",e:"🌙",t:["Running away","Love across the river"],n:"a",q:e=>e.rv,x:["{a} has fallen for someone from {rv} and talks of leaving.","{a} keeps disappearing toward the camp of {rv} at night."],
+ ch:[["Let {a} go","free","leave:a rv:aw-.12 rv:hap+2",["{a} left at dawn. A bond now runs between your peoples."],12],["Bring the lover here","kind","join rv:aw-.05",["The lover crossed the river to join you."],14],["Forbid it","order","mood:a-12",["{a} stays, sullen."],0]]},
+{id:"l_old",c:"love",e:"👵",t:["An old couple","Many winters together"],n:"o",x:["{o} and their mate have shared a hut for more winters than anyone can count. Today they hold hands at the fire.","The young ones ask {o} how love lasts. {o} laughs and says: patience, and good meat."],
+ ch:[["Honour them","kind","hap+3 mood:o+10",["The band throws them a small feast."],12],["A simple day","neutral","",["Just another day, together."],2]]},
+{id:"l_unreq",c:"love",e:"🥀",t:["Unanswered love","A heart refused"],n:"ab",x:["{a} told {b} how they feel. {b} said no, kindly. {a} has not eaten since.","{a} keeps leaving flowers for {b}. {b} keeps giving them to the children."],
+ ch:[["Heal the heart","kind","mood:a+10",["{a} finds a friend in someone unexpected."],11],["Let pain teach","free","mood:a-4 sk:a.c+.02",["{a} carves the sadness into a bone. It is beautiful."],5]]},
+{id:"l_orphan",c:"love",e:"🫂",t:["An orphan","A child with nobody"],n:"ka",x:["Since {dead} died, little {k} sleeps alone. {a} has been watching.","{k} has no mother now. {a} wants to take the child in."],q:e=>e.dead,
+ ch:[["Bless the new family","kind","mood:k+14 mood:a+8 hap+2",["{k} sleeps in {a}'s hut now, and smiles again."],14],["The band raises all children","order","hap+1",["Everyone feeds {k} a little."],7]]},
+{id:"l_wedding",c:"love",e:"💐",t:["They want to pair","A pairing rite"],n:"ab",q:e=>e.pair,x:["{a} and {b} want everyone to see them swear to share a hut.","{a} has asked {b}'s family for permission. The answer is yes."],
+ ch:[["Bless the union","kind","rel:ab+.5 hap+4 nud:wed:300",["Flowers, songs, and a new hut by spring."],16],["A quiet pairing","neutral","rel:ab+.3",["They simply move their furs together."],5]]},
+{id:"l_friends",c:"love",e:"🤗",t:["Inseparable","Two friends"],n:"ab",x:["{a} and {b} have been best friends since childhood. {b} saved {a} from the river once.","{a} and {b} do everything together: gather, sing, sulk."],
+ ch:[["Bless the friendship","kind","rel:ab+.3 hap+2",["The band calls them twins of the heart."],10],["Let them be","neutral","",["They don't need a god for this."],2]]},
+/* ---------------- PLEASURE ---------------- */
+{id:"x_ferment",c:"pleasure",e:"🍷",t:["Bubbling fruit","Something in the gourd"],n:"a",x:["{a} left crushed fruit in a gourd too long. Now it fizzes and makes people giggle.","The fruit in {a}'s skin bag has gone sour and strong. Everyone wants a taste."],
+ ch:[["Drink deep","free","hap+5 nud:fest:250",["A night of loud singing and terrible dancing."],15],["Pour it out","order","hap-1",["The gourd is emptied into the dirt. Some weep."],0]]},
+{id:"x_dance",c:"pleasure",e:"💃",t:["Dancing till dawn","The fire leaps"],x:["Someone starts a rhythm and nobody wants to stop. The band dances until the stars fade.","{a} leaps over the fire and the whole camp roars."],n:"a",
+ ch:[["Make the night longer","free","hap+5 food-2",["Dawn comes before anyone sleeps."],14],["Sleep, there's work","order","hap-1",["Grumbling, they go to their furs."],1]]},
+{id:"x_drum",c:"pleasure",e:"🪘",t:["A drum contest","Who beats loudest?"],n:"ab",x:["{a} and {b} are trying to out-drum each other. The whole camp is judging.","{a} stretched a hide over a hollow log. {b} claims to have made a better one."],
+ ch:[["Cheer them on","free","hap+4 rel:ab+.1",["A tie, everyone agrees, so they play together."],12],["Enough noise","order","",["Quiet returns. The owls are grateful."],0]]},
+{id:"x_story",c:"pleasure",e:"📖",t:["A tall tale","Storytelling night"],n:"a",x:["{a} tells how they fought a {an} barehanded. It was a rabbit, but the story is better.","{a} spins a tale about the first fire, stolen from the stars by a clever fox."],
+ ch:[["Make it legend","free","hap+3 sk:a.c+.02",["The story will be told for generations."],12],["Truth matters","order","mood:a-4",["The band laughs at {a}'s lies."],1]]},
+{id:"x_gamble",c:"pleasure",e:"🎲",t:["A game of bones","Winning and losing"],n:"ab",x:["{a} and {b} throw knuckle-bones for beads. {b} has lost a necklace already.","Gambling on bones has become the evening game. {a} is very good at it."],
+ ch:[["Play on!","free","hap+3 rel:ab-.05",["Beads change hands all night."],12],["No gambling","order","hap-1",["The bones go into the fire."],0]]},
+{id:"x_smoke",c:"pleasure",e:"🌿",t:["A strange smoke","Leaves on the fire"],n:"a",x:["{a} threw dried leaves on the fire and the smoke made everyone dreamy.","There's a plant near the {pl} that makes people laugh when they chew it."],
+ ch:[["Breathe it in","free","hap+4 nud:drug:300",["Visions, giggles, and long talk under the stars."],14],["Too dangerous","order","",["The plant is uprooted."],0]]},
+{id:"x_lazy",c:"pleasure",e:"😴",t:["A lazy day","Nobody wants to work"],x:["The sun is warm, the bellies full. Nobody wants to gather today.","Half the band is napping by noon."],q:e=>e.ss<3,
+ ch:[["Rest is sacred","free","hap+4 food-2",["A day of nothing. Bliss."],12],["Back to work","order","food+2 hap-2",["Grumbling, they go."],0]]},
+{id:"x_bath",c:"pleasure",e:"♨️",t:["Warm water","Bathing together"],q:e=>e.wat,x:["The water near the {pl} is warm today. Everyone is splashing.","{a} discovered that rubbing ash and fat makes the skin clean and sweet."],n:"a",
+ ch:[["Bless the waters","free","hap+4",["The whole band smells better for it."],11],["Cold is good for you","order","",["Brr."],0]]},
+{id:"x_jester",c:"pleasure",e:"🤡",t:["A clown at the fire","Mocking the elder"],n:"ao",x:["{a} is imitating {o}'s walk and the children are howling with laughter.","{a} pretends to be {g}, booming silly commands. People laugh nervously."],
+ ch:[["Laugh along","free","hap+4 mood:o-5",["Even {o} cracks a smile, eventually."],12],["Show respect","order","mood:o+5 mood:a-5",["{a} apologises. The laughter dies."],0]]},
+{id:"x_paint",c:"pleasure",e:"🎨",t:["Beauty paint","Ochre and ash"],n:"a",x:["{a} is painting everyone's faces with patterns of white ash and red earth.","{a} has made beads from shells and everyone wants one."],
+ ch:[["Bless the beauty","free","hap+3 sk:a.c+.03",["The band shines at the next fire."],12],["Vanity","order","",["The beads are put away."],0]]},
+{id:"x_instrument",c:"pleasure",e:"🪈",t:["A singing bone","Holes in a hollow bone"],n:"a",x:["{a} blew through a hollow bird bone with holes in it, and it sang.","{a} strung a sinew across a bent stick. When plucked, it hums."],
+ ch:[["Inspire music","free","hap+4 sk:a.c+.03 nud:fest:200",["The first song with an instrument. Everyone cries a little."],15],["Just noise","neutral","",["{a} plays alone."],2]]},
+{id:"x_feast",c:"pleasure",e:"🍖",t:["Eat it all?","A glut of meat"],q:e=>e.food>8,x:["The stores are full. Some want to eat everything tonight in a great feast.","There is more meat than the band can carry. Feast or dry?"],
+ ch:[["Feast!","free","food-6 hap+6",["Bellies like drums. Happiness like summer."],14],["Dry the meat","order","",["Long, boring, sensible work."],1]]},
+{id:"x_wrestle",c:"pleasure",e:"🤼",t:["Wrestling for fun","Bodies in the mud"],n:"ab",x:["{a} and {b} wrestle in the mud while the band bets on the winner.","Wrestling matches every evening now. {a} has never lost."],
+ ch:[["Cheer!","free","hap+3 sk:a.h+.02",["{a} wins again, mud to the eyebrows."],11],["Too rough","order","",["They stop."],0]]},
+/* ---------------- DISEASE ---------------- */
+{id:"d_cough",c:"disease",e:"😷",t:["A cough spreads","Hacking in the night"],n:"s",x:["{s}'s cough has spread to the next hut. Nights are loud with hacking.","{s} coughs blood into the dirt. People keep their distance."],
+ ch:[["Let it spread","cruel","sick:a fear+5",["Two more fall ill. The people fear you."],15],["Teach them to keep apart","order","heal:s",["The sick sleep apart. The cough fades."],10],["Heal them","kind","heal:s hap+2",["{s} breathes easy again."],2]],need:"s"},
+{id:"d_fever",c:"disease",e:"🤒",t:["A child's fever","Burning brow"],n:"k",x:["{k} burns with fever. The mother sits awake all night.","{k} is hot and limp. The band speaks in whispers."],
+ ch:[["Break the fever","kind","heal:k mood:k+10 hap+2 pi:k+.04",["{k} sweats it out by dawn. The mother weeps for joy."],8],["Test their strength","cruel","sick:k fear+4",["{k} survives, barely. The people dread your moods."],14]]},
+{id:"d_herb",c:"disease",e:"🌿",t:["A healer's gamble","Bitter roots"],n:"a",x:["{a} thinks the bitter bark of the willow helps with pain, and wants to test it.","{a} has been chewing every leaf near the {pl} to learn which ones heal."],
+ ch:[["Guide the healer","free","sk:a.he+.06",["{a} learns which bark eases pain. A healer is born."],15],["Leave it to chance","neutral","sick:a sk:a.he+.03",["{a} is sick for a day, and wiser."],5]]},
+{id:"d_water",c:"disease",e:"🚱",t:["Foul water","Something in the stream"],q:e=>e.wat,x:["Dead animals upstream. The water smells. Some drink anyway.","Bellies cramp after drinking from the still pool."],
+ ch:[["Teach them to boil it","order","hap+1",["Water in clay pots over the fire. Fewer sick bellies."],13],["Let them learn","cruel","sick:a fear+3",["Several fall sick. They learn."],10]],n:"a"},
+{id:"d_quar",c:"disease",e:"🚧",t:["Send the sick away?","A hut at the edge"],n:"sa",x:["{a} wants {s} moved to a hut far from the others until the sickness passes.","Fear of the sickness has turned ugly. {a} says {s} must leave."],
+ ch:[["Isolate with care","order","heal:s hap+1",["{s} is fed and kept apart. It works."],14],["Drive them out","cruel","leave:s fear+5",["{s} wanders into the wild, coughing."],10],["Keep them close","kind","sick:a hap+2",["Love over fear. But {a} starts coughing."],3]]},
+{id:"d_rash",c:"disease",e:"🔴",t:["A strange rash","Spots and itch"],n:"a",q:e=>e.bio==="swamp"||e.bio==="jungle"||e.wat,x:["After wading the marsh, {a} is covered in angry red bumps.","Mosquitoes have bitten everyone. {a}'s skin is burning."],
+ ch:[["Soothe with mud","kind","heal:a",["Cool mud on the skin. The itch fades."],8],["Let it fester","cruel","sick:a fear+3",["{a} scratches until it bleeds."],13]]},
+{id:"d_wound",c:"disease",e:"🦵",t:["A wound turns","Hot and swollen"],n:"h",x:["The scratch {h} got from the {an} is hot and swollen.","{h}'s leg wound smells wrong. The healer frowns."],
+ ch:[["Burn it clean","order","heal:h sk:h.he+.02",["Fire on the wound. Screams, then healing."],13],["Pray","kind","heal:h pi:h+.04",["The swelling goes down overnight. Was it {g}?"],6]]},
+{id:"d_rats",c:"disease",e:"🐀",t:["Rats in the stores","Droppings in the grain"],x:["Rats have found the food pits. Their droppings are everywhere.","Little bites in every basket. The rats are bold."],
+ ch:[["Let them breed","cruel","food-3 sick:a fear+3",["Then the rat-fever comes."],14],["Get a dog","order","food-1",["The dogs feast on rats."],8]],n:"a"},
+{id:"d_dream",c:"disease",e:"🌀",t:["Fever dreams","Sick visions"],n:"s",x:["In fever, {s} talks of seeing {g} walking among the huts.","{s} raves about a sickness-spirit wearing a {an}'s skull."],
+ ch:[["Send a vision","free","pi:s+.08 fear+3",["When {s} recovers, the story becomes holy."],15],["Quiet the fever","kind","heal:s",["{s} sleeps peacefully at last."],3]]},
+{id:"d_tired",c:"disease",e:"😩",t:["The healer is exhausted","Too many sick"],n:"a",q:e=>e.cr&&e.cr.sick>0,x:["{a} has nursed the sick for days without sleep and is near collapse.","{a}, the only one who knows the herbs, is swaying on their feet."],
+ ch:[["Give strength","kind","mood:a+12 heal:a",["{a} feels a strange new energy, and carries on."],10],["Let the healer fall","cruel","sick:a fear+3",["{a} collapses. Now who will heal?"],13]]},
+{id:"d_rumor",c:"disease",e:"☠️",t:["Plague among {rv}","A rumour of sickness"],q:e=>e.rv,x:["A wanderer says {rv} are dying of a coughing sickness.","Smoke rises from {rv}'s camp all day: they are burning their dead."],
+ ch:[["Send the sickness further","cruel","rv:hap-6 rv:food-3 fear+3",["{rv} weaken. Your people whisper that you did it."],16],["Keep away from them","order","",["Your hunters avoid the far valley."],8],["Send healing herbs","kind","rv:aw-.15 rv:hap+2",["{rv} are grateful."],0]]},
+{id:"d_fast",c:"disease",e:"🧘",t:["A cleansing fast","Purge the sickness"],n:"a",x:["{a} believes the sickness can be starved out and wants everyone to fast for three days.","{a} says drinking only water for a few days cleans the body."],
+ ch:[["Bless the fast","order","food+2 hap-2 heal:a pi:a+.04",["Hungry days, but the sickness lessens."],12],["Eat and be strong","free","",["They eat. Nobody is sure what's right."],1]]},
+{id:"d_burn",c:"disease",e:"🔥",t:["Burn their things","The dead man's furs"],n:"a",q:e=>e.dead,x:["{a} wants {dead}'s furs and bowls burned so the sickness won't spread.","Since {dead} died, nobody wants to touch the things left behind."],
+ ch:[["Burn it all","order","hap-1",["Smoke, and a sense of cleanness."],12],["Waste not","free","sick:a",["{a} wears the furs and soon coughs."],8]]},
+/* ---------------- DEATH ---------------- */
+{id:"x_dying",c:"death",e:"🕯️",t:["Last wishes","An elder fading"],n:"o",x:["{o} is very old and very tired, and asks to be laid by the water at the end.","{o} has stopped eating. With a calm voice, {o} gives away tools and beads."],
+ ch:[["Grant a gentle end","kind","kill:o hap+1 pi:a+.03",["{o} dies at dawn, smiling, with the band around."],15],["Not yet","free","mood:o+6",["{o} lives on a little longer, and tells more stories."],4]],need:"o"},
+{id:"x_bones",c:"death",e:"💀",t:["The old bones","A skull from the earth"],n:"a",x:["Digging a new pit, {a} found old bones. Somebody's ancestors.","{a} found a skull in the cave. The children are terrified."],
+ ch:[["Honour the bones","order","pi:a+.05 hap+1",["The bones are reburied with flowers and a song."],13],["Make them sacred","free","fear+3 pi:a+.04",["The skull sits by the fire now, watching."],12]]},
+{id:"x_ghost",c:"death",e:"👻",t:["A ghost at night","Footsteps of the dead"],n:"a",q:e=>e.dead,x:["{a} swears {dead} walked past the fire last night.","The dogs whine at the graves. {a} says {dead} is not resting."],
+ ch:[["Let the dead walk","cruel","fear+6",["Nobody goes out after dark now."],15],["Give peace","kind","hap+2",["{a} dreams of {dead} smiling. The fear passes."],8]]},
+{id:"x_rite",c:"death",e:"⚱️",t:["How to bury the dead?","A funeral quarrel"],n:"ab",x:["{a} wants the dead burned. {b} says burial is the old way.","{a} wants to bury the dead with their tools. {b} says that wastes good stone."],
+ ch:[["Bury with gifts","order","res-2 pi:a+.03 hap+1",["The dead will want for nothing."],13],["Fire takes them","free","fear+2",["Smoke carries the dead to the sky."],12]]},
+{id:"x_trophy",c:"death",e:"🦴",t:["A skull trophy","The hunter's prize"],n:"h",x:["{h} has mounted a {an}'s skull above the hut door.","{h} wears a necklace of teeth from every kill."],
+ ch:[["Bless the trophy","free","fear+3 sk:h.h+.02",["Others start to collect skulls."],12],["Respect the dead","kind","",["{h} buries the skull with a prayer."],5]]},
+{id:"x_rob",c:"death",e:"⛏️",t:["Grave robber","Disturbed earth"],n:"ab",q:e=>e.dead,x:["Someone dug up {dead}'s grave and took the beads. {a} accuses {b}.","{dead}'s grave was opened in the night."],
+ ch:[["Curse the thief","cruel","fear+6 sick:b",["{b} falls ill. Everyone knows why."],16],["Forgive","kind","rel:ab+.05",["The beads are returned to the grave."],3]]},
+{id:"x_mourn",c:"death",e:"😢",t:["A mourning song","Wailing at the graves"],n:"a",q:e=>e.dead,x:["{a} sings a long sad song for {dead} every evening.","Since {dead} died, {a} paints the face with ash and cries at dusk."],
+ ch:[["Make mourning holy","order","hap-1 pi:a+.05",["Mourning becomes a rite: ash on the face for a moon."],14],["Life goes on","free","hap+2",["{a} wipes the ash away."],3]]},
+{id:"x_inherit",c:"death",e:"🪓",t:["Who gets the axe?","The dead one's tools"],n:"ab",q:e=>e.dead,x:["{dead}'s fine stone axe is wanted by both {a} and {b}.","{a} and {b} fight over the tools {dead} left behind."],
+ ch:[["Bury it with the dead","order","rel:ab+.1",["The axe goes into the grave. No one wins, no one fights."],12],["Let them fight for it","cruel","rel:ab-.3 fear+2",["{a} wins. {b} limps for days."],13]]},
+{id:"x_crows",c:"death",e:"🐦‍⬛",t:["Crows gather","An omen of death"],n:"a",x:["Crows circle above {a}'s hut. {a} is terrified.","A crow landed on {a}'s shoulder and croaked. The band backs away."],
+ ch:[["Let the omen come true","cruel","sick:a fear+6",["{a} falls ill within days."],16],["Chase the crows away","kind","pi:a+.03",["The crows fly. {a} feels spared."],5]]},
+{id:"x_neardeath",c:"death",e:"🌌",t:["Back from the edge","A survivor's vision"],n:"a",x:["{a} nearly drowned, and says they saw a dark gate and a voice that sent them back.","{a} was cold and still for a whole night, then woke and spoke of the land of the dead."],
+ ch:[["Confirm the vision","free","pi:a+.1 fear+3",["{a} becomes a speaker for the dead."],15],["It was a dream","neutral","",["{a} keeps the vision to themself."],2]]},
+{id:"x_snow",c:"death",e:"❄️",t:["Walking into the cold","An old one leaves"],n:"o",q:e=>e.ss===3,x:["{o} says the band has too little food, and wants to walk out into the snow.","{o} says an old mouth is one too many this winter."],
+ ch:[["Accept the sacrifice","cruel","kill:o food+3 fear+3",["{o} walks into the white and does not return. The band survives."],16],["Forbid it","kind","food-2 mood:o+10",["The band shares what it has. {o} weeps."],4]]},
+{id:"x_murder",c:"death",e:"🔪",t:["A body by the river","Was it murder?"],n:"ab",x:["{a} was found bloodied by the river. {b} was seen nearby.","A quarrel ended with a rock. {a} is badly hurt and says {b} did it."],
+ ch:[["Justice: death","cruel","kill:b fear+6",["{b} is executed by stones. The band learns your law."],16],["Exile","order","leave:b fear+2",["{b} is driven out."],10],["Heal and forgive","kind","heal:a rel:ab+.1",["{a} lives. {b} is forgiven."],2]]},
+{id:"x_skullcup",c:"death",e:"🍶",t:["A cup from a skull","Drinking with ancestors"],n:"a",x:["{a} wants to drink from {dead}'s skull to keep their spirit close.","{a} has polished a skull into a bowl. Some think it's sacred, some think it's horrid."],q:e=>e.dead,
+ ch:[["Bless the cup","free","pi:a+.05 fear+3",["The skull-cup becomes holy."],14],["Bury it","kind","",["The skull goes back to the earth."],3]]},
+/* ---------------- GENERAL: biome / season / weather / personality ---------------- */
+{id:"g_storm",e:"⛈️",t:["A storm in the night","Thunder over the huts"],x:["Thunder shakes the {pl}. The children cling to their mothers and ask if {g} is angry.","Lightning cracked a tree near camp. The smell of burning sap hangs in the air."],q:e=>e.wx!=="clear",
+ ch:[["Let it rage","cruel","fear+5",["The people huddle and whisper your name in fear."],0,{war:6,death:4}],["Calm the sky","kind","hap+2",["The clouds part. Stars come out."],0,{peace:5,harvest:4}]]},
+{id:"g_wolves",e:"🐺",t:["Howls in the dark","Eyes beyond the fire"],n:"h",x:["Wolves howl close tonight. {h} sits awake with a spear.","Something is circling the camp. {h} saw eyes at the edge of the light."],
+ ch:[["Drive them off","order","sk:h.h+.02 fear+1",["Burning branches thrown, and the eyes vanish."],0,{war:6}],["Leave meat for them","kind","food-2",["The wolves eat and go. Some say they will remember."],0,{peace:4,love:3}]]},
+{id:"g_lostkid",e:"🔦",t:["A child is missing","Searching the brush"],n:"k",x:["{k} hasn't come back from gathering. The band fans out, calling.","{k} followed a butterfly into the {pl} and is gone."],
+ ch:[["Guide them home","kind","mood:k+10 hap+3",["{k} is found asleep under a bush."],0,{love:6,peace:4}],["Let fate decide","neutral","",["{k} walks home at dusk, scratched and hungry."],0]]},
+{id:"g_snake",e:"🐍",t:["A snake bite","Fangs in the grass"],n:"a",q:e=>e.bio!=="tundra"&&e.ss!==3,x:["{a} was bitten by a snake while gathering. The leg is swelling.","A snake struck {a}'s hand. The band panics."],
+ ch:[["Save {a}","kind","heal:a pi:a+.04",["The swelling goes down. {a} thanks the sky."],0,{disease:3,peace:3}],["Let the poison decide","cruel","sick:a fear+3",["{a} survives, sick for days."],0,{disease:6,death:4}]]},
+{id:"g_thaw",e:"🌊",t:["The thaw","Meltwater rising"],q:e=>e.ss===0&&e.wat,x:["Spring melt has swollen the water. It creeps toward the huts.","Ice breaks with booms like thunder. The water is rising fast."],
+ ch:[["Hold back the water","kind","hap+2",["The water stops just short of the huts."],0,{harvest:4}],["Let it come","cruel","food-3 fear+4",["Mud everywhere. The stores are soaked."],0,{death:4,war:3}]]},
+{id:"g_heat",e:"🥵",t:["Scorching heat","A sun that won't relent"],q:e=>e.ss===1,x:["The {ss} heat is so fierce that nobody moves until evening.","The grass is brown. Water holes are shrinking."],
+ ch:[["Bring shade and rain","kind","food+2 hap+2",["Clouds at noon. Relief."],0,{harvest:6}],["Let them endure","cruel","fear+3 hap-2",["Some faint. All remember."],0,{death:3}]]},
+{id:"g_geese",e:"🪿",t:["Geese flying south","The sky goes grey"],q:e=>e.ss===2,x:["Long lines of geese fly south over the {pl}. Old {o} says winter will be hard.","The first frost silvered the grass this morning."],n:"o",
+ ch:[["Prepare them","order","food+3",["The band gathers hard and mends the huts."],0,{harvest:5,tech:3}],["Leave it","neutral","",["Winter will come either way."],0]]},
+{id:"g_cold",e:"🥶",t:["A bitter cold snap","Ice in the water skins"],q:e=>e.ss===3,x:["The cold is so sharp that the water skins froze overnight. People huddle together.","Snow piles against the huts. {a} lost feeling in two toes."],n:"a",
+ ch:[["Warm them","kind","hap+3 heal:a",["The fire burns warmer than it should."],0,{love:4,peace:3}],["Let the cold test them","cruel","sick:a fear+3",["Some lose fingers. The strong survive."],0,{death:5,war:3}]]},
+{id:"g_sand",e:"🌪️",t:["A sandstorm","Red sky at noon"],q:e=>e.bio==="desert",x:["A wall of sand rolls across the land. The band hides behind hides.","Dust in every bowl, every eye, every mouth."],
+ ch:[["Shield them","kind","hap+2",["The storm passes around the camp like water around a stone."],0,{peace:4}],["Let it scour","cruel","fear+4 food-2",["When it passes, everything is buried."],0,{death:4}]]},
+{id:"g_smoke",e:"🌲",t:["Smoke in the forest","A distant fire"],q:e=>e.bio==="forest"||e.bio==="jungle",x:["Smoke rises over the trees. Animals are running past the camp.","The air smells of burning. {h} says the forest is on fire beyond the hills."],n:"h",
+ ch:[["Turn the wind","kind","hap+1",["The fire turns away and dies in the rain."],0,{harvest:3}],["Use the fleeing beasts","free","food+5 sk:h.h+.02",["The hunters catch animals fleeing the fire."],0,{war:3,harvest:3}]]},
+{id:"g_mosq",e:"🦟",t:["Clouds of biting flies","The marsh breathes"],q:e=>e.bio==="swamp"||(e.wat&&e.ss===1),x:["Mosquitoes rise from the water at dusk. Everyone is itching.","The biting flies are so thick that the children cry."],
+ ch:[["Blow them away","kind","hap+2",["A steady wind keeps the flies at bay."],0,{peace:3}],["Endure","neutral","hap-1",["They smear mud on their skin."],0,{disease:4}]]},
+{id:"g_aurora",e:"🌌",t:["Lights in the sky","Green fire above"],q:e=>e.bio==="tundra"||e.ss===3,x:["Green and violet lights ripple across the night sky. The band stares in silence.","{a} says the dancing lights are the dead, watching."],n:"a",
+ ch:[["Let them wonder","free","pi:a+.06 hap+2",["A night of awe. Some say they heard singing."],0,{death:4,tech:3}],["Explain nothing","neutral","",["They sleep, and dream strange dreams."],0]]},
+{id:"g_rock",e:"🪨",t:["Rockslide","Stones fall from the hill"],q:e=>e.bio==="hills",x:["A rockslide crashed down the hill and nearly crushed {a}.","Boulders tumbled into the valley after the rain."],n:"a",
+ ch:[["Save {a}","kind","pi:a+.05 hap+1",["{a} was missed by a hand's breadth. Saved by {g}, they say."],0,{peace:3}],["Let fate fall","cruel","sick:a fear+4",["{a} is hurt but alive."],0,{death:5}]]},
+{id:"g_whale",e:"🐋",t:["A beached giant","Something huge on the shore"],q:e=>e.bio==="beach"||e.sea,x:["A huge sea creature lies dying on the sand. There is meat for a moon.","The tide left something enormous on the shore."],
+ ch:[["A gift! Feast","free","food+9 hap+3",["The whole band carves and feasts."],0,{harvest:6,pleasure:4}],["Return it to the sea","kind","",["The band pushes it back into the waves."],0,{peace:4}]]},
+{id:"g_cross",e:"🌉",t:["Crossing the river","Fast water"],n:"a",q:e=>e.river||e.wat,x:["{a} wants to cross the river to reach better hunting grounds.","The ford is deep after the rains. {a} insists on crossing anyway."],
+ ch:[["Calm the water","kind","sk:a.h+.02 food+3",["{a} wades across and finds a valley full of game."],0,{harvest:4,tech:2}],["Let the river test them","cruel","sick:a fear+2",["{a} nearly drowns and crawls back."],0,{death:4}]]},
+{id:"g_trader",e:"🧳",t:["A wanderer with stories","News from far away"],x:["A traveller with strange beads tells of a great water beyond the hills.","A wanderer arrives and tells stories of people who live in caves of ice."],
+ ch:[["Listen and trade","free","res+5 hap+2",["Beads for meat, stories for free."],0,{peace:4,tech:3}],["Rob him","cruel","res+10 fear+2",["The wanderer leaves with nothing."],0,{war:4}]]},
+{id:"g_skeptic",e:"🙄",t:["A doubter speaks","\"There is no god\""],n:"a",q:e=>e.skep,x:["{a}, {aT} and sharp-eyed, says {g} is just wind and luck.","{a} laughs at the prayers. \"Has anyone ever seen {g}?\""],
+ ch:[["Show yourself","free","pi:a+.1 fear+3",["A bolt splits a tree beside {a}. {a} goes very quiet."],0,{war:3,death:3}],["Let doubt be","kind","",["Some listen to {a}. The band's faith is their own."],0,{peace:3}]]},
+{id:"g_dreamer",e:"🌠",t:["A dreamer's vision","Truth in sleep"],n:"a",q:e=>e.pious,x:["{a}, who sees signs in everything, dreamed of a great {an} speaking.","{a} wakes shouting that the stars told a secret."],
+ ch:[["Send meaning","free","pi:a+.06 hap+1",["{a}'s dream spreads through the band, grows, and becomes a story."],0,{tech:2,death:2}],["Just a dream","neutral","",["{a} forgets it by noon."],0]]},
+{id:"g_worry",e:"😰",t:["Bad omens","{a} sees signs everywhere"],n:"a",q:e=>e.anx,x:["{a}, {aT} by nature, says a dead bird by the fire means doom.","{a} won't stop talking about the strange shape the clouds made."],
+ ch:[["Reassure them","kind","mood:a+10 hap+1",["{a} breathes easier. So does everyone."],0,{peace:4,love:2}],["Feed the fear","cruel","fear+4 mood:a-8",["Soon everyone is jumpy."],0,{death:4,disease:2}]]},
+{id:"g_wander",e:"🧭",t:["{a} wants to explore","Beyond the hills"],n:"a",q:e=>e.curious,x:["{a}, {aT} as always, wants to see what lies beyond the farthest hills.","{a} came back from a long walk with a strange shell and wants to go further."],
+ ch:[["Guide the journey","free","sk:a.c+.03 res+5",["{a} returns with news of new lands and strange stones."],0,{tech:4,peace:2}],["Stay safe","order","mood:a-5",["{a} stays, staring at the horizon."],0]]},
+{id:"g_rainbow",e:"🌈",t:["A rainbow","Colours after rain"],x:["A great rainbow arches over the {pl}. The children chase its end.","After the rain, light bends into colours. {a} says it is a bridge for {g}."],n:"a",
+ ch:[["Make it a promise","kind","hap+3 pi:a+.03",["A sign of good times, the band says."],0,{love:3,peace:3,harvest:2}],["Let it fade","neutral","",["It fades. The memory stays."],0]]},
+{id:"g_eclipse",e:"🌑",t:["The sun goes dark","Darkness at noon"],x:["At midday the sun went black. Birds fell silent. The band screamed.","The moon ate the sun. Nobody knows if it will return."],q:e=>Math.random()<.4,
+ ch:[["Return the light","kind","hap+3",["The sun returns. The people cheer."],0,{peace:3}],["Let them fear","cruel","fear+8",["When the light returns, so does trembling worship."],0,{death:5,war:3}]]},
+{id:"g_twins",e:"👯",t:["Twins are born","Two at once"],n:"a",q:e=>e.fem,x:["{a} gave birth to two babies at once. Some say that is a blessing, some a curse.","Twins! The band has never seen such a thing."],
+ ch:[["A great blessing","kind","hap+4 mood:a+10",["The twins are fussed over by all."],0,{love:6,harvest:3}],["An ill omen","cruel","fear+4",["The band whispers about the twins."],0,{death:4}]]},
+{id:"g_cub",e:"🐾",t:["An orphaned cub","A wild baby"],n:"k",x:["{k} found a {an} cub whose mother is gone, and wants to keep it.","A small wild thing follows {k} home and won't leave."],
+ ch:[["Let {k} keep it","kind","mood:k+12 hap+2",["The cub grows up by the fire."],0,{love:4,harvest:3}],["Wild things stay wild","order","mood:k-6",["{k} sets it free, weeping."],0]]},
+{id:"g_sing",e:"🎤",t:["A sad song","Singing at dusk"],n:"a",x:["{a} sings an old song about {mem}. The whole band falls quiet.","At dusk, {a}'s voice rises over the camp, low and sad."],
+ ch:[["Bless the voice","free","hap+2 sk:a.c+.02",["The song spreads, and every voice joins."],0,{pleasure:4,love:3}],["Listen","neutral","",["They listen until the fire burns low."],0]]},
+{id:"g_lost_tool",e:"🔍",t:["The best spear is lost","Searching the grass"],n:"ab",x:["{a}'s favourite spear is missing. {a} blames {b}.","{a} lost a precious stone blade in the long grass."],
+ ch:[["Help them find it","kind","rel:ab+.1",["The blade glints in the morning sun, right where they looked yesterday."],0,{peace:3}],["Let them search","neutral","rel:ab-.05",["{a} makes a new one, grumbling."],0,{tech:2}]]},
+{id:"g_fog",e:"🌫️",t:["Morning fog","A white world"],q:e=>e.wx==="fog"||e.ph==="dawn",x:["Fog lies thick over the {pl}. Voices sound strange and close.","In the fog, {a} saw a shape that might have been a spirit."],n:"a",
+ ch:[["Let it be eerie","free","pi:a+.04 fear+2",["The fog lifts, leaving a story behind."],0,{death:3}],["Burn it away","kind","hap+1",["The sun breaks through by mid-morning."],0,{harvest:2}]]},
+{id:"g_spring",e:"🌸",t:["Flowers everywhere","Spring wakes"],q:e=>e.ss===0,x:["Flowers carpet the {pl}. Everyone feels lighter.","Birds return and the band can't stop smiling."],
+ ch:[["Bless the season","kind","hap+3 food+2",["Spring brings bright days."],0,{love:4,harvest:4}],["It needs no god","neutral","hap+1",["Spring comes on its own."],0]]},
+{id:"g_boast",e:"💪",t:["A boast at the fire","Who is strongest?"],n:"ab",q:e=>e.loud,x:["{a}, {aT} and proud, says no one can lift the great stone. {b} takes the dare.","{a} boasts of killing a {an} alone. {b} calls it a lie."],
+ ch:[["Let them compete","free","hap+3 rel:ab-.05 sk:a.h+.02",["The stone is lifted, the band roars, and {a} sulks."],0,{war:4,pleasure:3}],["Settle them","order","rel:ab+.1",["They grumble and eat."],0,{peace:3}]]},
+{id:"g_care",e:"🧡",t:["A kind heart","Sharing without asking"],n:"ab",q:e=>e.warm,x:["{a}, {aT} to a fault, gave the last of their food to {b}, who was hungry.","{a} spent the day carrying water for old {o}."],
+ ch:[["Reward kindness","kind","mood:a+10 rel:ab+.2 hap+2",["Others start doing the same. The band grows warmer."],0,{love:4,peace:4}],["A simple gift","neutral","rel:ab+.1",["Nobody makes a fuss."],0]]},
+{id:"g_moon",e:"🌕",t:["A huge red moon","The night glows"],q:e=>e.ph==="night"||e.ph==="dusk",x:["The moon rises red and enormous over the {pl}. The dogs howl at it.","Under the full moon, {a} dances alone."],n:"a",
+ ch:[["Make it holy","free","pi:a+.04 hap+2",["The full moon becomes a night for dancing."],0,{pleasure:3,love:2,death:2}],["Only a moon","neutral","",["It sets by dawn."],0]]}
+];
+
+/* ===================== v23-events engine: templated, class-tailored events with recency/cooldown ===================== */
+const E23_SS=['spring','summer','autumn','winter'];
+const E23_LEAD={dawn:['At first light, ','As the sky pales, ','Before the dew has dried, '],day:['','','Around midday, ','While the band works, ','In the bright afternoon, '],dusk:['As the sun sets, ','At dusk, ','In the long evening light, '],night:['In the dark, ','By firelight, ','Late at night, ']};
+const E23_WXL={rain:['In the pouring rain, ','Under a grey drizzle, '],snow:['With snow falling, ','In the snow, '],fog:['In the fog, '],drought:['In the dry heat, ']};
+const E23_TAIL=['','','',' {w} looks up at the sky, as if waiting for you.',' The children have gone quiet.',' {w} mutters a prayer to {g}.',' Even the dogs seem to be listening.',' {w} says it is a test from {g}.',' Everyone is looking at the sky.',' {w} pretends not to care, but keeps watching.'];
+const E23_TW={E:['loud','quiet'],A:['gentle','prickly'],C:['dutiful','reckless'],N:['anxious','steady'],O:['curious','stubborn']};
+const E23_BIO=()=>{try{return{[B_GRASS]:'grass',[B_FOREST]:'forest',[B_JUNGLE]:'jungle',[B_SWAMP]:'swamp',[B_DESERT]:'desert',[B_TUNDRA]:'tundra',[B_HILLS]:'hills',[B_BEACH]:'beach'}[MAP.B[tIdx(VX,VY)]]||'grass'}catch(e){return'grass'}};
+const E23_AP={g_skeptic:c=>c.tr.sk>.6,g_dreamer:c=>c.tr.pi>.62,g_worry:c=>c.tr.N>.65,g_wander:c=>c.tr.O>.65,g_boast:c=>c.tr.E>.65,g_care:c=>c.tr.A>.65,l_baby:c=>c.g==='f'&&c.age>=16&&c.age<=40,g_twins:c=>c.g==='f'&&c.age>=16&&c.age<=40,t_idea:c=>(c.sk.c||0)+c.tr.O>.8,d_herb:c=>c.job==='healer'||(c.sk.he||0)>.2,d_tired:c=>c.job==='healer'||(c.sk.he||0)>.2};
+function e23S(){if(!S.e23)S.e23={rec:{},ids:[],tx:[],cnt:{},n:0,rv:0,rvT:rnd(60,110),xp:0,log:[]};return S.e23}
+function e23Sp(c){for(const id in c.kin||{})if(c.kin[id]==='spouse'){const k=citById(+id);if(k)return k}return null}
+function e23Env(){const L=(typeof LIFE!=='undefined'&&LIFE.env)||(typeof lifeEnv==='function'?lifeEnv():{})||{};const ad=S.cit.filter(c=>c.age>=16);const g=S.camp&&S.camp.graves||[];const lg=g.length?g[g.length-1]:null;
+ const un=ad.filter(c=>!e23Sp(c));return{bio:E23_BIO(),wat:!!(L.river||L.sea||L.water),river:!!L.river,sea:!!L.sea,ss:typeof SEASON==='number'?SEASON:0,ph:typeof phase==='function'?phase():'day',wx:(typeof ECO!=='undefined'&&ECO&&ECO.wx&&ECO.wx.k)||'clear',
+  rv:!!(S.rc&&!S.rc.dead&&S.rc.ag&&S.rc.ag.length),dead:lg&&S.clock-lg.t<2400?lg.n:null,cr:typeof r22Crisis==='function'?r22Crisis():null,food:S.food||0,
+  pair:un.some(c=>c.g==='f')&&un.some(c=>c.g==='m'),spouse:ad.some(c=>e23Sp(c)),fem:ad.some(c=>c.g==='f'&&c.age<=40),skep:ad.some(c=>c.tr.sk>.6),pious:ad.some(c=>c.tr.pi>.62),anx:ad.some(c=>c.tr.N>.65),curious:ad.some(c=>c.tr.O>.65),loud:ad.some(c=>c.tr.E>.65),warm:ad.some(c=>c.tr.A>.65)}}
+function e23Trait(c){if(!c||!c.tr)return'restless';let best='E',bd=-1;for(const k in E23_TW){const d=Math.abs((c.tr[k]==null?.5:c.tr[k])-.5);if(d>bd){bd=d;best=k}}return E23_TW[best][(c.tr[best]||.5)>.5?0:1]}
+function e23Rel(a,b){if(!a||!b)return'neighbour';const k=a.kin&&a.kin[b.id];if(k==='spouse')return gWord(b,['wife','husband']);if(k==='child')return gWord(b,['daughter','son']);if(k==='father'||k==='mother')return k;if(k)return gWord(b,['sister','brother']);const r=a.rel&&a.rel[b.id]||0;return r>.3?'friend':r<-.2?'rival':'neighbour'}
+function e23Roles(tpl){const s=JSON.stringify([tpl.t,tpl.x,tpl.ch]);const need=(tpl.n||'').split('');const soft=['a','b','c','k','o','s','h','y','w'].filter(r=>s.includes('{'+r+'}')||s.includes(':'+r)||s.includes(':'+r+'.')||(r==='a'&&s.includes('{aT}'))||(r==='b'&&(s.includes('{bT}')||s.includes('{rel}'))));return{need,want:[...new Set(need.concat(soft))]}}
+function e23Pick(role,tpl,used,ctx,E){const L=S.cit.filter(c=>!used.has(c.id));const ad=L.filter(c=>c.age>=16),r=a=>a.length?a[Math.floor(Math.random()*a.length)]:null;
+ const A=ctx.a!=null?citById(ctx.a):null;
+ if(role==='a'){const p=E23_AP[tpl.id];if(p){const q=ad.filter(c=>{try{return p(c)}catch(e){return false}});if(q.length)return r(q)}
+  if(/^(l_glance|l_wedding)$/.test(tpl.id)){const q=ad.filter(c=>!e23Sp(c));return r(q)}if(tpl.id==='l_quarrel'){return r(ad.filter(c=>e23Sp(c)))}if(tpl.id==='l_orphan')return r(ad.filter(c=>c.age>=20));return r(ad)}
+ if(role==='b'||role==='c'){if(A){if(tpl.id==='l_quarrel'){const s=e23Sp(A);if(s&&!used.has(s.id))return s}
+   if(/^(l_glance|l_wedding|l_disapprove|l_jealous)$/.test(tpl.id)&&role==='b'){const q=ad.filter(c=>c.g!==A.g&&!e23Sp(c)&&!(A.kin&&A.kin[c.id]));if(q.length)return r(q)}
+   if(Math.random()<.55){const q=ad.filter(c=>(A.kin&&A.kin[c.id])||Math.abs((A.rel&&A.rel[c.id])||0)>.2);if(q.length)return r(q)}}return r(ad)}
+ if(role==='k')return r(L.filter(c=>c.age>=3&&c.age<14));if(role==='o')return r(L.filter(c=>c.age>=45))||r(ad.sort((x,y)=>y.age-x.age).slice(0,2));
+ if(role==='y')return r(L.filter(c=>c.age>=12&&c.age<22));if(role==='s')return r(L.filter(c=>c.sick>S.clock||(c.bd&&Object.values(c.bd.dz||{}).some(z=>z.on))));
+ if(role==='h'){const q=ad.slice().sort((x,y)=>(y.sk.h||0)-(x.sk.h||0)).slice(0,3);return r(q)}return r(L)}
+const E23_FB={a:'someone',b:'another',c:'a third',k:'a child',o:'an elder',s:'the sick one',h:'a hunter',y:'a youth',w:'Someone'};
+function e23Bind(tpl,E){const ctx={},used=new Set();const{need,want}=e23Roles(tpl);const order=['a','o','k','s','h','y','b','c','w'].filter(r=>want.includes(r));
+ for(const r of order){const c=e23Pick(r,tpl,used,ctx,E);if(c){ctx[r]=c.id;used.add(c.id)}else if(need.includes(r))return null}
+ const A=ctx.a!=null?citById(ctx.a):null;ctx.an=e23Animal();ctx.pl=e23Place(E);ctx.ss=E23_SS[E.ss]||'season';ctx.g=typeof r22God==='function'?r22God(A):'the sky';ctx.dead=E.dead||'the one who died';ctx.mem=e23Mem(E);return ctx}
+function e23Animal(){try{if(ECO&&ECO.A&&ECO.A.length){const L=ECO.A.filter(a=>!a.dead&&SP[a.sp]&&!SP[a.sp].fly);if(L.length){const a=L[Math.floor(Math.random()*L.length)];return(SP[a.sp].n||a.sp).toLowerCase()}}}catch(e){}return['deer','boar','aurochs','wolf'][Math.floor(Math.random()*4)]}
+function e23Place(E){const w=E.river?'river':E.sea?'shore':E.wat?'lake':'';const b={grass:'grassland',forest:'forest',jungle:'jungle',swamp:'marsh',desert:'desert',tundra:'tundra',hills:'hills',beach:'shore'}[E.bio]||'land';const o=[`${b}`,w?`${w}`:`${b}`,w?`${w}side ${b}`:`open ${b}`,'camp'];return o[Math.floor(Math.random()*o.length)]}
+function e23Mem(E){const o=[];if(E.dead)o.push(`${E.dead} was buried`);const ps=E23_SS[(E.ss+3)%4];o.push(`the long ${ps}`,'the last full moon','the big hunt','the last storm');try{const R=S.r22;if(R&&R.wed&&R.wed.length&&S.clock-R.wed[R.wed.length-1]<1500)o.push('the last wedding')}catch(e){}return o[Math.floor(Math.random()*o.length)]}
+function e23Fill(s,ctx){return String(s).replace(/\{(\w+)\}/g,(m,k)=>{if('abckoshyw'.includes(k)&&k.length===1){const c=ctx[k]!=null?citById(ctx[k]):null;return c?c.n:(ctx['_'+k]||E23_FB[k])}
+ if(k==='aT'||k==='bT'){const c=ctx[k[0]]!=null?citById(ctx[k[0]]):null;return e23Trait(c)}if(k==='rel'){return e23Rel(citById(ctx.a),citById(ctx.b))}
+ if(k==='rv')return ctx.rv||'the other band';return ctx[k]!=null?ctx[k]:m})}
+const e23Hash=s=>{let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return h};
+function e23Body(tpl,ctx,E){const Q=e23S();let best=null;for(let t=0;t<8;t++){const vi=Math.floor(Math.random()*tpl.x.length);let v=tpl.x[vi];let ld='';
+  if(!tpl.q||Math.random()<.5){const W=E23_WXL[E.wx];const arr=W&&Math.random()<.5?W:E23_LEAD[E.ph]||E23_LEAD.day;ld=arr[Math.floor(Math.random()*arr.length)]}
+  if(ld&&v[0]!=='{')v=v[0].toLowerCase()+v.slice(1);const tl=E23_TAIL[Math.floor(Math.random()*E23_TAIL.length)];const body=e23Fill(ld+v+tl,ctx);const h=e23Hash(body);best={vi,ld,tl,body,h};if(!Q.tx.includes(h))break}
+ return best}
+/* materialize a template + bound context into an EVD-shaped event object */
+function e23Make(tpl,ctx){const R=c=>c!=null?citById(c):null;
+ return{id:'e23:'+tpl.id,e:tpl.e,t:e23Fill(tpl.t[ctx.ti||0]||tpl.t[0],ctx),tx:()=>ctx.body||e23Fill(tpl.x[0],ctx),e23:tpl,
+  ch:tpl.ch.map(c=>{const cost=/en-(\d+)/.exec(c[2]);return{t:e23Fill(c[0],ctx),k:c[1]==='neutral'?'neutral':c[1],cost:cost?+cost[1]:0,f:()=>{e23Fx(c[2],ctx,false);const rs=Array.isArray(c[3])?c[3]:[c[3]];const out=e23Fill(rs[Math.floor(Math.random()*rs.length)],ctx);
+   try{const Q=e23S();const why=tpl.e+' '+e23Fill(tpl.t[0],ctx);if(tpl.c&&c[4]>0)Q.xp+=r22XP(tpl.c,c[4]*E23_XPK,why,'e23:'+tpl.id)||0;if(c[5])for(const k in c[5])Q.xp+=r22XP(k,c[5][k]*E23_XPK,why,'e23:'+tpl.id)||0;
+    const imp=c[1]==='cruel'||/kill|leave|join/.test(c[2])?1:0;if(typeof r22Chron==='function')r22Chron(tpl.e+' '+out,imp);Q.log.unshift({t:S.clock,id:tpl.id,ch:c[0]});if(Q.log.length>30)Q.log.length=30}catch(e){console.warn('e23 xp',e)}
+   return out}}})}}
+/* effects */
+function e23Fx(fx,ctx,riv){if(!fx)return;for(const tok of fx.split(/\s+/)){if(!tok)continue;let m;try{
+ if(riv){const R=S.rc;if(!R)return;if((m=/^hap([+-][\d.]+)$/.exec(tok)))R.hap=clamp((R.hap||50)+ +m[1],5,95);else if((m=/^food([+-][\d.]+)$/.exec(tok)))R.food=Math.max(0,(R.food||0)+ +m[1]*.5);else if((m=/^rv:aw([+-][\d.]+)$/.exec(tok)))R.aw=clamp((R.aw||0)+ +m[1],0,1);else if(/^(kill|leave):/.test(tok))R.hap=clamp((R.hap||50)-2,5,95);else if(tok==='join')R.hap=clamp((R.hap||50)+1,5,95);
+  else if((m=/^(mood|sk|pi|sick|heal):(\w)/.exec(tok))){const a=ctx['r'+m[2]];if(a&&a.tr&&m[1]==='pi')a.tr.pi=clamp((a.tr.pi||0)+.03,0,1);else if(a&&a.sk&&m[1]==='sk'){const q=/\.(\w+)([+-][\d.]+)$/.exec(tok);if(q)a.sk[q[1]]=clamp((a.sk[q[1]]||0)+ +q[2],0,1)}}continue}
+ if((m=/^hap([+-][\d.]+)$/.exec(tok)))addHap(+m[1]);else if((m=/^fear([+-][\d.]+)$/.exec(tok)))addFear(+m[1]);else if((m=/^food([+-][\d.]+)$/.exec(tok)))addFood(+m[1]*Math.max(1,S.cit.length/6));else if((m=/^res([+-][\d.]+)$/.exec(tok))){const v=+m[1];if(v>0)gainRes(sec(v)*.1);else S.res=Math.max(0,S.res-sec(-v)*.1)}
+ else if((m=/^mood:(\w)([+-][\d.]+)$/.exec(tok))){const c=citById(ctx[m[1]]);if(c&&c.nd){const v=+m[2]/100;c.nd.pu=clamp((c.nd.pu==null?.5:c.nd.pu)+v,0,1);c.nd.so=clamp((c.nd.so==null?.5:c.nd.so)+v*.5,0,1)}}
+ else if((m=/^rel:(\w)(\w)([+-][\d.]+)$/.exec(tok))){const a=citById(ctx[m[1]]),b=citById(ctx[m[2]]);if(a&&b){a.rel=a.rel||{};b.rel=b.rel||{};const v=+m[3];a.rel[b.id]=clamp((a.rel[b.id]||0)+v,-1,1);b.rel[a.id]=clamp((b.rel[a.id]||0)+v,-1,1)}}
+ else if((m=/^sk:(\w)\.(\w+)([+-][\d.]+)$/.exec(tok))){const c=citById(ctx[m[1]]);if(c&&c.sk)c.sk[m[2]]=clamp((c.sk[m[2]]||0)+ +m[3],0,1)}
+ else if((m=/^pi:(\w)([+-][\d.]+)$/.exec(tok))){const c=citById(ctx[m[1]]);if(c&&c.tr)c.tr.pi=clamp((c.tr.pi||0)+ +m[2],0,1)}
+ else if((m=/^sick:(\w)$/.exec(tok))){const c=citById(ctx[m[1]]);if(c)c.sick=Math.max(c.sick||0,S.clock+70)}
+ else if((m=/^heal:(\w)$/.exec(tok))){const c=citById(ctx[m[1]]);if(c&&c.sick>S.clock)c.sick=S.clock}
+ else if((m=/^kill:(\w)$/.exec(tok))){const c=citById(ctx[m[1]]);if(c&&S.cit.length>3&&typeof r22Kill==='function')r22Kill(c,'event')}
+ else if((m=/^leave:(\w)$/.exec(tok))){const c=citById(ctx[m[1]]);if(c&&S.cit.length>3&&typeof r22Leave==='function')r22Leave(c)}
+ else if(tok==='join'){if(typeof r22Join==='function')r22Join()}
+ else if((m=/^nud:(\w+):(\d+)$/.exec(tok))){if(typeof r22Nudge==='function')r22Nudge(m[1],+m[2])}
+ else if((m=/^rv:(hap|aw|food)([+-][\d.]+)$/.exec(tok))){const R=S.rc;if(R&&!R.dead){const v=+m[2];if(m[1]==='hap')R.hap=clamp((R.hap||50)+v,5,95);else if(m[1]==='aw')R.aw=clamp((R.aw||0)+v,0,1);else R.food=Math.max(0,(R.food||0)+v)}}
+}catch(e){console.warn('e23 fx',tok,e)}}}
+const E23_BY=new Map(E23.map(t=>[t.id,t]));
+const E23_XPK=.6,E23_COOL=1400,E23_RECENT=14;
+function e23Pool(E){const Q=e23S(),cls=S.gc&&S.gc.id;const out=[];const recent=new Set(Q.ids.slice(0,E23_RECENT));
+ for(const t of E23){if(t.c&&t.c!==cls)continue;if(recent.has(t.id))continue;const last=Q.rec[t.id];if(last!=null&&S.clock-last<E23_COOL)continue;let ok=true;try{if(t.q&&!t.q(E))ok=false}catch(e){ok=false}if(!ok)continue;
+  const nUse=Q.cnt[t.id]||0;out.push({t,w:(t.w||1)*(t.c?(cls?3.2:1):1)/(1+nUse*.35)})}
+ for(const e of EVD){if(e.civ&&e.civ!==S.civ)continue;if(e.min&&S.era<e.min)continue;if(e.cond)try{if(!e.cond())continue}catch(_){continue}if(recent.has(e.id))continue;const last=Q.rec[e.id];if(last!=null&&S.clock-last<E23_COOL*1.4)continue;out.push({o:e,w:.3*(e.w||1)})}
+ return out}
+function e23Spawn(){const Q=e23S(),E=e23Env();let pool=e23Pool(E);if(!pool.length){Q.ids.length=Math.min(Q.ids.length,3);Q.rec={};pool=e23Pool(E)}if(!pool.length)return false;
+ for(let tries=0;tries<6&&pool.length;tries++){let tot=0;for(const p of pool)tot+=p.w;let r=Math.random()*tot,pk=pool[0];for(const p of pool){r-=p.w;if(r<=0){pk=p;break}}
+  if(pk.o){S.ev={id:pk.o.id,age:0};e23Mark(pk.o.id,e23Hash(pk.o.t));break}
+  const ctx=e23Bind(pk.t,E);if(!ctx){pool=pool.filter(p=>p!==pk);continue}ctx.rv='the other band';ctx.ti=Math.floor(Math.random()*pk.t.t.length);const B=e23Body(pk.t,ctx,E);ctx.body=B.body;
+  S.ev={id:'e23:'+pk.t.id,age:0,x:ctx};e23Mark(pk.t.id,B.h);break}
+ if(!S.ev)return false;S.lastEv=S.ev.id;S.evT=rnd(50,90);snd('tick');renderBanners();return true}
+function e23Mark(id,h){const Q=e23S();Q.rec[id]=S.clock;Q.ids.unshift(id);if(Q.ids.length>40)Q.ids.length=40;Q.tx.unshift(h);if(Q.tx.length>60)Q.tx.length=60;Q.cnt[id]=(Q.cnt[id]||0)+1;Q.n++}
+/* hooks: evById resolves e23 ids; spawnEvent uses the template pool in life mode */
+{const _ebi=evById;evById=function(id){if(typeof id==='string'&&id.slice(0,4)==='e23:'){const tpl=E23_BY.get(id.slice(4));if(!tpl)return EVD[0];const ctx=(S.ev&&S.ev.id===id&&S.ev.x)||{};return e23Make(tpl,ctx)}return _ebi(id)}}
+{const _se=spawnEvent;spawnEvent=function(){try{if(S&&S.lv9&&S.cit&&S.cit.length>=2&&typeof E23!=='undefined'){if(e23Spawn())return}}catch(e){console.warn('e23 spawn',e)}
+  /* outside life mode: original picker, but avoid the last few events too */const Q=e23S();const keep=EVD.slice();const recent=new Set(Q.ids.slice(0,4));const L=EVD.filter(e=>!recent.has(e.id));if(L.length>3){EVD.length=0;EVD.push(...L)}try{_se.apply(this,arguments)}finally{EVD.length=0;EVD.push(...keep)}if(S.ev)e23Mark(S.ev.id,e23Hash(S.ev.id))}}
+/* ---- rivals get the same kinds of moments, decided by their own culture ---- */
+function e23Rival(){const R=S.rc;if(!R||R.dead||!R.ag||R.ag.length<3)return;const Q=e23S();const E=e23Env();E.rv=true;const ad=R.ag.filter(a=>a.age>=16);if(ad.length<2)return;
+ Q.rvRec=Q.rvRec||{};const pool=E23.filter(t=>{if(Q.rvRec[t.id]&&S.clock-Q.rvRec[t.id]<E23_COOL)return false;try{return!t.q||t.q(E)}catch(e){return false}});if(!pool.length)return;
+ const t=pool[Math.floor(Math.random()*pool.length)];const r=a=>a[Math.floor(Math.random()*a.length)];const ctx={rv:'their neighbours',pl:e23Place(E),ss:E23_SS[E.ss],g:'their spirits',an:e23Animal(),dead:'one of their dead',mem:'the last moon'};
+ const used=new Set();for(const k of 'abckoshyw'){const L=(k==='k'?R.ag.filter(a=>a.age<14&&a.age>=3):k==='o'?R.ag.filter(a=>a.age>=45):ad).filter(a=>!used.has(a));const a=L.length?r(L):null;if(a){used.add(a);ctx['_'+k]=a.n;ctx['r'+k]=a}}
+ /* choose by temperament: aggressive bands lean cruel, content ones kind */const aw=R.aw||0,hap=R.hap||50;const ws=t.ch.map(c=>c[1]==='cruel'?.6+aw*2:c[1]==='kind'?.6+(hap/100):c[1]==='order'?.9:c[1]==='free'?.8:.4);let tot=ws.reduce((s,w)=>s+w,0),x=Math.random()*tot,ci=0;for(let i=0;i<ws.length;i++){x-=ws[i];if(x<=0){ci=i;break}}
+ const c=t.ch[ci];e23Fx(c[2],ctx,true);const rs=Array.isArray(c[3])?c[3]:[c[3]];const out=e23Fill(r(rs),ctx);Q.rvRec[t.id]=S.clock;Q.rv++;try{rzLog(t.e+' '+e23Fill(t.t[0],ctx)+': '+out,0)}catch(e){}}
+if(typeof rzStep==='function'){const _rs23=rzStep;rzStep=function(){_rs23.apply(this,arguments);try{if(!S||!S.lv9||!S.rc)return;const Q=e23S();if(!(Q.rvAt>0))Q.rvAt=S.clock+rnd(60,110);if(S.clock>=Q.rvAt){Q.rvAt=S.clock+rnd(70,120);e23Rival()}}catch(e){console.warn('e23 rival',e)}}}
+window.__e23={get Q(){return S&&S.e23},E23,spawn:()=>spawnEvent(),env:()=>e23Env(),count:()=>{const c={};for(const t of E23){const k=t.c||'general';c[k]=(c[k]||0)+1}return c}};
+
+/* ===================== v23-gfx: realistic-style lighting, atmosphere, water and weather (cartoon style untouched) ===================== */
+const G23_KEY='tg_gfxq';
+function g23Auto(){try{const mob=matchMedia('(pointer:coarse)').matches||Math.min(screen.width,screen.height)<700;const cores=navigator.hardwareConcurrency||4,mem=navigator.deviceMemory||4;if(!mob)return cores>=4?'high':'med';return cores>=6&&mem>=4?'med':'low'}catch(e){return'med'}}
+let G23Q=(()=>{try{const v=localStorage.getItem(G23_KEY);return v==='low'||v==='med'||v==='high'?v:g23Auto()}catch(e){return'med'}})();
+let G23_FPS=60,G23_FT=[],G23_DOWN=0,G23_USER=(()=>{try{return!!localStorage.getItem(G23_KEY)}catch(e){return false}})();
+const g23On=()=>ART==='real'&&VIEW==='local';
+const g23Lv=()=>G23Q==='high'?2:G23Q==='med'?1:0;
+function g23SetQ(q,quiet){if(q!=='low'&&q!=='med'&&q!=='high')return;G23Q=q;G23_USER=true;try{localStorage.setItem(G23_KEY,q)}catch(e){}g23UI();if(!quiet&&typeof toast==='function')toast('🎛️ Graphics quality: '+({low:'Low',med:'Medium',high:'High'})[q])}
+function g23UI(){for(const id of['artOpts','artOpts2']){const el=$(id);if(!el)continue;let q=el.parentNode.querySelector('.g23q');if(!q){q=document.createElement('div');q.className='g23q';q.style.cssText='display:flex;gap:6px;margin:8px 0 2px;align-items:center;flex-wrap:wrap';el.after(q)}
+  q.innerHTML='<small style="opacity:.75;margin-right:4px">Realistic quality:</small>'+['low','med','high'].map(k=>`<button class="opt${G23Q===k?' on':''}" data-q="${k}" style="padding:4px 10px;min-width:0"><b>${({low:'Low',med:'Medium',high:'High'})[k]}</b></button>`).join('');
+  q.querySelectorAll('button').forEach(b=>b.onclick=()=>{try{ac()}catch(e){}g23SetQ(b.dataset.q)})}}
+try{g23UI()}catch(e){}
+/* fps watch: one automatic step down per session if the phone struggles (only when the player has not picked a level) */
+function g23Perf(dt){if(!(dt>0))return;G23_FT.push(dt);if(G23_FT.length>120)G23_FT.shift();if(G23_FT.length>=90){const m=G23_FT.reduce((s,v)=>s+v,0)/G23_FT.length;G23_FPS=1/m;if(!G23_USER&&!G23_DOWN&&G23_FPS<24&&G23Q!=='low'&&document.visibilityState==='visible'){G23_DOWN=1;G23Q=G23Q==='high'?'med':'low';G23_FT.length=0;g23UI()}}}
+/* ---- shared cached textures ---- */
+const G23C={};
+function g23Noise(){if(G23C.noise)return G23C.noise;const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),d=g.createImageData(128,128);for(let i=0;i<d.data.length;i+=4){const v=Math.random()*255|0;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}g.putImageData(d,0,0);G23C.noise=c;return c}
+function g23Blob(){if(G23C.blob)return G23C.blob;const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),r=g.createRadialGradient(64,64,4,64,64,64);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.6,'rgba(255,255,255,.35)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,128,128);G23C.blob=c;return c}
+function g23Vig(){const k=CW+'x'+CH;if(G23C.vk===k)return G23C.vig;const c=document.createElement('canvas');c.width=Math.max(2,CW/2|0);c.height=Math.max(2,CH/2|0);const g=c.getContext('2d'),R=Math.hypot(c.width,c.height)/2,r=g.createRadialGradient(c.width/2,c.height*.46,R*.45,c.width/2,c.height/2,R);r.addColorStop(0,'rgba(0,0,0,0)');r.addColorStop(1,'rgba(0,0,0,.42)');g.fillStyle=r;g.fillRect(0,0,c.width,c.height);G23C.vk=k;G23C.vig=c;return c}
+const g23S=(wx,wy,z)=>{const p=P(wx,wy,z||0);return[(p[0]-cam.x)*cam.z+CW/2,(p[1]-cam.y)*cam.z+CH/2]};
+const g23Mix=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t));
+/* light sources in screen space: the camp fire, huts, burning tiles */
+function g23Lights(){const L=[],z=cam.z;try{if(S.lv9&&S.camp&&townIn()){if(fireLit()){const[x,y]=g23S(VX,VY,6);const f=1+.06*Math.sin(T*9)+.04*Math.sin(T*23);L.push({x,y,r:(95+S.camp.fuel*30)*z*f,a:1,c:'255,170,80'})}
+  if(fireLit())for(const h of S.camp.huts||[]){const[x,y]=g23S(VX+h.dx,VY+h.dy,4);L.push({x,y,r:26*z*(1+.08*Math.sin(T*5+h.dx*3)),a:.55,c:'255,160,70'})}}
+ if(typeof ECO!=='undefined'&&ECO&&ECO.fire)for(const f of ECO.fire.slice(0,30)){const fx=f.x!=null?f.x:f[0],fy=f.y!=null?f.y:f[1];if(fx==null)continue;const[x,y]=g23S(fx+.5,fy+.5,4);L.push({x,y,r:60*z,a:.9,c:'255,120,40'})}}catch(e){}return L}
+/* ---- screen-space post pass: replaces the flat night tint when realistic ---- */
+function g23Grade(ph){let tint=null,amt=0;if(ph<.06||ph>.9){tint=[255,176,150];amt=.22}else if(ph<.42){tint=[255,244,214];amt=.10}else if(ph<.5){tint=[255,214,160];amt=.10+(ph-.42)/.08*.12}else if(ph<.62){tint=[255,150,90];amt=.24}return[tint,amt]}
+/* everything that does not depend on the scene pixels is baked into one half-resolution overlay, rebuilt only when the light changes */
+function g23Overlay(ph,lv){const zb=Math.round(cam.z*8),pb=Math.round(ph*240),nb=Math.round(NIGHT*20),key=[CW,CH,lv,pb,nb,zb].join('|');if(G23C.ok===key)return G23C.ov;
+ let c=G23C.ov;const w=Math.max(2,CW/2|0),h=Math.max(2,CH/2|0);if(!c||c.width!==w||c.height!==h){c=G23C.ov=document.createElement('canvas');c.width=w;c.height=h}const g=c.getContext('2d');g.clearRect(0,0,w,h);
+ const[tint,amt]=g23Grade(ph);if(tint&&lv<2){g.fillStyle=`rgba(${tint},${(amt*.45).toFixed(3)})`;g.fillRect(0,0,w,h)}
+ if(ph>=.48&&ph<.66){const k=ph<.56?(ph-.48)/.08:1-(ph-.56)/.1,gr=g.createLinearGradient(0,0,0,h*.75);gr.addColorStop(0,`rgba(255,120,60,${(.30*k).toFixed(3)})`);gr.addColorStop(.5,`rgba(200,80,110,${(.12*k).toFixed(3)})`);gr.addColorStop(1,'rgba(80,40,120,0)');g.fillStyle=gr;g.fillRect(0,0,w,h)}
+ if(ph<.07||ph>.9){const gr=g.createLinearGradient(0,0,0,h*.6);gr.addColorStop(0,'rgba(255,190,170,.22)');gr.addColorStop(1,'rgba(255,190,170,0)');g.fillStyle=gr;g.fillRect(0,0,w,h)}
+ {const hz=clamp(.22-cam.z*.08,.05,.2)*(1-NIGHT*.6);const col=NIGHT>.5?'40,50,90':ph>=.48&&ph<.62?'255,180,140':'200,215,235';const gr=g.createLinearGradient(0,0,0,h*.6);gr.addColorStop(0,`rgba(${col},${hz.toFixed(3)})`);gr.addColorStop(1,`rgba(${col},0)`);g.fillStyle=gr;g.fillRect(0,0,w,h)}
+ if(NIGHT>.6){g.fillStyle=`rgba(150,170,255,${(.05*NIGHT).toFixed(3)})`;g.fillRect(0,0,w,h)}
+ if(lv>=1)g.drawImage(g23Vig(),0,0,w,h);G23C.ok=key;return c}
+function g23Post(dt){if(!g23On())return false;g23Perf(dt);const lv=g23Lv(),ph=dayPh(),g=ctx;g.save();g.setTransform(DPR,0,0,DPR,0,0);const day=1-NIGHT;
+ /* drifting cloud shadows over the land by day (high) */
+ if(lv>=2&&day>.3&&!(ECO&&ECO.wx&&ECO.wx.k==='fog')){const b=g23Blob();g.globalAlpha=.10*day;g.filter='none';for(let i=0;i<4;i++){const s=(380+i*90)*cam.z,x=((i*577+T*9*cam.z)%(CW+s*2))-s,y=((i*311)%(CH+s))-s*.4;g.globalCompositeOperation='source-over';g.drawImage(G23C.blobD||(G23C.blobD=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const q=c.getContext('2d');q.drawImage(b,0,0);q.globalCompositeOperation='source-in';q.fillStyle='#1a2030';q.fillRect(0,0,128,128);return c})()),x,y,s*1.6,s)}g.globalAlpha=1}
+ /* high: true soft-light colour grade on the scene */
+ if(lv>=2){const[tint,amt]=g23Grade(ph);if(tint){g.globalCompositeOperation='soft-light';g.fillStyle=`rgba(${tint},${amt*1.6})`;g.fillRect(0,0,CW,CH);g.globalCompositeOperation='source-over'}}
+ /* night: cool multiply darkness with firelit holes, then warm additive glow */
+ if(NIGHT>.05){const L=g23Lights();const sc=lv>=2?.4:.25;const w=Math.max(2,CW*sc|0),h=Math.max(2,CH*sc|0);let c=G23C.nc;if(!c||c.width!==w||c.height!==h){c=G23C.nc=document.createElement('canvas');c.width=w;c.height=h}const q=c.getContext('2d');
+  if(lv<2){/* phones: one source-over darkness layer with soft holes cut by the fires */q.globalCompositeOperation='source-over';q.clearRect(0,0,w,h);q.fillStyle=`rgba(10,16,48,${(NIGHT*.52).toFixed(3)})`;q.fillRect(0,0,w,h);q.globalCompositeOperation='destination-out';
+   for(const l of L){const r=l.r*sc*1.3;const gr=q.createRadialGradient(l.x*sc,l.y*sc,1,l.x*sc,l.y*sc,r);gr.addColorStop(0,`rgba(0,0,0,${(.85*l.a).toFixed(2)})`);gr.addColorStop(1,'rgba(0,0,0,0)');q.fillStyle=gr;q.beginPath();q.ellipse(l.x*sc,l.y*sc,r,r*.7,0,0,6.3);q.fill()}
+   q.globalCompositeOperation='source-over';g.drawImage(c,0,0,CW,CH);g.globalCompositeOperation='lighter';
+   for(const l of L){if(l.a<.7&&lv<1)continue;const gr=g.createRadialGradient(l.x,l.y,1,l.x,l.y,l.r);gr.addColorStop(0,`rgba(${l.c},${(.30*l.a*NIGHT).toFixed(3)})`);gr.addColorStop(.45,`rgba(${l.c},${(.09*l.a*NIGHT).toFixed(3)})`);gr.addColorStop(1,`rgba(${l.c},0)`);g.fillStyle=gr;g.beginPath();g.ellipse(l.x,l.y,l.r,l.r*.68,0,0,6.3);g.fill()}
+   g.globalCompositeOperation='source-over'}else{
+  const dark=g23Mix([255,255,255],[52,66,120],NIGHT*.9);q.globalCompositeOperation='source-over';q.fillStyle=`rgb(${dark})`;q.fillRect(0,0,w,h);
+  q.globalCompositeOperation='lighter';for(const l of L){const r=l.r*sc*1.4;const gr=q.createRadialGradient(l.x*sc,l.y*sc,1,l.x*sc,l.y*sc,r);const lit=g23Mix(dark,[255,236,210],l.a*NIGHT);gr.addColorStop(0,`rgba(${lit.map((v,i)=>Math.max(0,v-dark[i]))},1)`);gr.addColorStop(1,'rgba(0,0,0,1)');q.fillStyle=gr;q.beginPath();q.ellipse(l.x*sc,l.y*sc,r,r*.7,0,0,6.3);q.fill()}
+  g.globalCompositeOperation='multiply';g.drawImage(c,0,0,CW,CH);g.globalCompositeOperation='lighter';
+  for(const l of L){if(l.a<.7&&lv<1)continue;const gr=g.createRadialGradient(l.x,l.y,1,l.x,l.y,l.r);gr.addColorStop(0,`rgba(${l.c},${(.32*l.a*NIGHT).toFixed(3)})`);gr.addColorStop(.45,`rgba(${l.c},${(.10*l.a*NIGHT).toFixed(3)})`);gr.addColorStop(1,`rgba(${l.c},0)`);g.fillStyle=gr;g.beginPath();g.ellipse(l.x,l.y,l.r,l.r*.68,0,0,6.3);g.fill()}
+  g.globalCompositeOperation='source-over'}}
+ /* baked grade + dusk/dawn glow + depth haze + vignette */
+ g.drawImage(g23Overlay(ph,lv),0,0,CW,CH);
+ /* high: film-like grain gives flat ground some texture */
+ if(lv>=2){const n=g23Noise();g.globalAlpha=.035;const ox=(Math.random()*128)|0,oy=(Math.random()*128)|0;const pt=G23C.np||(G23C.np=g.createPattern(n,'repeat'));g.translate(-ox,-oy);g.fillStyle=pt;g.fillRect(ox,oy,CW,CH);g.translate(ox,oy);g.globalAlpha=1}
+ g.restore();return true}
+/* ---- world-space pass: shoreline foam, glints, ripples, fireflies, hut smoke ---- */
+let G23_SHORE=null,G23_SHK=null,G23_RIP=[];
+function g23Shore(){const k=MAP&&(MAP.seed||'')+'|'+(S.win?S.win.gx+','+S.win.gy:'');if(G23_SHORE&&G23_SHK===k&&G23_SHORE.m===MAP)return G23_SHORE;const out=[];out.m=MAP;
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){if(MAP.T[y*N+x]!==1)continue;for(let d=0;d<4;d++){const[dx,dy]=[[0,-1],[1,0],[0,1],[-1,0]][d];const q=tileT(x+dx,y+dy);if(q!==-1&&q!==1)out.push(x,y,d)}}G23_SHORE=out;G23_SHK=k;return out}
+function g23World(dt){if(!g23On()||!MAP)return;const lv=g23Lv(),g=ctx;const[tx0,ty0,tx1,ty1]=visTiles(1);const day=1-NIGHT;
+ /* shoreline foam: a soft wet band plus broken, drifting dashes (never one hard line along the tile edges) */const sh=g23Shore();g.lineCap='round';const fa=1-NIGHT*.55;
+ for(let pass=0;pass<(lv>=1?2:1);pass++){g.strokeStyle=pass?'#f4f9ff':'#dfeaf2';g.lineWidth=pass?1.1:4.5;
+ for(let i=0;i<sh.length;i+=3){const x=sh[i],y=sh[i+1],d=sh[i+2];if(x<tx0||x>tx1||y<ty0||y>ty1)continue;const hv=hash(x*7+d,y*13),C=[[0,0],[1,0],[1,1],[0,1]],a=C[d],b=C[(d+1)%4],cx=x+.5,cy=y+.5;
+  const segs=pass?2:1;for(let s=0;s<segs;s++){const u0=pass?(s*.5+hash(x+s,y*3+d)*.18):0,u1=pass?u0+.22+hash(y+s,x*5+d)*.2:1;const k=pass?.08+.09*(.5+.5*Math.sin(T*1.3+hv*20+s*2)):.06;
+   const pt=u=>{const ex=a[0]+(b[0]-a[0])*u,ey=a[1]+(b[1]-a[1])*u;const j=(hash(x*3+Math.round(u*8),y*5+d)-.5)*.12;return P(x+ex+(cx-x-ex)*(k*2+j),y+ey+(cy-y-ey)*(k*2+j),0)};
+   const p0=pt(u0),p1=pt((u0+u1)/2),p2=pt(Math.min(1,u1));g.globalAlpha=(pass?(.18+.32*Math.max(0,Math.sin(T*1.3+hv*20+s*2+1.2))):.10)*fa;g.beginPath();g.moveTo(p0[0],p0[1]);g.quadraticCurveTo(p1[0],p1[1]+(hv-.5)*1.5,p2[0],p2[1]);g.stroke()}}}
+ g.globalAlpha=1;
+ /* sun glints and expanding ripples on open water */
+ if(lv>=1){const n=lv>=2?26:12;g.fillStyle=day>.5?'#fffbe8':'#c9d6ff';for(let i=0;i<n;i++){const hx=hash(i*31,Math.floor(T*.7+i*.37)),hy=hash(i*17+5,Math.floor(T*.7+i*.37));const x=tx0+hx*(tx1-tx0),y=ty0+hy*(ty1-ty0);if(tileT(x|0,y|0)!==1)continue;const f=(T*.7+i*.37)%1,a=Math.sin(f*Math.PI);const p=P(x,y,0);g.globalAlpha=a*(day>.5?.8:.35);g.fillRect(p[0]-1.6*a,p[1]-.4,3.2*a,.9);g.fillRect(p[0]-.4,p[1]-1.1*a,.9,2.2*a)}g.globalAlpha=1;
+  if(Math.random()<dt*(lv>=2?1.4:.7)){const x=tx0+Math.random()*(tx1-tx0),y=ty0+Math.random()*(ty1-ty0);if(tileT(x|0,y|0)===1&&G23_RIP.length<14)G23_RIP.push({x,y,t:0})}
+  g.strokeStyle='#dfeeff';g.lineWidth=.8;for(let i=G23_RIP.length-1;i>=0;i--){const r=G23_RIP[i];r.t+=dt;if(r.t>2.4){G23_RIP.splice(i,1);continue}const p=P(r.x,r.y,0),s=3+r.t*9;g.globalAlpha=(1-r.t/2.4)*.45*(1-NIGHT*.5);g.beginPath();g.ellipse(p[0],p[1],s,s*.5,0,0,6.3);g.stroke();if(r.t>.5){g.beginPath();g.ellipse(p[0],p[1],s*.55,s*.27,0,0,6.3);g.stroke()}}g.globalAlpha=1}
+ /* hut smoke at dusk, night and in winter; fireflies on warm nights */
+ try{if(S.lv9&&S.camp&&townIn()){const cold=SEASON===3,ev=NIGHT>.2||cold;if(ev&&fireLit()&&lv>=1){for(const h of(S.camp.huts||[]).slice(0,8)){const a=P(VX+h.dx,VY+h.dy,14);for(let i=0;i<3;i++){const z=((T*.25+i/3+h.dx*.13)%1);g.globalAlpha=(1-z)*(.18+.1*day);const r=2.5+z*7;g.fillStyle=day>.5?'#d8d8dc':'#7a7f8c';g.beginPath();g.arc(a[0]+Math.sin(T*.8+i*2+h.dy)*2+z*10,a[1]-z*30,r,0,6.3);g.fill()}}g.globalAlpha=1}
+  if(NIGHT>.4&&(SEASON===1||SEASON===0)&&lv>=1){g.fillStyle='#e9ff8a';const n=lv>=2?18:9;for(let i=0;i<n;i++){const ox=Math.sin(T*.4+i*1.7)*6+Math.sin(T*1.3+i)*1.2,oy=Math.cos(T*.33+i*2.1)*5;const p=P(VX+ox,VY+oy,4+Math.sin(T*2+i)*3);const a=.5+.5*Math.sin(T*3+i*1.9);g.globalAlpha=a*NIGHT*.9;g.beginPath();g.arc(p[0],p[1],1.1,0,6.3);g.fill();g.globalAlpha=a*NIGHT*.25;g.beginPath();g.arc(p[0],p[1],3.5,0,6.3);g.fill()}g.globalAlpha=1}}}catch(e){}}
+{const _dp23=drawParts;drawParts=function(dt){try{g23World(dt)}catch(e){console.warn('g23 world',e)}return _dp23.apply(this,arguments)}}
+/* ---- weather by biome: layered rain with splashes, depth snow, drifting fog banks, heat shimmer ---- */
+{const _ew23=typeof ecoWeatherFX==='function'?ecoWeatherFX:null;ecoWeatherFX=function(){if(!g23On()||!ECO){return _ew23&&_ew23.apply(this,arguments)}const w=ECO.wx.k,lv=g23Lv(),g=ctx;g.save();g.setTransform(DPR,0,0,DPR,0,0);
+ const snow=w==='snow'||(SEASON===3&&w!=='clear'&&w!=='fog'&&w!=='drought');
+ if(snow){g.fillStyle='rgba(225,232,245,.10)';g.fillRect(0,0,CW,CH);const n=[40,80,130][lv];for(let i=0;i<n;i++){const d=(i%3)/2,sz=1+d*2.2,sp=18+d*34;const x=((i*71.3+T*(8+d*10)+Math.sin(T*.9+i)*14*(1+d))%(CW+20)+CW+20)%(CW+20)-10,y=((i*43.7+T*sp)%(CH+10))-5;g.globalAlpha=.55+d*.4;g.fillStyle='#fff';g.beginPath();g.arc(x,y,sz,0,6.3);g.fill()}g.globalAlpha=1}
+ else if(w==='rain'&&!(S.t.rain>0)){g.fillStyle='rgba(40,55,75,.16)';g.fillRect(0,0,CW,CH);const n=[34,70,120][lv];g.lineWidth=1;for(let L=0;L<2;L++){g.strokeStyle=L?'rgba(200,220,255,.45)':'rgba(170,195,235,.22)';g.beginPath();for(let i=L;i<n;i+=2){const len=L?13:8,sp=L?520:380;const x=((i*53.1+T*(L?90:60))%(CW+60))-30,y=((i*37.7+T*sp)%(CH+20))-10;g.moveTo(x,y);g.lineTo(x-len*.3,y+len)}g.stroke()}
+  if(lv>=1){g.strokeStyle='rgba(210,225,255,.5)';g.lineWidth=.8;for(let i=0;i<(lv>=2?22:10);i++){const f=(T*2.2+i*.29)%1,x=hash(i,Math.floor(T*2.2+i*.29))*CW,y=CH*.25+hash(i+9,Math.floor(T*2.2+i*.29))*CH*.75,r=1+f*5;g.globalAlpha=1-f;g.beginPath();g.ellipse(x,y,r,r*.4,0,0,6.3);g.stroke()}g.globalAlpha=1}}
+ else if(w==='drought'){g.globalCompositeOperation='soft-light';g.fillStyle='rgba(255,170,70,.28)';g.fillRect(0,0,CW,CH);g.globalCompositeOperation='source-over';if(lv>=2){g.globalAlpha=.05;const b=g23Blob();for(let i=0;i<4;i++){const y=CH*(.2+i*.2)+Math.sin(T*2+i)*4;g.drawImage(b,-60,y,CW+120,30)}g.globalAlpha=1}}
+ if(w==='fog'||((dayPh()>.9||dayPh()<.07)&&(E23_BIO()==='swamp'||((LIFE.env||{}).river))&&lv>=1)){const fogA=w==='fog'?1:.45;const gr=g.createLinearGradient(0,0,0,CH);gr.addColorStop(0,`rgba(225,232,242,${(.34*fogA).toFixed(3)})`);gr.addColorStop(1,`rgba(225,232,242,${(.10*fogA).toFixed(3)})`);g.fillStyle=gr;g.fillRect(0,0,CW,CH);
+  const b=g23Blob();const n=[3,6,9][lv];for(let i=0;i<n;i++){const s=(260+i*70)*Math.max(.6,cam.z);const x=((i*421+T*(6+i*1.5))%(CW+s*2))-s,y=(i*197%(CH+s*.4))-s*.25;g.globalAlpha=.22*fogA;g.drawImage(b,x,y,s*2,s*.7)}g.globalAlpha=1}
+ if(ECO.fire&&ECO.fire.length){g.fillStyle='rgba(255,110,30,.05)';g.fillRect(0,0,CW,CH)}
+ g.restore()}}
+/* ---- brighter, layered realistic sky behind the world (visible at map edges) ---- */
+{const _ds23=drawSky;drawSky=function(){if(!g23On())return _ds23.apply(this,arguments);const ph=dayPh();const top=NIGHT>.5?[10,14,30]:ph>=.48&&ph<.62?[70,50,80]:[60,90,130],bot=NIGHT>.5?[30,36,60]:ph>=.48&&ph<.62?[220,130,90]:[150,175,200];const bg=ctx.createLinearGradient(0,0,0,CH);bg.addColorStop(0,`rgb(${top})`);bg.addColorStop(1,`rgb(${bot})`);ctx.fillStyle=bg;ctx.fillRect(0,0,CW,CH);
+ if(NIGHT>.3){ctx.fillStyle=`rgba(255,255,255,${(.5*NIGHT).toFixed(2)})`;for(let i=0;i<60;i++)ctx.fillRect((i*97.3%100)/100*CW,(i*53.7%100)/100*CH,1.1,1.1)}}}
+window.__g23={get q(){return G23Q},setQ:g23SetQ,get fps(){return G23_FPS},auto:g23Auto};
 
 loadLegacy();showStart();requestAnimationFrame(frame);
 window.__tg={get S(){return S},get D(){return D},get PPL(){return PPL},get RAID(){return RAID},get cam(){return cam},get MAP(){return MAP},get OCC(){return OCC},get FX(){return FX},get legacy(){return legacy},get armed(){return armed},get placing(){return placing},tick,worldUpdate,derive,cast,armPower,advance,canAdvance,civAction,catchUp,startGame,newState,spawnEvent,openEvent,chooseEvent,spawnRaid,resolveRaid,EVD,CIV,MOR,BLD,bList,bCost,bCount,canBuild,findSpot,placeBuilding,upgradeB,demolishB,selectB,startPlacing,confirmPlace,onTap,s2t,t2s,centerOn,zoomAt,bCenter,bAt,classify,newQuest,checkQuest,save,loadSave,setOff:v=>{off=v},draw,resize};
