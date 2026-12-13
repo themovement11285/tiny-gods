@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="tg-version" content="v24-gfx">
+<meta name="tg-version" content="v25-demigods">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0e2a">
@@ -6569,7 +6569,7 @@ let TBUIT=0;function tbUI(){const host=$('rvTxt');if(!host||!S.tribes)return;let
 {const _r=rzResolve;rzResolve=function(mode,auto){const tb=S.raid&&S.raid.tb?tbById(S.raid.tb):null;if(tb&&tb.rz)return tbOnly(tb,()=>_r(mode,auto));return _r(mode,auto)}}
 {const _l=rzLaunch;rzLaunch=function(att,lead,u){const r=_l(att,lead,u);if(S.raid&&S.rc&&S.rc.tb)S.raid.tb=S.rc.tb;return r}}
 
-/* ===== v24-gfx: realistic human movement =====
+/* ===== v25-demigods: realistic human movement =====
  Locomotion model (all lengths scale with each person's own v15 height H):
   - Segment lengths: Winter (2009) anthropometric fractions of H (thigh .245, shank .246, ankle .039, foot .152,
     hip→shoulder .288, upper arm .186, forearm .146, shoulder width .259, hip width .191).
@@ -8873,6 +8873,620 @@ const g24In=(x,y)=>x>=0&&y>=0&&x<N&&y<N;
    if(S.lv9&&S.camp&&fireLit()&&townIn()){const[x,y]=g23S(VX,VY,6),r=110*cam.z;g.globalCompositeOperation='lighter';const gr=g.createRadialGradient(x,y,1,x,y,r);gr.addColorStop(0,`rgba(255,160,70,${(.32*NIGHT).toFixed(3)})`);gr.addColorStop(1,'rgba(255,120,40,0)');g.fillStyle=gr;g.fillRect(x-r,y-r,r*2,r*2)}g.restore()}return true}}
 {const _sq24=g23SetQ;g23SetQ=function(q,quiet){const was=G23Q;_sq24.apply(this,arguments);if(was!==G23Q){try{TSPR.clear();SPR.clear()}catch(e){}}}}
 window.__g24={sun:g24Sun,skin:g24PickSkin,region:g24Region,C:G24C};
+
+/* ===================== v25-demigods: domain data (8 classes x 4 domains, 3-4 powers + a passive aura each) ===================== */
+/* power: id,n,e,k(effect kind),m(magnitude),r(radius in tiles),c(divine energy),cd(cooldown s),t(target: pt|self|cit|anim|riv),d(text),x(extra) */
+const DMP=(id,n,e,k,m,r,c,cd,t,d,x)=>Object.assign({id,n,e,k,m,r,c,cd,t,d},x||{});
+const DMD=(id,n,e,col,nat,bat,teach,pas,p)=>({id,n,e,col,nat,bat,teach,pas,p});
+const DM25_DOM={
+ war:[
+  DMD('forge','Forging & Weapons','⚒️','#ff8a3d','p',.04,['spear','woodspear','firespear','bow','atlatl','sling','copper','bronze','iron'],{k:'skill',s:'c',m:.004,d:'Toolmakers nearby slowly grow more skilled.'},[
+   DMP('fg1','Temper Blades','🔥','buff',.06,0,14,90,'self','Your warriors fight 6% harder for a day (counts toward the demigod battle cap).',{b:'battle',dur:240}),
+   DMP('fg2','Shape the Stone','🪨','skill',.06,4,10,60,'pt','Every crafter near the spot learns faster (craft skill).',{s:'c'}),
+   DMP('fg3','Teach the Forge','📐','teach',1,0,16,150,'cit','Teach one person a weapon or tool they are ready to understand.'),
+   DMP('fg4','Rebuild Arms','🛠️','build',.25,4,12,90,'pt','Speeds building and repairs near the spot.')]),
+  DMD('combat','Combat','🗡️','#e0533f','p',.06,['spear','throwspear','bow'],{k:'buff',b:'battle',m:.03,d:'Present at a battle: +3% to its side.'},[
+   DMP('cb1','Strike','⚔️','smite',22,1.5,10,30,'riv','Charge a rival warrior or beast and strike it down (kills count toward the daily cap).'),
+   DMP('cb2','War Cry','📣','fear',40,0,14,120,'self','A cry that makes the rivals hesitate before raiding.'),
+   DMP('cb3','Hunt the Beast','🐗','hunt',1,1.5,8,40,'anim','Bring down one animal and carry the meat home.'),
+   DMP('cb4','Shield Wall','🛡️','shield',.4,0,12,120,'self','The demigod takes 40% less harm for a while.',{dur:120})]),
+  DMD('tactics','Tactics','🗺️','#c9a24a','t',.05,['track','camo','ambush','drive','firedrive'],{k:'skill',s:'h',m:.003,d:'Hunters nearby learn to read the land.'},[
+   DMP('tc1','Plan the Hunt','🦌','buff',.25,0,10,120,'self','Hunts go better for a day.',{b:'hunt',dur:240}),
+   DMP('tc2','Teach Ambush','🌿','teach',1,0,14,150,'cit','Teach one person a tactic they are ready for.'),
+   DMP('tc3','Scout the Foe','👁️','calm',.15,0,8,90,'self','Shows the rivals are watched: their grievance cools and raids come less often.'),
+   DMP('tc4','Drive the Herd','🐎','herd',6,5,10,90,'pt','Turn the animals near the spot toward your hunters.')]),
+  DMD('fury','Fury','😤','#b3202a','w',.05,[],{k:'buff',b:'battle',m:.02,d:'Present at a battle: +2% to its side.'},[
+   DMP('fu1','Berserk','🩸','buff',.07,0,16,150,'self','Warriors fight 7% harder for a day (cap applies).',{b:'battle',dur:240}),
+   DMP('fu2','Thunder Stamp','💥','smite',30,2,16,60,'riv','A furious blow at a rival or beast.'),
+   DMP('fu3','Dread Roar','😱','fear',70,0,18,180,'self','Fear spreads to the rival camp; they will not raid for a while.')])],
+ peace:[
+  DMD('diplo','Diplomacy','🤝','#7cc6ff','p',.015,['trade','writing'],{k:'calm',m:.01,d:'The rivals slowly forgive while the demigod walks your land.'},[
+   DMP('dp1','Parley','🕊️','calm',.6,0,14,120,'riv','Walk to the rival camp and talk: their grievance falls.'),
+   DMP('dp2','Gift Exchange','🎁','food',12,0,10,120,'self','Bring a gift of food home from friendly strangers.'),
+   DMP('dp3','Teach Trade','⚖️','teach',1,0,14,150,'cit','Teach one person trade, tally marks or law, if they are ready.')]),
+  DMD('sanct','Sanctuary','⛪','#a8e0ff','m',.02,[],{k:'heal',m:.01,d:'People near the demigod recover faster.'},[
+   DMP('sa1','Safe Haven','🏠','shield',.5,0,12,120,'self','The demigod and those around it take less harm.',{dur:150}),
+   DMP('sa2','Calm Hearts','💙','mood',12,4,8,60,'pt','Everyone near the spot feels safe and calm.'),
+   DMP('sa3','Bless the Home','✨','build',.2,3,10,90,'pt','Repairs homes and shelters near the spot.'),
+   DMP('sa4','Guard the Camp','🛡️','buff',.04,0,12,180,'self','Defenders at home fight 4% harder (cap applies).',{b:'battle',dur:240})]),
+  DMD('mend','Healing of Strife','🩹','#8fe3c0','m',.015,['herbs','firstaid'],{k:'mood',m:1,d:'Quarrels near the demigod soften.'},[
+   DMP('mh1','Mend the Wound','🩹','heal',1,2,14,60,'cit','Heal one person and anyone right beside them.'),
+   DMP('mh2','Reconcile','🤲','law',10,4,10,90,'pt','People near the spot let go of old grudges.'),
+   DMP('mh3','Soothe the Grieving','🕯️','mood',14,4,8,60,'pt','Comforts those in grief near the spot.')]),
+  DMD('law','Law','📜','#d9d2ff','p',.02,['law','writing'],{k:'law',m:1,d:'Fewer fights around the demigod.'},[
+   DMP('lw1','Judgment','⚖️','law',14,5,10,90,'pt','Settle disputes near the spot: mood and calm.'),
+   DMP('lw2','Oath of Peace','🤝','calm',.4,0,12,150,'self','The rivals feel bound to an oath; their grievance falls.'),
+   DMP('lw3','Teach the Law','📜','teach',1,0,14,150,'cit','Teach one person law or writing, if they are ready.')])],
+ tech:[
+  DMD('invent','Invention','💡','#ffd04a','t',.015,[],{k:'dream',m:.004,d:'Ideas come a little more often near the demigod.'},[
+   DMP('iv1','Eureka','💡','tech',1,0,18,180,'cit','One person suddenly understands something new.'),
+   DMP('iv2','Spark of Genius','✨','dream',.15,4,12,120,'pt','Everyone near the spot gets a chance at a new idea.'),
+   DMP('iv3','Tinker','🔧','skill',.05,4,8,60,'pt','Craft skill grows near the spot.',{s:'c'})]),
+  DMD('craft','Craft','🧺','#e7b56a','b',.02,['weaving','pottery','bags'],{k:'skill',s:'c',m:.003,d:'Crafters nearby work better.'},[
+   DMP('cr1','Master Hands','🖐️','skill',.08,3,10,60,'pt','Craft skill grows quickly near the spot.',{s:'c'}),
+   DMP('cr2','Raise the Roof','🏗️','build',.35,4,12,90,'pt','Speeds building and repairs near the spot.'),
+   DMP('cr3','Teach a Craft','🧶','teach',1,0,14,150,'cit','Teach one person weaving, pottery or bags, if ready.')]),
+  DMD('smith','Fire & Smithing','🔥','#ff6a2a','t',.03,['firespear','cooking','copper','bronze','iron'],{k:'fire',m:.01,d:'The hearth stays fed while the demigod is near.'},[
+   DMP('sm1','Kindle','🔥','fire',1,0,6,40,'self','Relights the camp fire at once.'),
+   DMP('sm2','Smelt','⚙️','teach',1,0,16,150,'cit','Teach one person fire-work or metal they are ready for.'),
+   DMP('sm3','Fire Lance','☄️','smite',20,1.5,14,60,'riv','A burning strike at a rival or beast.'),
+   DMP('sm4','Forge Heat','♨️','buff',.04,0,12,180,'self','Better weapons: warriors +4% for a day (cap applies).',{b:'battle',dur:240})]),
+  DMD('know','Knowledge','📚','#9ad0ff','t',.015,['story','calendar','astro','writing'],{k:'skill',s:'l',m:.003,d:'Lore spreads faster near the demigod.'},[
+   DMP('kn1','Teach','📖','teach',1,0,12,120,'cit','Teach one person something they are ready for.'),
+   DMP('kn2','Star Lore','🌌','dream',.12,5,12,120,'pt','Night stories and ideas for people near the spot.'),
+   DMP('kn3','Remember','🗿','skill',.06,4,8,60,'pt','Lore skill grows near the spot.',{s:'l'})])],
+ harvest:[
+  DMD('fields','Fields','🌾','#8bcf4a','b',.015,['agri','digstick','grind','storpit'],{k:'food',m:.15,d:'A little more food while the demigod tends the land.'},[
+   DMP('fi1','Bless the Field','🌾','food',18,0,12,120,'self','The gatherers find much more today.'),
+   DMP('fi2','Ripen','🍇','skill',.05,4,8,60,'pt','Foragers near the spot learn the land.',{s:'f'}),
+   DMP('fi3','Teach Sowing','🌱','teach',1,0,14,150,'cit','Teach one person a food craft, if ready.')]),
+  DMD('herds','Herds','🐑','#d8c08a','b',.015,['dog','corral'],{k:'herd',m:2,r:4,d:'Animals linger near the demigod.'},[
+   DMP('he1','Call the Herd','📯','herd',8,6,10,90,'pt','Animals near the spot drift toward your hunters.'),
+   DMP('he2','Gentle Hand','🤚','tame',1,1.5,8,60,'anim','Calm an animal: it stops fleeing and fears people less.'),
+   DMP('he3','Shepherd','🐕','teach',1,0,14,150,'cit','Teach one person dog-keeping or corrals, if ready.')]),
+  DMD('rain','Rain','🌧️','#6fb6ff','b',.015,['irrig'],{k:'grow',m:1,d:'Plants recover faster near the demigod.'},[
+   DMP('ra1','Call Rain','🌧️','rain',1,0,18,240,'self','Clouds gather and rain falls over the land.'),
+   DMP('ra2','Spring Water','💧','mood',8,4,8,60,'pt','Fresh water: people near the spot feel better.'),
+   DMP('ra3','Mist Veil','🌫️','shield',.3,0,10,120,'self','Mist hides the demigod: less harm for a while.',{dur:120})]),
+  DMD('hunt','Hunt','🏹','#b88a4a','b',.03,['snare','bow','huntnet','track'],{k:'buff',b:'hunt',m:.08,d:'Hunts near the demigod go better.'},[
+   DMP('hu1','Bring Down','🏹','hunt',1,1.5,8,40,'anim','Bring down one animal and carry the meat home.'),
+   DMP('hu2','Hunter\'s Luck','🍀','buff',.25,0,10,120,'self','Hunts go better for a day.',{b:'hunt',dur:240}),
+   DMP('hu3','Teach Tracking','🐾','teach',1,0,14,150,'cit','Teach one hunter a trick they are ready for.'),
+   DMP('hu4','Predator\'s Bane','🐺','smite',24,1.5,12,60,'anim','Kill a dangerous beast.')])],
+ love:[
+  DMD('romance','Romance','💘','#ff7aa8','m',.015,[],{k:'mood',m:.6,d:'Hearts warm near the demigod.'},[
+   DMP('ro1','Spark','💘','fert',1,4,12,120,'pt','Couples near the spot grow closer; babies come sooner.'),
+   DMP('ro2','Serenade','🎶','mood',12,4,8,60,'pt','A song that lifts every heart near the spot.'),
+   DMP('ro3','Mend Hearts','💞','law',8,4,8,90,'pt','Lovers and families near the spot make peace.')]),
+  DMD('family','Family','👪','#ffb27a','m',.02,['midwife'],{k:'heal',m:.006,d:'Children and mothers near the demigod do better.'},[
+   DMP('fa1','Hearth Blessing','🏡','mood',14,5,10,90,'pt','Families near the spot feel safe.'),
+   DMP('fa2','Midwife','🤱','heal',1,2,14,90,'cit','Heal a mother, child or anyone right beside them.'),
+   DMP('fa3','Protect the Young','🛡️','buff',.03,0,12,180,'self','Defenders fight 3% harder for their families (cap applies).',{b:'battle',dur:240})]),
+  DMD('beauty','Beauty','🌸','#ffa8d8','m',.015,['art','weaving'],{k:'mood',m:.5,d:'People near the demigod feel lovelier.'},[
+   DMP('be1','Radiance','🌟','beauty',14,5,10,90,'pt','Everyone near the spot feels beautiful and admired.'),
+   DMP('be2','Adorn','📿','teach',1,0,14,150,'cit','Teach one person art or weaving, if ready.'),
+   DMP('be3','Enchanting Gaze','👁️','calm',.3,0,12,150,'riv','Even the rivals soften toward your people.')]),
+  DMD('fert','Fertility','🥚','#ffcf6a','b',.015,[],{k:'grow',m:1,d:'Plants and herds thrive near the demigod.'},[
+   DMP('fe1','Quickening','🤰','fert',1.5,5,16,180,'pt','Babies come sooner for couples near the spot.'),
+   DMP('fe2','Plenty','🍯','food',14,0,12,120,'self','Plenty: food for the camp.'),
+   DMP('fe3','Teeming Herds','🐇','herd',6,6,10,90,'pt','Animals gather near the spot.')])],
+ pleasure:[
+  DMD('feast','Feasts','🍖','#ffb84a','b',.015,['cooking','smoke'],{k:'mood',m:.5,d:'Meals near the demigod taste better.'},[
+   DMP('fs1','Great Feast','🍖','feast',18,6,14,180,'pt','A feast near the spot: big mood boost (uses some food).'),
+   DMP('fs2','Fill the Pot','🍲','food',12,0,10,120,'self','Food for the camp.'),
+   DMP('fs3','Teach Cooking','🔥','teach',1,0,14,150,'cit','Teach one person cooking or smoking, if ready.')]),
+  DMD('wine','Wine & Revelry','🍷','#c77dff','t',.02,['ferment'],{k:'mood',m:.6,d:'Laughter follows the demigod.'},[
+   DMP('wi1','Revel','🎉','mood',16,5,10,90,'pt','A wild revel: mood rises near the spot.'),
+   DMP('wi2','Ferment','🍶','teach',1,0,14,150,'cit','Teach one person fermenting, if ready.'),
+   DMP('wi3','Drunken Courage','🍻','buff',.03,0,12,180,'self','Warriors fight 3% harder for a day (cap applies).',{b:'battle',dur:240})]),
+  DMD('music','Music & Arts','🎵','#9a7dff','t',.015,['art','story'],{k:'skill',s:'l',m:.003,d:'Songs and stories spread near the demigod.'},[
+   DMP('mu1','Song of the Ages','🎵','beauty',14,5,10,90,'pt','A song everyone near the spot will remember.'),
+   DMP('mu2','Paint the Rock','🎨','teach',1,0,14,150,'cit','Teach one person art or story, if ready.'),
+   DMP('mu3','Drum Circle','🥁','law',10,5,10,90,'pt','People near the spot drum together and forget quarrels.')]),
+  DMD('dream','Dreams','🌙','#7d8cff','d',.015,[],{k:'dream',m:.004,d:'Strange dreams visit those near the demigod.'},[
+   DMP('dr1','Send a Dream','💤','dream',.25,3,12,120,'pt','Sleepers near the spot dream of new ideas.'),
+   DMP('dr2','Vision','🔮','tech',1,0,18,180,'cit','One person wakes understanding something new.'),
+   DMP('dr3','Nightmare','😨','fear',40,0,14,150,'riv','Nightmares in the rival camp; they hesitate to raid.')])],
+ disease:[
+  DMD('plague','Plague','☣️','#9bc23c','w',.02,[],{k:'none',m:0,d:'Rivals near the demigod fall ill more often.'},[
+   DMP('pl1','Pestilence','☣️','plague',.25,0,18,240,'riv','A sickness spreads in the rival camp.'),
+   DMP('pl2','Fever Touch','🤒','smite',16,1.5,12,60,'riv','A sickening touch on a rival or beast.'),
+   DMP('pl3','Quarantine','🚧','teach',1,0,14,150,'cit','Teach one person hygiene or quarantine, if ready.')]),
+  DMD('rot','Rot','🍂','#8a7a3a','w',.015,[],{k:'none',m:0,d:'Rival food spoils faster.'},[
+   DMP('rt1','Spoil Stores','🍂','rot',.2,0,14,180,'riv','Part of the rival food rots away.'),
+   DMP('rt2','Compost','🌱','food',10,0,10,120,'self','Rot turned into soil: a little food.'),
+   DMP('rt3','Wither','🥀','smite',14,1.5,10,60,'riv','A withering touch on a rival or beast.')]),
+  DMD('immune','Immunity & Healers','💉','#6ad1a8','m',.015,['herbs','med','firstaid','hygiene'],{k:'heal',m:.012,d:'People near the demigod resist sickness.'},[
+   DMP('im1','Cure','💊','heal',1,2.5,14,60,'cit','Cure one person and those right beside them.'),
+   DMP('im2','Purge Fever','🌿','heal',1,4,18,120,'pt','Heal the sick near the spot.'),
+   DMP('im3','Teach Healing','🩺','teach',1,0,14,150,'cit','Teach one healer a cure they are ready for.')]),
+  DMD('vermin','Vermin','🐀','#a07a5a','t',.015,[],{k:'none',m:0,d:'Rats leave your stores alone.'},[
+   DMP('vm1','Swarm','🐀','vermin',.15,0,14,180,'riv','Rats raid the rival stores.'),
+   DMP('vm2','Rat King','👑','herd',5,5,10,90,'pt','Small animals gather near the spot.'),
+   DMP('vm3','Gnaw','🦷','smite',12,1.5,10,60,'riv','Rats swarm a rival or beast.')])],
+ death:[
+  DMD('ancest','Ancestors','👤','#c7c0ff','m',.015,['burial','story'],{k:'mood',m:.4,d:'The ancestors comfort people near the demigod.'},[
+   DMP('an1','Voices of the Dead','👻','ancest',12,5,12,90,'pt','The ancestors speak to people near the spot.'),
+   DMP('an2','Ancestor Lore','🗿','teach',1,0,14,150,'cit','Teach one person burial rites or story, if ready.'),
+   DMP('an3','Spirit Guard','🛡️','buff',.03,0,12,180,'self','Ancestral spirits: defenders +3% (cap applies).',{b:'battle',dur:240})]),
+  DMD('under','Underworld & Souls','🌑','#6a6a9a','d',.02,[],{k:'soul',m:.02,d:'A trickle of divine energy while the demigod walks.'},[
+   DMP('un1','Harvest Souls','💠','soul',18,0,4,180,'self','Gather divine energy from the land of the dead.'),
+   DMP('un2','Shade Walk','🌫️','shield',.45,0,10,120,'self','The demigod half-steps into shadow: less harm.',{dur:120}),
+   DMP('un3','Call the Shades','😱','fear',50,0,16,180,'riv','Shades haunt the rival camp; they fear to raid.')]),
+  DMD('reap','Reaping','⚰️','#9a9cb8','w',.05,[],{k:'buff',b:'battle',m:.03,d:'At a battle: +3% to its side.'},[
+   DMP('rp1','Reap','🌾','smite',34,1.5,18,90,'riv','Cut down a rival warrior or beast (cap applies).'),
+   DMP('rp2','Death Omen','🐦‍⬛','fear',45,0,14,150,'riv','An omen over the rival camp.'),
+   DMP('rp3','Mercy Stroke','🕊️','heal',1,1.5,10,90,'cit','Ease suffering: heal one person beside the demigod.')]),
+  DMD('mourn','Mourning','🕯️','#b0a8c8','m',.015,['burial'],{k:'mood',m:.6,d:'Grief eases near the demigod.'},[
+   DMP('mo1','Wake','🕯️','mood',16,5,10,90,'pt','A wake: grief eases near the spot.'),
+   DMP('mo2','Funeral Rite','⚱️','ancest',10,5,12,120,'pt','A rite for the dead; the living feel watched over.'),
+   DMP('mo3','Teach Burial','🪦','teach',1,0,14,150,'cit','Teach one person burial rites, if ready.')])]};
+/* customization options */
+const DM25_OPT={
+ build:[['slender','Slender',.88],['average','Average',1],['strong','Strong',1.12],['heavy','Heavy',1.24]],
+ hs:[['short','Short'],['long','Long'],['bun','Top knot'],['braids','Braids'],['shaved','Shaved'],['mane','Wild mane']],
+ hc:['#0e0b09','#2a1a10','#5a3a20','#9a6a38','#d3b07a','#e8e2d0','#8a3e1e','#c0c8d8'],
+ beard:[['none','None'],['stubble','Stubble'],['short','Short beard'],['full','Full beard']],
+ face:[['calm','Calm'],['stern','Stern'],['scarred','Scarred'],['painted','Painted'],['glow','Glowing eyes']],
+ cloth:[['hide','Hide wrap'],['fur','Fur cloak'],['woven','Woven robe'],['leather','Leather armor'],['bronze','Bronze cuirass'],['bare','Loincloth']],
+ cc:['#7a5636','#5a4632','#8a2a2a','#2a4a6a','#3a5a2a','#d8c8a0','#3a2a4a','#1a1a1a'],
+ adorn:[['beads','Beads'],['torc','Gold torc'],['feathers','Feather crown'],['bones','Bone necklace'],['ochre','Ochre paint'],['laurel','Leaf crown']],
+ aura:['#ffd54a','#ff6a3a','#7cc6ff','#8bcf4a','#ff7aa8','#c77dff','#9bc23c','#c7c0ff'],
+ auraS:[['soft','Soft glow'],['flame','Flame'],['halo','Halo']],
+ ep:{war:['the Unbroken','Spear-of-Dawn','Bloodhand','the Shield'],peace:['the Gentle','Oathkeeper','the Dove','Bridge-of-Tribes'],tech:['the Clever','Firehand','Who-Remembers','Maker'],harvest:['the Green','Rainbringer','Herd-Mother','the Provider'],
+  love:['the Beloved','Heartfire','the Radiant','Mother-of-Many'],pleasure:['the Merry','Dreamweaver','Wine-Laugh','Songmaker'],disease:['the Pale','Fever-Born','the Cleanser','Ratking'],death:['the Silent','Soul-Shepherd','the Reaper','Ash-Walker']}};
+/* rules (same for player and rival gods) */
+const DM25_RULE={one:{hp:200,pw:1,aura:5,nd:[2,3],sz:1.08},pan:{hp:110,pw:.6,aura:3.5,nd:[1,1],sz:1},CAP:.12,KCAP:2,DEATH:720,LVMAX:12,MOVE:1.5};
+
+/* ===================== v25-demigods: controllable demigod avatars =====================
+   Rules (identical for the player's god and the rival god):
+   - Once per world a god raises ONE powerful demigod (2-3 domains, 200 health, full power) or a PANTHEON of 4
+     lesser demigods (1 domain each, 110 health, 60% power). Domains come from the god's class.
+   - Powers cost divine energy (the rival god draws on an equivalent pool) and have cooldowns; each domain adds a passive aura.
+   - Deeds that citizens witness feed belief (through the normal witness pipeline) and class devotion XP; demigods level up from deeds.
+   - A fallen demigod returns at its hearth after 3 days (720 s); it keeps its level but loses its current XP progress.
+   - Battle impact of all demigods on one side is capped at +12%; demigods may kill at most 2 people of the other side per day.
+   ====================================================================================== */
+const DM={sel:null,follow:false,cast:null,fx:[],R:new Map(),seenT:0,ban:0};
+const DM_NAMES={m:['Aros','Tavun','Kelor','Ishar','Brannoc','Oruk','Saelo','Davrin','Haldan','Ymir','Taru','Ekon','Varo','Nemu'],f:['Ilyra','Saba','Kaenu','Ashe','Merin','Thalia','Oyo','Neris','Vela','Rhea','Kiri','Amaru','Lio','Essa']};
+function dmS(){if(!S)return null;if(!S.dm25)S.dm25={v:1,mode:null,asked:0,list:[],nid:1,kc:{},buf:{p:{},r:{}},riv:null,seen:{},feR:0,feP:0};const D=S.dm25;if(!D.buf)D.buf={p:{},r:{}};if(!D.kc)D.kc={};if(!D.seen)D.seen={};return D}
+function dmCls(){return(S&&S.gc&&S.gc.id)||null}
+function dmDom(cls,id){return(DM25_DOM[cls]||[]).find(d=>d.id===id)}
+function dmDoms(d){return(d.doms||[]).map(id=>dmDom(d.cls,id)).filter(Boolean)}
+function dmPowers(d){const o=[];for(const dm of dmDoms(d))for(const p of dm.p)o.push([p,dm]);return o}
+function dmAll(){const D=dmS();if(!D)return[];return D.riv&&D.riv.list?D.list.concat(D.riv.list):D.list}
+function dmRule(d){return DM25_RULE[d.mode]||DM25_RULE.pan}
+function dmBuildF(d){const b=DM25_OPT.build.find(x=>x[0]===d.build);return b?b[2]:1}
+function dmMaxHp(d){return Math.round(dmRule(d).hp*(1+.1*(d.lvl-1))*(.92+.08*dmBuildF(d)))}
+function dmPw(d){return dmRule(d).pw*(1+.08*(d.lvl-1))}
+function dmArmor(d){return{bronze:.3,leather:.2,fur:.1,woven:.04,hide:.06,bare:0}[d.cloth]||0}
+function dmNeed(d){return 30+20*d.lvl}
+function dmHome(d){return d.team==='r'?[RX,RY]:[VX,VY]}
+function dmAlive(d){return d&&!d.dead}
+function dmTeamName(t){return t==='r'?('the '+(typeof rzNm==='function'?rzNm():'rivals')):'your people'}
+function dmNew(cls,mode,i,doms,team){const f=Math.random()<.5,ep=DM25_OPT.ep[cls]||['the Strong'],sk=typeof G24_SKIN!=='undefined'?G24_SKIN:SKINS;
+ return{id:0,team:team||'p',cls,mode,name:pick(DM_NAMES[f?'f':'m']),title:ep[i%ep.length],sex:f?'f':'m',H:mode==='one'?(f?1.86:1.98):(f?1.74:1.84),build:mode==='one'?'strong':pick(['slender','average','strong']),
+  skin:pick(sk),hs:pick(['short','long','bun','braids','mane']),hc:pick(DM25_OPT.hc.slice(0,5)),beard:f?'none':pick(['none','stubble','short','full']),face:pick(['calm','stern','painted']),cloth:mode==='one'?'leather':pick(['hide','fur','woven','leather']),
+  cc:pick(DM25_OPT.cc),adorn:[pick(['beads','torc','feathers','bones'])],aura:(GCL[cls]&&GCL[cls].col)||'#ffd54a',auraS:'soft',doms:doms.slice(),lvl:1,xp:0,hp:0,x:0,y:0,dead:0,cd:{},kills:0,deeds:0,wit:0,re:{aw:0,fe:0,wo:0,ho:0},born:0,sh:0,shm:0}}
+function dmPlace(d,i){const[hx,hy]=dmHome(d);const a=i*1.7+.5;d.x=clamp(hx+Math.cos(a)*2.2,1,N-1.5);d.y=clamp(hy+Math.sin(a)*2.2,1,N-1.5);d.path=null;d.job=null}
+/* the choice: once per world */
+function dmChoose(mode,list){const D=dmS();if(D.mode)return false;const R=DM25_RULE[mode];if(!R)return false;const cls=dmCls();if(!cls)return false;
+ if(!Array.isArray(list)||!list.length){list=mode==='one'?[dmNew(cls,'one',0,DM25_DOM[cls].slice(0,2).map(x=>x.id))]:DM25_DOM[cls].map((dm,i)=>dmNew(cls,'pan',i,[dm.id]))}
+ const n=mode==='one'?1:4;if(list.length!==n)return false;const used=new Set();
+ for(const d of list){d.cls=cls;d.mode=mode;d.team='p';d.doms=(d.doms||[]).filter(id=>dmDom(cls,id));if(d.doms.length<R.nd[0]||d.doms.length>R.nd[1])return false;for(const x of d.doms){if(mode==='pan'&&used.has(x))return false;used.add(x)}}
+ D.mode=mode;D.list=list.map((d,i)=>{d.id=D.nid++;d.lvl=1;d.xp=0;d.born=S.clock;d.cd={};d.dead=0;d.hp=dmMaxHp(d);d.H=clamp(+d.H||1.85,1.5,2.3);dmPlace(d,i);return d});
+ try{chron(mode==='one'?`✨ A demigod walks the land: ${d0(D.list[0])}. Your people do not know where it came from.`:`✨ Four demigods walk the land: ${D.list.map(d=>d.name).join(', ')}. Your people do not know where they came from.`,2)}catch(e){}
+ dmRivInit(true);DM.sel=D.list[0].id;dmHud();return true}
+const d0=d=>`${d.name} ${d.title}`;
+/* rival god: same rules, its own choice */
+function dmRivInit(now){const D=dmS();if(!D||D.riv||!S.rc||!S.rc.ag||!S.rc.ag.length)return;if(!now&&S.clock<480)return;
+ const seed=Math.abs(Math.floor((S.seed||1)*7+13));let ci=seed%GC_IDS.length;if(GC_IDS[ci]===dmCls())ci=(ci+1)%GC_IDS.length;const cls=GC_IDS[ci];
+ const mode=(Math.abs(Math.floor(seed/3))%2)?'one':'pan';const doms=DM25_DOM[cls];
+ const list=mode==='one'?[dmNew(cls,'one',0,doms.slice().sort(()=>Math.random()-.5).slice(0,2+(Math.random()<.5?1:0)).map(x=>x.id),'r')]:doms.map((dm,i)=>dmNew(cls,'pan',i,[dm.id],'r'));
+ D.riv={cls,mode,e:60,t:S.clock,list:list.map((d,i)=>{d.id=D.nid++;d.team='r';d.born=S.clock;d.hp=dmMaxHp(d);d.cc=pick(['#5a1a1a','#3a2a1a','#2a2a3a']);dmPlace(d,i);return d})};
+ try{rzLog(`✨ The ${rzNm()} speak of ${mode==='one'?'a demigod':'four demigods'} among them (${GCL[cls].n}).`,1)}catch(e){}}
+/* ---------- movement (bfs over walkable tiles; demigods may wade where no path exists) ---------- */
+function dmGo(d,tx,ty,job){if(!dmAlive(d))return false;tx=clamp(tx,.5,N-.5);ty=clamp(ty,.5,N-.5);const rng=job&&job.rng!=null?job.rng:.6;d.job=job||null;
+ if(Math.hypot(d.x-tx,d.y-ty)<=rng){d.path=null;if(job)dmDoJob(d);return true}
+ let p=null;try{p=bfs(d.x|0,d.y|0,(x,y)=>Math.hypot(x+.5-tx,y+.5-ty)<=Math.max(.8,rng),walkR)}catch(e){}
+ if(!p||!p.length)p=[[tx,ty]];else if(!job)p[p.length-1]=[tx,ty];d.path=p;d.tries=(d.tries||0);return true}
+function dmStep(d,dt){if(!d.path||!d.path.length){d.mv=0;return}const sp=DM25_RULE.MOVE*(d.H/1.8)*(d.hp<dmMaxHp(d)*.3?.7:1);let left=sp*dt;
+ while(left>0&&d.path.length){const[tx,ty]=d.path[0],dx=tx-d.x,dy=ty-d.y,dd=Math.hypot(dx,dy);if(dd<=left){d.x=tx;d.y=ty;d.path.shift();left-=dd}else{d.x+=dx/dd*left;d.y+=dy/dd*left;d.hd=Math.atan2(dy,dx);left=0}}
+ d.mv=1;if(!d.path.length){d.path=null;d.mv=0;if(d.job)dmArrive(d)}}
+function dmArrive(d){const j=d.job;if(!j)return;const t=dmTgtPos(j.tgt);if(t&&Math.hypot(d.x-t[0],d.y-t[1])>j.rng+1.2&&(j.tries||0)<3){j.tries=(j.tries||0)+1;dmGo(d,t[0],t[1],j);return}dmDoJob(d)}
+function dmTgtPos(t){if(!t)return null;if(t.kind==='cit'){const c=citById(t.id);if(!c)return null;const p=cPos(c);return[p[0],p[1]]}if(t.kind==='anim'){const a=AIDX.get(t.id);return a&&!a.dead?[a.x,a.y]:null}
+ if(t.kind==='riv')return[RX,RY];if(t.kind==='demi'){const o=dmById(t.id);return o&&!o.dead?[o.x,o.y]:null}if(t.kind==='bld'){const b=S.bld.find(q=>q.id===t.id);return b?bCenter(b):null}return[t.x,t.y]}
+function dmById(id){return dmAll().find(d=>d.id===id)}
+/* ---------- tick ---------- */
+function dmTick(dt){const D=dmS();if(!D||!MAP||S.dead)return;if(!D.riv&&D.mode)dmRivInit(false);else if(!D.riv&&S.clock>=480)dmRivInit(false);
+ if(D.riv){D.riv.e=Math.min(100,(D.riv.e||0)+.6*dt)}
+ for(const d of dmAll()){if(d.dead){if(S.clock>=d.dead)dmRevive(d);continue}
+  dmStep(d,dt);const mx=dmMaxHp(d);d.hp=Math.min(mx,d.hp+dt*mx*.0012);d.pt=(d.pt||0)+dt;if(d.pt>=5){d.pt=0;try{dmPassive(d)}catch(e){console.warn('dm passive',e)}}
+  if(d.team==='r'){try{dmRivAI(d,dt)}catch(e){console.warn('dm rivai',e)}}}
+ DM.seenT+=dt;if(DM.seenT>=4){DM.seenT=0;try{dmSight()}catch(e){console.warn('dm sight',e)}}}
+function dmRevive(d){d.dead=0;d.hp=dmMaxHp(d);d.xp=0;const i=(d.team==='r'?S.dm25.riv.list:S.dm25.list).indexOf(d);dmPlace(d,Math.max(0,i));try{if(d.team==='p')chron(`✨ ${d0(d)} has returned to the hearth.`,1);else rzLog(`✨ Their demigod ${d.name} has returned.`,1)}catch(e){}}
+function dmHurt(d,dmg,by){if(!dmAlive(d))return;const sh=d.sh>S.clock?d.shm:0;dmg*=(1-dmArmor(d))*(1-sh);d.hp-=dmg;if(d.hp<=0){d.hp=0;d.dead=S.clock+DM25_RULE.DEATH;d.path=null;d.job=null;if(DM.sel===d.id)DM.sel=dmNextAlive(d);burst(d.x,d.y,24,d.aura);
+  try{if(d.team==='p')chron(`💀 ${d0(d)} fell${by?' to '+by:''}. It will return to the hearth in 3 days.`,2);else{rzLog(`💀 Their demigod ${d.name} fell.`,1);chron(`💀 The ${rzNm()} demigod ${d.name} fell${by?' to '+by:''}.`,1)}}catch(e){}dmHud()}}
+function dmNextAlive(d){const L=d.team==='p'?S.dm25.list:[];const al=L.filter(x=>!x.dead&&x!==d);return al.length?al[0].id:null}
+/* ---------- fairness: battle impact and kill cap ---------- */
+function dmDay(){return Math.floor(S.clock/240)}
+function dmKillOk(team){const D=dmS(),k=team+':'+dmDay();return(D.kc[k]||0)<DM25_RULE.KCAP}
+function dmKillAdd(team){const D=dmS(),k=team+':'+dmDay();D.kc[k]=(D.kc[k]||0)+1;for(const x in D.kc)if(+x.split(':')[1]<dmDay()-2)delete D.kc[x]}
+function dmBattle(team,att){const D=dmS();if(!D)return 0;const L=team==='r'?(D.riv?D.riv.list:[]):D.list;let f=0;const[hx,hy]=team==='r'?[RX,RY]:[VX,VY];
+ for(const d of L){if(d.dead)continue;if(!att&&Math.hypot(d.x-hx,d.y-hy)>10)continue;let b=0;for(const dm of dmDoms(d)){b+=dm.bat;if(dm.pas&&dm.pas.k==='buff'&&dm.pas.b==='battle')b+=dm.pas.m*.5}f+=b*dmPw(d)*(.5+.5*d.hp/dmMaxHp(d))}
+ const bf=D.buf[team]&&D.buf[team].battle;if(bf&&bf.until>S.clock)f+=bf.m;return Math.min(DM25_RULE.CAP,f)}
+/* ---------- effects ---------- */
+function dmCitsNear(x,y,r){return S.cit.filter(c=>{const p=cPos(c);return!p[2]&&Math.hypot(p[0]-x,p[1]-y)<=r})}
+function dmHealCit(c,m,d){c.sick=0;c.nd.s=Math.min(1,c.nd.s+.25*m);c.mood=clamp((c.mood||50)+4,0,100);const b=c.bd;
+ if(b){for(const i of b.inj||[]){i.bl=0;i.inf=0;i.cont=0;i.gang=0;if(i.k==='frac'){i.set=1;i.hl=Math.max(i.hl,.6+.15*m)}else i.hl=Math.max(i.hl,.7+.15*m)}if(m>=1){for(const k in b.dz)delete b.dz[k];b.fate=null}b.bv=b.bvM||b.bv;b.pn={};b.inf=0;try{bdHist(c,`Healed by the touch of ${d.name}`)}catch(e){}}
+ try{addMem(c,{k:'saw',tx:`The tall one, ${d.name}, touched me and the pain went away.`,c:.9})}catch(e){}}
+function dmFood(n){try{gcFood(n)}catch(e){S.food+=n}}
+function dmEMax(){try{return derive().eMax}catch(e){return 100}}
+/* player-side effect; returns a short text of what happened */
+function dmFxP(d,p,X,Y,tgt){const pw=dmPw(d),m=p.m*pw,R=S.rc;let tx='';
+ switch(p.k){
+ case'heal':{const cs=tgt&&tgt.kind==='cit'?dmCitsNear(X,Y,Math.max(1.2,p.r)):dmCitsNear(X,Y,p.r);for(const c of cs)dmHealCit(c,p.m,d);tx=`healed ${cs.length}`;break}
+ case'mood':case'beauty':case'ancest':{const cs=dmCitsNear(X,Y,p.r||4);for(const c of cs){c.mood=clamp((c.mood||50)+m,0,100);if(p.k==='beauty')c.nd.so=Math.min(1,(c.nd.so||0)+.2);if(p.k==='ancest')try{addMem(c,{k:'saw',tx:'The ancestors spoke through the tall stranger.',c:.7})}catch(e){}}tx=`lifted ${cs.length} hearts`;break}
+ case'law':{const cs=dmCitsNear(X,Y,p.r||4);for(const c of cs){c.mood=clamp((c.mood||50)+m*.6,0,100);for(const k in c.rel)if(c.rel[k]<0)c.rel[k]*=.5}S.pgr=Math.max(0,(S.pgr||0)-.1*pw);tx=`settled quarrels among ${cs.length}`;break}
+ case'feast':{const cost=Math.min(S.food*.15,10);S.food-=cost;const cs=dmCitsNear(X,Y,p.r||6);for(const c of cs){c.mood=clamp((c.mood||50)+m,0,100);c.nd.h=Math.min(1,(c.nd.h||0)+.2)}tx=`feasted with ${cs.length}`;break}
+ case'food':{dmFood(m);tx=`brought ${Math.round(m)} food`;break}
+ case'skill':{const cs=dmCitsNear(X,Y,p.r||4);for(const c of cs)if(c.sk&&c.sk[p.s]!=null)skUp(c,p.s,m);tx=`taught ${cs.length} by example`;break}
+ case'tech':{const c=tgt&&tgt.kind==='cit'?citById(tgt.id):null;const id=c?gcEureka(c):null;tx=id?`${c.n} understood ${TECH[id].n}`:'no new idea took root';break}
+ case'dream':{const cs=dmCitsNear(X,Y,p.r||4);let got=null;for(const c of cs){c.mood=clamp((c.mood||50)+4,0,100);if(!got&&Math.random()<m){const id=gcEureka(c);if(id)got=c.n+' dreamed of '+TECH[id].n}}tx=got||`${cs.length} had strange dreams`;break}
+ case'teach':{const c=tgt&&tgt.kind==='cit'?citById(tgt.id):null;tx=c?dmTeach(d,c):'no pupil';break}
+ case'buff':{const D=dmS();D.buf.p[p.b]={m:Math.min(p.b==='battle'?DM25_RULE.CAP:1,m),until:S.clock+(p.dur||240)};tx=p.b==='battle'?'warriors feel stronger':'hunters feel lucky';break}
+ case'shield':{d.sh=S.clock+(p.dur||120);d.shm=clamp(p.m,0,.6);tx='is shielded';break}
+ case'fear':{const D=dmS();D.feR=Math.max(D.feR||0,S.clock+m*3);if(R)R.aw=Math.max(0,(R.aw||0)-.1);tx=`the ${rzNm()} are afraid to raid`;break}
+ case'calm':{if(R)R.grv=Math.max(0,(R.grv||0)-m);tx=`the ${rzNm()} grievance cools`;break}
+ case'plague':{if(R){const r=gcSickR(R,Math.min(.5,m),0);tx=`${r[0]} of the ${rzNm()} fell sick`}break}
+ case'rot':case'vermin':{if(R){const l=R.food*Math.min(.5,m);R.food-=l;tx=`${Math.round(l)} of their food spoiled`}break}
+ case'soul':{S.energy=Math.min(dmEMax(),S.energy+m);tx=`gathered ${Math.round(m)} energy`;break}
+ case'fire':{if(S.camp){S.camp.fuel=1;tx='the fire roars'}break}
+ case'rain':{if(ECO){ECO.wx={k:'rain',t:90};tx='rain falls'}break}
+ case'build':{let n=0;for(const b of S.bld){const c=bCenter(b);if(Math.hypot(c[0]-X,c[1]-Y)>(p.r||4))continue;if(b.prog<1){b.prog=Math.min(1,b.prog+m);n++}if(b.hp<1){b.hp=Math.min(1,b.hp+m);n++}if(b.burn)b.burn=0}tx=n?`raised and mended ${n} buildings`:'nothing needed mending';break}
+ case'fert':{const cs=dmCitsNear(X,Y,p.r||4);let n=0;for(const c of cs){c.mood=clamp((c.mood||50)+4,0,100);if(c.g==='f'&&c.sp&&c.age>=16&&c.age<=42){c.lb=(c.lb||0)-120*m;n++}}tx=`${n} couples grew closer`;break}
+ case'herd':{let n=0;for(const a of (ECO?ECO.A:[])){if(a.dead||Math.hypot(a.x-X,a.y-Y)>(p.r||5))continue;a.tx=clamp(VX+rnd(-7,7),1,N-2);a.ty=clamp(VY+rnd(-7,7),1,N-2);n++;if(n>=Math.round(m))break}tx=`${n} animals turned toward the camp`;break}
+ case'tame':{const a=tgt&&tgt.kind==='anim'?AIDX.get(tgt.id):null;if(a&&!a.dead){a.calm=S.clock+900;a.tx=clamp(VX+rnd(-5,5),1,N-2);a.ty=clamp(VY+rnd(-5,5),1,N-2);tx=`the ${SP[a.sp].n.toLowerCase()} grew calm`}break}
+ case'hunt':case'smite':{tx=dmStrike(d,p,m,tgt);break}
+ default:tx='';}
+ return tx}
+function dmTeach(d,c){const doms=dmDoms(d);let ids=[];for(const dm of doms)ids=ids.concat(dm.teach||[]);let el=[];try{el=gcEligible(c)}catch(e){}const ok=el.filter(id=>ids.includes(id));
+ if(c.dm25h&&Math.random()<.5){return`${c.n} would not listen`}
+ if(ok.length){const id=ok.sort((a,b)=>TECH[b].b0-TECH[a].b0)[0];try{lifeDiscover(c,id,null,1)}catch(e){}return`${c.n} learned ${TECH[id].n}`}
+ const sk={war:'h',peace:'he',tech:'c',harvest:'f',love:'he',pleasure:'l',disease:'he',death:'l'}[d.cls]||'c';if(c.sk&&c.sk[sk]!=null)skUp(c,sk,.06);return`${c.n} learned a little (${sk==='h'?'hunting':sk==='he'?'healing':sk==='c'?'craft':sk==='f'?'foraging':'lore'})`}
+/* strike: an animal, a rival warrior (at their camp) or a rival demigod */
+function dmStrike(d,p,m,tgt){const team=d.team;
+ if(tgt&&tgt.kind==='anim'){const a=AIDX.get(tgt.id);if(!a||a.dead)return'the beast escaped';const sp=SP[a.sp]||{sz:1},big=sp.sz||1,dang=(sp.danger||0)+(sp.cls==='pred'?.4:0);
+  const win=Math.random()<clamp(.55+m/60-big*.08,.25,.97);if(dang>0||big>1.5)dmHurt(d,rnd(2,10)*big*(1+dang*2),'a '+sp.n.toLowerCase());if(!dmAlive(d))return'was overpowered';
+  if(win){try{anDie(a,'hunted')}catch(e){a.dead=1}const kg=(MEATKG[a.sp]||[(sp.yield||3)*6])[0];if(team==='p')dmFood(Math.min(60,kg*.6));else if(S.rc)S.rc.food+=Math.min(60,kg*.6);return`brought down a ${sp.n.toLowerCase()}`}return`the ${sp.n.toLowerCase()} got away`}
+ if(tgt&&tgt.kind==='demi'){const o=dmById(tgt.id);if(!o||o.dead)return'no foe';dmHurt(o,m*rnd(.7,1.3),d.name);if(dmAlive(o))dmHurt(d,(10+o.lvl*2)*dmPw(o)*rnd(.6,1.2),o.name);return o.dead?`struck down ${o.name}`:`wounded ${o.name}`}
+ if(team==='p'&&S.rc){const R=S.rc,ag=R.ag.filter(a=>a.age>=14&&a.age<60);if(!ag.length)return'found no warriors';const a=pick(ag);
+  const kill=dmKillOk('p')&&Math.random()<clamp(m/40,.1,.8);if(kill){rzDie(a,'war');dmKillAdd('p');d.kills++}else{try{rzHurt(a,'a demigod',.02)}catch(e){}}
+  R.grv=Math.min(2,(R.grv||0)+.25);R.loss=Math.min(1,(R.loss||0)+.05);let arm=1.7;try{arm=rzArms(false,Math.min(6,ag.length)).pw||1.7}catch(e){}dmHurt(d,rnd(5,12)*arm*Math.sqrt(Math.min(ag.length,9))/2,'the '+rzNm()+' warriors');
+  try{rzLog(`⚔️ A demigod of your enemy attacked: ${a.n} was ${kill?'killed':'wounded'}.`,1)}catch(e){}return`${kill?'killed':'wounded'} ${a.n} of the ${rzNm()}`}
+ if(team==='r'){if(!dmKillOk('r'))return'held back';let dead=0;try{dead=bodyRaid(.6)||0}catch(e){}if(dead)dmKillAdd('r');return dead?'killed one of your people':'wounded one of your people'}
+ return''}
+/* ---------- casting ---------- */
+function dmReady(d,p){return!(d.cd[p.id]>S.clock)}
+function dmCast(d,p,dm,tgt){if(!dmAlive(d))return{ok:0,tx:`${d.name} has fallen`};if(!dmReady(d,p))return{ok:0,tx:`${p.n} recharges (${Math.ceil(d.cd[p.id]-S.clock)}s)`};
+ const D=dmS(),cost=p.c;if(d.team==='p'){if(S.energy<cost)return{ok:0,tx:'Not enough divine energy'};S.energy-=cost}else{if((D.riv.e||0)<cost)return{ok:0,tx:'no energy'};D.riv.e-=cost}
+ d.cd[p.id]=S.clock+p.cd;const pos=tgt?dmTgtPos(tgt):null;const X=pos?pos[0]:d.x,Y=pos?pos[1]:d.y;
+ const tx=d.team==='p'?dmFxP(d,p,X,Y,tgt):dmFxR(d,p,X,Y,tgt);dmFX(p.k,X,Y,dm.col,d);dmDeed(d,dm,X,Y,p.c>=14?2:1,`${p.n}: ${tx}`);
+ if(d.team==='p'){try{chron(`${p.e} ${d.name} — ${p.n}: ${tx}.`,0)}catch(e){}}return{ok:1,tx}}
+/* rival-side mapping of the same effects onto the rival's state (same magnitudes) */
+function dmFxR(d,p,X,Y,tgt){const R=S.rc,pw=dmPw(d),m=p.m*pw,D=dmS();if(!R)return'';
+ switch(p.k){case'heal':{let n=0;for(const a of R.ag)if(a.sick>S.clock&&n<4){a.sick=0;n++}return`healed ${n}`}
+  case'mood':case'beauty':case'ancest':case'law':case'feast':R.hap=clamp((R.hap||60)+m*.4,0,100);return'their people rejoice';
+  case'food':R.food+=m;return'food for them';case'herd':case'hunt':R.food+=12*pw;return'meat for them';case'fire':if(R.camp)R.camp.fuel=1;return'their fire roars';
+  case'buff':D.buf.r[p.b]={m:Math.min(p.b==='battle'?DM25_RULE.CAP:1,m),until:S.clock+(p.dur||240)};return'their warriors feel stronger';
+  case'shield':d.sh=S.clock+(p.dur||120);d.shm=clamp(p.m,0,.6);return'shielded';case'fear':D.feP=Math.max(D.feP||0,S.clock+m*3);return'your warriors hesitate';
+  case'calm':S.pgr=Math.max(0,(S.pgr||0)-m);R.grv=Math.max(0,(R.grv||0)-m*.5);return'tempers cool';
+  case'plague':{let n=0;for(const c of S.cit)if(Math.random()<Math.min(.5,m)*.5&&c.age>3){c.sick=S.clock+rnd(150,360);n++}return`${n} of yours fell sick`}
+  case'rot':case'vermin':{const l=S.food*Math.min(.5,m)*.5;S.food-=l;return`${Math.round(l)} of your food spoiled`}
+  case'soul':D.riv.e=Math.min(100,D.riv.e+m);return'';case'smite':return dmStrike(d,p,m,tgt);default:R.hap=clamp((R.hap||60)+2,0,100);return''}}
+/* ---------- witnessed deeds: belief through the normal witness pipeline, devotion XP, demigod XP ---------- */
+try{WK.demi=.5;SIGHT.demi=5;NATX.demi='a strong stranger';AFT.demi='footprints larger than any man\'s';STX.demi=['a tall stranger did wonders at {pl}','a shining giant walked through {pl} and the world bent to its hand','a child of the sky worked a miracle at {pl}','a god in the flesh walked {pl}'];
+ IKX.demi=(t,c,ev)=>{const n=ev.sk||'m';if(t.fe>.65&&n!=='m')return'w';if(n==='w'&&t.pi>.6)return'p';return n}}catch(e){console.warn('dm witness tables',e)}
+function dmWit(x,y,r){return S.cit.filter(c=>{const p=cPos(c);if(p[2])return false;const sl=c.sleepAt!=null&&c.act==='sleep';return!sl&&Math.hypot(p[0]-x,p[1]-y)<=r*(1-NIGHT*.3)})}
+function dmDeed(d,dm,x,y,mag,what){d.deeds++;let wit=[];
+ if(d.team==='p'){wit=dmWit(x,y,6);if(wit.length){try{divine('demi',x,y,{wit,sk:dm.nat,pl:placeName(x,y)})}catch(e){console.warn('dm divine',e)}d.wit+=wit.length;for(const c of wit.slice(0,6))dmReact(c,d,true);
+   const cls=dmCls();if(cls)try{gcXP(cls,(2+2*mag)*(1+Math.min(1,wit.length*.15)),`${d.name} (${dm.n}) seen by ${wit.length}: ${what}`,'demi:'+dm.id)}catch(e){}}}
+ else{const R=S.rc;if(R)R.aw=Math.min(1.5,(R.aw||0)+.01)}
+ dmXP(d,3+mag*2+Math.min(6,wit.length))}
+function dmXP(d,x){d.xp+=x;while(d.xp>=dmNeed(d)&&d.lvl<DM25_RULE.LVMAX){d.xp-=dmNeed(d);d.lvl++;d.hp=dmMaxHp(d);try{if(d.team==='p'){chron(`⭐ ${d0(d)} grew stronger: level ${d.lvl}.`,1);toast(`⭐ ${d.name} reached level ${d.lvl}`)}}catch(e){}}if(d.lvl>=DM25_RULE.LVMAX)d.xp=Math.min(d.xp,dmNeed(d))}
+/* personal reactions on seeing a demigod: awe, fear, worship or hostility, by personality */
+function dmReactK(c){const t=c.tr||{};if(isBel(c)&&t.pi>.45)return'wo';if(t.sk>.62&&t.A<.45)return'ho';if(t.fe>.6||t.N>.72)return'fe';if(t.pi>.62)return'wo';return'aw'}
+const DM_RX={aw:['Who is that? So tall…','Look at that one! Like no man I have seen.','Did you see what it did?'],fe:['Stay back from it!','I do not like it. Keep the children away.','What does it want with us?'],wo:['A child of the sky walks with us!','Kneel! The light has sent one of its own.','Blessed be the shining one.'],ho:['I do not trust that one.','Whatever it is, it is no friend of ours.','Strangers with tricks. Watch your backs.']};
+function dmReact(c,d,deed){const k=dmReactK(c);d.re[k]=(d.re[k]||0)+1;let line=pick(DM_RX[k]);
+ if(k==='fe')c.mood=clamp((c.mood||50)-2,0,100);else if(k==='wo')c.mood=clamp((c.mood||50)+2,0,100);else if(k==='ho'){c.dm25h=1}
+ try{line=typeof b20voice==='function'?b20voice(c,line,{used:{},last:[],turn:0},k==='wo'?'devoted':k==='fe'?'terrified':k==='ho'?'defiant':'curious',k==='wo'?'devotion':k==='fe'?'fear':k==='ho'?'anger':'awe'):voice(c,line)}catch(e){}
+ if(Math.random()<.7)try{say(c,line,'s')}catch(e){}c.th=line;c.thT=S.clock}
+function dmSight(){const D=dmS();for(const d of D.list){if(d.dead)continue;const wit=dmWit(d.x,d.y,4.5);const fresh=wit.filter(c=>!D.seen[d.id+':'+c.id]);if(!fresh.length)continue;
+  for(const c of fresh){D.seen[d.id+':'+c.id]=1;dmReact(c,d,false);try{addMem(c,{k:'saw',tx:`I saw ${d.name}, taller than any of us, with a light around them.`,c:.7})}catch(e){}}
+  if(S.clock-(D.appT||-1e9)>90){D.appT=S.clock;try{divine('demi',d.x,d.y,{wit:fresh,sk:dmDoms(d)[0].nat,pl:placeName(d.x,d.y)})}catch(e){}}}
+ const ks=Object.keys(D.seen);if(ks.length>3000)for(const k of ks.slice(0,1000))delete D.seen[k]}
+/* passive auras every 5 s */
+function dmPassive(d){const r=dmRule(d).aura,pw=dmPw(d);const own=d.team==='p';
+ for(const dm of dmDoms(d)){const a=dm.pas;if(!a||a.k==='none')continue;
+  if(!own){const R=S.rc;if(!R)continue;if(a.k==='heal'){for(const x of R.ag)if(x.sick>S.clock&&Math.random()<a.m*pw*8)x.sick=0}else if(a.k==='food')R.food+=a.m*pw*5;else if(a.k==='mood'||a.k==='law')R.hap=clamp((R.hap||60)+.2*pw,0,100);else if(a.k==='fire'&&R.camp)R.camp.fuel=Math.min(1,(R.camp.fuel||0)+a.m*5);else if(a.k==='calm')S.pgr=Math.max(0,(S.pgr||0)-a.m*pw);else if(a.k==='soul')D_RE(a.m*pw*5);continue}
+  const cs=dmCitsNear(d.x,d.y,r);
+  switch(a.k){case'heal':for(const c of cs){c.nd.s=Math.min(1,c.nd.s+a.m*pw*5);if(c.sick>S.clock&&Math.random()<a.m*pw*4)c.sick=0}break;
+   case'mood':for(const c of cs)c.mood=clamp((c.mood||50)+a.m*pw,0,100);break;case'law':for(const c of cs)for(const k in c.rel)if(c.rel[k]<0)c.rel[k]*=.97;break;
+   case'skill':for(const c of cs)if(c.sk&&c.sk[a.s]!=null)skUp(c,a.s,a.m*pw);break;case'food':dmFood(a.m*pw*5);break;case'fire':if(S.camp&&Math.hypot(d.x-VX,d.y-VY)<6)S.camp.fuel=Math.min(1,(S.camp.fuel||0)+a.m*5);break;
+   case'calm':if(S.rc)S.rc.grv=Math.max(0,(S.rc.grv||0)-a.m*pw);break;case'soul':S.energy=Math.min(dmEMax(),S.energy+a.m*pw*5);break;
+   case'dream':for(const c of cs)if(Math.random()<a.m*pw){gcEureka(c);break}break;
+   case'herd':for(const an of (ECO?ECO.A:[]))if(!an.dead&&Math.hypot(an.x-d.x,an.y-d.y)<(a.r||4)&&Math.random()<.3){an.tx=d.x+rnd(-2,2);an.ty=d.y+rnd(-2,2)}break;
+   case'grow':if(ECO&&ECO.TS){const i=tIdx(d.x,d.y);if(i>=0&&ECO.BB)ECO.BB[i]=Math.min(1,(ECO.BB[i]||0)+.02)}break;
+   case'buff':if(a.b==='hunt')for(const c of cs)if(c.act==='hunt'&&c.sk)skUp(c,'h',.002);break}}
+ const hb=S.dm25.buf.p.hunt;if(own&&hb&&hb.until>S.clock)for(const c of S.cit)if(c.act==='hunt'&&c.sk)skUp(c,'h',.002*hb.m)}
+function D_RE(x){const D=dmS();if(D.riv)D.riv.e=Math.min(100,D.riv.e+x)}
+/* rival demigod mind: stays near its camp, marches with raids, uses powers when they help */
+function dmRivAI(d,dt){const R=S.rc;if(!R)return;d.ai=(d.ai||0)+dt;
+ if(S.raid&&S.raid.rz){if(!d.raidGo){d.raidGo=1;dmGo(d,VX+rnd(-2,2),VY+rnd(-2,2),{k:'raid',rng:3,tgt:{kind:'pt',x:VX,y:VY}})}}
+ else if(d.raidGo){d.raidGo=0;dmGo(d,RX+rnd(-2,2),RY+rnd(-2,2))}
+ else if(!d.path&&d.ai>8){d.ai=0;dmGo(d,clamp(RX+rnd(-4,4),1,N-2),clamp(RY+rnd(-4,4),1,N-2))}
+ /* duel a player demigod that comes close while the rivals bear a grudge */
+ for(const o of S.dm25.list){if(o.dead)continue;if(Math.hypot(o.x-d.x,o.y-d.y)<2.2&&(R.grv||0)>.3&&!(d.cd.duel>S.clock)){d.cd.duel=S.clock+20;dmHurt(o,(10+d.lvl*2)*dmPw(d)*rnd(.6,1.2),d.name);dmFX('smite',o.x,o.y,'#ff4a3a',d)}}
+ if((d.ai2=(d.ai2||0)+dt)<20)return;d.ai2=0;const ps=dmPowers(d).filter(([p])=>dmReady(d,p)&&p.c<=(S.dm25.riv.e||0));if(!ps.length)return;
+ const atHome=Math.hypot(d.x-VX,d.y-VY)<5;const good=ps.filter(([p])=>{if(p.k==='smite')return atHome&&S.raid;if(['plague','rot','vermin','fear'].includes(p.k))return(R.grv||0)>.6;if(p.k==='calm')return(R.grv||0)<.3;if(p.k==='buff')return!!S.raid;return!['teach','tech','dream','skill','build','tame','rain'].includes(p.k)});
+ if(!good.length)return;const[p,dm]=pick(good);dmCast(d,p,dm,p.k==='smite'?{kind:'pt',x:VX,y:VY}:null)}
+/* ---------- jobs: what the demigod does when it reaches its target ---------- */
+function dmDoJob(d){const j=d.job;d.job=null;if(!j||!dmAlive(d))return;let r=null;
+ if(j.k==='pow')r=dmCast(d,j.p,j.dm,j.tgt);else r=dmBasic(d,j.k,j.tgt);if(r&&d.team==='p'){DM.last=r.tx;if(r.tx)toast(`${d.name}: ${r.tx}`);dmHud()}}
+/* basic acts every demigod can do (no energy, short cooldowns) */
+function dmBasic(d,k,tgt){if(d.cd['b_'+k]>S.clock)return{ok:0,tx:'needs a moment'};const dm=dmDoms(d)[0];
+ if(k==='talk'){const c=citById(tgt.id);if(!c)return{ok:0,tx:'gone'};d.cd.b_talk=S.clock+5;const rk=dmReactK(c);const gl=pick([`I am ${d.name}. Do not be afraid.`,`Tell me, ${c.n}, what does your heart need?`,`I walk for the light you cannot see.`]);
+  const base={aw:['You speak our words? Who are you?','I… I will remember this day.'],fe:['Please, leave us be.','What do you want from me?'],wo:['I knew it! You come from the sky!','Bless my family, shining one.'],ho:['Your tricks do not fool me.','Go back where you came from.']}[rk];
+  let rep=pick(base);try{rep=typeof b20voice==='function'?b20voice(c,rep,{used:{},last:[],turn:0},rk==='wo'?'devoted':rk==='fe'?'terrified':rk==='ho'?'defiant':'curious',rk==='wo'?'devotion':rk==='fe'?'fear':rk==='ho'?'anger':'awe'):rep}catch(e){}
+  try{b20say(c,rep)}catch(e){c.th=rep;c.thT=S.clock}d.say=gl;d.sayT=S.clock;d.re[rk]=(d.re[rk]||0)+1;try{addMem(c,{k:'saw',tx:`${d.name} spoke to me: "${gl}"`,c:.85})}catch(e){}
+  if(rk==='wo'||rk==='aw')try{believe(c,.12,dm.nat,null)}catch(e){}DM.talk={d:d.id,c:c.id,gl,rep};dmXP(d,1);return{ok:1,tx:`"${gl}" — ${c.n}: "${rep}"`}}
+ if(k==='bless'){d.cd.b_bless=S.clock+20;if(tgt.kind==='cit'){const c=citById(tgt.id);if(!c)return{ok:0,tx:'gone'};c.mood=clamp((c.mood||50)+8,0,100);c.nd.s=Math.min(1,c.nd.s+.1);dmFX('mood',...dmTgtPos(tgt),d.aura,d);dmDeed(d,dm,...dmTgtPos(tgt),1,`blessed ${c.n}`);return{ok:1,tx:`blessed ${c.n}`}}
+  if(tgt.kind==='bld'){const b=S.bld.find(q=>q.id===tgt.id);if(!b)return{ok:0,tx:'gone'};b.hp=Math.min(1,(b.hp||1)+.15);if(b.prog<1)b.prog=Math.min(1,b.prog+.1);b.burn=0;const c=bCenter(b);dmFX('build',c[0],c[1],d.aura,d);dmDeed(d,dm,c[0],c[1],1,'blessed a building');return{ok:1,tx:'blessed the '+BLD[b.t].n.toLowerCase()}}}
+ if(k==='heal'){d.cd.b_heal=S.clock+45;const c=citById(tgt.id);if(!c)return{ok:0,tx:'gone'};if(S.energy<6)return{ok:0,tx:'Not enough divine energy'};S.energy-=6;dmHealCit(c,.6,d);const p=cPos(c);dmFX('heal',p[0],p[1],'#8fe3c0',d);dmDeed(d,dm,p[0],p[1],1,`tended ${c.n}`);return{ok:1,tx:`tended ${c.n}'s wounds`}}
+ if(k==='teach'){d.cd.b_teach=S.clock+90;const c=citById(tgt.id);if(!c)return{ok:0,tx:'gone'};if(S.energy<8)return{ok:0,tx:'Not enough divine energy'};S.energy-=8;const tx=dmTeach(d,c);const p=cPos(c);dmFX('skill',p[0],p[1],d.aura,d);dmDeed(d,dm,p[0],p[1],1,tx);return{ok:1,tx}}
+ if(k==='strike'){d.cd.b_strike=S.clock+25;const tx=dmStrike(d,{k:'smite'},14*dmPw(d),tgt);const pp=dmTgtPos(tgt)||[d.x,d.y];dmFX('smite',pp[0],pp[1],'#ff6a3a',d);dmDeed(d,dm,pp[0],pp[1],1,tx);return{ok:1,tx}}
+ if(k==='parley'){d.cd.b_parley=S.clock+120;const R=S.rc;if(!R)return{ok:0,tx:'no one to talk to'};const dip=dmDoms(d).some(x=>x.id==='diplo'||x.id==='law')?2:1;R.grv=Math.max(0,(R.grv||0)-.15*dip*dmPw(d));dmFX('calm',RX,RY,'#7cc6ff',d);dmDeed(d,dm,RX,RY,1,'parley');try{rzLog(`🕊️ A tall stranger, ${d.name}, came to talk peace.`,1)}catch(e){}return{ok:1,tx:`talked with the ${rzNm()}: their anger cools`}}
+ if(k==='move')return null;return{ok:0,tx:''}}
+/* ---------- rendering: the same realistic body system as the citizens, plus demigod decor ---------- */
+function dmProxy(d){let p=DM.R.get(d.id);if(!p){p={id:-1000-d.id,ph:(d.id*.37)%1,age:28,hidden:false};DM.R.set(d.id,p)}p.x=d.x;p.y=d.y;p.H=d.H;p.g=d.sex;p.mv=d.mv?1:0;p.dm25=d;return p}
+{const _ab25=a17Body;a17Body=function(p,c){const B=_ab25.apply(this,arguments);const d=p&&p.dm25;if(d&&!c){const key=d.build+d.hc+d.hs+d.H;if(B.dmK!==key){B.dmK=key;const bf=dmBuildF(d);B.sw*=bf;B.hw*=Math.pow(bf,.8);B.wT*=bf;B.wL*=bf;B.wA*=bf;B.hair=d.hs==='shaved'?mixHex(d.skin,'#000000',.25):d.hc;B.conf=.8;B.stoop=0;B.headP=-.06;B.arm=1.1}}return B}}
+{const _ar25=a17Render;a17Render=function(p,c,s,B,Q,col,skin,sick,lod,warrior){const r=_ar25.apply(this,arguments);if(p&&p.dm25&&!c){try{if(Q&&Q.pr&&!Q.lie)dmDecor(p.dm25,B,Q,lod)}catch(e){if(!DM.de){DM.de=1;console.warn('dm decor',e)}}}return r}}
+function dmDecor(d,B,Q,lod){const g=ctx,K2=A17.K,hd=Q.pr(Q.hd),nk=Q.pr(Q.nk),ch=Q.pr(Q.ch),pel=Q.pr(Q.pel),hr=B.hr*K2;const big=hr*cam.z>=1.2;
+ /* aura around the body */const al=(.14+.16*NIGHT)*(d.team==='r'?.8:1);g.save();
+ if(d.auraS==='halo'){g.strokeStyle=d.aura;g.globalAlpha=.75;g.lineWidth=Math.max(.6,hr*.22);g.beginPath();g.ellipse(hd[0],hd[1]-hr*1.5,hr*1.05,hr*.38,0,0,6.3);g.stroke()}
+ else if(d.auraS==='flame'){const t=performance.now()/1000;for(let i=0;i<5;i++){const a=i/5*6.28+t*1.7,fx=ch[0]+Math.cos(a)*hr*1.6,fy=(ch[1]+pel[1])/2+Math.sin(a)*hr*.6;g.globalAlpha=.35+.2*Math.sin(t*6+i);g.fillStyle=d.aura;g.beginPath();g.ellipse(fx,fy-hr*.4*Math.abs(Math.sin(t*3+i)),hr*.3,hr*.8,0,0,6.3);g.fill()}}
+ const gr=g.createRadialGradient(ch[0],ch[1],hr*.5,ch[0],ch[1],hr*5);gr.addColorStop(0,hexA(d.aura,al));gr.addColorStop(1,hexA(d.aura,0));g.globalAlpha=1;g.fillStyle=gr;g.fillRect(ch[0]-hr*5,ch[1]-hr*5,hr*10,hr*10);g.restore();
+ if(!big||lod>=2)return;const tw=Math.abs(ch[0]-pel[0])+hr*1.25;
+ /* clothing / armor */
+ if(d.cloth==='bronze'||d.cloth==='leather'){const c1=d.cloth==='bronze'?'#c8913a':'#6a4628',c2=d.cloth==='bronze'?'#7a5418':'#3a2414';const lg=g.createLinearGradient(ch[0]-tw,ch[1],ch[0]+tw,pel[1]);lg.addColorStop(0,c1);lg.addColorStop(1,c2);g.fillStyle=lg;
+  g.beginPath();g.moveTo(ch[0]-hr*1.1,ch[1]+hr*.15);g.lineTo(ch[0]+hr*1.1,ch[1]+hr*.15);g.lineTo(pel[0]+hr*.85,pel[1]-hr*.2);g.lineTo(pel[0]-hr*.85,pel[1]-hr*.2);g.closePath();g.fill();
+  g.strokeStyle=d.cloth==='bronze'?'rgba(255,230,160,.6)':'rgba(20,10,4,.55)';g.lineWidth=Math.max(.3,hr*.1);g.beginPath();for(let i=1;i<3;i++){const y=ch[1]+(pel[1]-ch[1])*i/3;g.moveTo(ch[0]-hr*.9,y);g.lineTo(ch[0]+hr*.9,y)}g.stroke()}
+ else if(d.cloth==='fur'){g.fillStyle='#a8977a';g.beginPath();g.ellipse(ch[0],ch[1]+hr*.25,hr*1.45,hr*.75,0,0,6.3);g.fill();g.fillStyle='rgba(255,255,255,.22)';g.beginPath();g.ellipse(ch[0]-hr*.4,ch[1]+hr*.05,hr*.7,hr*.25,0,0,6.3);g.fill()}
+ else if(d.cloth==='woven'){g.strokeStyle=hexA('#ffffff',.35);g.lineWidth=Math.max(.3,hr*.12);g.beginPath();g.moveTo(ch[0]-hr*.9,ch[1]+hr*.2);g.lineTo(pel[0]+hr*.7,pel[1]);g.stroke()}
+ /* hair */g.fillStyle=B.hair;
+ if(d.hs==='long'){for(const o of[-.85,.85]){g.beginPath();g.ellipse(hd[0]+o*hr,hd[1]+hr*.7,hr*.32,hr*1.05,0,0,6.3);g.fill()}}
+ else if(d.hs==='bun'){g.beginPath();g.arc(hd[0],hd[1]-hr*1.05,hr*.45,0,6.3);g.fill()}
+ else if(d.hs==='braids'){g.strokeStyle=B.hair;g.lineWidth=Math.max(.5,hr*.3);g.beginPath();g.moveTo(hd[0]-hr*.75,hd[1]);g.lineTo(hd[0]-hr*.85,hd[1]+hr*1.8);g.moveTo(hd[0]+hr*.75,hd[1]);g.lineTo(hd[0]+hr*.85,hd[1]+hr*1.8);g.stroke()}
+ else if(d.hs==='mane'){for(let i=0;i<7;i++){const a=Math.PI*(1.05+i*.15);g.beginPath();g.arc(hd[0]+Math.cos(a)*hr*1.05,hd[1]+Math.sin(a)*hr*.95,hr*.42,0,6.3);g.fill()}}
+ /* beard and face */
+ if(d.beard!=='none'&&d.sex==='m'){g.fillStyle=B.hair;g.globalAlpha=d.beard==='stubble'?.35:.95;const bw=d.beard==='full'?.72:.55,bh=d.beard==='full'?.62:.38;g.beginPath();g.ellipse(hd[0],hd[1]+hr*.55,hr*bw,hr*bh,0,0,6.3);g.fill();g.globalAlpha=1}
+ if(d.face==='glow'){g.save();g.fillStyle=mixHex(d.aura,'#ffffff',.4);for(const o of[-.32,.32]){g.beginPath();g.arc(hd[0]+o*hr,hd[1]-hr*.05,Math.max(.35,hr*.13),0,6.3);g.fill()}g.restore()}
+ else if(d.face==='painted'){g.strokeStyle=hexA(d.aura,.9);g.lineWidth=Math.max(.35,hr*.15);g.beginPath();g.moveTo(hd[0]-hr*.65,hd[1]+hr*.15);g.lineTo(hd[0]+hr*.65,hd[1]+hr*.15);g.stroke()}
+ else if(d.face==='scarred'){g.strokeStyle='rgba(120,40,30,.85)';g.lineWidth=Math.max(.3,hr*.1);g.beginPath();g.moveTo(hd[0]-hr*.4,hd[1]-hr*.45);g.lineTo(hd[0]+hr*.25,hd[1]+hr*.35);g.stroke()}
+ /* adornments */const A=d.adorn||[];
+ if(A.includes('torc')){g.strokeStyle='#e8c050';g.lineWidth=Math.max(.4,hr*.2);g.beginPath();g.ellipse(nk[0],nk[1]+hr*.2,hr*.62,hr*.25,0,0,Math.PI);g.stroke()}
+ if(A.includes('beads')){const cols=['#f1ead8','#b0402a','#e0b040','#3a6a8a'];for(let i=0;i<6;i++){const a=Math.PI*(.12+i*.15);g.fillStyle=cols[i%4];g.beginPath();g.arc(nk[0]+Math.cos(a)*hr*.85,nk[1]+hr*.2+Math.sin(a)*hr*.5,Math.max(.35,hr*.14),0,6.3);g.fill()}}
+ if(A.includes('bones')){g.fillStyle='#ece4d0';for(let i=0;i<5;i++){const a=Math.PI*(.2+i*.15);g.save();g.translate(nk[0]+Math.cos(a)*hr*.8,nk[1]+hr*.3+Math.sin(a)*hr*.5);g.rotate(a);g.fillRect(-hr*.08,-hr*.25,hr*.16,hr*.5);g.restore()}}
+ if(A.includes('feathers')){const fc=['#c8a050','#f0ece0','#8a3a20','#2a3a5a','#c8a050'];for(let i=0;i<5;i++){const a=-Math.PI/2+(i-2)*.32;g.fillStyle=fc[i];g.beginPath();g.ellipse(hd[0]+Math.cos(a)*hr*1.2,hd[1]-hr*.4+Math.sin(a)*hr*1.1,hr*.16,hr*.7,a+Math.PI/2,0,6.3);g.fill()}}
+ if(A.includes('laurel')){g.strokeStyle='#5a8a3a';g.lineWidth=Math.max(.4,hr*.22);g.beginPath();g.ellipse(hd[0],hd[1]-hr*.45,hr*.95,hr*.35,0,Math.PI*.95,Math.PI*2.05);g.stroke()}
+ if(A.includes('ochre')){g.strokeStyle='rgba(170,40,25,.85)';g.lineWidth=Math.max(.3,hr*.1);for(const o of[-.4,.4]){g.beginPath();g.moveTo(hd[0]+o*hr,hd[1]);g.lineTo(hd[0]+o*hr*1.1,hd[1]+hr*.45);g.stroke()}}
+ /* sun-side rim light */try{const S2=g24Sun();if(S2){g.fillStyle=`rgba(255,236,200,${(.25*(1-NIGHT)).toFixed(2)})`;g.beginPath();g.arc(hd[0]-S2.dx*hr*.45,hd[1]-hr*.35,hr*.42,0,6.3);g.fill()}}catch(e){}}
+function hexA(h,a){const[r,g,b]=hx(h);return`rgba(${r},${g},${b},${(+a).toFixed(3)})`}
+function dmDrawOne(d){const p=dmProxy(d),[sx,sy]=P(d.x,d.y,0),sel=DM.sel===d.id;const g=ctx;
+ /* ground glow and selection ring */g.save();const rr=TW*.55;const gr=g.createRadialGradient(sx,sy,1,sx,sy,rr);gr.addColorStop(0,hexA(d.aura,.28+.2*NIGHT));gr.addColorStop(1,hexA(d.aura,0));g.fillStyle=gr;g.beginPath();g.ellipse(sx,sy,rr,rr*.5,0,0,6.3);g.fill();g.restore();
+ if(sel){g.strokeStyle=d.aura;g.lineWidth=1.6/cam.z+.6;g.setLineDash([3,2]);g.globalAlpha=.8+.2*Math.sin(performance.now()/200);g.beginPath();g.ellipse(sx,sy,TW*.32,TH*.32,0,0,6.3);g.stroke();g.setLineDash([]);g.globalAlpha=1}
+ let ok=false;try{ok=a17Draw(p,null,d.cc,d.skin,false,0)}catch(e){ok=false}if(!ok){try{pPerson(d.x,d.y,d.cc,d.skin,p.ph,d.mv,false,1.25*d.H/1.75)}catch(e){}}
+ /* name, health */const top=P(d.x,d.y,(d.H+.45)*U15.VPM);if(sel||cam.z>2.2||d.hp<dmMaxHp(d)*.99){const fs=Math.max(6,11/cam.z);g.font=`700 ${fs}px system-ui,sans-serif`;g.textAlign='center';g.lineWidth=fs*.28;g.strokeStyle='rgba(0,0,0,.6)';const nm=(d.team==='r'?'⚔ ':'')+d.name;g.strokeText(nm,top[0],top[1]);g.fillStyle=d.team==='r'?'#ffb0a0':'#fff6d8';g.fillText(nm,top[0],top[1]);
+  const w=fs*3.2,h=fs*.32,f=d.hp/dmMaxHp(d);g.fillStyle='rgba(0,0,0,.5)';g.fillRect(top[0]-w/2,top[1]+fs*.3,w,h);g.fillStyle=f>.5?'#6ad16a':f>.25?'#e8c050':'#e05040';g.fillRect(top[0]-w/2,top[1]+fs*.3,w*f,h)}
+ if(d.say&&S.clock-d.sayT<6){const fs=Math.max(6,10/cam.z);g.font=`${fs}px system-ui,sans-serif`;const t=d.say.length>42?d.say.slice(0,40)+'…':d.say,w=g.measureText(t).width+fs;g.fillStyle='rgba(255,250,235,.92)';g.fillRect(top[0]-w/2,top[1]-fs*2.4,w,fs*1.5);g.fillStyle='#2a2030';g.textAlign='center';g.fillText(t,top[0],top[1]-fs*1.3)}}
+/* power FX: a ground ring, a rising column of light, sparks */
+function dmFX(k,x,y,col,d){DM.fx.push({k,x,y,col:col||'#ffd54a',t:0,d:1.6});if(DM.fx.length>24)DM.fx.shift();try{burst(x,y,k==='smite'?16:10,col)}catch(e){}if(k==='smite'||k==='plague')try{bolt({x,y})}catch(e){}if(d&&d.team==='p')try{snd(k==='smite'?'thunder':'good')}catch(e){}}
+function dmDrawFX(objs){const now=performance.now(),dt=Math.min(.1,(now-(DM.lt||now))/1000);DM.lt=now;for(const f of DM.fx)f.t+=dt;DM.fx=DM.fx.filter(f=>f.t<f.d);
+ for(const f of DM.fx)objs.push({k:f.x+f.y-.4,f:()=>{const g=ctx,[sx,sy]=P(f.x,f.y,0),u=f.t/f.d;g.save();g.globalCompositeOperation='lighter';
+  const R=TW*(.4+u*2.2);g.strokeStyle=hexA(f.col,(1-u)*.9);g.lineWidth=(3-2*u)/Math.max(.6,cam.z)+1;g.beginPath();g.ellipse(sx,sy,R,R*.5,0,0,6.3);g.stroke();
+  const h=TH*6*(1-u*.4),w=TW*.35*(1-u*.5),lg=g.createLinearGradient(sx,sy-h,sx,sy);lg.addColorStop(0,hexA(f.col,0));lg.addColorStop(1,hexA(f.col,.55*(1-u)));g.fillStyle=lg;g.beginPath();g.moveTo(sx-w/2,sy);g.quadraticCurveTo(sx-w*.15,sy-h*.5,sx-w*.08,sy-h);g.lineTo(sx+w*.08,sy-h);g.quadraticCurveTo(sx+w*.15,sy-h*.5,sx+w/2,sy);g.closePath();g.fill();g.restore()}})}
+{const _lo25=lifeObjs;lifeObjs=function(objs,vis){try{dmObjs(objs)}catch(e){if(!DM.oe){DM.oe=1;console.warn('dm objs',e)}}return _lo25.apply(this,arguments)}}
+function dmObjs(objs){const D=S&&S.dm25;if(!D)return;dmFollow();for(const d of dmAll()){if(d.dead)continue;if(d.team==='r'&&typeof rivalIn==='function'&&!rivalIn()&&Math.hypot(d.x-VX,d.y-VY)>14)continue;const[sx,sy]=t2s(d.x,d.y,0);if(sx<-80||sy<-120||sx>CW+80||sy>CH+160)continue;objs.push({k:d.x+d.y+.03,f:()=>dmDrawOne(d)})}dmDrawFX(objs)}
+function dmFollow(){if(!DM.follow||!DM.sel)return;const d=dmById(DM.sel);if(!d||d.dead)return;const p=P(d.x,d.y,0);cam.x+=(p[0]-cam.x)*.12;cam.y+=(p[1]-cam.y)*.12;try{clampCam()}catch(e){}}
+/* ---------- hooks: sim tick, map window shifts, battles, raid hesitation ---------- */
+{const _wu25=worldUpdate;worldUpdate=function(dt){const r=_wu25.apply(this,arguments);try{if(S&&S.lv9)dmTick(Math.min(dt,2))}catch(e){if(!DM.te){DM.te=1;console.warn('dm tick',e)}}return r}}
+{const _sa25=shiftAll;shiftAll=function(ox,oy){const r=_sa25.apply(this,arguments);try{for(const d of dmAll()){d.x+=ox;d.y+=oy;if(d.path)for(const q of d.path){q[0]+=ox;q[1]+=oy}if(d.job&&d.job.tgt&&d.job.tgt.kind==='pt'){d.job.tgt.x+=ox;d.job.tgt.y+=oy}}}catch(e){}return r}}
+{const _rs25=rzSide;rzSide=function(P,att,ids){const o=_rs25.apply(this,arguments);try{if(o&&o.n>0&&S.dm25){const f=dmBattle(P?'p':'r',!!att);if(f>0){o.mean*=1+f;o.tot=o.mean*o.n;o.dm=f}}}catch(e){}return o}}
+{const _rd25=rzDecide;rzDecide=function(){if(S&&S.dm25&&S.dm25.feR>S.clock)return;return _rd25.apply(this,arguments)}}
+{const _rp25=rzPlayerThink;rzPlayerThink=function(){if(S&&S.dm25&&S.dm25.feP>S.clock)return;return _rp25.apply(this,arguments)}}
+/* ---------- input: select, move, interact, cast ---------- */
+function dmHit(sx,sy){let best=null,bd=ins15Coarse&&ins15Coarse()?30:20;for(const d of dmAll()){if(d.dead)continue;for(const z of[.2,.5,.85]){const q=t2s(d.x,d.y,d.H*z*U15.VPM),dd=Math.hypot(q[0]-sx,q[1]-sy);if(dd<bd){bd=dd;best=d}}}return best}
+function dmPickTgt(sx,sy){const tol=ins15Coarse&&ins15Coarse()?28:18;let best=null,bd=tol;
+ for(const p of PPL){if(p.hidden||!p.cid)continue;const q=t2s(p.x,p.y,.8*U15.VPM),dd=Math.hypot(q[0]-sx,q[1]-sy);if(dd<bd){bd=dd;best={kind:'cit',id:p.cid}}}
+ if(ECO)for(const a of ECO.A){if(a.dead)continue;const q=t2s(a.x,a.y,.5*U15.VPM),dd=Math.hypot(q[0]-sx,q[1]-sy);if(dd<bd){bd=dd;best={kind:'anim',id:a.id}}}
+ const o=dmHit(sx,sy);if(o&&o.team==='r')return{kind:'demi',id:o.id};if(best)return best;
+ const[tx,ty]=s2t(sx,sy);if(S.rc&&typeof rivalIn==='function'&&rivalIn()&&Math.hypot(tx-RX,ty-RY)<3.2)return{kind:'riv',x:RX,y:RY};
+ for(const b of S.bld){const s=BLD[b.t].sz;if(tx>=b.x&&tx<b.x+s&&ty>=b.y&&ty<b.y+s)return{kind:'bld',id:b.id}}return{kind:'pt',x:tx,y:ty}}
+function dmTap(sx,sy){const D=S&&S.dm25;if(!D||!S.lv9)return false;const h=dmHit(sx,sy);
+ if(DM.cast){const sel=dmById(DM.sel);const{p,dm}=DM.cast;DM.cast=null;dmActClose();if(!sel||sel.dead){dmHud();return true}const t=dmPickTgt(sx,sy);if(!dmTgtOk(p,t)){toast(`${p.n}: tap ${dmTgtWord(p)}`);DM.cast={p,dm};return true}dmOrder(sel,{k:'pow',p,dm,tgt:t});dmHud();return true}
+ if(h&&h.team==='p'){DM.sel=h.id;dmActClose();try{snd('tick')}catch(e){}dmHud();try{ins15Show({kind:'demi',ref:h})}catch(e){}return true}
+ const sel=DM.sel&&dmById(DM.sel);if(!sel||sel.dead){if(h){try{ins15Show({kind:'demi',ref:h})}catch(e){}return true}return false}
+ const t=dmPickTgt(sx,sy);if(t.kind==='pt'){dmActClose();dmGo(sel,t.x,t.y,null);DM.mark={x:t.x,y:t.y,t:performance.now()};dmFX('move',t.x,t.y,sel.aura,null);return true}
+ dmActOpen(sel,t,sx,sy);return true}
+function dmTgtOk(p,t){if(p.t==='pt')return true;if(p.t==='cit')return t.kind==='cit';if(p.t==='anim')return t.kind==='anim';if(p.t==='riv')return t.kind==='riv'||t.kind==='demi'||(p.k==='smite'&&t.kind==='anim');return true}
+function dmTgtWord(p){return{cit:'a person',anim:'an animal',riv:'the rival camp or a foe',pt:'a spot'}[p.t]||'a target'}
+function dmRange(k,p){if(k==='pow'){if(p.t==='pt')return 5;if(p.t==='riv')return 3.2;return 1.5}return k==='parley'||k==='strikeR'?3.2:1.5}
+function dmOrder(d,job){const t=job.tgt;job.rng=dmRange(job.k,job.p);if(job.k==='pow'&&job.p.t==='riv'&&t.kind==='anim')job.rng=1.5;if(job.k==='pow'&&job.p.t==='self'){const r=dmCast(d,job.p,job.dm,null);toast(`${d.name}: ${r.tx}`);dmHud();return}
+ const pos=dmTgtPos(t)||[d.x,d.y];dmGo(d,pos[0],pos[1],job)}
+/* interaction menu for a tapped target */
+function dmActOpen(d,t,sx,sy){dmCSS();let el=$('dmAct');if(!el){el=document.createElement('div');el.id='dmAct';document.body.appendChild(el)}
+ const ops=[];const pw=dmPowers(d);const pr=(f)=>pw.filter(([p])=>f(p)).map(([p,dm])=>({l:`${p.e} ${p.n}`,s:`⚡${p.c}${dmReady(d,p)?'':' · '+Math.ceil(d.cd[p.id]-S.clock)+'s'}`,f:()=>dmOrder(d,{k:'pow',p,dm,tgt:t}),off:!dmReady(d,p)}));
+ let title='';
+ if(t.kind==='cit'){const c=citById(t.id);title=c?`${c.n}, ${Math.floor(c.age)}`:'Person';ops.push({l:'💬 Talk',f:()=>dmOrder(d,{k:'talk',tgt:t})},{l:'📖 Teach',s:'⚡8',f:()=>dmOrder(d,{k:'teach',tgt:t})},{l:'🩹 Tend wounds',s:'⚡6',f:()=>dmOrder(d,{k:'heal',tgt:t})},{l:'✨ Bless',f:()=>dmOrder(d,{k:'bless',tgt:t})});ops.push(...pr(p=>p.t==='cit'||p.t==='pt'))}
+ else if(t.kind==='anim'){const a=AIDX.get(t.id);title=a?SP[a.sp].e+' '+SP[a.sp].n:'Animal';ops.push({l:'🗡️ Hunt / fight',f:()=>dmOrder(d,{k:'strike',tgt:t})});ops.push(...pr(p=>p.t==='anim'||(p.k==='smite')||p.k==='herd'))}
+ else if(t.kind==='riv'){title=`Camp of the ${rzNm()}`;ops.push({l:'⚔️ Attack a warrior',f:()=>dmOrder(d,{k:'strike',tgt:t})},{l:'🕊️ Parley',f:()=>dmOrder(d,{k:'parley',tgt:t})});ops.push(...pr(p=>p.t==='riv'&&p.k!=='smite'||p.k==='smite'))}
+ else if(t.kind==='demi'){const o=dmById(t.id);title=o?`⚔ ${o.name} ${o.title}`:'Demigod';ops.push({l:'⚔️ Duel',f:()=>dmOrder(d,{k:'strike',tgt:t})});ops.push(...pr(p=>p.k==='smite'));ops.push({l:'🔍 Inspect',f:()=>{try{ins15Show({kind:'demi',ref:o})}catch(e){}}})}
+ else if(t.kind==='bld'){const b=S.bld.find(q=>q.id===t.id);title=b?BLD[b.t].n:'Building';ops.push({l:'✨ Bless / mend',f:()=>dmOrder(d,{k:'bless',tgt:t})});ops.push(...pr(p=>p.k==='build'))}
+ ops.push({l:'🚶 Walk here',f:()=>{const pp=dmTgtPos(t);if(pp)dmGo(d,pp[0],pp[1],null)}});
+ el.innerHTML=`<div class="h">${esc(d.name)} → ${esc(title)}<button class="x">✕</button></div><div class="ops">${ops.map((o,i)=>`<button data-i="${i}" ${o.off?'class="off"':''}>${o.l}${o.s?`<small>${o.s}</small>`:''}</button>`).join('')}</div>`;
+ el.style.display='';el.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.classList.contains('x')){dmActClose();return}const o=ops[+b.dataset.i];if(o&&!o.off){dmActClose();o.f();dmHud()}}}
+function dmActClose(){const el=$('dmAct');if(el)el.style.display='none'}
+{const _ot25=onTap;onTap=function(sx,sy){try{if(!armed&&!placing&&dmTap(sx,sy))return}catch(e){console.warn('dm tap',e)}return _ot25.apply(this,arguments)}}
+/* ---------- HUD for the selected demigod ---------- */
+function dmHud(){dmCSS();let el=$('dmHud');const D=S&&S.dm25;const d=D&&DM.sel?dmById(DM.sel):null;if(!d||d.team!=='p'){if(el)el.style.display='none';return}
+ if(!el){el=document.createElement('div');el.id='dmHud';document.body.appendChild(el);el.onclick=dmHudClick}el.style.display='';el.style.setProperty('--a',d.aura);
+ const mx=dmMaxHp(d),ps=dmPowers(d),doms=dmDoms(d);
+ const html=`<div class="r1"><span class="ic" style="background:${d.aura}">${doms[0]?doms[0].e:'✨'}</span><div class="nm"><b>${esc(d.name)}</b> <small>${esc(d.title)} · lv ${d.lvl}</small><div class="bar"><i style="width:${Math.round(100*d.hp/mx)}%"></i></div></div>
+ <button data-a="fol" class="${DM.follow?'on':''}">🎥</button>${D.list.length>1?'<button data-a="nx">⇄</button>':''}<button data-a="win">⚙</button><button data-a="x">✕</button></div>
+ <div class="dpw">${d.dead?`<span class="dead">Fallen · returns in ${Math.ceil((d.dead-S.clock)/240*10)/10} days</span>`:ps.map(([p,dm])=>{const cd=d.cd[p.id]>S.clock?Math.ceil(d.cd[p.id]-S.clock):0;return`<button data-p="${p.id}" class="${cd?'cd':''}${DM.cast&&DM.cast.p.id===p.id?' arm':''}" style="--c:${dm.col}" title="${esc(p.d)}">${p.e}<span>${p.n}</span><small>${cd?cd+'s':'⚡'+p.c}</small></button>`}).join('')}</div>
+ <div class="tip">${DM.cast?`Tap ${dmTgtWord(DM.cast.p)} for ${DM.cast.p.n}`:'Tap the ground to walk · tap a person, animal, building or the rival camp to act'}</div>`;if(el.dataset.h!==html){el.dataset.h=html;el.innerHTML=html}}
+function dmHudClick(e){const b=e.target.closest('button');if(!b)return;const d=dmById(DM.sel);if(!d)return;try{ac()}catch(_){}
+ const a=b.dataset.a;if(a==='fol'){DM.follow=!DM.follow;if(DM.follow)centerOn(d.x,d.y,Math.max(cam.z,1.6))}else if(a==='nx'){const L=S.dm25.list.filter(x=>!x.dead);if(L.length){const i=L.indexOf(d);DM.sel=L[(i+1)%L.length].id;const n=dmById(DM.sel);centerOn(n.x,n.y,Math.max(cam.z,1.4))}}
+ else if(a==='win')dmWin('manage');else if(a==='x'){DM.sel=null;DM.cast=null;DM.follow=false;dmActClose()}
+ else if(b.dataset.p){const pp=dmPowers(d).find(([p])=>p.id===b.dataset.p);if(pp){const[p,dm]=pp;if(!dmReady(d,p)){toast(`${p.n} recharges`);return}if(p.t==='self'){const r=dmCast(d,p,dm,null);toast(`${d.name}: ${r.tx}`)}else{DM.cast=DM.cast&&DM.cast.p.id===p.id?null:{p,dm};if(DM.cast)toast(`Tap ${dmTgtWord(p)}`)}}}
+ dmHud()}
+setInterval(()=>{try{if(S&&S.dm25&&DM.sel)dmHud();dmCard()}catch(e){}},1000);
+/* ---------- portrait (creator preview and cards): a realistic standing figure at true proportions ---------- */
+function dmPortrait(cv,d,small){const g=cv.getContext('2d'),W=cv.width,Hc=cv.height;g.clearRect(0,0,W,Hc);const bf=dmBuildF(d),f=d.sex==='f';
+ const bg=g.createRadialGradient(W/2,Hc*.45,4,W/2,Hc*.45,Hc*.62);bg.addColorStop(0,hexA(d.aura,.42));bg.addColorStop(.6,hexA(d.aura,.1));bg.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=bg;g.fillRect(0,0,W,Hc);
+ const gy=Hc-12,h=(Hc-34)*(d.H/2.3),cx=W/2,hu=h/7.6;g.fillStyle='rgba(0,0,0,.28)';g.beginPath();g.ellipse(cx,gy,hu*1.6*bf,hu*.32,0,0,6.3);g.fill();
+ /* human reference silhouette (1.75 m) */if(!small){const hr=(Hc-34)*(1.75/2.3);g.strokeStyle='rgba(255,255,255,.16)';g.setLineDash([3,3]);g.beginPath();g.moveTo(cx-hu*3.4,gy-hr);g.lineTo(cx-hu*2.2,gy-hr);g.stroke();g.setLineDash([]);g.fillStyle='rgba(255,255,255,.35)';g.font='9px system-ui';g.textAlign='left';g.fillText('1.75 m',4,gy-hr+3);g.fillText((d.H).toFixed(2)+' m',4,gy-h+3)}
+ const sk=d.skin,skL=mixHex(sk,'#ffffff',.18),skD=mixHex(sk,'#000000',.32);const skG=(x0,x1)=>{const l=g.createLinearGradient(x0,0,x1,0);l.addColorStop(0,skL);l.addColorStop(.55,sk);l.addColorStop(1,skD);return l};
+ const yHead=gy-h,yNeck=yHead+hu*1.05,ySh=yNeck+hu*.28,yWaist=ySh+hu*2.05,yHip=yWaist+hu*.75,yKnee=gy-hu*2,ySole=gy;
+ const shW=hu*(f?1.05:1.2)*bf,waW=hu*(f?.62:.72)*bf,hiW=hu*(f?.9:.8)*bf;
+ /* legs */g.fillStyle=skG(cx-hiW,cx+hiW);for(const s of[-1,1]){g.beginPath();g.moveTo(cx+s*hiW*.12,yHip);g.lineTo(cx+s*hiW*.95,yHip);g.lineTo(cx+s*hu*.42,yKnee);g.lineTo(cx+s*hu*.36,ySole-hu*.18);g.lineTo(cx+s*hu*.12,ySole-hu*.18);g.lineTo(cx+s*hu*.14,yKnee);g.closePath();g.fill();
+  g.fillStyle=mixHex(d.cc,'#000000',.35);g.beginPath();g.ellipse(cx+s*hu*.28,ySole-hu*.1,hu*.32,hu*.13,0,0,6.3);g.fill();g.fillStyle=skG(cx-hiW,cx+hiW)}
+ /* arms */const arm=(s)=>{g.beginPath();g.moveTo(cx+s*shW*.92,ySh+hu*.1);g.quadraticCurveTo(cx+s*(shW+hu*.35),yWaist-hu*.4,cx+s*(shW+hu*.15),yHip+hu*.35);g.lineTo(cx+s*(shW-hu*.18),yHip+hu*.3);g.quadraticCurveTo(cx+s*shW*.85,yWaist-hu*.5,cx+s*shW*.62,ySh+hu*.45);g.closePath();g.fill()};
+ g.fillStyle=skG(cx-shW-hu*.4,cx+shW+hu*.4);arm(-1);arm(1);
+ /* torso */g.fillStyle=skG(cx-shW,cx+shW);g.beginPath();g.moveTo(cx-shW,ySh);g.lineTo(cx+shW,ySh);g.quadraticCurveTo(cx+waW*1.08,yWaist-hu*.6,cx+waW,yWaist);g.lineTo(cx+hiW,yHip);g.lineTo(cx-hiW,yHip);g.lineTo(cx-waW,yWaist);g.quadraticCurveTo(cx-waW*1.08,yWaist-hu*.6,cx-shW,ySh);g.fill();
+ /* clothing */const cc=d.cc,ccD=mixHex(cc,'#000000',.35),cG=(c1,c2)=>{const l=g.createLinearGradient(cx-shW,0,cx+shW,0);l.addColorStop(0,c1);l.addColorStop(1,c2);return l};
+ const loin=()=>{g.fillStyle=cG(cc,ccD);g.beginPath();g.moveTo(cx-hiW*1.02,yHip-hu*.25);g.lineTo(cx+hiW*1.02,yHip-hu*.25);g.lineTo(cx+hiW*.7,yHip+hu*.75);g.lineTo(cx,yHip+hu*.9);g.lineTo(cx-hiW*.7,yHip+hu*.75);g.closePath();g.fill()};
+ if(d.cloth==='woven'){g.fillStyle=cG(cc,ccD);g.beginPath();g.moveTo(cx-shW*.95,ySh);g.lineTo(cx+shW*.95,ySh);g.lineTo(cx+hiW*1.25,yKnee+hu*.2);g.lineTo(cx-hiW*1.25,yKnee+hu*.2);g.closePath();g.fill();g.strokeStyle=hexA(mixHex(cc,'#ffffff',.5),.8);g.lineWidth=hu*.12;g.beginPath();g.moveTo(cx-shW*.8,ySh+hu*.1);g.lineTo(cx+hiW*.9,yHip+hu*.4);g.stroke();g.beginPath();g.moveTo(cx-hiW*1.2,yKnee);g.lineTo(cx+hiW*1.2,yKnee);g.stroke()}
+ else if(d.cloth==='hide'){g.fillStyle=cG(mixHex('#8a6440',cc,.3),'#4a3018');g.beginPath();g.moveTo(cx-shW*.7,ySh+hu*.2);g.lineTo(cx+shW*.95,ySh);g.lineTo(cx+hiW*1.1,yHip+hu*.9);for(let i=0;i<6;i++)g.lineTo(cx+hiW*1.1-i*hiW*.44,yHip+hu*(i%2?1.15:.85));g.lineTo(cx-hiW*1.1,yHip+hu*.7);g.lineTo(cx-waW,yWaist);g.closePath();g.fill()}
+ else if(d.cloth==='fur'){loin();g.fillStyle=cG(cc,ccD);g.fillRect(cx-waW,yWaist-hu*.9,waW*2,hu*1.6);g.fillStyle=cG('#b8a888','#6a5a40');g.beginPath();g.moveTo(cx-shW*1.25,ySh+hu*.1);g.quadraticCurveTo(cx,ySh-hu*.5,cx+shW*1.25,ySh+hu*.1);g.lineTo(cx+shW*1.3,yWaist+hu*.4);g.lineTo(cx+shW*.7,yWaist);g.lineTo(cx-shW*.7,yWaist);g.lineTo(cx-shW*1.3,yWaist+hu*.4);g.closePath();g.fill();g.strokeStyle='rgba(255,255,255,.18)';g.lineWidth=1;for(let i=0;i<14;i++){const x=cx-shW*1.2+i*shW*.18;g.beginPath();g.moveTo(x,ySh+hu*.2);g.lineTo(x+1,ySh+hu*.7);g.stroke()}}
+ else if(d.cloth==='leather'||d.cloth==='bronze'){loin();const br=d.cloth==='bronze';g.fillStyle=br?cG('#f0c060','#7a5418'):cG('#7a5432','#3a2414');g.beginPath();g.moveTo(cx-shW*.9,ySh+hu*.05);g.lineTo(cx+shW*.9,ySh+hu*.05);g.quadraticCurveTo(cx+waW*1.15,yWaist-hu*.5,cx+waW*1.05,yWaist+hu*.25);g.lineTo(cx-waW*1.05,yWaist+hu*.25);g.quadraticCurveTo(cx-waW*1.15,yWaist-hu*.5,cx-shW*.9,ySh+hu*.05);g.fill();
+  g.strokeStyle=br?'rgba(255,240,190,.7)':'rgba(20,10,4,.6)';g.lineWidth=hu*.08;g.beginPath();g.arc(cx-waW*.45,ySh+hu*.9,hu*.42,Math.PI*.1,Math.PI*.9);g.stroke();g.beginPath();g.arc(cx+waW*.45,ySh+hu*.9,hu*.42,Math.PI*.1,Math.PI*.9);g.stroke();
+  g.fillStyle=br?'#9a6a20':'#4a2e18';for(let i=0;i<6;i++)g.fillRect(cx-hiW+i*hiW*.34,yWaist+hu*.3,hiW*.28,hu*.95);g.fillStyle=br?'#c8913a':'#6a4628';for(const s of[-1,1]){g.beginPath();g.ellipse(cx+s*shW*.95,ySh+hu*.2,hu*.45,hu*.3,0,0,6.3);g.fill()}}
+ else loin();
+ /* neck and head */g.fillStyle=skG(cx-hu*.3,cx+hu*.3);g.fillRect(cx-hu*.24,yNeck-hu*.15,hu*.48,hu*.5);const hcx=cx,hcy=yHead+hu*.52;
+ /* hair behind */g.fillStyle=d.hs==='shaved'?mixHex(sk,'#000000',.25):d.hc;if(d.hs==='long'){g.beginPath();g.ellipse(hcx,hcy+hu*.6,hu*.58,hu*1.2,0,0,6.3);g.fill()}if(d.hs==='mane'){g.beginPath();g.ellipse(hcx,hcy+hu*.1,hu*.85,hu*.82,0,0,6.3);g.fill()}
+ g.fillStyle=skG(hcx-hu*.42,hcx+hu*.42);g.beginPath();g.ellipse(hcx,hcy,hu*.4,hu*.52,0,0,6.3);g.fill();
+ /* face */g.fillStyle=d.face==='glow'?d.aura:'#1a1210';for(const s of[-1,1]){g.beginPath();g.ellipse(hcx+s*hu*.15,hcy-hu*.04,hu*.055,hu*.035,0,0,6.3);g.fill()}if(d.face==='glow'){g.save();g.globalCompositeOperation='lighter';g.fillStyle=hexA(d.aura,.5);for(const s of[-1,1]){g.beginPath();g.arc(hcx+s*hu*.15,hcy-hu*.04,hu*.14,0,6.3);g.fill()}g.restore()}
+ g.strokeStyle=hexA(mixHex(d.hc,'#000000',.2),.85);g.lineWidth=hu*.045;for(const s of[-1,1]){g.beginPath();g.moveTo(hcx+s*hu*.07,hcy-hu*.13+(d.face==='stern'?hu*.02:0));g.lineTo(hcx+s*hu*.25,hcy-hu*.15-(d.face==='stern'?-hu*.02:hu*.02));g.stroke()}
+ g.strokeStyle=hexA(skD,.7);g.lineWidth=hu*.04;g.beginPath();g.moveTo(hcx+hu*.02,hcy-hu*.02);g.lineTo(hcx+hu*.05,hcy+hu*.14);g.lineTo(hcx-hu*.03,hcy+hu*.15);g.stroke();g.strokeStyle=hexA(mixHex(sk,'#6a2020',.5),.9);g.beginPath();g.moveTo(hcx-hu*.1,hcy+hu*.27);g.quadraticCurveTo(hcx,hcy+hu*(d.face==='calm'?.31:.27),hcx+hu*.1,hcy+hu*.27);g.stroke();
+ if(d.face==='painted'||(d.adorn||[]).includes('ochre')){g.strokeStyle=d.face==='painted'?hexA(d.aura,.9):'rgba(170,40,25,.85)';g.lineWidth=hu*.07;g.beginPath();g.moveTo(hcx-hu*.36,hcy+hu*.06);g.lineTo(hcx-hu*.12,hcy+hu*.08);g.moveTo(hcx+hu*.12,hcy+hu*.08);g.lineTo(hcx+hu*.36,hcy+hu*.06);g.stroke()}
+ if(d.face==='scarred'){g.strokeStyle='rgba(130,50,40,.9)';g.lineWidth=hu*.04;g.beginPath();g.moveTo(hcx+hu*.08,hcy-hu*.3);g.lineTo(hcx+hu*.3,hcy+hu*.18);g.stroke()}
+ if(d.beard!=='none'&&!f){g.fillStyle=d.hc;g.globalAlpha=d.beard==='stubble'?.32:.96;g.beginPath();const bh=d.beard==='full'?.55:d.beard==='short'?.32:.24;g.moveTo(hcx-hu*.38,hcy+hu*.05);g.quadraticCurveTo(hcx-hu*.3,hcy+hu*(.5+bh),hcx,hcy+hu*(.55+bh));g.quadraticCurveTo(hcx+hu*.3,hcy+hu*(.5+bh),hcx+hu*.38,hcy+hu*.05);g.quadraticCurveTo(hcx,hcy+hu*.42,hcx-hu*.38,hcy+hu*.05);g.fill();g.globalAlpha=1}
+ /* hair on top */g.fillStyle=d.hs==='shaved'?mixHex(sk,'#000000',.25):d.hc;g.beginPath();g.ellipse(hcx,hcy-hu*.26,hu*.43,hu*(d.hs==='shaved'?.22:.32),0,Math.PI,Math.PI*2);g.fill();if(d.hs!=='shaved'){g.beginPath();g.ellipse(hcx,hcy-hu*.3,hu*.42,hu*.18,0,0,6.3);g.fill()}
+ if(d.hs==='bun'){g.beginPath();g.arc(hcx,hcy-hu*.62,hu*.2,0,6.3);g.fill()}if(d.hs==='braids'){g.strokeStyle=d.hc;g.lineWidth=hu*.13;for(const s of[-1,1]){g.beginPath();g.moveTo(hcx+s*hu*.36,hcy-hu*.05);g.lineTo(hcx+s*hu*.42,hcy+hu*1.35);g.stroke()}}
+ /* adornments */const A=d.adorn||[];if(A.includes('torc')){g.strokeStyle='#ecc452';g.lineWidth=hu*.11;g.beginPath();g.ellipse(cx,yNeck+hu*.25,hu*.34,hu*.13,0,0,Math.PI);g.stroke()}
+ if(A.includes('beads')){const cs=['#f1ead8','#b0402a','#e0b040','#3a6a8a'];for(let i=0;i<9;i++){const a=Math.PI*(.1+i*.1);g.fillStyle=cs[i%4];g.beginPath();g.arc(cx+Math.cos(a)*hu*.5,yNeck+hu*.3+Math.sin(a)*hu*.42,hu*.065,0,6.3);g.fill()}}
+ if(A.includes('bones')){g.fillStyle='#ece4d0';for(let i=0;i<7;i++){const a=Math.PI*(.15+i*.117);g.save();g.translate(cx+Math.cos(a)*hu*.48,yNeck+hu*.35+Math.sin(a)*hu*.4);g.rotate(a);g.fillRect(-hu*.03,-hu*.12,hu*.06,hu*.24);g.restore()}}
+ if(A.includes('feathers')){const fc=['#c8a050','#f0ece0','#8a3a20','#2a3a5a','#f0ece0','#c8a050','#8a3a20'];for(let i=0;i<7;i++){const a=-Math.PI/2+(i-3)*.24;g.fillStyle=fc[i];g.beginPath();g.ellipse(hcx+Math.cos(a)*hu*.62,hcy-hu*.3+Math.sin(a)*hu*.62,hu*.07,hu*.36,a+Math.PI/2,0,6.3);g.fill()}}
+ if(A.includes('laurel')){g.fillStyle='#5a8a3a';for(let i=0;i<10;i++){const a=Math.PI*(1.05+i*.09);g.beginPath();g.ellipse(hcx+Math.cos(a)*hu*.44,hcy-hu*.22+Math.sin(a)*hu*.3,hu*.1,hu*.05,a,0,6.3);g.fill()}}
+ /* aura styles */g.save();g.globalCompositeOperation='lighter';if(d.auraS==='halo'){g.strokeStyle=d.aura;g.lineWidth=hu*.1;g.globalAlpha=.9;g.beginPath();g.ellipse(hcx,yHead-hu*.25,hu*.5,hu*.14,0,0,6.3);g.stroke()}
+ else if(d.auraS==='flame'){for(let i=0;i<9;i++){const x=cx-shW*1.5+i*shW*.37;g.fillStyle=hexA(d.aura,.28);g.beginPath();g.ellipse(x,gy-hu*(1+((i*37)%5)*.3),hu*.22,hu*(1+((i*13)%4)*.35),0,0,6.3);g.fill()}}g.restore()}
+/* ---------- Demigods window: choose the path, create and customize, manage ---------- */
+const DMW={v:'path',i:0,draft:null,mode:null};
+function dmWin(v){dmCSS();let el=$('dm25W');if(!el){el=document.createElement('div');el.id='dm25W';document.body.appendChild(el);el.addEventListener('click',dmWinClick);el.addEventListener('input',dmWinInput)}
+ const D=dmS();if(!dmCls()){el.style.display='';el.innerHTML=`<div class="hd"><b>✨ Demigods</b><button class="x" data-a="close">Close</button></div><p class="sub">Choose your god class first (God Stats ▸ Class & Skills). Demigods draw their powers from it.</p>`;return}
+ if(!v)v=D.mode?'manage':'path';if(v==='edit'&&!DMW.draft)v=D.mode?'manage':'path';DMW.v=v;el.style.display='';dmWinDraw()}
+function dmWinDraw(){const el=$('dm25W');if(!el||el.style.display==='none')return;const D=dmS(),cls=dmCls(),C=GCL[cls];el.style.setProperty('--c',C.col);
+ if(DMW.v==='path'){const R1=DM25_RULE.one,R2=DM25_RULE.pan;el.innerHTML=`<div class="hd"><b>✨ Demigods of the ${esc(C.n)}</b><button class="x" data-a="close">Close</button></div>
+  <p class="sub">Once in this world you may send flesh-and-blood demigods down to walk among your people. They are seen, they bleed, and what people see them do becomes your legend. Choose once:</p>
+  <div class="paths"><button class="path" data-a="pone"><span class="pe">🦸</span><b>One great demigod</b><small>2–3 domains · ${R1.hp} health · full power · aura ${R1.aura} tiles</small></button>
+  <button class="path" data-a="ppan"><span class="pe">👥</span><b>A pantheon of four</b><small>4 lesser demigods · 1 domain each · ${R2.hp} health · ${Math.round(R2.pw*100)}% power · aura ${R2.aura} tiles</small></button></div>
+  <h4>Domains of the ${esc(C.n)}</h4><div class="doms">${DM25_DOM[cls].map(dm=>dmDomHTML(dm)).join('')}</div>
+  <p class="sub small">The ${esc(rzNm())} god lives by the same rules. Demigods together add at most +${Math.round(DM25_RULE.CAP*100)}% to a battle and may kill at most ${DM25_RULE.KCAP} people of the other side per day. A fallen demigod returns to its hearth after 3 days, keeping its level.</p>`;return}
+ if(DMW.v==='edit'){const L=DMW.draft,d=L[DMW.i],lock=!!D.mode,O=DM25_OPT;const sw=(f,arr,cur)=>`<div class="sw">${arr.map(c=>`<button data-f="${f}" data-v="${c}" class="${c===cur?'on':''}" style="background:${c}"></button>`).join('')}</div>`;
+  const ch=(f,arr,cur)=>`<div class="ch">${arr.map(([k,n])=>`<button data-f="${f}" data-v="${k}" class="${k===cur?'on':''}">${n}</button>`).join('')}</div>`;const sk=typeof G24_SKIN!=='undefined'?G24_SKIN:SKINS;
+  const domPick=d.mode==='one'?`<div class="ch">${DM25_DOM[cls].map(dm=>`<button data-f="dom" data-v="${dm.id}" class="${d.doms.includes(dm.id)?'on':''}" ${lock?'disabled':''}>${dm.e} ${dm.n}</button>`).join('')}</div><small>Pick 2 or 3 domains${lock?' (fixed once raised)':''}.</small>`
+   :`<div class="ch">${DM25_DOM[cls].map(dm=>`<button data-f="pdom" data-v="${dm.id}" class="${d.doms[0]===dm.id?'on':''}" ${lock?'disabled':''}>${dm.e} ${dm.n}</button>`).join('')}</div><small>Each member of the pantheon holds one domain${lock?' (fixed once raised)':'; picking one held by another member swaps them'}.</small>`;
+  el.innerHTML=`<div class="hd"><b>${lock?'Customize':'Create'} ${d.mode==='one'?'your demigod':'your pantheon'}</b><button class="x" data-a="${lock?'manage':'path'}">${lock?'Done':'Back'}</button></div>
+  ${L.length>1?`<div class="tabs">${L.map((x,i)=>`<button data-a="tab" data-i="${i}" class="${i===DMW.i?'on':''}">${dmDoms(x)[0]?dmDoms(x)[0].e:''} ${esc(x.name)}</button>`).join('')}</div>`:''}
+  <div class="ed"><div class="pv"><canvas id="dmPv" width="200" height="320"></canvas><div class="pvn"><b>${esc(d.name)}</b><br><small>${esc(d.title)}</small><br><small>${Math.round(d.H*100)} cm · ${d.build}</small></div></div>
+  <div class="fm"><label>Name <input data-f="name" value="${esc(d.name)}" maxlength="18"></label><label>Title / epithet <input data-f="title" value="${esc(d.title)}" maxlength="24"></label>
+  <div class="ch">${(O.ep[cls]||[]).map(t=>`<button data-f="title" data-v="${esc(t)}" class="${t===d.title?'on':''}">${esc(t)}</button>`).join('')}</div>
+  <h5>Body</h5>${ch('sex',[['f','Female'],['m','Male']],d.sex)}<label>Height <b id="dmHv">${Math.round(d.H*100)} cm</b><input type="range" data-f="H" min="150" max="230" value="${Math.round(d.H*100)}"></label><small>People here stand about 150–185 cm; demigods may be taller.</small>
+  ${ch('build',O.build.map(b=>[b[0],b[1]]),d.build)}<h5>Skin</h5>${sw('skin',sk,d.skin)}<h5>Hair</h5>${ch('hs',O.hs,d.hs)}${sw('hc',O.hc,d.hc)}
+  <h5>Face</h5>${ch('face',O.face,d.face)}${d.sex==='m'?ch('beard',O.beard,d.beard):''}<h5>Clothing & armor</h5>${ch('cloth',O.cloth,d.cloth)}${sw('cc',O.cc,d.cc)}
+  <h5>Adornments</h5><div class="ch">${O.adorn.map(([k,n])=>`<button data-f="adorn" data-v="${k}" class="${(d.adorn||[]).includes(k)?'on':''}">${n}</button>`).join('')}</div>
+  <h5>Aura</h5>${sw('aura',O.aura,d.aura)}${ch('auraS',O.auraS,d.auraS)}<h5>Domains</h5>${domPick}<div class="doms">${dmDoms(d).map(dm=>dmDomHTML(dm)).join('')}</div></div></div>
+  ${lock?'':`<button class="go" data-a="raise">✨ Raise ${d.mode==='one'?'my demigod':'my pantheon'}</button><p class="sub small">This choice is made once per world.</p>`}`;
+  const cv=$('dmPv');if(cv)dmPortrait(cv,d);return}
+ /* manage */const rv=D.riv;el.innerHTML=`<div class="hd"><b>✨ Your ${D.mode==='one'?'demigod':'pantheon'}</b><button class="x" data-a="close">Close</button></div>
+  <div class="mg">${D.list.map((d,i)=>`<div class="mc" style="--a:${d.aura}"><canvas width="90" height="140" data-pi="${i}"></canvas><div class="mi"><b>${esc(d.name)}</b> <small>${esc(d.title)}</small><br><small>Level ${d.lvl} · ${d.dead?'💀 fallen, returns in '+Math.ceil((d.dead-S.clock)/24)/10+' days':'❤️ '+Math.round(d.hp)+'/'+dmMaxHp(d)} · XP ${Math.floor(d.xp)}/${dmNeed(d)}</small><br><small>${dmDoms(d).map(x=>x.e+' '+x.n).join(' · ')}</small><br><small>Deeds ${d.deeds} · seen by ${d.wit} · kills ${d.kills} · 😮${d.re.aw||0} 🙏${d.re.wo||0} 😨${d.re.fe||0} 😠${d.re.ho||0}</small>
+  <div class="mb"><button data-a="sel" data-i="${i}" ${d.dead?'disabled':''}>🎯 Select</button><button data-a="edit" data-i="${i}">🎨 Customize</button></div></div></div>`).join('')}</div>
+  ${rv?`<h4>The ${esc(rzNm())} god (${esc(GCL[rv.cls].n)}) fielded ${rv.mode==='one'?'one demigod':'a pantheon'}</h4><div class="rv">${rv.list.map(d=>`<span>${dmDoms(d).map(x=>x.e).join('')} ${esc(d.name)} · lv ${d.lvl}${d.dead?' 💀':''}</span>`).join('')}</div>`:`<p class="sub small">The ${esc(rzNm())} have not raised demigods yet.</p>`}
+  <p class="sub small">Rules: battle impact capped at +${Math.round(DM25_RULE.CAP*100)}% per side; at most ${DM25_RULE.KCAP} demigod kills per side per day; a fallen demigod returns to its hearth after 3 days, keeping its level but losing current XP.</p>`;
+ el.querySelectorAll('canvas[data-pi]').forEach(cv=>dmPortrait(cv,D.list[+cv.dataset.pi],true))}
+function dmDomHTML(dm){return`<div class="dom" style="--d:${dm.col}"><b>${dm.e} ${dm.n}</b><small>Aura: ${esc(dm.pas.d)}</small>${dm.p.map(p=>`<div class="dpp"><span>${p.e} ${esc(p.n)}</span><small>⚡${p.c} · ${p.cd}s — ${esc(p.d)}</small></div>`).join('')}</div>`}
+function dmWinClick(e){const b=e.target.closest('button');if(!b)return;try{ac()}catch(_){}const a=b.dataset.a,D=dmS(),cls=dmCls();
+ if(a==='close'){$('dm25W').style.display='none';return}if(a==='path'){DMW.draft=null;dmWin('path');return}if(a==='manage'){DMW.draft=null;dmWin('manage');return}
+ if(a==='pone'){DMW.draft=[dmNew(cls,'one',0,DM25_DOM[cls].slice(0,2).map(x=>x.id))];DMW.i=0;dmWin('edit');return}
+ if(a==='ppan'){DMW.draft=DM25_DOM[cls].map((dm,i)=>dmNew(cls,'pan',i,[dm.id]));DMW.i=0;dmWin('edit');return}
+ if(a==='tab'){DMW.i=+b.dataset.i;dmWinDraw();return}
+ if(a==='edit'){DMW.draft=D.list;DMW.i=+b.dataset.i;dmWin('edit');return}
+ if(a==='sel'){const d=D.list[+b.dataset.i];DM.sel=d.id;$('dm25W').style.display='none';centerOn(d.x,d.y,Math.max(cam.z,1.6));dmHud();try{if(window.UI14&&UI14.open&&u14Phone())u14Close()}catch(_){}return}
+ if(a==='raise'){const L=DMW.draft,m=L[0].mode;if(m==='one'&&(L[0].doms.length<2||L[0].doms.length>3)){toast('Pick 2 or 3 domains');return}if(dmChoose(m,L)){DMW.draft=null;$('dm25W').style.display='none';try{snd('era')}catch(_){}const d=S.dm25.list[0];centerOn(d.x,d.y,Math.max(cam.z,1.6));dmCard(true)}else toast('Check the domains');return}
+ const f=b.dataset.f;if(!f||!DMW.draft)return;const d=DMW.draft[DMW.i],v=b.dataset.v;
+ if(f==='dom'){if(D.mode)return;const i=d.doms.indexOf(v);if(i>=0){if(d.doms.length>2)d.doms.splice(i,1)}else if(d.doms.length<3)d.doms.push(v);else toast('At most 3 domains')}
+ else if(f==='pdom'){if(D.mode)return;const o=DMW.draft.find(x=>x!==d&&x.doms[0]===v);if(o)o.doms=[d.doms[0]];d.doms=[v]}
+ else if(f==='adorn'){d.adorn=d.adorn||[];const i=d.adorn.indexOf(v);if(i>=0)d.adorn.splice(i,1);else if(d.adorn.length<3)d.adorn.push(v);else toast('At most 3 adornments')}
+ else d[f]=v;if(f==='sex'&&v==='f')d.beard='none';DM.R.delete(d.id);dmWinDraw()}
+function dmWinInput(e){const t=e.target,f=t.dataset&&t.dataset.f;if(!f||!DMW.draft)return;const d=DMW.draft[DMW.i];if(f==='H'){d.H=clamp(+t.value/100,1.5,2.3);const hv=$('dmHv');if(hv)hv.textContent=Math.round(d.H*100)+' cm';DM.R.delete(d.id)}else if(f==='name'){d.name=t.value.trim().slice(0,18)||d.name}else if(f==='title'){d.title=t.value.trim().slice(0,24)}const cv=$('dmPv');if(cv)dmPortrait(cv,d)}
+/* ---------- God Stats card and the gentle prompt ---------- */
+function dmCard(force){const host=$('w14gsx');if(!host||!S||!S.lv9)return;let c=$('dmCard');if(!c){c=document.createElement('div');c.className='card';c.id='dmCard';const gc=$('gcCard');if(gc&&gc.nextSibling)host.insertBefore(c,gc.nextSibling);else host.insertBefore(c,host.firstChild)}
+ const D=dmS(),cls=dmCls();let h;if(!cls)h=`<h4>✨ Demigods</h4><small>Choose a god class first; demigods take their powers from it.</small>`;
+ else if(!D.mode)h=`<h4>✨ Demigods</h4><small>Raise one great demigod or a pantheon of four to walk among your people. Chosen once per world.</small><br><button class="btn" id="dmOpen">✨ Raise demigods</button>`;
+ else h=`<h4>✨ ${D.mode==='one'?'Your demigod':'Your pantheon'}</h4><small>${D.list.map(d=>`${dmDoms(d)[0].e} <b>${esc(d.name)}</b> lv ${d.lvl}${d.dead?' 💀':''}`).join(' · ')}</small><br><button class="btn" id="dmOpen">✨ Demigods</button>`;
+ if(c.dataset.h!==h){c.dataset.h=h;c.innerHTML=h;const b=$('dmOpen');if(b)b.onclick=()=>dmWin()}}
+function dmPrompt(){const D=S&&S.dm25?S.dm25:dmS();if(!D||D.mode||D.asked||!dmCls()||!S.lv9)return;D.asked=1;dmCSS();let el=$('dmBan');if(!el){el=document.createElement('div');el.id='dmBan';document.body.appendChild(el)}
+ el.innerHTML=`<span>✨ Your power can now take flesh: raise demigods to walk among your people.</span><button data-a="go">Raise</button><button data-a="no">Later</button>`;el.style.display='';
+ el.onclick=e=>{const a=e.target.dataset&&e.target.dataset.a;if(a==='go'){el.style.display='none';dmWin()}else if(a==='no')el.style.display='none'};clearTimeout(DM.banT);DM.banT=setTimeout(()=>{el.style.display='none'},16000)}
+/* ---------- inspect card ---------- */
+{const _ib25=ins15Build;ins15Build=function(h){if(h&&h.kind==='demi')return dmInspect(h.ref);return _ib25.apply(this,arguments)}}
+function dmInspect(d){if(!d)return null;const mx=dmMaxHp(d),doms=dmDoms(d),own=d.team==='p',R_=ins15R;
+ const html=R_('Who',own?`Your ${d.mode==='one'?'demigod':'pantheon member'}`:`Demigod of the ${esc(rzNm())} god (${esc(GCL[d.cls].n)})`)+R_('Height',`${Math.round(d.H*100)} cm (${(d.H/1.7).toFixed(2)}× a typical adult) · ${d.build}`)+R_('Health',d.dead?`💀 fallen · returns in ${Math.ceil((d.dead-S.clock)/24)/10} days`:`${Math.round(d.hp)} / ${mx}`)+
+  R_('Level',`${d.lvl} · XP ${Math.floor(d.xp)}/${dmNeed(d)} · power ×${dmPw(d).toFixed(2)}`)+R_('Domains',doms.map(x=>`${x.e} ${x.n}`).join('<br>'))+R_('Aura',doms.map(x=>esc(x.pas.d)).join('<br>'))+R_('Armor',`${d.cloth} (${Math.round(dmArmor(d)*100)}% less harm)`)+
+  R_('Deeds',`${d.deeds} · seen by ${d.wit} · kills ${d.kills}`)+R_('People react',`😮 awe ${d.re.aw||0} · 🙏 worship ${d.re.wo||0} · 😨 fear ${d.re.fe||0} · 😠 hostile ${d.re.ho||0}`)+`<div class="god">👁️ ${own?'Tap Select, then tap the land to walk or a person, animal or camp to act.':'It lives by the same rules as yours.'}</div>`;
+ return{ic:doms[0]?doms[0].e:'✨',title:`${esc(d.name)} ${esc(d.title)}`,sub:`Demigod · level ${d.lvl}`,html,pos:[d.x,d.y,d.H*.6],btn:own?`<button data-a="dsel">🎯 Select</button><button data-a="dedit">🎨 Customize</button>`:'',act:own?{dsel:()=>{DM.sel=d.id;dmHud();ins15Close()},dedit:()=>{DMW.draft=S.dm25.list;DMW.i=S.dm25.list.indexOf(d);ins15Close();dmWin('edit')}}:{}}}
+/* ---------- start / load ---------- */
+{const _sg25=startGame;startGame=function(s,resume){const r=_sg25.apply(this,arguments);try{DM.sel=null;DM.cast=null;DM.follow=false;DM.R.clear();DM.fx=[];dmActClose();if(S&&S.lv9){dmS();setTimeout(()=>{try{dmPrompt();dmCard()}catch(e){}},1800)}dmHud()}catch(e){console.warn('dm start',e)}return r}}
+{const _gs25=gcSetClass;gcSetClass=function(k){const r=_gs25.apply(this,arguments);try{setTimeout(()=>{try{dmPrompt();dmCard()}catch(e){}},2500)}catch(e){}return r}}
+function dmCSS(){if($('dmCSS'))return;const st=document.createElement('style');st.id='dmCSS';st.textContent=`
+#dm25W{position:fixed;inset:0;z-index:40;overflow:auto;background:radial-gradient(ellipse at top,#2a2050 0%,#120c26 70%);color:#f3eeff;padding:12px 12px 90px;font-size:13px;-webkit-overflow-scrolling:touch}
+#dm25W .hd{display:flex;align-items:center;gap:8px;max-width:820px;margin:0 auto 6px}#dm25W .hd b{flex:1;font-size:18px}#dm25W .x{border:0;border-radius:12px;padding:7px 12px;background:rgba(255,255,255,.14);color:inherit;font-weight:700}
+#dm25W .sub{max-width:820px;margin:4px auto;opacity:.85;line-height:1.35}#dm25W .small{font-size:11.5px;opacity:.7}#dm25W h4,#dm25W h5{max-width:820px;margin:10px auto 4px}#dm25W h5{margin:9px 0 3px;font-size:12px;opacity:.75;text-transform:uppercase;letter-spacing:.05em}
+#dm25W .paths{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:820px;margin:10px auto}#dm25W .path{border:2px solid var(--c);border-radius:18px;background:rgba(255,255,255,.07);color:inherit;padding:14px 10px;text-align:center}#dm25W .path b{display:block;font-size:15px;margin:4px 0}#dm25W .pe{font-size:34px}#dm25W .path small{opacity:.8}
+#dm25W .doms{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;max-width:820px;margin:0 auto}#dm25W .dom{border-left:4px solid var(--d);background:rgba(255,255,255,.06);border-radius:12px;padding:8px}#dm25W .dom>small{display:block;opacity:.8;margin:2px 0 4px}
+#dm25W .dom .dpp{display:flex;flex-direction:column;padding:3px 0;border-top:1px dashed rgba(255,255,255,.12)}#dm25W .dom .dpp small{opacity:.7;font-size:11px}
+#dm25W .tabs{display:flex;gap:6px;max-width:820px;margin:4px auto;overflow:auto}#dm25W .tabs button{border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:inherit;border-radius:12px;padding:6px 10px;white-space:nowrap}#dm25W .tabs .on{background:var(--c);color:#1a1030;font-weight:800}
+#dm25W .ed{display:flex;gap:12px;max-width:820px;margin:0 auto;align-items:flex-start}#dm25W .pv{position:sticky;top:0;flex:0 0 200px;text-align:center;background:rgba(0,0,0,.25);border-radius:18px;padding:6px}#dm25W .fm{flex:1;min-width:0}
+#dm25W label{display:block;margin:6px 0}#dm25W input{width:100%;box-sizing:border-box;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.3);color:inherit;padding:7px;font-size:14px}#dm25W input[type=range]{padding:0}
+#dm25W .ch{display:flex;flex-wrap:wrap;gap:5px;margin:3px 0}#dm25W .ch button{border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.07);color:inherit;border-radius:10px;padding:5px 8px;font-size:12px}#dm25W .ch .on{background:var(--c);color:#1a1030;font-weight:800}#dm25W .ch button:disabled{opacity:.55}
+#dm25W .sw{display:flex;flex-wrap:wrap;gap:5px;margin:3px 0}#dm25W .sw button{width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.25)}#dm25W .sw .on{border:3px solid #fff;box-shadow:0 0 6px #fff}
+#dm25W .go{display:block;width:min(420px,100%);margin:14px auto 4px;border:0;border-radius:16px;padding:13px;background:linear-gradient(90deg,var(--c),#ffd54a);color:#1a1030;font-weight:900;font-size:16px}
+#dm25W .mg{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px;max-width:820px;margin:0 auto}#dm25W .mc{display:flex;gap:8px;background:rgba(255,255,255,.07);border-radius:16px;padding:8px;border-left:4px solid var(--a)}#dm25W .mc canvas{flex:0 0 90px;background:rgba(0,0,0,.25);border-radius:12px}#dm25W .mi{flex:1;min-width:0;line-height:1.35}
+#dm25W .mb{display:flex;gap:6px;margin-top:5px}#dm25W .mb button{flex:1;border:0;border-radius:10px;padding:6px;background:rgba(255,255,255,.14);color:inherit;font-weight:700}#dm25W .rv{display:flex;flex-wrap:wrap;gap:6px;max-width:820px;margin:0 auto}#dm25W .rv span{background:rgba(255,80,60,.15);border-radius:10px;padding:4px 8px}
+@media (max-width:600px){#dm25W .ed{flex-direction:column;align-items:stretch}#dm25W .pv{position:relative;flex:none;display:flex;align-items:center;gap:8px}#dm25W .pv canvas{width:140px;height:224px}#dm25W .paths{grid-template-columns:1fr}}
+#dmHud{position:fixed;left:8px;right:8px;bottom:calc(66px + env(safe-area-inset-bottom));z-index:13;max-width:560px;margin:0 auto;background:rgba(20,14,40,.88);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid var(--a);border-radius:18px;padding:7px 8px;color:#f3eeff;box-shadow:0 0 18px rgba(0,0,0,.4)}
+#dmHud .r1{display:flex;align-items:center;gap:6px}#dmHud .ic{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:17px}#dmHud .nm{flex:1;min-width:0;font-size:13px;line-height:1.1}#dmHud .nm small{opacity:.75}#dmHud .bar{height:5px;border-radius:3px;background:rgba(255,255,255,.15);margin-top:3px;overflow:hidden}#dmHud .bar i{display:block;height:100%;background:#6ad16a}
+#dmHud .r1 button{border:0;width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.12);color:inherit;font-size:15px}#dmHud .r1 button.on{background:var(--a);color:#1a1030}
+#dmHud .dpw{display:flex;gap:5px;overflow-x:auto;padding:6px 0 2px;-webkit-overflow-scrolling:touch}#dmHud .dpw button{flex:0 0 auto;min-width:64px;border:1px solid var(--c);border-radius:12px;background:rgba(255,255,255,.07);color:inherit;padding:4px 5px;font-size:17px;display:flex;flex-direction:column;align-items:center;line-height:1.05}
+#dmHud .dpw button span{font-size:10px;max-width:72px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#dmHud .dpw button small{font-size:9.5px;opacity:.75}#dmHud .dpw button.cd{opacity:.45}#dmHud .dpw button.arm{background:var(--c);color:#1a1030}#dmHud .dead{opacity:.8;font-size:12px;padding:6px}
+#dmHud .tip{font-size:10.5px;opacity:.65;text-align:center}
+#dmAct{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(190px + env(safe-area-inset-bottom));z-index:15;width:min(360px,92vw);background:rgba(28,20,56,.95);border-radius:18px;padding:8px;color:#f3eeff;box-shadow:0 8px 26px rgba(0,0,0,.45)}
+#dmAct .h{display:flex;align-items:center;font-weight:800;font-size:13px;padding:2px 4px 6px}#dmAct .h .x{margin-left:auto;border:0;background:rgba(255,255,255,.14);color:inherit;width:26px;height:26px;border-radius:50%}
+#dmAct .ops{display:grid;grid-template-columns:1fr 1fr;gap:5px}#dmAct .ops button{border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:inherit;border-radius:12px;padding:7px 5px;font-size:12px;text-align:left}#dmAct .ops button small{display:block;opacity:.65;font-size:10px}#dmAct .ops .off{opacity:.4}
+#dmBan{position:fixed;left:50%;transform:translateX(-50%);top:calc(118px + env(safe-area-inset-top));z-index:16;width:min(420px,92vw);display:flex;gap:6px;align-items:center;background:rgba(40,28,80,.94);border:1px solid #ffd54a;border-radius:16px;padding:8px 10px;color:#fff6d8;font-size:12.5px;box-shadow:0 0 16px rgba(255,213,74,.35)}
+#dmBan span{flex:1}#dmBan button{border:0;border-radius:10px;padding:6px 9px;font-weight:800;background:#ffd54a;color:#1a1030}#dmBan button[data-a=no]{background:rgba(255,255,255,.15);color:#fff}`;document.head.appendChild(st)}
+window.__dm25={S:dmS,choose:dmChoose,go:dmGo,cast:dmCast,order:dmOrder,tick:dmTick,battle:dmBattle,win:dmWin,tap:dmTap,byId:dmById,all:dmAll,DM,rivInit:dmRivInit,portrait:dmPortrait,basic:dmBasic,hurt:dmHurt,powers:dmPowers,maxHp:dmMaxHp,pw:dmPw,hud:dmHud,act:dmActOpen,prompt:dmPrompt,card:dmCard,inspect:dmInspect,kill:dmKillOk,newD:dmNew};
 
 loadLegacy();showStart();requestAnimationFrame(frame);
 window.__tg={get S(){return S},get D(){return D},get PPL(){return PPL},get RAID(){return RAID},get cam(){return cam},get MAP(){return MAP},get OCC(){return OCC},get FX(){return FX},get legacy(){return legacy},get armed(){return armed},get placing(){return placing},tick,worldUpdate,derive,cast,armPower,advance,canAdvance,civAction,catchUp,startGame,newState,spawnEvent,openEvent,chooseEvent,spawnRaid,resolveRaid,EVD,CIV,MOR,BLD,bList,bCost,bCount,canBuild,findSpot,placeBuilding,upgradeB,demolishB,selectB,startPlacing,confirmPlace,onTap,s2t,t2s,centerOn,zoomAt,bCenter,bAt,classify,newQuest,checkQuest,save,loadSave,setOff:v=>{off=v},draw,resize};
