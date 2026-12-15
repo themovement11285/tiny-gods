@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="tg-version" content="v26-rivals-civ">
+<meta name="tg-version" content="v27-world-animals">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0e2a">
@@ -6569,7 +6569,7 @@ let TBUIT=0;function tbUI(){const host=$('rvTxt');if(!host||!S.tribes)return;let
 {const _r=rzResolve;rzResolve=function(mode,auto){const tb=S.raid&&S.raid.tb?tbById(S.raid.tb):null;if(tb&&tb.rz)return tbOnly(tb,()=>_r(mode,auto));return _r(mode,auto)}}
 {const _l=rzLaunch;rzLaunch=function(att,lead,u){const r=_l(att,lead,u);if(S.raid&&S.rc&&S.rc.tb)S.raid.tb=S.rc.tb;return r}}
 
-/* ===== v26-rivals-civ: realistic human movement =====
+/* ===== v27-world-animals: realistic human movement =====
  Locomotion model (all lengths scale with each person's own v15 height H):
   - Segment lengths: Winter (2009) anthropometric fractions of H (thigh .245, shank .246, ankle .039, foot .152,
     hip→shoulder .288, upper arm .186, forearm .146, shoulder width .259, hip width .191).
@@ -9979,6 +9979,867 @@ pFlag=function(){};
 {const _ib=ins15Build;ins15Build=function(h){try{if(h&&h.kind==='cv26t')return cvCityCard(h.ref.cid);if(h&&h.kind==='cv26b')return cvBldCard(h.ref);if(h&&h.kind==='cv26c')return cvCitCard(h.ref)}catch(e){cvErr('card',e);return null}return _ib.apply(this,arguments)}}
 {const _ur=u14Render;u14Render=function(force){const r=_ur.apply(this,arguments);try{if(UI14.open&&!UI14.col&&UI14.tab==='wld'&&['civ','soc','ecn'].includes(UI14.sub))cvRender(UI14.sub,force)}catch(e){cvErr('ui',e)}return r}}
 window.__cv26={S:()=>S&&S.cv26,cvS,cities:cvCities,by:cvBy,rel:cvRel,state:cvState,adj:cvAdj,meet:cvMeet,interact:cvInteract,pair:cvPair,inst:cvInstPick,ctx:cvCtx,ok:cvOK,fx:cvFx,omen:cvOmen,land:cvLand,target:cvTarget,count:cvCount,sites:cvSites,inView:cvInView,layout:cvLayout,vis:CV.vis,CV,pick:cvPick,cityCard:cvCityCard,bldCard:cvBldCard,citCard:cvCitCard,render:cvRender,open:cvOpen,jump:cvJump,G:cvG,hostile:cvHostile,discover:cvDiscover,tick:cvTick,peoples:cvPeoples,name:cvName};
+
+/* ================= v27: visible gathering, hauling, depletion & stockpiles (every people, same rules) ================= */
+const R27={K:{logW:6,twig:2.5,peb:1.5,blk:4,orebask:2,qcap:36,chop:.35,quar:.3,rsv:60},err:0,yd:null};
+function r27Err(k,e){R27.err++;if(R27.err<8)console.warn('r27 '+k,e&&e.stack||e)}
+function r27S(){if(!S)return null;if(!S.r27)S.r27={v:1,st:[],lg:[],bk:[],q:[],y:{},rsv:{},fell:{},hauled:{},trip:[],yd:null,base:null,t:0};return S.r27}
+function r27Own(o){return o==='P'?'your people':(typeof cvNm==='function'?cvNm(o):'a rival people')}
+function r27g19(k){try{if(k==='wood'&&typeof g19Wood==='function')return 1+g19Wood();if(k==='stone'&&typeof g19Stone==='function')return 1+g19Stone()}catch(e){}return 1}
+function r27Axe(kn){return kn('iron')?1.9:kn('bronze')?1.6:kn('copper')?1.35:1}
+function r27Cnt(o,k,v){const R=r27S(),m=R[k]||(R[k]={});m[o]=(m[o]||0)+v}
+/* ---- nearest tile search (rings), with a little randomness among the closest ---- */
+function r27Near(cx,cy,rmax,pred){const x0=Math.floor(cx),y0=Math.floor(cy);let found=[],fr=0;
+ for(let r=0;r<=rmax;r++){for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;const x=x0+dx,y=y0+dy;if(!inMap(x,y))continue;const i=y*N+x;if(pred(x,y,i))found.push([x,y,i,Math.hypot(dx,dy)])}
+  if(found.length&&!fr)fr=r;if(fr&&r>=fr+1)break}
+ if(!found.length)return null;found.sort((a,b)=>a[3]-b[3]);const m=found[0][3];const L=found.filter(f=>f[3]<=m+1.2);return L[Math.floor(Math.random()*L.length)]}
+function r27Free(i){const R=r27S(),v=R.rsv[i];return!v||S.clock-v[1]>R27.K.rsv}
+function r27IsTree(x,y,i){return MAP.T[i]===3&&ECO&&ECO.TS[i]>=.5&&nearT(x,y,isOpen)}
+function r27QAt(x,y){const R=r27S();for(const q of R.q)if((q.x|0)===(x|0)&&(q.y|0)===(y|0))return q;return null}
+function r27IsRock(x,y,i){if(!(MAP.T[i]===2&&nearT(x,y,isOpen))&&!(MAP.B[i]===B_HILLS&&isOpen(x,y)&&MAP.T[i]!==1))return false;const q=r27QAt(x,y);return!q||q.u<q.cap}
+/* ---- world objects ---- */
+function r27Fell(x,y,o,noLogs){const i=tIdx(x,y);if(i<0||!ECO)return null;const ts=Math.min(1,ECO.TS[i]||0);if(MAP.T[i]!==3)return null;const k=MAP.TK[i];
+ ECO.TS[i]=0;MAP.T[i]=MAP.T0[i]===3?0:MAP.T0[i];const R=r27S();R.st.push([x|0,y|0,Math.round(S.clock),k,o]);if(R.st.length>700)R.st.splice(0,R.st.length-700);r27Cnt(o,'fell',1);delete R.rsv[i];
+ if(noLogs||k===4)return{x:x+.5,y:y+.5,n:0};let bx=x+.5,by=y+.5;for(const[dx,dy]of DIRS){if(isOpen(x+dx,y+dy)){bx=x+.5+dx*.75;by=y+.5+dy*.75;break}}
+ const L={x:+bx.toFixed(2),y:+by.toFixed(2),n:1+Math.round(ts*2),w:R27.K.logW,o,t:Math.round(S.clock),k,c:0};R.lg.push(L);if(R.lg.length>160)R.lg.splice(0,R.lg.length-160);return L}
+function r27Quarry(x,y,o,kind){const R=r27S();let q=r27QAt(x,y);if(!q){q={x:x|0,y:y|0,u:0,cap:kind==='pit'?20:R27.K.qcap*(MAP.T[tIdx(x,y)]===2?1:.5),o,t:Math.round(S.clock),k:kind||'q'};R.q.push(q);if(R.q.length>120)R.q.splice(0,R.q.length-120)}
+ q.u=Math.min(q.cap,q.u+1);q.lt=Math.round(S.clock);if(q.u>=q.cap&&!q.done){q.done=Math.round(S.clock);if(o==='P')chron('🪨 The quarry face near the camp is worked out. Stone must come from farther away now.',0)}return q}
+function r27Drop(x,y,k,a,id,o){const R=r27S();if(k==='log'||k==='twig'){R.lg.push({x:+x.toFixed(2),y:+y.toFixed(2),n:1,w:a,o,t:Math.round(S.clock),k:1,c:0})}else R.bk.push({x:+x.toFixed(2),y:+y.toFixed(2),k,a,id:id||null,o,t:Math.round(S.clock),c:0});if(R.bk.length>120)R.bk.splice(0,R.bk.length-120)}
+/* ---- the camp yard: woodpile, stone pile, ore pile ---- */
+function r27Yard(){const R=r27S();if(!S.camp)return null;const ok=o=>{if(!o)return false;const x=VX+o[0],y=VY+o[1];if(!inMap(x|0,y|0)||!isOpen(x|0,y|0))return false;const i=tIdx(x,y);if(OCC[i])return false;for(const h of S.camp.huts)if(Math.hypot(h.dx-o[0],h.dy-o[1])<1.1)return false;return true};
+ if(R.yd&&ok(R.yd.w)&&ok(R.yd.s)&&ok(R.yd.o))return R.yd;const yd={};const used=[];
+ for(const k of['w','s','o']){let best=null;for(let a=0;a<16&&!best;a++){for(const rad of[2.8,3.4,4,4.6]){const q=(a*0.785+(k==='w'?0:k==='s'?2.1:4.2))%6.283,o=[+(Math.cos(q)*rad).toFixed(2),+(Math.sin(q)*rad*.8).toFixed(2)];if(ok(o)&&!used.some(u=>Math.hypot(u[0]-o[0],u[1]-o[1])<1.4)){best=o;break}}}
+  yd[k]=best||[k==='w'?2.6:k==='s'?-2.6:0,k==='o'?2.8:-1.2];used.push(yd[k])}R.yd=yd;return yd}
+function r27YardPos(k){const yd=r27Yard();const o=yd?yd[k==='log'||k==='twig'||k==='wood'?'w':k==='ore'?'o':'s']:[2,2];return[VX+o[0],VY+o[1]]}
+function r27OreSum(M){let s=0;for(const k in M){const r=typeof RESI!=='undefined'&&RESI[k];if(r&&(r.k==='ore'||r.k==='metal'||r.k==='native'||r.k==='gem'||r.k==='fuel'))s+=M[k]||0}return s}
+/* ---- the player's people: a real state machine over real tiles ---- */
+function r27Pos(c,p){return p?[p.x,p.y]:[c.x!=null?c.x:VX,c.y!=null?c.y:VY]}
+function r27Repath(c,p){if(p){p.path=[];p.pi=0;p.wait=.05;p.doing=null}}
+function r27Beast(o,c){try{return typeof f27Beast==='function'?f27Beast(o,c):null}catch(e){return null}}
+function r27Target(c,a){const R=r27S();if(!S.camp)return null;const[cx,cy]=[c.x!=null?c.x:VX,c.y!=null?c.y:VY];const adult=c.age>=13,tl=knows(c,'tools')||K('tools');
+ if(a==='wood'){let L=null,bd=1e9;for(const l of R.lg){if(l.o!=='P'||l.n<=0)continue;if(l.c&&l.c!==c.id&&S.clock-(l.ct||0)<40)continue;const d=Math.hypot(l.x-VX,l.y-VY);if(d<22&&d<bd){bd=d;L=l}}
+  if(L&&(adult||L.w<=R27.K.logW)){L.c=c.id;L.ct=S.clock;c.w27={m:'pick',a:'wood',L};return[L.x,L.y]}
+  if(adult&&tl){const t=r27Near(VX,VY,26,(x,y,i)=>r27IsTree(x,y,i)&&r27Free(i)&&Math.hypot(x-VX,y-VY)>2.4);if(t){R.rsv[t[2]]=[c.id,S.clock];c.w27={m:'chop',a:'wood',x:t[0],y:t[1],p:0};return[t[0]+.5,t[1]+.5]}}
+  const t=r27Near(VX,VY,18,(x,y,i)=>isOpen(x,y)&&nearT(x,y,(x2,y2,i2)=>MAP.T[i2]===3)&&Math.hypot(x-VX,y-VY)>2.4);if(t){c.w27={m:'twig',a:'wood',p:0};return[t[0]+.5,t[1]+.5]}return null}
+ if(a==='stone'){let B=null,bd=1e9;for(const b of R.bk){if(b.o!=='P'||b.k!=='stone')continue;if(b.c&&b.c!==c.id&&S.clock-(b.ct||0)<40)continue;const d=Math.hypot(b.x-VX,b.y-VY);if(d<22&&d<bd){bd=d;B=b}}
+  if(B&&adult){B.c=c.id;B.ct=S.clock;c.w27={m:'pickb',a:'stone',B};return[B.x,B.y]}
+  if(adult&&tl){const t=r27Near(VX,VY,24,(x,y,i)=>r27IsRock(x,y,i)&&r27Free(i)&&Math.hypot(x-VX,y-VY)>2.4);if(t){R.rsv[t[2]]=[c.id,S.clock];c.w27={m:'quarry',a:'stone',x:t[0],y:t[1],p:0};return[t[0]+.5,t[1]+.5]}}
+  const t=r27Near(VX,VY,16,(x,y,i)=>isOpen(x,y)&&(MAP.B[i]===B_BEACH||MAP.B[i]===B_HILLS||nearT(x,y,(x2,y2,i2)=>MAP.T[i2]===1||MAP.T[i2]===2))&&Math.hypot(x-VX,y-VY)>2.4);if(t){c.w27={m:'twig',a:'stone',p:0};return[t[0]+.5,t[1]+.5]}return null}
+ return null}
+function r27StartCarry(c,p,k,amt,id){const R=r27S();const[x,y]=r27Pos(c,p);let a=amt,beast=null;
+ if(k!=='twig'&&c.age>=13){beast=r27Beast('P',c);if(beast)a*=2.5}
+ const yp=r27YardPos(k),d=Math.hypot(yp[0]-x,yp[1]-y),sp=(beast?1.15:k==='log'?.85:.95);
+ c.w27={m:'carry',a:c.act,k,amt:a,id:id||null,eta:S.clock+d*3/sp+2,t0:S.clock,d:+d.toFixed(1),b:beast?beast.id:0};c.tg=yp;c.lt=Math.max(c.lt||0,c.w27.eta+4);if(p){p.load=k==='log'?24:16}r27Repath(c,p);exp(c,'haul');return c.w27}
+function r27Deliver(c,p){const R=r27S(),W=c.w27;const k=W.k==='log'||W.k==='twig'?'wood':W.k==='ore'?(W.id||'stone'):'stone';const v=W.amt*(k==='wood'||k==='stone'?r27g19(k):1);S.mat[k]=(S.mat[k]||0)+v;
+ r27Cnt('P','hauled',v);R.trip.push(W.d);if(R.trip.length>40)R.trip.shift();if(W.b&&typeof f27Free==='function')f27Free(W.b);c.w27=null;if(p)p.load=0;
+ if((c.act==='wood'||c.act==='stone')&&c.lt>S.clock+6){const t=r27Target(c,c.act);if(t){c.tg=t;r27Repath(c,p)}}}
+function r27DropCarry(c,p){const W=c.w27;if(!W)return;const[x,y]=r27Pos(c,p);if(W.m==='carry')r27Drop(x,y,W.k==='twig'?'log':W.k,W.amt,W.id,'P');if(W.b&&typeof f27Free==='function')f27Free(W.b);if(W.L)W.L.c=0;if(W.B)W.B.c=0;c.w27=null;if(p)p.load=0}
+function r27Work(c,p){const R=r27S(),W=c.w27;if(!W)return;const at=!p||(c.tg&&Math.hypot(p.x-c.tg[0],p.y-c.tg[1])<2.2);
+ if(W.m==='carry'){const yp=c.tg||r27YardPos(W.k);const arrived=p?Math.hypot(p.x-yp[0],p.y-yp[1])<1.3:S.clock>=W.eta;if(arrived)r27Deliver(c,p);else if(S.clock-W.t0>150)r27DropCarry(c,p);return}
+ if(W.a!==c.act){r27DropCarry(c,p);return}
+ if(!at)return;
+ if(W.m==='chop'){const i=tIdx(W.x,W.y);if(i<0||MAP.T[i]!==3){c.w27=null;const t=r27Target(c,c.act);if(t){c.tg=t;r27Repath(c,p)}return}
+  W.p+=R27.K.chop*(1+(c.sk.b||0))*r27Axe(id=>K(id));if(p)p.doing='wood';if(W.p>=1){const L=r27Fell(W.x,W.y,'P');if(typeof g27Deed==='function')g27Deed('fell');if(L&&L.n>0){L.c=c.id;L.ct=S.clock;c.w27={m:'pick',a:c.act,L};c.tg=[L.x,L.y];r27Repath(c,p)}else c.w27=null}return}
+ if(W.m==='pick'){const L=W.L;if(!L||L.n<=0||!R.lg.includes(L)){c.w27=null;return}L.n--;const take=1+(L.n>0&&c.age>=13&&r27BeastAvail('P')?Math.min(2,L.n):0);L.n-=take-1;const amt=L.w*take;if(L.n<=0)R.lg.splice(R.lg.indexOf(L),1);else L.c=0;r27StartCarry(c,p,'log',amt);return}
+ if(W.m==='pickb'){const B=W.B;if(!B||!R.bk.includes(B)){c.w27=null;return}R.bk.splice(R.bk.indexOf(B),1);r27StartCarry(c,p,B.k,B.a,B.id);return}
+ if(W.m==='quarry'){const q0=r27QAt(W.x,W.y);if(q0&&q0.u>=q0.cap){c.w27=null;const t=r27Target(c,c.act);if(t){c.tg=t;r27Repath(c,p)}return}
+  W.p+=R27.K.quar*(1+(c.sk.c||0))*r27Axe(id=>K(id));if(p)p.doing='stone';if(W.p>=1){r27Quarry(W.x,W.y,'P');r27StartCarry(c,p,'stone',R27.K.blk)}return}
+ if(W.m==='twig'){W.p+=.34;if(p)p.doing=c.act;if(W.p>=1)r27StartCarry(c,p,c.act==='wood'?'twig':'stone',c.act==='wood'?R27.K.twig:R27.K.peb);return}}
+function r27BeastAvail(o){try{return typeof f27BeastCount==='function'&&f27BeastCount(o)>0}catch(e){return false}}
+/* ---- rival peoples (and tribes): the same machine, over their own territory stocks ---- */
+function r27Y(id,R){const S27=r27S();let y=S27.y[id];if(!y){const e=R&&R.env||{};y=S27.y[id]={F:1,T:Math.max(30,(e.trees||10)*3),Q:1,QN:Math.max(10,((e.rock||0)*2+(e.mount||0)*.5+2)*R27.K.qcap/4),G:1,Fi:1,B:1}}return y}
+function r27Dist(f){return 3+13*Math.pow(1-clamp(f,0,1),.8)}
+function r27RzStep(a,R,ac){const id=R.cv26id||'c0',y=r27Y(id,R),kn=t=>rzK(t);
+ if(a.w27){if(S.clock>=a.w27.eta){const W=a.w27;R.mat[W.k]=(R.mat[W.k]||0)+W.amt;r27Cnt(id,'hauled',W.amt);a.w27=null}return}
+ const beast=typeof f27BeastCount==='function'?f27BeastCount(id):0,adult=a.age>=13,tl=rzKn(a,'tools')||kn('tools');
+ if(ac==='wood'){if(!adult||!tl){a.w27c=(a.w27c||0)+.34;if(a.w27c>=1){a.w27c=0;const d=Math.min(8,r27Dist(y.F)*.6);a.w27={k:'wood',amt:R27.K.twig,eta:S.clock+d*3/.95+2}}return}
+  a.w27c=(a.w27c||0)+R27.K.chop*(1+(a.sk.b||0))*r27Axe(kn);if(a.w27c<1)return;a.w27c=0;const n=1+Math.round((.5+Math.random()*.5)*2);y.F=Math.max(.03,y.F-1/y.T);r27Cnt(id,'fell',1);
+  const d=r27Dist(y.F),per=beast?3:1,trips=Math.ceil(n/per);a.w27={k:'wood',amt:n*R27.K.logW,eta:S.clock+d*3/(beast?1.15:.85)*(2*trips-1)+2};rzEx(a,'haul');return}
+ if(ac==='stone'){if(!adult||!tl||y.Q<.02){a.w27c=(a.w27c||0)+.34;if(a.w27c>=1){a.w27c=0;a.w27={k:'stone',amt:R27.K.peb,eta:S.clock+6*3/.95+2}}return}
+  a.w27c=(a.w27c||0)+R27.K.quar*(1+(a.sk.c||0))*r27Axe(kn);if(a.w27c<1)return;a.w27c=0;y.Q=Math.max(0,y.Q-1/y.QN);const d=r27Dist(y.Q)*.9;a.w27={k:'stone',amt:R27.K.blk*(beast?2.5:1),eta:S.clock+d*3/(beast?1.15:.95)+2};rzEx(a,'haul')}}
+function r27Regrow(dt){const R=r27S();for(const id in R.y){const y=R.y[id];y.F+=(1-y.F)*dt/(YEAR*8);y.G+=(1-y.G)*dt/(YEAR*2.5);y.Fi+=(1-y.Fi)*dt/(YEAR*1.5);y.B+=(1-y.B)*dt/(YEAR*.8)}}
+/* ---- stumps regrow (coppice) or rot; logs left lying rot too ---- */
+function r27Stumps(){const R=r27S();if(!ECO)return;const keep=[];for(const s of R.st){const i=tIdx(s[0],s[1]);if(i<0)continue;const age=(S.clock-s[2])/YEAR,cop=s[3]===1||s[3]===5||s[3]===2||s[3]===3,life=cop?2+((s[0]*7+s[1]*13)%3):5+((s[0]*5+s[1]*11)%4);
+  if(age>=life){if(cop&&!OCC[i]&&MAP.T[i]!==1&&MAP.T[i]!==2)ECO.TS[i]=Math.max(ECO.TS[i],.14);continue}if(ECO.TS[i]>.05)ECO.TS[i]=.05;if(MAP.T[i]===3)MAP.T[i]=MAP.T0[i]===3?0:MAP.T0[i];keep.push(s)}R.st=keep;
+ R.lg=R.lg.filter(l=>l.n>0&&S.clock-l.t<YEAR*4);R.bk=R.bk.filter(b=>S.clock-b.t<YEAR*12)}
+/* ---- depletion stats for the player (real tiles) ---- */
+function r27Cover(r){let n=0;const x0=VX|0,y0=VY|0;for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(dx*dx+dy*dy>r*r)continue;const x=x0+dx,y=y0+dy;if(inMap(x,y)&&MAP.T[y*N+x]===3)n++}return n}
+function r27Stats(){const R=r27S();if(!S.camp||!MAP)return null;const t6=r27Cover(6),t12=r27Cover(12),t20=r27Cover(20);if(!R.base||R.base.cx!==Math.round(VX)+','+Math.round(VY))R.base={t6,t12,t20,cx:Math.round(VX)+','+Math.round(VY),t:S.clock};
+ let bb=0,bn=0,fish=0,fs=0,game=0,gs={};if(ECO){for(let dy=-10;dy<=10;dy++)for(let dx=-10;dx<=10;dx++){const i=tIdx(VX+dx,VY+dy);if(i>=0&&MAP.R[i]===1){bb+=ECO.BB[i];bn++}}
+  for(const a of ECO.A){if(a.dead||a.dom)continue;const d=SP[a.sp];if(!d)continue;const e=Math.hypot(a.x-VX,a.y-VY);if(d.cls==='school'&&e<14&&!d.look){fish+=a.n||1;fs++}else if(d.cls==='herb'&&e<18&&!d.legend){game++;gs[a.sp]=(gs[a.sp]||0)+1}}}
+ const tr=R.trip.length?R.trip.reduce((s,v)=>s+v,0)/R.trip.length:0;return{t6,t12,t20,base:R.base,bb:bn?bb/bn:0,bn,fish,fs,game,gs,trip:tr,ext:ECO&&ECO.ext?Object.keys(ECO.ext):[]}}
+/* ---- drawing ---- */
+function r27M(m){return m*U15.VPM}
+function r27Log(x,y,len,ang,rad,col,endc,z){const a=P(x,y,z||0),dx=Math.cos(ang)*len/2,dy=Math.sin(ang)*len/4;ctx.strokeStyle=pal(col);ctx.lineCap='round';ctx.lineWidth=rad*2;ctx.beginPath();ctx.moveTo(a[0]-dx,a[1]-dy-rad);ctx.lineTo(a[0]+dx,a[1]+dy-rad);ctx.stroke();ctx.strokeStyle='rgba(0,0,0,.25)';ctx.lineWidth=rad*.6;ctx.beginPath();ctx.moveTo(a[0]-dx,a[1]-dy-rad*.3);ctx.lineTo(a[0]+dx,a[1]+dy-rad*.3);ctx.stroke();ctx.fillStyle=pal(endc||'#d8b884');ctx.beginPath();ctx.ellipse(a[0]+dx,a[1]+dy-rad,rad*.55,rad*.95,0,0,6.3);ctx.fill();ctx.strokeStyle='rgba(90,60,30,.6)';ctx.lineWidth=.5;ctx.beginPath();ctx.ellipse(a[0]+dx,a[1]+dy-rad,rad*.25,rad*.45,0,0,6.3);ctx.stroke()}
+function r27DrawStump(s){const a=P(s[0]+.5,s[1]+.5,0),R=ART==='real',r=r27M(.22),h=r27M(.35),bark=s[3]===0?(R?'#4a3424':'#7a5434'):(R?'#5a4634':'#8a6a4a');const age=(S.clock-s[2])/YEAR;
+ ctx.fillStyle='rgba(0,0,0,.22)';ctx.beginPath();ctx.ellipse(a[0]+2,a[1]+1,r*1.6,r*.7,0,0,6.3);ctx.fill();ctx.fillStyle=pal(bark);ctx.fillRect(a[0]-r,a[1]-h,r*2,h);ctx.beginPath();ctx.ellipse(a[0],a[1],r,r*.5,0,0,6.3);ctx.fill();
+ const top=age<1?(R?'#d8bc8a':'#f0d8a0'):age<3?(R?'#a08a64':'#c8aa78'):(R?'#6a5a44':'#8a7a5a');ctx.fillStyle=pal(top);ctx.beginPath();ctx.ellipse(a[0],a[1]-h,r,r*.5,0,0,6.3);ctx.fill();ctx.strokeStyle='rgba(80,50,20,.5)';ctx.lineWidth=.5;ctx.beginPath();ctx.ellipse(a[0],a[1]-h,r*.55,r*.27,0,0,6.3);ctx.stroke();
+ const cop=s[3]===1||s[3]===5||s[3]===2||s[3]===3;if(cop&&age>.6){ctx.strokeStyle=pal(R?'#5a7a32':'#6ac04a');ctx.lineWidth=1;for(let k=0;k<3;k++){ctx.beginPath();ctx.moveTo(a[0]-r*.6+k*r*.6,a[1]-h);ctx.lineTo(a[0]-r*.9+k*r*.9,a[1]-h-r27M(.25+Math.min(1,age)*.4));ctx.stroke()}}
+ if(age>3&&!cop){ctx.fillStyle=pal(R?'#7a8a4a':'#9ac05a');ctx.globalAlpha=.6;ctx.beginPath();ctx.ellipse(a[0]-r*.3,a[1]-h*.4,r*.5,r*.3,0,0,6.3);ctx.fill();ctx.globalAlpha=1}}
+function r27DrawLogs(l){const R=ART==='real',col=l.k===0?(R?'#5a4030':'#8a6040'):(R?'#6a5038':'#9a7048');const n=Math.min(3,l.n),len=r27M(l.w>=R27.K.logW?1.9:1);for(let k=0;k<n;k++)r27Log(l.x+(k%2)*.12,l.y+k*.18,len,.35+k*.15,r27M(.13),col);if(l.w<R27.K.logW){/* brush bundle */ctx.strokeStyle=pal(R?'#6a5038':'#9a7048');ctx.lineWidth=.8;const a=P(l.x,l.y,0);for(let k=0;k<6;k++){ctx.beginPath();ctx.moveTo(a[0]-6,a[1]-2+k*.5);ctx.lineTo(a[0]+6,a[1]-3+k*.4);ctx.stroke()}}}
+function r27Block(x,y,s,col){r27BlockS(P(x,y,0),s,col)}
+function r27BlockS(a,s,col){const w=r27M(s);fillPolyD([[a[0]-w,a[1]-w*.5],[a[0],a[1]-w],[a[0]+w,a[1]-w*.5],[a[0],a[1]]],shadeC(col,.18));fillPolyD([[a[0]-w,a[1]-w*.5],[a[0],a[1]],[a[0],a[1]+w*.5],[a[0]-w,a[1]]],shadeC(col,-.2));fillPolyD([[a[0],a[1]],[a[0]+w,a[1]-w*.5],[a[0]+w,a[1]],[a[0],a[1]+w*.5]],shadeC(col,-.05))}
+function r27OreCol(id){const r=id&&typeof RESI!=='undefined'&&RESI[id];const m={malachite:'#2e8a5a',chalcopyrite:'#b09030',hematite:'#8a3a2a',bogiron:'#6a3a20',magnetite:'#3a3a40',cassiterite:'#4a3a30',galena:'#7a7a88',cinnabar:'#b02a2a',gold:'#d8b030',coal:'#1e1e22',copper:'#c87040',flint:'#4a4a50',obsidian:'#1a1a22',salt:'#e8e8e0',sulfur:'#d8c830'};return m[id]||(r&&r.col)||'#7a6a5a'}
+function r27DrawBlock(b){if(b.k==='ore'){const a=P(b.x,b.y,0),c=r27OreCol(b.id);for(let k=0;k<4;k++)disc(a[0]-4+k*2.6,a[1]-1-(k%2)*1.5,1.8,shadeC(c,k%2?-.15:.1))}else r27Block(b.x,b.y,.28,ART==='real'?'#9a948a':'#c0bab0')}
+function r27QFront(q){if(q.fx!=null)return;let fx=q.x+.5,fy=q.y+.5;const i0=tIdx(q.x,q.y);if(i0>=0&&MAP.T[i0]===2){for(const[dx,dy]of[[0,1],[1,0],[1,1],[-1,1],[1,-1]]){const x=q.x+dx,y=q.y+dy;if(inMap(x,y)&&isOpen(x,y)&&MAP.T[tIdx(x,y)]!==2){fx=q.x+.5+dx*.62;fy=q.y+.5+dy*.62;break}}}q.fx=+fx.toFixed(2);q.fy=+fy.toFixed(2)}
+function r27DrawQuarry(q){r27QFront(q);const a=P(q.fx,q.fy,0),f=clamp(q.u/q.cap,0,1),R=ART==='real',rr=r27M(.9+f*1.5),h=r27M(.35+f*1.1);
+ /* the worked floor: trampled grit and spoil */ctx.fillStyle=pal(R?'#5a5248':'#6a6258');ctx.beginPath();ctx.ellipse(a[0],a[1],rr*1.15,rr*.55,0,0,6.3);ctx.fill();
+ ctx.fillStyle=pal(R?'#8c8476':'#a49c8e');ctx.beginPath();ctx.ellipse(a[0],a[1]+rr*.08,rr*.95,rr*.42,0,0,6.3);ctx.fill();
+ /* stepped benches cut back into the rock face */const st=1+Math.min(3,Math.floor(f*4));for(let k=0;k<st;k++){const w=rr*(.9-k*.18),y0=a[1]-k*h/st,y1=a[1]-(k+1)*h/st,ins=rr*.12;
+  ctx.fillStyle=pal(R?(k%2?'#b9b1a2':'#c8c0b0'):'#d8d0c0');ctx.beginPath();ctx.moveTo(a[0]-w,y0);ctx.lineTo(a[0]+w,y0);ctx.lineTo(a[0]+w-ins,y1);ctx.lineTo(a[0]-w+ins,y1);ctx.closePath();ctx.fill();
+  ctx.fillStyle=pal(R?'#9a9284':'#b8b0a0');ctx.fillRect(a[0]-w+ins,y1,2*(w-ins),Math.max(1,h/st*.28));
+  ctx.strokeStyle='rgba(50,42,34,.45)';ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(a[0]-w,y0);ctx.lineTo(a[0]+w,y0);ctx.stroke();
+  ctx.strokeStyle='rgba(60,50,40,.28)';ctx.lineWidth=.5;for(let m=1;m<4;m++){const x=a[0]-w+ins+(2*(w-ins))*m/4+((k*7+m*3)%3-1);ctx.beginPath();ctx.moveTo(x,y0-1);ctx.lineTo(x+1,y1+1);ctx.stroke()}}
+ /* rubble and a few squared blocks waiting at the foot */for(let k=0;k<7;k++)disc(a[0]-rr*.8+k*rr*.27,a[1]+rr*.22+((k*5)%3)*.8-(k%2)*1.2,1.1+(k%3)*.5,R?(k%2?'#7e786e':'#958f84'):'#aaa49a');
+ if(typeof r27BlockS==='function'){r27BlockS(P(q.fx-.28,q.fy+.22,0),.22,R?'#b0a898':'#c8c0b0');r27BlockS(P(q.fx+.25,q.fy+.28,0),.2,R?'#a8a090':'#c0b8a8')}
+ if(q.done){ctx.fillStyle='rgba(60,80,40,.35)';ctx.beginPath();ctx.ellipse(a[0],a[1]+1,rr*.6,rr*.25,0,0,6.3);ctx.fill()}}
+function r27DrawPile(k,x,y,v,oreId){const R=ART==='real';if(k==='w'){const n=Math.min(28,Math.ceil(v/R27.K.logW));if(!n)return;let i=0;
+  for(let row=0;i<n&&row<5;row++){const per=Math.max(1,6-row);for(let j=0;j<per&&i<n;j++,i++){const ox=(j-(per-1)/2)*.17,oy=-(j-(per-1)/2)*.085;r27Log(x+ox,y+oy,r27M(1.6),.35,r27M(.12),R?(i%3?'#5e4632':'#6a5038'):'#9a7048',R?'#d0b080':'#f0d8a0',row*r27M(.21))}}}
+ else if(k==='s'){const n=Math.min(18,Math.ceil(v/R27.K.blk));for(let i=0;i<n;i++){const row=Math.floor(i/6),j=i%6;const a=P(x+(j%3)*.22-.22,y+Math.floor(j/3)*.22-.1,row*r27M(.26));r27BlockS(a,.26,R?(i%2?'#a09a90':'#8e887e'):'#c8c2b8')}}
+ else{const n=Math.min(14,Math.ceil(v/R27.K.orebask*1.5));const a=P(x,y,0),c=r27OreCol(oreId);ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();ctx.ellipse(a[0],a[1],8,3.5,0,0,6.3);ctx.fill();for(let i=0;i<n;i++){const q=i*2.4,rr=1+i*.45;disc(a[0]+Math.cos(q)*rr*1.2,a[1]-1-Math.sin(q)*rr*.4-i*.25,1.9,shadeC(c,(i%3-1)*.15))}}}
+function r27Piles(objs){if(!S.lv9||!S.camp||!townIn())return;const yd=r27Yard();if(!yd)return;const M=S.mat||{};
+ const w=M.wood||0,s=M.stone||0,ore=r27OreSum(M);let oid=null,ov=0;for(const k in M){const r=typeof RESI!=='undefined'&&RESI[k];if(r&&(r.k==='ore'||r.k==='native'||r.k==='metal')&&M[k]>ov){ov=M[k];oid=k}}
+ const wx=VX+yd.w[0],wy=VY+yd.w[1];objs.push({k:wx+wy+.3,f:()=>{ctx.save();try{r27DrawPile('w',wx,wy,w)}finally{ctx.restore()}}});
+ if(s>.5){const sx=VX+yd.s[0],sy=VY+yd.s[1];objs.push({k:sx+sy+.3,f:()=>{ctx.save();try{r27DrawPile('s',sx,sy,s)}finally{ctx.restore()}}})}
+ if(ore>.3){const ox=VX+yd.o[0],oy=VY+yd.o[1];objs.push({k:ox+oy+.3,f:()=>{ctx.save();try{r27DrawPile('o',ox,oy,ore,oid)}finally{ctx.restore()}}})}}
+function r27Objs(objs,vis){if(!S||!S.lv9||!S.r27||VIEW!=='local')return;const R=S.r27,[x0,y0,x1,y1]=visTiles(3);const inV=(x,y)=>x>=x0&&x<=x1+1&&y>=y0&&y<=y1+1&&vis(x|0,y|0);
+ for(const s of R.st)if(inV(s[0],s[1]))objs.push({k:s[0]+s[1]+1.02,f:()=>r27DrawStump(s)});
+ for(const l of R.lg)if(l.n>0&&inV(l.x,l.y))objs.push({k:l.x+l.y+.1,f:()=>r27DrawLogs(l)});
+ for(const b of R.bk)if(inV(b.x,b.y))objs.push({k:b.x+b.y+.1,f:()=>r27DrawBlock(b)});
+ for(const q of R.q)if(inV(q.x,q.y)){r27QFront(q);objs.push({k:q.fx+q.fy+.3,f:()=>r27DrawQuarry(q)})};r27Piles(objs)}
+/* rival cities in view show their own stockpiles beside the hearth */
+function r27CityPiles(objs){if(typeof CV==='undefined'||!CV.inv)return;for(const o of CV.inv){const L=CV.lay.get(o.c.id),R=o.c.R;if(!L||!R)continue;const M=R.mat||{},cx=L.cx,cy=L.cy;
+ objs.push({k:cx+cy+2.4,f:()=>{ctx.save();try{r27DrawPile('w',cx+1.9,cy+.9,M.wood||0)}finally{ctx.restore()}}});if((M.stone||0)>.5)objs.push({k:cx+cy+1,f:()=>{ctx.save();try{r27DrawPile('s',cx-.9,cy+1.9,M.stone||0)}finally{ctx.restore()}}});const ore=r27OreSum(M);if(ore>.3)objs.push({k:cx+cy+.2,f:()=>{ctx.save();try{r27DrawPile('o',cx+1.6,cy-1.4,ore)}finally{ctx.restore()}}})}}
+/* carried loads on people (player citizens and rival citizens alike) */
+function r27Prop(p,c){let k=null;if(c&&c.w27&&c.w27.m==='carry')k=c.w27.k;else if(p.l27)k=p.l27;if(!k)return;const a=P(p.x,p.y,0),hm=(c&&c.h15?c.h15/100:1.65)*U15.VPM*.95,R=ART==='real';
+ let dir=1;if(p.path&&p.path[p.pi]){const q=P(p.path[p.pi][0],p.path[p.pi][1],0);dir=q[0]>=a[0]?1:-1}
+ if(k==='log'){const big=c&&c.w27&&c.w27.amt>=R27.K.logW*2;if(big){/* dragged behind */ctx.strokeStyle=pal(R?'#5e4632':'#9a7048');ctx.lineWidth=r27M(.22);ctx.lineCap='round';ctx.beginPath();ctx.moveTo(a[0]+dir*2,a[1]-hm*.42);ctx.lineTo(a[0]-dir*r27M(1.9),a[1]+1);ctx.stroke()}
+  else{const y=a[1]-hm*.82;ctx.strokeStyle=pal(R?'#5e4632':'#9a7048');ctx.lineWidth=r27M(.2);ctx.lineCap='round';ctx.beginPath();ctx.moveTo(a[0]-dir*r27M(.9),y+2);ctx.lineTo(a[0]+dir*r27M(.7),y-1);ctx.stroke();ctx.fillStyle=pal(R?'#d0b080':'#f0d8a0');ctx.beginPath();ctx.arc(a[0]+dir*r27M(.7),y-1,r27M(.1),0,6.3);ctx.fill()}}
+ else if(k==='twig'){const y=a[1]-hm*.7;ctx.strokeStyle=pal(R?'#6a5038':'#9a7048');ctx.lineWidth=.8;for(let j=0;j<5;j++){ctx.beginPath();ctx.moveTo(a[0]-dir*6,y+j*.6);ctx.lineTo(a[0]+dir*5,y-2+j*.5);ctx.stroke()}}
+ else if(k==='stone'){const y=a[1]-hm*.5;ctx.fillStyle=pal(R?'#9a948a':'#c0bab0');ctx.fillRect(a[0]+dir*1-3.5,y-3,7,5);ctx.fillStyle='rgba(0,0,0,.2)';ctx.fillRect(a[0]+dir*1-3.5,y+1,7,1)}
+ else if(k==='ore'){const y=a[1]-hm*.62;ctx.fillStyle=pal(R?'#7a5a34':'#a07a44');ctx.beginPath();ctx.ellipse(a[0]-dir*3,y,3.2,4,0,0,6.3);ctx.fill();disc(a[0]-dir*3,y-3,1.3,r27OreCol(c&&c.w27&&c.w27.id))}}
+/* ---- persistence helpers ---- */
+function r27Shift(dx,dy){const R=S&&S.r27;if(!R)return;const ok=(x,y)=>x>=0&&y>=0&&x<N&&y<N;R.st=R.st.filter(s=>{s[0]-=dx;s[1]-=dy;return ok(s[0],s[1])});for(const k of['lg','bk','q'])R[k]=R[k].filter(o=>{o.x-=dx;o.y-=dy;return ok(o.x,o.y)});R.rsv={};R.base=null}
+/* ---- hooks ---- */
+{const _lt=lifeTarget;lifeTarget=function(c,a){try{if(S&&S.lv9&&(a==='wood'||a==='stone')){if(c.w27&&c.w27.m==='carry')return c.tg;const t=r27Target(c,a);if(t)return t;c.w27=null}}catch(e){r27Err('target',e)}return _lt.apply(this,arguments)}}
+{const _ld=lifeDo;lifeDo=function(c,p){if(!S||!S.lv9)return _ld.apply(this,arguments);const M=S.mat||{},a=c.act;const w0=M.wood||0,s0=M.stone||0;let ores=null;
+ if(a==='mine'){ores={};for(const k in M)ores[k]=M[k]}
+ const carrying=c.w27&&c.w27.m==='carry';if(!carrying)_ld.apply(this,arguments);else if(!p&&c.tg){c.x=c.tg[0];c.y=c.tg[1]}
+ try{if(a==='wood'&&(M.wood||0)>w0)M.wood=w0;if((a==='stone'||a==='mine')&&(M.stone||0)>s0)M.stone=s0;
+  if(ores){let got=0,gid=null;for(const k in M){if(k==='stone')continue;const r=typeof RESI!=='undefined'&&RESI[k];if(!r)continue;const d=(M[k]||0)-(ores[k]||0);if(d>0){M[k]-=d;got+=d;gid=k}}
+   if(got>0){const B=c.b27||(c.b27={a:0,id:gid});B.a+=got;B.id=gid||B.id;if(B.a>=R27.K.orebask){const amt=B.a,id=B.id;c.b27=null;const i=c.tg?tIdx(c.tg[0],c.tg[1]):-1;if(i>=0)r27Quarry(c.tg[0]|0,c.tg[1]|0,'P','pit');r27StartCarry(c,p,'ore',amt,id)}}}
+  if(c.w27)r27Work(c,p);else if(c.b27&&a!=='mine'&&c.b27.a>0){const B=c.b27;c.b27=null;const[x,y]=r27Pos(c,p);r27Drop(x,y,'ore',B.a,B.id,'P')}}catch(e){r27Err('do',e)}}}
+{const _th=lifeThink;lifeThink=function(c,p){try{if(S&&S.lv9&&c.w27&&c.w27.m==='carry'&&c.lt<=S.clock){if(S.clock-c.w27.t0<150)c.lt=S.clock+3;else r27DropCarry(c,p)}}catch(e){r27Err('think',e)}return _th.apply(this,arguments)}}
+{const _rd=rzDo;rzDo=function(a){const R=S.rc;if(!R||!S.lv9)return _rd.apply(this,arguments);const M=R.mat,ac=a.act,w0=M.wood||0,s0=M.stone||0;const H=R.H,f0=H?H.fm:0;
+ const r=_rd.apply(this,arguments);try{if(ac==='wood'&&(M.wood||0)>w0)M.wood=w0;if(ac==='stone'&&(M.stone||0)>s0)M.stone=s0;
+  const id=R.cv26id||'c0',y=r27Y(id,R);if(ac==='fish'&&H&&H.fm>f0){const d=H.fm-f0;H.fm=f0+d*(.4+.6*y.Fi);y.Fi=Math.max(0,y.Fi-d/(30+((R.env&&R.env.water)||0)*2))}if(ac==='forage')y.B=Math.max(0,y.B-.0015);
+  r27RzStep(a,R,ac)}catch(e){r27Err('rzdo',e)}return r}}
+{const _hm=rzMineDo;rzMineDo=function(a){const R=S.rc;if(!R||!S.lv9)return _hm.apply(this,arguments);const M=R.mat,snap={};for(const k in M)snap[k]=M[k];const r=_hm.apply(this,arguments);
+ try{let got=0;for(const k in M){const d=(M[k]||0)-(snap[k]||0);if(d>0&&typeof RESI!=='undefined'&&RESI[k]&&k!=='stone'){M[k]-=d;got+=d;(a.b27||(a.b27={}))[k]=((a.b27&&a.b27[k])||0)+d}}
+  if(got>0){let s=0;for(const k in a.b27)s+=a.b27[k];if(s>=R27.K.orebask&&!a.w27){const id=R.cv26id||'c0',y=r27Y(id,R),d=r27Dist(y.Q)*.8;const k=Object.keys(a.b27).sort((p,q)=>a.b27[q]-a.b27[p])[0];a.w27={k,amt:s,eta:S.clock+d*3/.95+2};a.b27=null;rzEx(a,'haul')}}}catch(e){r27Err('rzmine',e)}return r}}
+{const _hu=rzHuntEnd;rzHuntEnd=function(){const R=S.rc;if(!R||!S.lv9||!R.H)return _hu.apply(this,arguments);const f0=R.H.fm;const r=_hu.apply(this,arguments);try{const d=R.H.fm-f0;if(d>0){const y=r27Y(R.cv26id||'c0',R);R.H.fm=f0+d*(.5+.5*y.G);y.G=Math.max(0,y.G-d/(60+(R.herb||0)*12))}}catch(e){r27Err('hunt',e)}return r}}
+{const _wi=rzWith;rzWith=function(fn){const R=S.rc;if(!R||!S.lv9)return _wi.apply(this,arguments);R27.cur=R;try{return _wi.apply(this,arguments)}finally{R27.cur=null}}}
+{const _fr=lifeFoodRate;lifeFoodRate=function(){const v=_fr.apply(this,arguments);try{if(R27.cur&&S.r27){const y=S.r27.y[R27.cur.cv26id||'c0'];if(y)return v*(.75+.25*y.B)}}catch(e){}return v}}
+{const _es=ecoShift;ecoShift=function(dx,dy){const r=_es.apply(this,arguments);try{r27Shift(dx,dy)}catch(e){r27Err('shift',e)}return r}}
+{const _eo=ecoObjs;ecoObjs=function(objs,vis){_eo.apply(this,arguments);try{r27Objs(objs,vis)}catch(e){r27Err('objs',e)}}}
+if(typeof cvObjs==='function'){const _co=cvObjs;cvObjs=function(objs,vis){_co.apply(this,arguments);try{r27CityPiles(objs)}catch(e){r27Err('cobjs',e)}}}
+if(typeof cvStep==='function'){const _cs=cvStep;cvStep=function(c,L,V,dt){_cs.apply(this,arguments);try{for(const v of V.list){if(v.st==='haul'&&v.carry>0){if(!v.l27){const ac=v.act;if(ac==='wood'){let best=null,bd=2.2;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const x=Math.floor(v.x)+dx,y=Math.floor(v.y)+dy,i=tIdx(x,y);if(i>=0&&MAP.T[i]===3){const d=Math.hypot(x+.5-v.x,y+.5-v.y);if(d<bd){bd=d;best=[x,y]}}}if(best)r27Fell(best[0],best[1],c.id,true);v.l27='log'}else if(ac==='stone'){const x=Math.floor(v.x),y=Math.floor(v.y);for(const[dx,dy]of[[0,0]].concat(DIRS)){const i=tIdx(x+dx,y+dy);if(i>=0&&MAP.T[i]===2){r27Quarry(x+dx,y+dy,c.id);break}}v.l27='stone'}else if(ac==='mine'||ac==='prospect')v.l27='ore';else if(ac==='forage'||ac==='fiber'||ac==='hunt'||ac==='fish'||ac==='clay')v.l27=null}}else v.l27=null}}catch(e){r27Err('cvstep',e)}}}
+{const _ad=a17Draw;a17Draw=function(p,c){const r=_ad.apply(this,arguments);try{if(r&&S&&S.lv9&&(p.l27||(c&&c.w27&&c.w27.m==='carry')))r27Prop(p,c)}catch(e){r27Err('prop',e)}return r}}
+{const _wu=worldUpdate;worldUpdate=function(dt){const r=_wu.apply(this,arguments);try{if(S&&S.lv9&&!S.dead){const R=r27S();R.t=(R.t||0)+Math.min(dt,30);if(R.t>=3){r27Regrow(R.t);r27Stumps();R.t=0}}}catch(e){r27Err('tick',e)}return r}}
+
+/* ================= v27 data: real-animal roster, domestication, breeds, husbandry ideas ================= */
+// Species line: key|Name|emoji|group|cls|art template|shoulder m|kg|diet|tamability(0-1)|danger(0-1)|uses|planet biomes|real colour,toon colour,belly|flags
+// groups: mam bird fish rept amph ins inv ; uses: fd food, hd hides, fu fur, bn bone/antler tools, ft feathers, iv ivory, oi oil/blubber, md medicine, lb labour, rd riding,
+//  pk pack, cp companionship, rl religion/totem, wl wool, mk milk, eg eggs, hn honey, sk silk, ml messages, hu hunting partner, gd guard, dg dung fuel, wr war, dy dye, sh shell/money, vm vermin control
+const FA27_RAW=[
+// ---- wild ancestors of working animals & livestock
+'aurochs|Aurochs|🐂|mam|herb|bison|1.75|1000|graze|.15|.45|fd,hd,bn,rl,lb,mk|TEMP1,GRASS.7,MED.6,WET.3|#2e2018,#5a3a22,#4a3424|horns,L1.1,H.9',
+'wildass|African wild ass|🫏|mam|herb|horse|1.25|250|graze|.45|.1|fd,hd,pk,lb,mk|DESERT1,SAV.6,COLD.5,MED.3|#9a8a7a,#c0b0a0,#e8e0d8|mane#3a3028,ears',
+'wbuffalo|Wild water buffalo|🐃|mam|herb|bison|1.7|900|graze|.3|.45|fd,hd,lb,mk,dg|WET1,RAIN.6,MANG.6,RIVER.5,SAV.3|#2a2a2a,#4a4a52,#3a3a3a|horns,swim',
+'guanaco|Guanaco|🦙|mam|herb|camel|1.15|120|graze|.45|.05|fd,hd,wl,pk,dg|ALP1,COLD.8,DESERT.5,GRASS.3|#b07a48,#d89a5a,#f0e0c8|nohump,H.8,L.9',
+'vicuna|Vicuña|🦙|mam|herb|camel|.9|50|graze|.4|.03|fd,wl,hd|ALP1,COLD.4|#c89a60,#e8b878,#fff4e0|nohump,H.7,L.85',
+'wyak|Wild yak|🐃|mam|herb|bison|1.9|900|graze|.3|.4|fd,hd,wl,mk,pk,dg,lb|ALP1,COLD.8,TUNDRA.4|#1e1a18,#3a3230,#2a2420|horns,wool,cold',
+'dromedary|Dromedary camel|🐪|mam|herb|camel|2.0|500|browse|.35|.1|fd,hd,mk,pk,rd,dg,wl|DESERT1,SAV.3,BEACH.3|#c8a06a,#e8c07a,#d8b88a|hump1,dry',
+'wildcat|African wildcat|🐈|mam|pred|cat|.35|5|meat|.5|.04|vm,cp,fu,rl|SAV1,MED.9,DESERT.7,GRASS.7,TEMP.5|#a89070,#c8a878,#e8dcc8|tail1,stripe,H.9',
+'junglefowl|Red junglefowl|🐓|bird|herb|fowl|.45|1.2|omni|.6|0|fd,eg,ft,rl|RAIN1,MANG.7,TEMP.25|#b0401e,#ff5a2a,#3a2a1a|comb',
+'wildturkey|Wild turkey|🦃|bird|herb|fowl|1.0|8|omni|.5|.02|fd,eg,ft|TEMP1,GRASS.5,TAIGA.3|#3a2a20,#6a4a30,#2a2018|wattle,fan',
+'mallard|Mallard (wild duck)|🦆|bird|herb|fowl|.4|1.2|omni|.55|0|fd,eg,ft|LAKE1,RIVER.9,WET1,TEMP.3|#5a4a38,#3aa060,#c8b898|duckbill,amph',
+'greylag|Greylag goose|🪿|bird|herb|fowl|.75|3.5|graze|.55|.03|fd,eg,ft,gd|LAKE1,WET.9,RIVER.6,TEMP.3,TUNDRA.4|#8a8478,#c0bab0,#e8e4dc|duckbill,amph,neck',
+// ---- domestic forms (born in captivity; never spawn wild)
+'dog|Dog|🐕|mam|pred|wolf|.55|25|omni|1|.05|hu,gd,cp,pk,lb,vm|_|#8a6a48,#c8945a,#e8d8c0|tail1,dom',
+'cat|Cat|🐈|mam|pred|cat|.25|4|meat|1|.01|vm,cp,rl|_|#8a7a6a,#c8a07a,#f0e8e0|tail1,dom',
+'cattle|Cattle|🐄|mam|herb|bison|1.35|600|graze|1|.15|fd,mk,hd,lb,dg,bn,rl|_|#6a4a30,#a0703a,#e8dcc8|horns,dom,spotw',
+'pig|Pig|🐖|mam|herb|boar|.75|120|omni|1|.08|fd,hd,vm|_|#d8a090,#ffb0a0,#e8b0a0|dom,pig',
+'donkey|Donkey|🫏|mam|herb|horse|1.15|200|graze|1|.05|pk,lb,rd,mk|_|#7a6e64,#9a8e84,#d8d0c8|mane#3a3028,dom,ears',
+'llama|Llama|🦙|mam|herb|camel|1.15|140|graze|1|.04|pk,wl,fd,dg,hd|_|#e8dcc8,#fff4e0,#d8c8b0|nohump,dom,H.85',
+'alpaca|Alpaca|🦙|mam|herb|camel|.9|65|graze|1|.02|wl,fd|_|#d8b890,#f0d0a0,#f8ecd8|nohump,wool,dom,H.75,L.8',
+'chicken|Chicken|🐔|bird|herb|fowl|.4|2|omni|1|0|eg,fd,ft,rl|_|#c8a070,#fff0d0,#e8d8b8|comb,dom',
+'goose|Domestic goose|🪿|bird|herb|fowl|.8|5|graze|1|.03|eg,fd,ft,gd|_|#e8e4dc,#ffffff,#f0f0e8|duckbill,neck,dom',
+'turkey|Domestic turkey|🦃|bird|herb|fowl|1.0|10|omni|1|.02|fd,eg,ft|_|#4a3a30,#7a5a3a,#3a2a20|wattle,fan,dom',
+'guineapig|Guinea pig|🐹|mam|herb|rab|.12|1|graze|1|0|fd,cp,rl|_|#b0703a,#d89a5a,#f0e0c8|noears,dom',
+// ---- big & small game, megafauna
+'moose|Moose|🫎|mam|herb|deer|1.9|500|browse|.1|.4|fd,hd,bn|TAIGA1,TUNDRA.5,WET.6,TEMP.2|#3a2a1e,#5a4030,#4a3a2a|palm,L1.15,H1.1,swim,cold',
+'elk|Red deer / wapiti|🦌|mam|herb|deer|1.4|300|browse|.15|.15|fd,hd,bn,rl|TEMP1,TAIGA.7,GRASS.5,ALP.3|#8a5a34,#b0703a,#e8d8c0|ant2',
+'roedeer|Roe deer|🦌|mam|herb|deer|.7|25|browse|.2|0|fd,hd,bn|TEMP1,MED.5,TAIGA.4|#a06a3a,#c88a4e,#f0e0c8|ant1,H.8',
+'irishelk|Giant deer (Megaloceros)|🦌|mam|herb|deer|2.1|600|browse|.05|.3|fd,hd,bn,rl|TEMP.6,TUNDRA.6,COLD.4|#7a5434,#a06a3a,#e0d0b0|palm,L1.1',
+'muskox|Muskox|🐂|mam|herb|bison|1.4|350|graze|.1|.35|fd,wl,hd,bn|TUNDRA1,ICE.4|#2a2018,#4a3a2a,#3a2a20|horns,wool,cold',
+'woollyrhino|Woolly rhinoceros|🦏|mam|herb|bison|1.8|2000|graze|0|.6|fd,hd,bn,rl|TUNDRA1,COLD.6|#6a5038,#8a6a48,#5a4430|horn,wool,cold',
+'ibex|Alpine ibex|🐐|mam|herb|goat|.9|90|browse|.25|.05|fd,hd,bn,md|ALP1|#8a7a64,#b0a080,#d8ccb8|climb,ibex',
+'bighorn|Bighorn sheep|🐏|mam|herb|sheep|1.0|100|graze|.25|.08|fd,hd,bn|ALP1,DESERT.3,COLD.3|#8a6a48,#b08a5a,#f0e8d8|climb,nowool',
+'chamois|Chamois|🐐|mam|herb|goat|.8|40|browse|.2|0|fd,hd|ALP1|#6a4a30,#8a6040,#e8dcc8|climb',
+'wildebeest|Blue wildebeest|🐃|mam|herb|bison|1.3|250|graze|.1|.15|fd,hd|SAV1,GRASS.3|#4a4a4e,#6a6a70,#3a3a40|horns,mig',
+'capebuffalo|African buffalo|🐃|mam|herb|bison|1.5|750|graze|0|.65|fd,hd,bn,rl|SAV1,WET.5|#1e1a18,#3a3230,#2a2420|horns',
+'giraffe|Giraffe|🦒|mam|herb|camel|3.3|1200|browse|.05|.15|fd,hd,rl|SAV1|#c89040,#f0b450,#f8ecd0|nohump,giraffe,spot',
+'hippo|Hippopotamus|🦛|mam|herb|boar|1.5|1800|graze|0|.8|fd,iv,hd|WET1,RIVER1,LAKE.8,SAV.3|#6a5a5a,#8a7a8a,#c8a0a0|amph,W1.4,H1.2',
+'rhino|Black rhinoceros|🦏|mam|herb|bison|1.6|1300|browse|0|.7|hd,md,rl|SAV1,DESERT.2|#6a6460,#8a8480,#5a5450|horn,nohair',
+'warthog|Warthog|🐗|mam|herb|boar|.7|90|omni|.15|.2|fd,hd,iv|SAV1|#5a4a40,#7a6454,#6a5848|',
+'impala|Impala|🦌|mam|herb|deer|.9|60|graze|.1|0|fd,hd,bn|SAV1|#b0703a,#d88a4a,#fff0dc|ant1',
+'oryx|Arabian oryx|🦌|mam|herb|deer|1.0|70|graze|.15|.15|fd,hd,bn,rl|DESERT1,SAV.4|#e8e0d0,#ffffff,#f8f4ec|oryx,dry',
+'pronghorn|Pronghorn|🦌|mam|herb|deer|.9|50|graze|.1|0|fd,hd|GRASS1,DESERT.4,COLD.3|#c08a50,#e0a868,#fff6e8|ant1',
+'saiga|Saiga antelope|🦌|mam|herb|deer|.75|40|graze|.1|0|fd,hd,md|COLD1,GRASS.6|#c8b090,#e8d0a8,#f8f0e0|ant1,mig',
+'kangaroo|Red kangaroo|🦘|mam|herb|rab|1.4|85|graze|.1|.1|fd,hd|SAV.8,GRASS.6,DESERT.6|#b0603a,#d8804a,#e8d0b8|roo',
+'wombat|Wombat|🐻|mam|herb|bear|.4|30|graze|.2|.05|fd,hd|TEMP.5,GRASS.3|#6a5a48,#8a7a64,#7a6a58|H.8',
+'tapir|Tapir|🐗|mam|herb|boar|1.0|250|browse|.2|.05|fd,hd|RAIN1,WET.5|#2a2a30,#4a4a52,#e8e8e8|',
+'capybara|Capybara|🐹|mam|herb|boar|.6|50|graze|.4|0|fd,hd|WET1,RAIN.6,RIVER.6|#8a5a34,#b0703a,#a0683a|amph',
+'peccary|Collared peccary|🐗|mam|herb|boar|.5|25|omni|.25|.15|fd,hd|RAIN.8,SAV.6,DESERT.4|#4a4038,#6a5a50,#5a5048|',
+'hyena|Spotted hyena|🐺|mam|pred|wolf|.85|60|meat|.05|.4|hd,md,rl|SAV1,DESERT.3|#a08a6a,#c8aa7a,#d8c8a8|spot',
+'cheetah|Cheetah|🐆|mam|pred|cat|.8|50|meat|.25|.2|fu,hu,rl|SAV1,DESERT.3|#d8a850,#f8c860,#fff4dc|spot,L1.2',
+'leopard|Leopard|🐆|mam|pred|cat|.7|60|meat|.02|.55|fu,rl|SAV1,RAIN.7,TEMP.2|#c89040,#f4b440,#fff0d0|spot',
+'snowleopard|Snow leopard|🐆|mam|pred|cat|.6|45|meat|0|.4|fu,rl|ALP1,COLD.4|#c8c4b8,#e8e4dc,#f8f8f4|spot,cold',
+'cougar|Cougar|🐆|mam|pred|cat|.7|65|meat|0|.45|fu,rl|TEMP1,ALP.6,MED.6,RAIN.3|#b08a5a,#d8a868,#f0e4d0|',
+'lynx|Eurasian lynx|🐈|mam|pred|cat|.65|25|meat|.05|.2|fu|TAIGA1,TEMP.4,ALP.4|#a08a70,#c8a888,#f0e8dc|spot,cold',
+'jackal|Golden jackal|🐺|mam|pred|wolf|.45|10|omni|.3|.08|hd,rl|SAV1,DESERT.8,MED.7|#c09a60,#e0b878,#f0e4cc|tail1',
+'coyote|Coyote|🐺|mam|pred|wolf|.6|14|omni|.15|.1|fu,rl|GRASS1,TEMP.7,DESERT.6|#a08a6a,#c8aa84,#e8dcc8|tail1',
+'dhole|Dhole|🐺|mam|pred|wolf|.5|15|meat|.05|.3|fu|RAIN1,TEMP.5,ALP.3|#b0502a,#d86a3a,#f0d8c0|tail1',
+'wilddog|African wild dog|🐺|mam|pred|wolf|.7|25|meat|.02|.35|fu|SAV1|#5a4a3a,#8a6a4a,#e8d8b8|spot,tail1,ears',
+'arcticfox|Arctic fox|🦊|mam|pred|fox|.3|4|omni|.2|.02|fu|TUNDRA1,ICE.7|#e8e8e4,#ffffff,#ffffff|tail2,cold',
+'badger|European badger|🦡|mam|pred|bear|.3|12|omni|.1|.1|fu,md|TEMP1,MED.5|#6a6a6a,#8a8a8a,#2a2a2a|badger,H.7',
+'wolverine|Wolverine|🦡|mam|pred|bear|.4|15|meat|0|.3|fu|TAIGA1,TUNDRA.6|#3a2a20,#5a4030,#6a5040|cold',
+'otter|Eurasian otter|🦦|mam|pred|seal|.3|9|fish|.3|.05|fu|RIVER1,LAKE.9,WET.5|#5a3a24,#7a5030,#c0a080|amph,swim,tail3',
+'beaver|Beaver|🦫|mam|herb|rab|.35|25|browse|.15|.03|fu,fd,md|RIVER1,LAKE.8,TAIGA.5,TEMP.4|#6a4024,#8a5430,#7a5030|amph,swim,noears',
+'raccoon|Raccoon|🦝|mam|pred|fox|.3|8|omni|.3|.03|fu|TEMP1,WET.5|#7a7470,#a09a94,#c8c4c0|tail2',
+'skunk|Striped skunk|🦨|mam|pred|fox|.2|3|omni|.2|.05|fu|TEMP.8,GRASS.6|#1e1e22,#2a2a30,#f0f0f0|tail2,skunk',
+'porcupine|Crested porcupine|🦔|mam|herb|boar|.3|18|browse|.15|.1|fd,md,rl|SAV.7,MED.6,DESERT.3|#3a3028,#5a4a3c,#6a5a4c|quill',
+'hedgehog|Hedgehog|🦔|mam|pred|rab|.12|1|insect|.3|0|fd,md|TEMP1,MED.7|#7a6a58,#a08a70,#c8b8a0|quill,noears',
+'squirrel|Red squirrel|🐿️|mam|herb|rab|.15|.3|omni|.2|0|fu,fd|TEMP1,TAIGA1|#b0502a,#d86a3a,#f0e0c8|tail2,climb',
+'marmot|Alpine marmot|🐹|mam|herb|rab|.25|6|graze|.15|0|fd,fu,oi,md|ALP1,COLD.5|#8a6a48,#b08a5a,#c8a880|noears',
+'hare|Mountain hare|🐇|mam|herb|rab|.3|3|graze|.05|0|fd,fu|TUNDRA1,TAIGA.6,ALP.5,GRASS.4|#c8c0b0,#e8e0d0,#f8f4ec|',
+'panda|Giant panda|🐼|mam|herb|bear|.8|110|browse|0|.2|fu,rl|TEMP.4,ALP.2|#f0f0ec,#ffffff,#1e1e1e|panda',
+'blackbear|Asian black bear|🐻|mam|pred|bear|.9|150|omni|.02|.45|fu,md,fd|TEMP.8,RAIN.5,TAIGA.4|#1e1a18,#2e2a28,#e8e0d0|',
+'slothbear|Sloth bear|🐻|mam|pred|bear|.8|110|insect|.05|.4|fu|RAIN.8,SAV.5|#2a2420,#3a342e,#d8d0c0|',
+'gorilla|Western gorilla|🦍|mam|herb|monk|1.5|160|browse|0|.3|rl|RAIN1|#2a2a2e,#3a3a42,#5a5a62|ape,W1.4,H1.4',
+'chimp|Chimpanzee|🐒|mam|herb|monk|1.0|50|omni|.05|.3|rl|RAIN1,SAV.3|#2a2420,#3a342e,#c8a888|ape',
+'orangutan|Orangutan|🦧|mam|herb|monk|1.1|75|browse|.05|.1|rl|RAIN1,MANG.4|#a0502a,#c86a3a,#d8a070|ape,climb',
+'baboon|Olive baboon|🐒|mam|herb|monk|.7|25|omni|.1|.2|rl|SAV1,ALP.3|#7a6a4a,#a08a60,#c8b08a|tail1',
+'macaque|Rhesus macaque|🐒|mam|herb|monk|.5|8|omni|.15|.08|rl|TEMP.6,RAIN.6,ALP.3|#a08a6a,#c8aa84,#e0c8a8|tail1',
+'lemur|Ring-tailed lemur|🐒|mam|herb|monk|.35|2.5|omni|.1|0|rl|RAIN.6,SAV.3|#8a8a8e,#b0b0b8,#f0f0f0|tail2',
+'sloth|Three-toed sloth|🦥|mam|herb|monk|.5|5|browse|.1|0|md|RAIN1|#8a7a64,#a8987e,#c8b8a0|climb,slow',
+'armadillo|Nine-banded armadillo|🐾|mam|herb|boar|.25|6|insect|.1|0|fd,sh,rl|SAV.7,RAIN.6,GRASS.4|#a0907a,#c8b49a,#d8c8b0|armor',
+'anteater|Giant anteater|🐾|mam|herb|boar|.9|35|insect|.05|.2|fd|SAV.8,RAIN.6|#5a4a3a,#7a6450,#2a2420|snout,tail2',
+'pangolin|Pangolin|🐾|mam|herb|croc|.3|10|insect|.1|0|md,rl|SAV.7,RAIN.7|#8a7050,#b08a60,#c8a880|armor',
+'bat|Fruit bats|🦇|mam|flock||.1|.5|omni|0|.02|fd,dg,md|RAIN1,SAV.6,TEMP.5,MED.5|#2a2420,#4a3a30,#2a2420|bat',
+'walrus|Walrus|🦭|mam|herb|seal|1.2|1200|fish|0|.35|iv,oi,hd,fd|ICE1,TUNDRA.5|#8a6a54,#b08a70,#a07a60|tusk,amph,cold,W1.3',
+'sealion|Sea lion|🦭|mam|herb|seal|.9|300|fish|.25|.15|fd,oi,hd|BEACH1,OCEAN.4,TEMP.2|#6a4a30,#8a6040,#a07a58|amph',
+'asianelephant|Asian elephant|🐘|mam|herb|mam|2.7|4000|browse|.25|.5|lb,rd,wr,iv,rl,pk|RAIN1,TEMP.3,WET.4|#7a7470,#a09ab0,#6a6460|swim',
+'meerkat|Meerkat|🐾|mam|pred|rab|.3|.8|insect|.3|0|cp|DESERT1,SAV.6|#c8a878,#e8c890,#e8dcc8|noears,tail1',
+'mongoose|Indian mongoose|🐾|mam|pred|fox|.2|1.5|meat|.35|.03|vm,cp|SAV.7,RAIN.5,TEMP.3|#8a7a64,#b0a080,#c8bca8|tail1',
+// ---- birds that walk
+'ostrich|Common ostrich|🪶|bird|herb|fowl|2.4|110|omni|.2|.25|fd,eg,ft,hd|SAV1,DESERT.6|#2a2420,#3a3430,#f0ece4|ratite',
+'emu|Emu|🪶|bird|herb|fowl|1.8|40|omni|.2|.15|fd,eg,ft,oi|SAV.7,GRASS.6,DESERT.5|#5a4a3a,#7a6450,#6a5848|ratite',
+'cassowary|Southern cassowary|🪶|bird|herb|fowl|1.6|50|omni|.05|.5|fd,ft,rl|RAIN1|#1a1a22,#2a2a3a,#3a5ab0|ratite,casque',
+'peafowl|Indian peafowl|🦚|bird|herb|fowl|1.0|5|omni|.4|0|ft,rl,fd|RAIN.7,TEMP.4,SAV.3|#1e5aa0,#2a80e0,#2a6a5a|fan,peacock',
+'pheasant|Common pheasant|🐦|bird|herb|fowl|.6|1.3|omni|.3|0|fd,ft|TEMP1,GRASS.5|#a05a2a,#d0703a,#3a5a3a|tail',
+'quail|Common quail|🐦|bird|herb|fowl|.18|.1|seed|.4|0|fd,eg|GRASS1,MED.6,TEMP.4|#8a7050,#b08a60,#c8b090|',
+'grouse|Capercaillie|🐦|bird|herb|fowl|.8|4|browse|.1|0|fd,ft|TAIGA1,ALP.4|#2a2a2e,#3a3a42,#3a2a20|tail',
+// ---- birds of the air (flocks)
+'falcon|Peregrine falcon|🦅|bird|flock||.4|1|meat|.3|0|hu,ft,rl|ALP1,BEACH.6,GRASS.5,TEMP.4,TUNDRA.4|#4a4a58,#5a5a7a,#e8e0d0|raptor,few',
+'hawk|Northern goshawk|🦅|bird|flock||.55|1.2|meat|.25|0|hu,ft|TAIGA1,TEMP.7|#5a5a62,#7a7a8a,#e8e0d0|raptor,few',
+'owl|Eurasian eagle-owl|🦉|bird|flock||.7|3|meat|.1|0|ft,rl,vm|TEMP1,TAIGA.8,ALP.5,MED.5|#7a5a3a,#a07a4a,#d8c0a0|raptor,few,night',
+'pigeon|Rock dove|🕊️|bird|flock||.3|.35|seed|.6|0|ml,fd,dg,rl|MED1,ALP.6,BEACH.5,DESERT.4,TEMP.3|#7a7a88,#9a9ab0,#c8c8d0|',
+'cormorant|Great cormorant|🐦‍⬛|bird|flock||.9|2.5|fish|.4|0|hu,fd,dg|BEACH1,LAKE.9,RIVER.7,WET.6|#1a1a1e,#2a2a3a,#3a3a3a|',
+'heron|Grey heron|🐦|bird|flock||1.0|1.5|fish|.05|0|ft,fd|WET1,RIVER.8,LAKE.8|#8a8a90,#b0b0b8,#e8e8e8|few',
+'stork|White stork|🐦|bird|flock||1.1|3.5|meat|.05|0|rl,fd|WET.8,GRASS.6,TEMP.5,SAV.4|#f0f0ec,#ffffff,#1a1a1a|few,mig',
+'crane|Common crane|🐦|bird|flock||1.2|5|omni|.05|0|rl,fd,ft|WET1,GRASS.6,TUNDRA.4|#8a8a90,#b0b0b8,#e8e8e8|mig',
+'pelican|Great white pelican|🐦|bird|flock||1.5|10|fish|.05|0|fd,oi,ft|LAKE1,WET.8,BEACH.6,MANG.5|#f0ece4,#ffffff,#f8d8a0|',
+'gull|Herring gull|🐦|bird|flock||.6|1|omni|0|0|eg,fd|BEACH1,OCEAN.6,LAKE.4|#e8e8e8,#ffffff,#8a8a90|',
+'albatross|Wandering albatross|🐦|bird|flock||.9|9|fish|0|0|rl,ft|OCEAN1,DEEP.6|#f4f4f0,#ffffff,#3a3a3a|few,sea',
+'swan|Mute swan|🦢|bird|flock||1.3|11|graze|.15|.05|ft,fd,rl|LAKE1,RIVER.6,WET.6|#f8f8f4,#ffffff,#f0a030|few',
+'goosewild|Snow geese|🪿|bird|flock||.7|2.5|graze|0|0|fd,ft,eg|TUNDRA1,WET.7,LAKE.6|#f0f0ec,#ffffff,#1a1a1a|mig',
+'flamingo|Greater flamingo|🦩|bird|flock||1.3|3.5|filter|0|0|ft,fd,rl|WET1,LAKE.7,MANG.6,BEACH.5|#f0a0a0,#ff8aa0,#f0c0c0|',
+'kingfisher|Common kingfisher|🐦|bird|flock||.16|.04|fish|0|0|ft,rl|RIVER1,LAKE.7,WET.6|#2a80c0,#3aa0ff,#e08030|few',
+'hummingbird|Ruby-throated hummingbird|🐦|bird|flock||.08|.003|nectar|0|0|ft,rl|RAIN1,TEMP.4,MED.3|#2a8a4a,#3ac06a,#e0e0e0|few',
+'condor|Andean condor|🦅|bird|flock||1.2|12|carrion|0|0|rl,ft|ALP1,COLD.4|#1a1a1e,#2a2a3a,#f0f0f0|few,raptor',
+'puffin|Atlantic puffin|🐦|bird|flock||.3|.5|fish|0|0|fd,eg,ft|BEACH1,ICE.4,TUNDRA.4|#1a1a1e,#2a2a3a,#f08030|',
+'swallow|Barn swallow|🐦|bird|flock||.1|.02|insect|0|0|rl,vm|GRASS1,TEMP.8,MED.7,SAV.5|#2a3a6a,#3a5aa0,#e8c8a0|mig',
+'woodpecker|Great spotted woodpecker|🐦|bird|flock||.2|.08|insect|0|0|rl,ft|TEMP1,TAIGA.8|#1a1a1e,#2a2a3a,#e03030|few',
+'raven|Common raven|🐦‍⬛|bird|flock||.6|1.2|carrion|.2|0|rl,ml|TAIGA1,TUNDRA.8,ALP.7,TEMP.5|#141418,#1e1e28,#141418|few',
+// ---- fish & sea creatures (schools)
+'salmon|Atlantic salmon|🐟|fish|school||.3|5|fish|0|0|fd,oi,rl|RIVER1,OCEAN.4,LAKE.4|#9aa8b0,#c0d0e0,#e8e8e8|cold',
+'trout|Brown trout|🐟|fish|school||.2|2|insect|0|0|fd|RIVER1,LAKE.8|#8a7a50,#b0a070,#e8e0c8|',
+'carp|Common carp|🐟|fish|school||.25|5|omni|.4|0|fd,rl|LAKE1,RIVER.8,WET.6|#b09040,#e0b850,#f0e0b0|',
+'catfish|Wels catfish|🐟|fish|school||.4|40|meat|0|.05|fd,oi|RIVER1,LAKE.7,WET.6|#3a3a30,#5a5a48,#c8c0a8|',
+'pike|Northern pike|🐟|fish|school||.25|7|fish|0|.02|fd|LAKE1,RIVER.7,TAIGA.3|#5a6a3a,#7a9050,#e8e0c0|cold',
+'eel|European eel|🐟|fish|school||.1|2|meat|0|0|fd,oi|RIVER1,OCEAN.5,WET.5|#3a3a28,#5a5a3a,#c8c0a0|',
+'sturgeon|Beluga sturgeon|🐟|fish|school||.6|250|fish|0|0|fd,eg,oi|RIVER1,OCEAN.3,COLD.2|#6a7078,#8a90a0,#d8d8e0|cold',
+'tuna|Bluefin tuna|🐟|fish|school||.8|250|fish|0|0|fd,oi|OCEAN1,DEEP.6|#2a3a5a,#3a5a90,#d8e0e8|',
+'cod|Atlantic cod|🐟|fish|school||.3|10|fish|0|0|fd,oi|OCEAN1,ICE.4|#8a8060,#b0a880,#e8e4d8|cold',
+'herring|Atlantic herring|🐟|fish|school||.06|.3|plankton|0|0|fd,oi|OCEAN1|#8a98a8,#b0c0d0,#e8f0f8|',
+'sardine|Sardine|🐟|fish|school||.05|.1|plankton|0|0|fd,oi|OCEAN1,CORAL.5|#7a90a8,#a0b8d0,#e8f0f8|warm',
+'tilapia|Nile tilapia|🐟|fish|school||.12|2|omni|.3|0|fd|RIVER1,LAKE1,WET.6|#7a8070,#a0a890,#d8d8c8|warm',
+'piranha|Red-bellied piranha|🐟|fish|school||.1|1|meat|0|.15|fd,rl|RIVER1,RAIN.3|#6a7078,#8a90a0,#e04030|warm',
+'swordfish|Swordfish|🐟|fish|school||.7|200|fish|0|.1|fd,oi|OCEAN1,DEEP.7|#3a4a6a,#4a6a9a,#d8d8e0|',
+'ray|Southern stingray|🐟|fish|school||.1|30|meat|0|.2|fd,md|CORAL1,OCEAN.5,BEACH.4|#8a7a60,#b0a080,#e8e0d0|warm',
+'greatwhite|Great white shark|🦈|fish|school||1.5|1000|meat|0|.7|fd,oi,iv,rl|OCEAN1,DEEP.5|#5a6470,#7a8aa0,#e8e8e8|shark',
+'hammerhead|Hammerhead shark|🦈|fish|school||1.2|300|meat|0|.4|fd,oi|CORAL1,OCEAN.6|#6a7078,#8a90a0,#e8e8e8|shark,warm',
+'whaleshark|Whale shark|🦈|fish|school||2|15000|plankton|0|0|fd,oi,rl|OCEAN1,CORAL.6|#3a4a5a,#4a6a8a,#e8e8e8|whale,warm',
+'bluewhale|Blue whale|🐋|mam|school||3.5|150000|plankton|0|.05|oi,bn,fd,rl|DEEP1,OCEAN.6|#4a5a70,#5a7aa0,#c8d0d8|whale',
+'humpback|Humpback whale|🐋|mam|school||3|30000|plankton|0|.05|oi,bn,fd,rl|OCEAN1,DEEP.6,CORAL.3|#2a3038,#3a4a5a,#e8e8e8|whale',
+'spermwhale|Sperm whale|🐋|mam|school||3|40000|meat|0|.2|oi,iv,bn,md|DEEP1,OCEAN.5|#3a3a40,#4a4a5a,#6a6a70|whale',
+'orca|Orca|🐋|mam|school||2|5000|meat|0|.3|oi,fd,rl|OCEAN1,ICE.6,DEEP.4|#141418,#1e1e28,#ffffff|whale',
+'narwhal|Narwhal|🐋|mam|school||1.5|1500|fish|0|.05|iv,oi,fd,rl|ICE1|#8a8a90,#b0b0b8,#e8e8e8|whale,cold',
+'dolphin|Bottlenose dolphin|🐬|mam|school||1|300|fish|.1|0|fd,oi,rl|OCEAN1,CORAL.7,BEACH.3|#6a7480,#8a9ab0,#e8e8e8|shark',
+'dugong|Dugong|🐋|mam|school||.8|400|graze|0|0|fd,oi,hd,md|CORAL1,MANG.7|#8a8078,#b0a8a0,#d8d0c8|whale,warm',
+'seaturtle|Green sea turtle|🐢|rept|school||.5|150|graze|0|0|fd,eg,sh,oi,rl|CORAL1,OCEAN.6,BEACH.5|#4a5a3a,#6a8a4a,#c8c090|shell,warm',
+'oyster|Oyster beds|🦪|inv|school||.05|.1|filter|0|0|fd,sh|BEACH1,MANG.7,CORAL.4|#8a8478,#b0aaa0,#e8e4dc|shellb',
+'mussel|Blue mussels|🦪|inv|school||.03|.05|filter|0|0|fd,sh,dy|BEACH1,OCEAN.3|#2a2a3a,#3a3a5a,#e8e4dc|shellb',
+'clam|Clam beds|🦪|inv|school||.05|.2|filter|0|0|fd,sh|BEACH1,CORAL.5|#c8b8a0,#e8d8c0,#f0e8d8|shellb',
+'crab|Shore crabs|🦀|inv|school||.08|.5|omni|0|0|fd,sh|BEACH1,MANG.8,CORAL.5|#a04a2a,#e0603a,#f0d0b0|shellb',
+'lobster|European lobster|🦞|inv|school||.1|2|omni|0|.02|fd|OCEAN1,BEACH.6|#2a3a5a,#e04030,#e8c0a0|shellb,cold',
+'shrimp|Shrimp|🦐|inv|school||.02|.02|plankton|0|0|fd|OCEAN1,MANG.8,CORAL.6|#e8a080,#ffb090,#f8e0d0|shellb',
+'octopus|Common octopus|🐙|inv|school||.3|5|meat|0|.02|fd,dy|CORAL1,OCEAN.6|#a05a3a,#e07a5a,#f0c0a0|shellb',
+'squid|Squid|🦑|inv|school||.3|3|meat|0|0|fd,dy|OCEAN1,DEEP.7|#c8a0a0,#f0c0c0,#f8e8e8|',
+'jellyfish|Moon jellyfish|🪼|inv|school||.2|.2|plankton|0|.1|fd,md|OCEAN1,CORAL.6|#c8d0e8,#e0e8ff,#ffffff|',
+'urchin|Sea urchin|🐚|inv|school||.05|.2|graze|0|.05|fd|CORAL1,BEACH.5,OCEAN.3|#3a2a4a,#6a4a8a,#2a2030|shellb',
+'murex|Murex snail|🐚|inv|school||.05|.1|meat|0|0|dy,fd,sh|BEACH.8,MED.4,CORAL.4|#c8a080,#e8c0a0,#f0e0d0|shellb,warm',
+'cowrie|Money cowrie|🐚|inv|school||.03|.05|graze|0|0|sh,rl|CORAL1,BEACH.5|#e8d8b0,#fff0c8,#f8f0e0|shellb,warm',
+'coral|Reef corals|🪸|inv|school||.5|1|filter|0|0|sh,md,rl|CORAL1|#d86a6a,#ff8a8a,#f8d0d0|shellb,warm',
+// ---- reptiles & amphibians
+'python|Burmese python|🐍|rept|pred|croc|.2|70|meat|.05|.35|hd,fd,rl|RAIN1,WET.6,MANG.5|#6a5a30,#8a7a40,#d8c890|snake,warm',
+'cobra|King cobra|🐍|rept|pred|croc|.25|6|meat|.05|.8|md,rl|RAIN1,SAV.5,TEMP.2|#3a3a20,#5a5a30,#d8c890|snake,hood,warm',
+'viper|Common adder|🐍|rept|pred|croc|.06|.2|meat|0|.4|md,rl|TEMP1,MED.7,TAIGA.4|#6a5a48,#8a7a60,#c8b8a0|snake',
+'rattlesnake|Western rattlesnake|🐍|rept|pred|croc|.08|2|meat|0|.55|md,rl,hd|DESERT1,GRASS.6,MED.5|#a08a60,#c8aa78,#e8d8b8|snake,warm',
+'anaconda|Green anaconda|🐍|rept|pred|croc|.3|100|meat|0|.45|hd,rl|WET1,RAIN.7,RIVER.6|#3a4a2a,#4a6a3a,#c8c080|snake,amph,warm',
+'tortoise|Leopard tortoise|🐢|rept|herb|croc|.4|20|graze|.4|0|fd,sh,rl|SAV1,DESERT.6,MED.4|#8a7a50,#b0a070,#c8b890|tortoise,slow,warm',
+'komodo|Komodo dragon|🦎|rept|pred|croc|.5|70|meat|0|.6|hd,rl|SAV.6,RAIN.6|#5a5a48,#7a7a60,#a0a080|tail3,warm',
+'iguana|Green iguana|🦎|rept|herb|croc|.2|5|browse|.3|0|fd,eg|RAIN1,MANG.6,SAV.3|#4a8a3a,#6ac04a,#c8e0a0|tail3,climb,warm',
+'alligator|American alligator|🐊|rept|pred|croc|.5|400|meat|0|.55|hd,fd,md|WET1,RIVER.8,LAKE.6|#2a3020,#3a4a2a,#c8c890|tail3,amph',
+'chameleon|Veiled chameleon|🦎|rept|herb|croc|.15|.15|insect|.2|0|rl,md|RAIN1,DESERT.2|#5aa03a,#7ad04a,#d0f0a0|tail3,climb,warm',
+'frog|Common frog|🐸|amph|herb|croc|.05|.03|insect|0|0|fd,md|WET1,TEMP.6,RIVER.6,LAKE.6,RAIN.6|#5a7a3a,#7ab04a,#e0e0a0|frog,amph',
+'toad|Common toad|🐸|amph|herb|croc|.06|.08|insect|0|.02|md,rl|TEMP1,GRASS.6,MED.6|#7a6a48,#a08a60,#d8c8a0|frog',
+'salamander|Fire salamander|🦎|amph|herb|croc|.05|.04|insect|0|.05|md,rl|TEMP1,TAIGA.3|#1a1a1e,#2a2a3a,#f0c020|tail3,amph,spot',
+'axolotl|Axolotl|🦎|amph|herb|croc|.04|.1|meat|.2|0|fd,md,rl|LAKE1|#d8a0a0,#ffb0c0,#f8d8d8|tail3,amph',
+'dartfrog|Poison dart frog|🐸|amph|herb|croc|.02|.01|insect|0|.4|wr,rl|RAIN1|#2a6ad0,#3a8aff,#1a1a2a|frog,warm',
+// ---- insects
+'honeybee|Western honey bee|🐝|ins|flock||.01|0|nectar|.4|.03|hn,md,rl|TEMP1,MED1,GRASS.7,SAV.6,RAIN.5|#c8a030,#ffc030,#2a2010|ins,few',
+'silkmoth|Wild silk moth|🦋|ins|flock||.01|0|browse|.3|0|sk|TEMP.6,RAIN.3|#e8e0d0,#fff8e8,#c8c0b0|ins,few',
+'locust|Desert locust|🦗|ins|flock||.01|0|graze|0|0|fd|DESERT1,SAV.8,GRASS.5|#a08a40,#c8b050,#e0d080|ins',
+'butterfly|Monarch butterfly|🦋|ins|flock||.01|0|nectar|0|0|rl|GRASS1,TEMP.8,MED.7|#e07020,#ff8a2a,#1a1a1a|ins,mig',
+'mosquito|Mosquitoes|🦟|ins|flock||.005|0|blood|0|.05|_|WET1,RAIN.8,MANG.8,TUNDRA.4|#3a3a30,#4a4a40,#2a2a20|ins',
+'termite|Termites|🐜|ins|flock||.005|0|browse|0|0|fd,rl|SAV1,RAIN.7|#c8a070,#e8c090,#f0e0c8|ins,ground',
+'ant|Wood ants|🐜|ins|flock||.005|0|omni|0|0|fd,md|TEMP1,TAIGA.8,RAIN.6,SAV.5|#5a2a1a,#7a3a2a,#3a1a10|ins,ground',
+'dragonfly|Emperor dragonfly|🪰|ins|flock||.02|0|insect|0|0|rl|WET1,LAKE.8,RIVER.7|#2a6a8a,#3aa0c0,#e8e8e8|ins',
+'cochineal|Cochineal insect|🪲|ins|flock||.003|0|browse|.3|0|dy|DESERT.8,MED.4|#8a2030,#c03040,#e8e0e0|ins,ground,few',
+'scarab|Sacred scarab|🪲|ins|flock||.01|0|dung|0|0|rl|DESERT1,SAV.6,MED.4|#2a2a3a,#3a3a5a,#2a2a2a|ins,ground,few'
+];
+const FA27_USE={fd:['🍖','food'],hd:['🟫','hides & leather'],fu:['🧥','fur'],bn:['🦴','bone & antler tools'],ft:['🪶','feathers'],iv:['🦷','ivory'],oi:['🛢️','oil & blubber'],md:['🌿','medicine'],lb:['💪','labour (draft)'],rd:['🐎','riding'],pk:['🎒','pack & caravans'],cp:['❤️','companionship'],rl:['🗿','religion & totem'],wl:['🧶','wool & fibre'],mk:['🥛','milk'],eg:['🥚','eggs'],hn:['🍯','honey & wax'],sk:['🧵','silk'],ml:['✉️','carrying messages'],hu:['🏹','hunting partner'],gd:['🛡️','guarding'],dg:['🔥','dung fuel'],wr:['⚔️','war'],dy:['🎨','dye'],sh:['🐚','shells, money & tools'],vm:['🐭','vermin control']};
+const FA27_GRP={mam:'Mammals',bird:'Birds',fish:'Fish',rept:'Reptiles',amph:'Amphibians',ins:'Insects',inv:'Shellfish & sea invertebrates'};
+// existing v6 species: real group, uses, kg, temperament (0 = cannot be tamed) and danger, so every species carries the same tags
+const FA27_OLD={rabbit:['mam','fd,fu,cp',2,.4],deer:['mam','fd,hd,bn,rl',80,.15],boar:['mam','fd,hd,bn',100,.35],sheep:['mam','fd,wl,mk,hd',60,.55],goat:['mam','fd,mk,hd',55,.55],bison:['mam','fd,hd,bn,rl,dg',700,.05],horse:['mam','fd,rd,lb,pk,wr,mk,hd',350,.3],camel:['mam','pk,rd,mk,wl,dg,fd',600,.35],reindeer:['mam','fd,hd,bn,mk,pk,rd,lb',120,.45],monkey:['mam','rl,fd',8,.1],wolf:['mam','fu,rl,hu,gd,cp',40,.45],fox:['mam','fu,rl',6,.15],bear:['mam','fu,fd,oi,md,rl',300,.02],lion:['mam','fu,rl',190,.02],tiger:['mam','fu,md,rl',220,0],croc:['rept','hd,fd,rl',400,0],eagle:['bird','ft,hu,rl',5,.2],song:['bird','rl,fd',.03,0],duck:['bird','fd,ft,eg',1.2,.5],crow:['bird','rl',.5,0],vulture:['bird','rl,ft',8,0],fish:['fish','fd,oi',2,0],polarbear:['mam','fu,fd,oi',450,0],seal:['mam','fd,oi,hd,fu',90,.15],penguin:['bird','fd,eg,oi',25,0],lizard:['rept','fd',.5,0],jaguar:['mam','fu,rl',90,0],zebra:['mam','fd,hd',350,.05],elephant:['mam','iv,lb,wr,rd,rl,fd',5000,.15],gazelle:['mam','fd,hd,bn',25,.1],parrot:['bird','ft,cp,rl',.4,.4],whale:['mam','oi,bn,fd,rl',40000,0],shark:['fish','fd,oi,iv',300,0]};
+// what the people can do with a tamed animal (wild key -> domestic form born in captivity, needed ideas, work, products, pen kind)
+const DOM27={
+ wolf:{to:'dog',tech:['dog'],young:1,work:['hunt','guard','herd','haul'],prod:[],pen:'kennel',inj:'wolf'},
+ wildcat:{to:'cat',tech:['catdom'],young:1,work:['vermin'],prod:[],pen:'none',inj:'cat'},
+ aurochs:{to:'cattle',tech:['husb'],work:['plow','haul'],prod:['milk','meat','hide','dung'],pen:'pen',inj:'boar'},
+ boar:{to:'pig',tech:['husb'],work:[],prod:['meat','hide'],pen:'sty',inj:'boar'},
+ sheep:{to:null,tech:['husb'],work:[],prod:['wool','milk','meat','hide'],pen:'pen',inj:'beast'},
+ goat:{to:null,tech:['husb'],work:[],prod:['milk','meat','hide'],pen:'pen',inj:'beast'},
+ horse:{to:null,tech:['husb'],work:['ride','haul','war'],prod:['milk','hide'],pen:'stable',inj:'beast'},
+ wildass:{to:'donkey',tech:['husb'],work:['pack','haul','ride'],prod:['milk'],pen:'stable',inj:'beast'},
+ camel:{to:null,tech:['husb'],work:['pack','ride','haul'],prod:['milk','wool','dung'],pen:'pen',inj:'beast'},dromedary:{to:null,tech:['husb'],work:['pack','ride','haul'],prod:['milk','dung'],pen:'pen',inj:'beast'},
+ guanaco:{to:'llama',tech:['husb'],work:['pack'],prod:['wool','meat','dung'],pen:'pen',inj:'beast'},vicuna:{to:'alpaca',tech:['husb'],work:[],prod:['wool'],pen:'pen',inj:'beast'},
+ wyak:{to:null,tech:['husb'],work:['pack','plow','haul'],prod:['milk','wool','dung'],pen:'pen',inj:'boar'},
+ wbuffalo:{to:null,tech:['husb'],work:['plow','haul'],prod:['milk','dung','hide'],pen:'pen',inj:'boar'},
+ reindeer:{to:null,tech:['husb'],work:['haul','pack','ride'],prod:['milk','hide'],pen:'pen',inj:'beast'},
+ elephant:{to:null,tech:['husb'],work:['haul','war','ride'],prod:[],pen:'stable',inj:'crush',nobreed:1},asianelephant:{to:null,tech:['husb'],work:['haul','war','ride'],prod:[],pen:'stable',inj:'crush',nobreed:1},
+ junglefowl:{to:'chicken',tech:['fowl'],work:[],prod:['eggs','meat'],pen:'coop',inj:null},mallard:{to:null,tech:['fowl'],work:[],prod:['eggs','meat'],pen:'coop',inj:null},
+ greylag:{to:'goose',tech:['fowl'],work:['guard'],prod:['eggs','meat'],pen:'coop',inj:null},wildturkey:{to:'turkey',tech:['fowl'],work:[],prod:['eggs','meat'],pen:'coop',inj:null},
+ rabbit:{to:null,tech:['husb'],work:[],prod:['meat','fur'],pen:'hutch',inj:null},capybara:{to:null,tech:['husb'],work:[],prod:['meat'],pen:'pen',inj:null},
+ dog:{to:null,tech:[],work:['hunt','guard','herd','haul'],prod:[],pen:'kennel'},cat:{to:null,tech:[],work:['vermin'],prod:[],pen:'none'},cattle:{to:null,tech:[],work:['plow','haul'],prod:['milk','meat','hide','dung'],pen:'pen'},pig:{to:null,tech:[],work:[],prod:['meat','hide'],pen:'sty'},
+ donkey:{to:null,tech:[],work:['pack','haul','ride'],prod:['milk'],pen:'stable'},llama:{to:null,tech:[],work:['pack'],prod:['wool','meat','dung'],pen:'pen'},alpaca:{to:null,tech:[],work:[],prod:['wool'],pen:'pen'},
+ chicken:{to:null,tech:[],work:[],prod:['eggs','meat'],pen:'coop'},goose:{to:null,tech:[],work:['guard'],prod:['eggs','meat'],pen:'coop'},turkey:{to:null,tech:[],work:[],prod:['eggs','meat'],pen:'coop'},guineapig:{to:null,tech:[],work:[],prod:['meat'],pen:'hutch'}};
+// tamed animals of these kinds carry or pull loads, plough, are ridden, and fight
+const W27_DRAFT=new Set(['cattle','aurochs','wbuffalo','wyak','horse','elephant','asianelephant']),W27_PACK=new Set(['donkey','wildass','llama','guanaco','camel','dromedary','reindeer','horse','wyak','dog','elephant','asianelephant']),W27_RIDE=new Set(['horse','camel','dromedary','donkey','wildass','reindeer','elephant','asianelephant']);
+// abstract husbandry (no wandering agents): hawks, pigeons, cormorants, silkworms and bee hives kept by the people
+const AB27={falcon:{n:'Falcons (falconry)',e:'🦅',tech:'falcon',need:'falcon'},pigeon:{n:'Messenger pigeons',e:'🕊️',tech:'pigeon',need:'pigeon'},cormorant:{n:'Fishing cormorants',e:'🐦‍⬛',tech:'cormor',need:'cormorant'},silk:{n:'Silkworms',e:'🐛',tech:'sericul',need:'silkmoth'},bees:{n:'Bee hives (apiary)',e:'🐝',tech:'apiary',need:'honeybee'}};
+// ---- dog & cat breeds (real shoulder height m, weight kg, coat, temperament, earliest age, home climates, purpose)
+const DOGB={
+ village:{n:'Village dog (landrace)',e:0,sh:.5,kg:18,coat:'short, tan',tmp:'adaptable, wary of strangers',pb:'',job:'',c:'#a07a50',t:'#c8945a',b:'#e8d8c0'},
+ basenji:{n:'Basenji',e:0,sh:.42,kg:10,coat:'short, fine, chestnut and white',tmp:'quiet (yodels, never barks), independent',pb:'SAV,RAIN',job:'hunt',c:'#b0703a',t:'#d88a4a',b:'#f4ece0',L:1.05},
+ saluki:{n:'Saluki',e:1,sh:.65,kg:22,coat:'smooth with silky feathering',tmp:'reserved, gentle, extremely fast',pb:'DESERT,MED',job:'hunt',c:'#d8c09a',t:'#f0d8b0',b:'#f8f0e0',L:1.3,W:.85},
+ akita:{n:'Akita',e:2,sh:.66,kg:40,coat:'thick double coat, red and white',tmp:'loyal, dignified, bold',pb:'TEMP',job:'guard',c:'#c8743a',t:'#e8904a',b:'#f8f0e8',H:1.1},
+ husky:{n:'Siberian Husky',e:1,sh:.56,kg:23,coat:'dense double coat, grey and white',tmp:'friendly, tireless, loves to run',pb:'TUNDRA,TAIGA,ICE',job:'haul',c:'#8a8a90',t:'#a8a8b0',b:'#f8f8f8'},
+ malamute:{n:'Alaskan Malamute',e:1,sh:.63,kg:38,coat:'coarse thick double coat',tmp:'strong, affectionate, stubborn',pb:'TUNDRA,ICE',job:'haul',c:'#6a6a70',t:'#8a8a90',b:'#f0f0f0',H:1.15},
+ tibmastiff:{n:'Tibetan Mastiff',e:1,sh:.70,kg:70,coat:'heavy coat with a lion-like mane',tmp:'aloof, fiercely protective',pb:'ALP,COLD',job:'guard',c:'#3a2a20',t:'#5a4030',b:'#a06a3a',H:1.3,mane:'#2a1a10'},
+ greyhound:{n:'Greyhound',e:1,sh:.74,kg:30,coat:'short and smooth',tmp:'gentle, a sprinter who loves to sleep',pb:'MED,TEMP,GRASS',job:'hunt',c:'#9a9aa0',t:'#b8b8c0',b:'#e8e8e8',L:1.35,W:.8},
+ mastiff:{n:'Mastiff',e:1,sh:.78,kg:85,coat:'short, fawn with a dark mask',tmp:'calm, massive, protective (war & guard dog)',pb:'TEMP,MED',job:'guard',c:'#b08a5a',t:'#d0a870',b:'#e0c8a0',H:1.35,W:1.15},
+ shepherd:{n:'Shepherd / collie',e:1,sh:.58,kg:25,coat:'medium double coat, black and white',tmp:'clever, driven, devoted to the flock',pb:'TEMP,GRASS,ALP,MED',job:'herd',c:'#2a2420',t:'#3a3430',b:'#f4f4f0'},
+ terrier:{n:'Terrier',e:2,sh:.35,kg:8,coat:'wiry, tan and black',tmp:'feisty, fearless ratter',pb:'TEMP',job:'vermin',c:'#c8a070',t:'#e0b880',b:'#3a2a20',L:.8},
+ spitz:{n:'Spitz (Samoyed type)',e:0,sh:.5,kg:22,coat:'thick white double coat, curled tail',tmp:'alert, vocal, friendly',pb:'TAIGA,TUNDRA,ICE',job:'haul',c:'#e8e4dc',t:'#ffffff',b:'#ffffff'},
+ dachshund:{n:'Dachshund',e:3,sh:.22,kg:10,coat:'smooth, red',tmp:'stubborn, brave badger hunter',pb:'TEMP',job:'vermin',c:'#7a3a1a',t:'#a04a2a',b:'#8a4a2a',L:.45,W:1.25},
+ pug:{n:'Pug',e:2,sh:.30,kg:8,coat:'short, fawn with black mask',tmp:'charming, playful lap dog',pb:'TEMP,RAIN',job:'pet',c:'#d8c0a0',t:'#f0d8b0',b:'#e8d0b0',L:.7},
+ poodle:{n:'Poodle',e:3,sh:.50,kg:25,coat:'dense curly coat',tmp:'very clever, eager water retriever',pb:'TEMP',job:'fetch',c:'#f0ece4',t:'#ffffff',b:'#ffffff',wool:1},
+ labrador:{n:'Labrador Retriever',e:3,sh:.57,kg:32,coat:'short, dense, water-resistant',tmp:'friendly, eager, gentle mouth',pb:'TEMP,BEACH,TAIGA',job:'fetch',c:'#2a2420',t:'#3a3430',b:'#3a3430'}};
+const CATB={
+ village:{n:'Village cat (landrace)',e:0,sh:.25,kg:4,coat:'short tabby',tmp:'independent mouser',pb:'',c:'#8a7a6a',t:'#c8a07a',b:'#f0e8e0'},
+ egyptmau:{n:'Egyptian Mau',e:1,sh:.28,kg:4,coat:'short, silver with black spots',tmp:'fast, loyal, chirps',pb:'DESERT,SAV',c:'#b0b0b0',t:'#d0d0d0',b:'#f0f0f0',spot:1},
+ siamese:{n:'Siamese',e:2,sh:.27,kg:4,coat:'short, cream with dark points',tmp:'vocal, social, demanding',pb:'RAIN,MANG',c:'#e8dcc8',t:'#f8ecd8',b:'#fff8f0'},
+ persian:{n:'Persian',e:2,sh:.27,kg:5,coat:'long and silky',tmp:'placid, quiet, gentle',pb:'DESERT,MED,COLD',c:'#d8d0c8',t:'#f0e8e0',b:'#ffffff',W:1.15},
+ abyssinian:{n:'Abyssinian',e:2,sh:.29,kg:4,coat:'short, ticked ruddy',tmp:'active, curious climber',pb:'SAV,ALP',c:'#b0703a',t:'#d08a4a',b:'#e8c8a0'},
+ mainecoon:{n:'Maine Coon',e:4,sh:.38,kg:7,coat:'long, shaggy, water-resistant',tmp:'gentle giant, dog-like',pb:'TEMP,TAIGA',c:'#6a4a30',t:'#8a6040',b:'#e8dcc8',H:1.3,W:1.2},
+ norwegian:{n:'Norwegian Forest Cat',e:2,sh:.33,kg:6,coat:'long thick double coat',tmp:'hardy, friendly climber',pb:'TAIGA,TUNDRA',c:'#7a7068',t:'#a09890',b:'#f0f0f0',H:1.15},
+ turkishvan:{n:'Turkish Van',e:2,sh:.3,kg:6,coat:'semi-long, white with coloured head and tail',tmp:'energetic, loves water',pb:'MED,ALP',c:'#f0ece4',t:'#ffffff',b:'#ffffff'}};
+// ---- husbandry ideas: discovered by living them (v9 idea system; knowledge lives in people)
+const D27T={
+ follow:{e:0,i:'👣',n:'Herd Following',p:['spear'],x:['herd','spoor'],b:.0016,d:'Walking with the wild herds through the seasons: where they graze, drink and calve.',f:'Hunters read herds; first step towards keeping animals',h:['{n} followed the same herd for a whole moon and learned its trails','{n} saw that the herd always came back to the same water at dusk']},
+ orphan:{e:0,i:'🍼',n:'Raising Young Animals',p:['fire'],x:['orphan'],b:.004,d:'An orphaned cub, lamb or foal raised by hand at the fire grows up unafraid of people.',f:'Young wild animals can be tamed',h:['{n} carried home a whimpering cub whose mother the hunters had killed, and fed it by the fire','{n} let an orphaned lamb sleep among the children, and it followed them everywhere']},
+ pen:{e:0,i:'🪵',n:'Corrals & Pens',p:['follow','cord'],x:['herd'],x2:['tame','wood'],b:.0014,d:'Brush, stake and log fences that hold animals.',f:'Pens hold captured animals; fewer escape',h:['{n} drove a frightened herd into a gully and blocked it with brush','{n} lashed poles into a ring to keep the young goats from wandering']},
+ husb:{e:0,i:'🐑',n:'Animal Husbandry',p:['pen','orphan'],x:['tame'],x2:['birth27','herd'],b:.0016,d:'Keeping, feeding and breeding herds instead of only hunting them.',f:'Sheep, goats, pigs, cattle, horses, camels and more can be tamed and bred',h:['{n} kept the gentlest animals and let the wild ones go, season after season','{n} noticed that the penned ewes gave birth to calmer lambs']},
+ catdom:{e:0,i:'🐈',n:'Granary Cats',p:['agri'],x:['vermin'],b:.0025,q:()=>true,d:'Wildcats came for the mice in the grain stores and stayed.',f:'Cats can be tamed; fewer vermin, less spoilage and disease',h:['{n} left scraps for the striped cat that hunted mice in the grain pit','{n} saw that the stores with a wildcat nearby lost less grain']},
+ fowl:{e:0,i:'🐓',n:'Poultry',p:['husb'],x:['egg'],b:.0018,d:'Wild junglefowl, ducks, geese and turkeys kept for eggs, meat and feathers.',f:'Birds can be tamed: eggs every day',h:['{n} hatched wild eggs in a warm basket and the chicks followed her','{n} clipped the wings of a wild goose and it stayed with the band']},
+ milk:{e:0,i:'🥛',n:'Dairying',p:['husb','pottery'],x:['milk'],b:.0016,d:'Milking ewes, goats, cows, mares and camels; cheese and yoghurt keep.',f:'Milk and cheese from tame herds (food)',h:['{n} milked a nursing goat into a pot and the children drank it','{n} found that milk left in a skin bag turned thick and sour, and kept for days']},
+ wool:{e:0,i:'🧶',n:'Wool',p:['husb','weaving'],x:['shear'],b:.0014,d:'Plucking and shearing fleece from sheep, goats, camels, llamas and yaks.',f:'Wool and fibre from tame herds',h:['{n} combed the moulting fleece from a ewe and spun it into yarn']},
+ yoke:{e:0,i:'🐂',n:'Yoke & Plough',p:['husb','agri'],x:['farm','haul'],b:.0012,d:'A wooden yoke lets oxen drag a plough or a heavy load.',f:'Oxen, buffalo and yaks plough (+farm yield) and drag timber',h:['{n} tied a forked branch behind an ox and it scratched a furrow faster than ten people']},
+ pack:{e:0,i:'🫏',n:'Pack Animals',p:['husb','cord'],x:['haul'],b:.0016,d:'Donkeys, llamas, camels, reindeer and dogs carrying loads.',f:'Animals haul logs, stone and ore; caravans travel farther',h:['{n} hung two baskets of stone on a donkey and walked home empty-handed']},
+ apiary:{e:0,i:'🐝',n:'Beekeeping',p:['pottery'],x:['honey'],b:.0016,d:'Wild swarms moved into hollow logs and clay pots near camp.',f:'Apiaries: honey and wax',h:['{n} smoked a wild hive calm and carried the comb home in a hollow log']},
+ ride:{e:1,i:'🐎',n:'Horseback Riding',p:['husb','cord'],x:['ride'],b:.0012,d:'A bridle of cord and a brave rider on a tame horse, camel or reindeer.',f:'Riders travel and hunt faster; mounted warriors',h:['{n} slipped onto the back of a gentle mare and did not fall off']},
+ chariot:{e:1,i:'🛞',n:'Chariots',p:['ride','wheel','bronze'],x:['ride','roll'],b:.0011,d:'Light spoked carts pulled by horses.',f:'Chariots in war',h:['{n} yoked two horses to a light cart and raced across the plain']},
+ falcon:{e:1,i:'🦅',n:'Falconry',p:['husb','bow'],x:['raptor','hunt'],b:.0011,d:'Training hawks and falcons taken as chicks to hunt for people.',f:'Falcons hunt birds and hares',h:['{n} raised a falcon chick that came back to her glove']},
+ pigeon:{e:1,i:'🕊️',n:'Messenger Pigeons',p:['husb','writing'],x:['dove'],b:.0011,d:'Pigeons always fly home, carrying a message.',f:'Messages between settlements',h:['{n} carried pigeons to the far camp and they flew home with a knotted cord']},
+ cormor:{e:1,i:'🐦‍⬛',n:'Cormorant Fishing',p:['husb','boats'],x:['fish','cormorant'],b:.0011,d:'Tame cormorants dive for fish and bring them to the boat.',f:'+fishing',h:['{n} tied a ring round a cormorant’s neck and it brought back fish it could not swallow']},
+ sericul:{e:1,i:'🐛',n:'Sericulture',p:['weaving','husb'],x:['silk'],b:.001,d:'Raising silk moths on mulberry leaves and unwinding their cocoons.',f:'Silk',h:['{n} dropped a cocoon in hot water and pulled out one endless shining thread']},
+ breed:{e:1,i:'🧬',n:'Selective Breeding',p:['husb','calendar'],x:['birth27'],b:.0011,d:'Mating the best animals with the best, generation after generation.',f:'Dog and cat breeds; calmer, more productive herds',h:['{n} kept only the fastest dogs for hunting and the gentlest for the children']},
+ cavalry:{e:2,i:'🏇',n:'Cavalry',p:['ride','iron'],x:['ride'],x2:['study'],b:.0009,d:'Armed riders fighting from horseback.',f:'Cavalry in war',h:['{n} drilled riders to charge in a line']},
+ warele:{e:2,i:'🐘',n:'War Elephants',p:['husb','bronze'],x:['ele'],b:.0009,d:'Trained elephants carrying warriors into battle.',f:'War elephants (needs tame elephants)',h:['{n} armoured a tame elephant and the enemy horses bolted']}};
+
+/* ================= v27: real-animal roster, active taming, husbandry, pets & breeds (same rules for every people) ================= */
+const F27={meta:{},keys:[],err:0,t:0,pt:0,cand:null,candT:-99,av:{},ui:0};
+function f27Err(k,e){F27.err++;if(F27.err<10)console.warn('f27 '+k,e&&e.stack||e)}
+const F27_PBN={DEEP:0,OCEAN:1,CORAL:2,ICE:3,TUNDRA:4,TAIGA:5,TEMP:6,GRASS:7,MED:8,DESERT:9,SAV:10,RAIN:11,WET:12,MANG:13,ALP:14,GLAC:15,LAKE:16,RIVER:17,BEACH:18,COLD:19};
+const F27_LOC=[['oc'],['oc'],['oc','be'],['tu'],['tu'],['fo'],['fo','gr'],['gr'],['gr','hi'],['de'],['gr'],['ju'],['sw'],['sw','ju','be'],['hi','mo'],['mo','tu'],['la'],['ri'],['be'],['de','gr']];
+const F27_L2P=[1,18,7,6,11,12,9,4,14,14,16,17];
+const F27_LKT={bear:'bear',bison:'bison',boar:'boar',camel:'camel',cat:'lion',croc:'croc',deer:'deer',fox:'fox',goat:'goat',horse:'horse',mam:'elephant',monk:'monkey',rab:'rabbit',seal:'seal',sheep:'sheep',wolf:'wolf'};
+function f27Tpl(cls,tpl,kg,F){if(cls==='school')return F.whale&&SP.whale?'whale':F.shark&&SP.shark?'shark':'fish';
+ if(cls==='flock')return(F.raptor||F.scav)&&SP.vulture?'vulture':F.amph&&SP.duck?'duck':'song';
+ if(cls==='pred'){if(tpl==='wolf')return'wolf';if(tpl==='bear')return'bear';if(tpl==='croc'&&kg>40)return'croc';if(kg<12)return'fox';if(kg<130&&SP.jaguar)return'jaguar';return'tiger'}
+ if(F.snake||F.tortoise||F.frog||F.ins||tpl==='croc')return SP.lizard?'lizard':'rabbit';
+ return kg<6?'rabbit':kg<45&&SP.gazelle?'gazelle':kg<260?'deer':kg<1600?'bison':'elephant'}
+function f27Reg(){
+ for(const line of FA27_RAW){const f=line.split('|');if(f.length<14)continue;const[k,n,e,g,cls,tpl,sh,kg0,diet,tm,dg,uses,bio,cols,fl]=f;if(SP[k])continue;
+  const kg=+kg0,F={};let Lm=1,Wm=1,Hm=1,mane=null;for(const q of(fl||'').split(',')){if(!q)continue;let m;if((m=q.match(/^([LWH])([\d.]+)$/))){if(m[1]==='L')Lm=+m[2];else if(m[1]==='W')Wm=+m[2];else Hm=+m[2]}else if((m=q.match(/^mane(#[0-9a-fA-F]+)$/)))mane=m[1];else F[q]=1}
+  const dom=bio==='_';let pbw={};
+  if(!dom){for(const q of bio.split(',')){const m=q.match(/^([A-Z]+)([\d.]+)$/);if(m&&F27_PBN[m[1]]!=null)pbw[F27_PBN[m[1]]]=+m[2]}}
+  else{let anc=null;for(const w in DOM27)if(DOM27[w].to===k){anc=w;break}const ad=anc&&SP[anc];if(ad&&ad.pbw)pbw=Object.assign({},ad.pbw);else for(const b of[4,5,6,7,8,9,10,11,12,13,14,19])pbw[b]=.7;for(const b in pbw)pbw[b]=Math.max(pbw[b],.5)}
+  const H={};for(const b in pbw){for(const lk of F27_LOC[b]||[])H[lk]=Math.max(H[lk]||0,pbw[b])}
+  if(cls!=='school'){let mx=0;for(const lk of['gr','fo','ju','sw','de','tu','hi','mo'])mx=Math.max(mx,H[lk]||0);if(mx>0)for(const lk of['gr','fo','hi'])H[lk]=Math.max(H[lk]||0,mx*.25);if(F.amph||F.swim)for(const lk of['la','ri','sw'])H[lk]=Math.max(H[lk]||0,.5)}
+  const base=SP[f27Tpl(cls,tpl,kg,F)]||SP.deer,d=Object.assign({},base);for(const q of['legend','look','north','south','hib','scav','mig','glow'])delete d[q];
+  d.n=n;d.e=e;d.cls=cls;d.hab=hab(H);d.pbw=pbw;d.f27=1;d.dom=0;d.danger=+dg||0;d.kill=cls==='pred'?Math.min(.8,.2+(+dg)*.7):0;
+  if(cls==='flock'){d.sz=Math.min(.6,Math.max(.02,Math.cbrt(kg)*.2));d.flk=F.few?[2,5]:F.ins?[8,20]:[4,12];d.cap=F.few?4:8;d.init=F.few?1:2;d.fly=1;d.c27=cols.split(',');d.ins=F.ins?1:0;d.big27=kg>=3?1:0;delete d.prey}
+  else if(cls==='school'){d.sz=Math.max(.05,Math.cbrt(kg)*.4);d.flk=F.whale?[1,3]:F.shark?[1,2]:(F.shellb||F.shell)?[6,16]:[4,12];d.cap=F.whale||F.shark?4:12;d.init=F.few?1:F.whale||F.shark?2:4;d.aq=1;delete d.look;if(F.whale)d.look='whale';else if(F.shark)d.look='shark';else if(F.shellb)d.look='shell';else if(F.shell)d.look='turtle';d.c27=cols.split(',')}
+  else{d.sz=Math.max(.05,Math.min(9,Math.cbrt(kg/80)*1.2));d.yield=Math.max(1,Math.round(1.4*Math.cbrt(kg)));
+   d.grp=cls==='pred'?(tpl==='wolf'&&kg>8?'pack':'solo'):(kg>=15&&!F.solo&&!F.few?'herd':'solo');if(d.grp!=='solo')d.gmax=Math.max(3,Math.min(10,base.gmax||6));else delete d.gmax;
+   d.init=F.few||cls==='pred'?1:kg>800?2:3;d.cap=cls==='pred'?(kg>60?2:3):Math.max(3,d.init*3+1);d.food=cls==='pred'?'meat':diet==='graze'?'graze':diet==='browse'?'browse':'omni';
+   for(const q of['cold','warm','dry','climb','amph'])if(F[q])d[q]=1;else delete d[q];if(F.swim)d.swim=1;if(cls==='pred')d.prey=[];else delete d.prey;if(F.mig)d.mig=1}
+  if(dom){d.init=0;d.cap=40;d.dom27=1;d.pbw27=d.pbw;d.pbw={};d.hab=hab({})}
+  SP[k]=d;SPK.push(k);SPI[k]=SPK.length-1;
+  if(cls==='herb'||cls==='pred'){let L;const t=F27_LKT[tpl];const[c0,c1,c2]=cols.split(',');
+   if(tpl==='fowl'){L={fowl:1,l:3.2*Hm,w:6*Lm,h:4.2*(F.ratite?1.1:1)};if(F.ratite){L.l=10*Hm;L.w=8;L.h=5.4}if(F.comb)L.comb=1;if(F.wattle)L.wat=1;if(F.fan)L.fan=1;if(F.duckbill)L.bill=1;if(F.neck)L.neck=1;if(F.ratite)L.rat=1}
+   else if(F.snake)L={k27:'snake',l:.8,w:14*Lm,h:2.4};
+   else if(F.tortoise||F.shell)L={k27:'tort',l:1.8*Hm,w:8*Lm,h:4.6};
+   else if(F.frog)L={k27:'frog',l:1.6,w:4.4,h:3};
+   else if(F.ins)L={k27:'ins',l:1.2,w:4,h:2};
+   else{L=Object.assign({},LK[t]||LK.deer);if(tpl==='cat'){delete L.mane;delete L.stripe;delete L.spot;L.hd=kg<30?'cat':'lion';L.tail=1}
+    if(tpl==='deer'){delete L.ant;if(F.ant1)L.ant=1;if(F.ant2||F.palm)L.ant=2;if(F.horns)L.hd='goat'}if(tpl==='horse'&&F.horns)L.hd='goat';
+    if(F.nohump)delete L.hump;if(F.hump1)L.hump=1;if(F.hump2)L.hump=2;if(F.wool)L.wool=1;if(F.nowool)delete L.wool;if(F.stripe)L.stripe=1;if(F.spot)L.spot=1;if(F.tail1)L.tail=1;if(F.tail2)L.tail=2;if(F.tail3)L.tail=3;if(mane)L.mane=mane;else if(tpl!=='horse')delete L.mane}
+   L.c=c0||L.c;L.t=c1||L.t;L.b=c2||L.b;if(!L.fowl&&!L.k27){L.l*=Lm;L.w*=Wm;L.h*=Hm}LK[k]=L}
+  if(typeof U15!=='undefined'){U15.SH[k]=+sh||.3;U15.LEN[k]=+(.37*Math.cbrt(kg)).toFixed(2)}
+  if(typeof MEATKG!=='undefined'&&(cls==='herb'||cls==='pred')&&!F.ins)MEATKG[k]=[+(kg*.45).toFixed(1),1400];
+  F27.meta[k]={k,n,e,g,cls,kg,tm:+tm||0,dg:+dg||0,uses:uses.split(','),dom,F,diet,sh:+sh};F27.keys.push(k)}
+ for(const k in FA27_OLD){if(!SP[k])continue;const o=FA27_OLD[k];F27.meta[k]={k,n:SP[k].n,e:SP[k].e,g:o[0],cls:SP[k].cls,kg:o[2],tm:o[3],dg:SP[k].danger||0,uses:o[1].split(','),old:1,F:{}}}
+ for(const k of SPK)if(!F27.meta[k]&&SP[k]&&!SP[k].legend){const d=SP[k];F27.meta[k]={k,n:d.n,e:d.e,g:d.aq?'fish':d.fly?'bird':'mam',cls:d.cls,kg:Math.round(80*(d.sz/1.2)**3),tm:0,dg:d.danger||0,uses:['fd'],old:1,F:{}}}
+ // predator-prey web from real sizes and shared climates
+ const ov=(a,b)=>{const A=SP[a].pbw,B=SP[b].pbw;if(!A||!B)return true;for(const i in A)if(A[i]>.2&&B[i]>.2)return true;return false};
+ for(const pk of SPK){const p=SP[pk];if(!p||p.cls!=='pred'||p.legend||p.aq)continue;const pm=F27.meta[pk],pkg=pm?pm.kg:40,pack=p.grp==='pack',isNew=!!p.f27,L=new Set(p.prey||[]),add=[];
+  for(const hk of SPK){const h=SP[hk];if(!h||h.cls!=='herb'||h.legend||h.aq||h.fly||L.has(hk))continue;const hm=F27.meta[hk],hkg=hm?hm.kg:50,isDom=hm&&hm.dom;
+   const mx=p.fly?pkg*1.2:pkg*(pack?4:1.5);if(hkg>mx||hkg<pkg*.03)continue;if(isDom){if(pkg>=25)L.add(hk);continue}if(!ov(pk,hk))continue;if(!isNew&&!h.f27)continue;add.push([hk,Math.abs(Math.log(hkg/(pkg*.6)))])}
+  add.sort((a,b)=>a[1]-b[1]);for(const[hk]of add.slice(0,isNew?8:3))L.add(hk);p.prey=[...L]}
+ F27.nSp=F27.keys.length}
+// ---- dog & cat breeds share the dog/cat sprite family with their own colours and proportions
+function f27RegBreeds(){for(const[tab,sp,pre]of[[DOGB,'dog','dg_'],[CATB,'cat','ct_']]){const L0=LK[sp];if(!L0)continue;for(const k in tab){const b=tab[k],L=Object.assign({},L0);L.c=b.c;L.t=b.t;L.b=b.b;L.l*=b.L||1;L.w*=b.W||1;L.h*=b.H||1;if(b.mane)L.mane=b.mane;if(b.wool)L.wool=1;if(b.spot)L.spot=1;if(sp==='dog'&&/spitz|husky|malamute|akita/.test(k))L.tail=3;LK[pre+k]=L;SP[pre+k]=SP[sp];if(typeof U15!=='undefined'){U15.SH[pre+k]=b.sh;U15.LEN[pre+k]=+(b.sh*1.6).toFixed(2)}}}}
+// ---- extra sprite families: ground birds, snakes, tortoises, frogs, insects
+function f27Art(g,L,fr,yg,R){const col=R?L.c:L.t,bel=L.b,ol=R?'rgba(0,0,0,.35)':OUT,lw=R?.5:1.3;g.lineJoin='round';g.lineCap='round';const k=L.k27;
+ if(L.fowl){const lg=L.l,bw=L.w,bh=L.h,by=-(lg+bh*.5),sw=fr?1:-1;g.strokeStyle=R?'#b08a40':'#f0a020';g.lineWidth=L.rat?1.6:.9;for(const q of[-1,1]){g.beginPath();g.moveTo(q*bw*.08,by+bh*.3);g.lineTo(q*bw*.08+sw*q*lg*.18,-.2);g.stroke()}
+  let gr=col;if(R){gr=g.createLinearGradient(0,by-bh,0,by+bh);gr.addColorStop(0,shadeC(col,.2));gr.addColorStop(1,shadeC(col,-.3))}g.fillStyle=gr;g.strokeStyle=ol;g.lineWidth=lw;
+  if(L.fan){g.fillStyle=R?shadeC(col,-.1):col;g.beginPath();for(let q=-3;q<=3;q++){const a=-Math.PI/2+q*.32;g.moveTo(-bw*.35,by);g.arc(-bw*.35,by,bh*1.25,a-.12,a+.12)}g.fill();g.fillStyle=gr}
+  else{g.beginPath();g.moveTo(-bw*.4,by-bh*.1);g.lineTo(-bw*.72,by-bh*(L.bill?.25:.75));g.lineTo(-bw*.5,by+bh*.25);g.closePath();g.fill();g.stroke()}
+  g.beginPath();g.ellipse(0,by,bw*.5,bh*.5,0,0,6.3);g.fill();g.stroke();g.fillStyle=bel;g.globalAlpha=.6;g.beginPath();g.ellipse(bw*.08,by+bh*.2,bw*.3,bh*.22,0,0,6.3);g.fill();g.globalAlpha=1;
+  g.fillStyle=shadeC(col,-.15);g.beginPath();g.ellipse(-bw*.05,by-bh*.05,bw*.3,bh*.26,-.2,0,6.3);g.fill();
+  const nl=L.rat||L.neck?bh*1.5:bh*.55,hs=Math.max(1.4,bh*.36)*(yg?1.3:1),hx=bw*.42,hy=by-bh*.3-nl;g.strokeStyle=R?shadeC(col,.05):col;g.lineWidth=L.rat?2:Math.max(1.6,bh*.35);g.beginPath();g.moveTo(bw*.3,by-bh*.2);g.lineTo(hx,hy);g.stroke();
+  g.fillStyle=L.rat&&R?'#8a7a6a':R?shadeC(col,.05):col;g.strokeStyle=ol;g.lineWidth=lw;g.beginPath();g.arc(hx,hy,hs,0,6.3);g.fill();g.stroke();
+  g.fillStyle=L.bill?(R?'#c89a30':'#ffb020'):(R?'#c8a050':'#ffc030');g.beginPath();if(L.bill){g.ellipse(hx+hs*1.2,hy+hs*.2,hs*.8,hs*.35,0,0,6.3)}else{g.moveTo(hx+hs*.8,hy-hs*.2);g.lineTo(hx+hs*1.8,hy+hs*.15);g.lineTo(hx+hs*.8,hy+hs*.4)}g.fill();
+  if(L.comb){g.fillStyle=R?'#b02018':'#ff2a2a';g.beginPath();g.arc(hx-hs*.2,hy-hs*1,hs*.45,0,6.3);g.arc(hx+hs*.3,hy-hs*.95,hs*.4,0,6.3);g.fill()}
+  if(L.wat||L.comb){g.fillStyle=R?'#b02018':'#ff2a2a';g.beginPath();g.ellipse(hx+hs*.6,hy+hs*.9,hs*.25,hs*.45,0,0,6.3);g.fill()}
+  g.fillStyle='#111';g.beginPath();g.arc(hx+hs*.35,hy-hs*.2,R?.5:.7,0,6.3);g.fill();return}
+ if(k==='snake'){g.strokeStyle=R?shadeC(col,-.3):OUT;g.lineWidth=L.h+1.2;const ph=fr?.6:0;g.beginPath();g.moveTo(-L.w*.6,-1);for(let q=1;q<=8;q++){g.lineTo(-L.w*.6+q*L.w*.15,-1-Math.sin(q*1.1+ph)*1.6)}g.stroke();g.strokeStyle=col;g.lineWidth=L.h;g.stroke();
+  g.fillStyle=col;g.beginPath();g.ellipse(L.w*.62,-1-Math.sin(8*1.1+ph)*1.6,L.h*.9,L.h*.65,0,0,6.3);g.fill();g.fillStyle='#111';g.beginPath();g.arc(L.w*.66,-1.6-Math.sin(8*1.1+ph)*1.6,.45,0,6.3);g.fill();return}
+ if(k==='tort'){g.fillStyle=R?shadeC(bel,-.2):bel;for(const q of[-1,1]){g.beginPath();g.ellipse(q*L.w*.32,-.8,1.2,1,0,0,6.3);g.fill()}g.beginPath();g.ellipse(L.w*.6,-L.l-L.h*.15,L.h*.32,L.h*.26,0,0,6.3);g.fill();
+  let gr=col;if(R){gr=g.createLinearGradient(0,-L.l-L.h,0,-L.l);gr.addColorStop(0,shadeC(col,.25));gr.addColorStop(1,shadeC(col,-.3))}g.fillStyle=gr;g.strokeStyle=ol;g.lineWidth=lw;g.beginPath();g.ellipse(0,-L.l-L.h*.2,L.w*.55,L.h*.75,0,Math.PI,0);g.closePath();g.fill();g.stroke();
+  g.strokeStyle=R?'rgba(0,0,0,.3)':OUT;g.lineWidth=.5;for(let q=-1;q<=1;q++){g.beginPath();g.moveTo(q*L.w*.2,-L.l-L.h*.2);g.lineTo(q*L.w*.15,-L.l-L.h*.85);g.stroke()}return}
+ if(k==='frog'){g.fillStyle=col;g.strokeStyle=ol;g.lineWidth=lw;g.beginPath();g.ellipse(0,-2.2,L.w*.5,L.h*.55,-.25,0,6.3);g.fill();g.stroke();g.beginPath();g.ellipse(-L.w*.3,-.8,L.w*.3,1,0,0,6.3);g.fill();g.fillStyle=bel;g.beginPath();g.ellipse(L.w*.15,-1.6,L.w*.3,.8,0,0,6.3);g.fill();
+  g.fillStyle=R?'#d8c040':'#ffe040';for(const q of[0,1]){g.beginPath();g.arc(L.w*.2+q*1.2,-3.6,.8,0,6.3);g.fill()}g.fillStyle='#111';for(const q of[0,1]){g.beginPath();g.arc(L.w*.25+q*1.2,-3.6,.35,0,6.3);g.fill()}return}
+ if(k==='ins'){g.fillStyle=col;g.strokeStyle=R?'#1a1410':OUT;g.lineWidth=.5;for(const q of[-1,0,1]){g.beginPath();g.moveTo(q*1.1,-1);g.lineTo(q*1.6+(fr?.4:-.4),0);g.stroke()}g.beginPath();g.ellipse(-.8,-1.4,1.6,1,0,0,6.3);g.fill();g.stroke();g.beginPath();g.arc(1.4,-1.5,.8,0,6.3);g.fill();return}}
+{const _aa=animalArt;animalArt=function(g,sp,fr,yg){const L=LK[sp];if(L&&(L.fowl||L.k27)){try{f27Art(g,L,fr,yg,ART==='real')}catch(e){f27Err('art',e)}return}return _aa.apply(this,arguments)}}
+// flocks and schools of the new species keep their own colours; insects swarm low
+{const _df=drawFlock;drawFlock=function(a){const d=SP[a.sp];if(!d||!d.c27)return _df.apply(this,arguments);const[sx,sy]=P(a.x,a.y,0),R=ART==='real',c=R?d.c27[0]:d.c27[1]||d.c27[0];const n=Math.min(a.n||1,d.ins?18:14);
+  if(d.ins){ctx.fillStyle=c;for(let k=0;k<n;k++){const ang=T*3+k*2.4+a.id,rr=2+Math.sqrt(k)*2.4;disc(sx+Math.cos(ang)*rr,sy-6-Math.abs(Math.sin(ang*1.3))*6,R?.7:1,c)}return}
+  const z=a.z||40,big=d.big27;ctx.fillStyle='rgba(0,0,0,.12)';for(let k=0;k<Math.min(n,5);k++){ctx.beginPath();ctx.ellipse(sx+Math.sin(a.id*7+k*2.3)*8,sy+Math.cos(a.id+k)*3,1.5,.8,0,0,6.3);ctx.fill()}
+  for(let k=0;k<n;k++){const ang=T*(a.st==='circle'?1.6:.6)+k*2.4+a.id,rr=a.st==='circle'?8+k%3*3:3+Math.sqrt(k)*4;const bx=sx+Math.cos(ang)*rr*(a.st==='circle'?1:.6)+(a.st==='circle'?0:Math.sin(k*1.7+a.id)*4),by=sy-z+Math.sin(ang)*rr*.45;drawBird(bx,by,big?1.8:1.1,c,T*(big?5:14)+k*1.3)}}}
+{const _ds=drawSea;drawSea=function(a){const d=SP[a.sp];if(!d||!d.f27)return _ds.apply(this,arguments);const R=ART==='real';
+  if(d.look==='whale'||d.look==='shark'){const q=Object.create(a);q.sp=d.look==='whale'?'whale':'shark';return _ds.call(this,q)}
+  const[sx,sy]=P(a.x,a.y,0),c=R?d.c27[0]:d.c27[1]||d.c27[0];
+  if(d.look==='shell'){const n=Math.min(a.n||4,9);for(let k=0;k<n;k++){const ox=Math.sin(a.id*3+k*2.1)*7,oy=Math.cos(a.id+k*1.7)*3;ctx.fillStyle=c;ctx.globalAlpha=.75;ctx.beginPath();ctx.ellipse(sx+ox,sy+oy,1.8,1.1,k,0,6.3);ctx.fill()}ctx.globalAlpha=1;return}
+  if(d.look==='turtle'){const ph=T*.6+a.id,ox=Math.cos(ph)*5;ctx.fillStyle=c;ctx.globalAlpha=.85;ctx.beginPath();ctx.ellipse(sx+ox,sy,5,3,0,0,6.3);ctx.fill();ctx.beginPath();ctx.arc(sx+ox+5.5,sy-.5,1.4,0,6.3);ctx.fill();ctx.globalAlpha=1;return}
+  return _ds.apply(this,arguments)}}
+{const _dfi=drawFish;drawFish=function(a){const d=SP[a.sp];if(d&&d.f27&&!d.look&&d.c27){const[sx,sy]=P(a.x,a.y,0),n=Math.min(a.n||1,10),R=ART==='real',c=R?d.c27[0]:d.c27[1]||d.c27[0];ctx.fillStyle=c;ctx.globalAlpha=.7;for(let k=0;k<n;k++){const ang=T*.9+k*2.2+a.id;const x=sx+Math.cos(ang)*(3+k*1.1),y=sy+Math.sin(ang*1.3)*2;ctx.beginPath();ctx.ellipse(x,y,Math.max(1.2,d.sz*3),.8,Math.cos(ang),0,6.3);ctx.fill()}ctx.globalAlpha=1;return}return _dfi.apply(this,arguments)}}
+
+// ================= state, pens =================
+const F27_PEN={pen:{n:'Corral',e:'🪵',cap:10,sz:2.6},stable:{n:'Stable',e:'🐎',cap:6,sz:2.2},sty:{n:'Pigsty',e:'🐖',cap:8,sz:1.8},coop:{n:'Hen coop',e:'🐓',cap:16,sz:1.4},hutch:{n:'Hutch',e:'🐇',cap:10,sz:1.1},kennel:{n:'Kennel',e:'🐕',cap:8,sz:1.3},none:{n:'Around camp (free-roaming)',e:'🏕️',cap:14,sz:0}};
+const F27_NM=['Ash','Bram','Cinder','Dusk','Ember','Fern','Gale','Hazel','Ivy','Juniper','Kestrel','Loam','Moss','Nettle','Oak','Pebble','Quill','Reed','Sorrel','Thistle','Umber','Vetch','Willow','Yarrow','Bright','Shadow','Flint','Rusty','Sable','Tansy','Wren','Burr','Clover','Smoke','Patch','Sooty'];
+function f27S(){if(!S)return null;if(!S.dm27)S.dm27={v:1,pens:[],nid:1,seen:{},first:{},R:{},ab:{P:{}},st:{tamed:0,fail:0,hurt:0,esc:0,born:0,cull:0,att:0},prod:{},log:[]};return S.dm27}
+function f27Log(m){const D=f27S();D.log.unshift({t:Math.round(S.clock),m});if(D.log.length>30)D.log.length=30}
+function f27Kn(o,id){if(!TECH[id])return true;if(o==='P')return K(id);let R=null;try{const c=typeof cvBy==='function'?cvBy(o):null;R=c&&c.R}catch(e){}R=R||S.rc;const k=R&&R.kn&&R.kn[id];return!!(k&&!k.lost)}
+function f27PenById(id){const D=S&&S.dm27;return D?D.pens.find(p=>p.id===id)||null:null}
+function f27PenCap(p){return p?Math.round(F27_PEN[p.k].cap*(K('pen')?1.5:1)):0}
+function f27PenCount(id){let n=0;for(const a of ECO.A)if(a.dom===id&&!a.dead)n++;return n}
+function f27PenSpot(sz,lx){const D=f27S(),w=Math.max(1,Math.ceil(sz));const huts=(S.camp&&S.camp.huts)||[];let yd=null;try{yd=typeof r27Yard==='function'?r27Yard():null}catch(e){}
+ for(let r=5;r<=(lx?20:13);r++){const L=[];for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;L.push([dx,dy])}L.sort(()=>Math.random()-.5);
+  for(const[dx,dy]of L){const x=Math.floor(VX+dx),y=Math.floor(VY+dy);let ok=true;for(let j=0;j<w&&ok;j++)for(let i=0;i<w&&ok;i++){const tx=x+i,ty=y+j;if(!inMap(tx,ty)||!isOpen(tx,ty)||OCC[tIdx(tx,ty)]||MAP.T[tIdx(tx,ty)]===1)ok=false}
+   if(!ok)continue;const cx=x+w/2-VX,cy=y+w/2-VY;if(!lx&&huts.some(h=>Math.hypot(h.dx-cx,h.dy-cy)<w*.7+1.4))continue;if(D.pens.some(p=>p.k!=='none'&&Math.hypot(p.x+p.w/2-x-w/2,p.y+p.w/2-y-w/2)<(p.w+w)*.6+.6))continue;
+   if(yd&&['w','s','o'].some(k=>yd[k]&&Math.hypot(yd[k][0]-cx,yd[k][1]-cy)<w*.7+1.2))continue;return[x,y,w]}}return null}
+function f27PenFor(kind){const D=f27S();if(kind==='none'){let p=D.pens.find(q=>q.k==='none');if(!p){p={id:-(D.nid++),k:'none',x:VX-.5,y:VY-.5,w:1,t:Math.round(S.clock)};D.pens.push(p)}return p}
+ for(const p of D.pens)if(p.k===kind&&f27PenCount(p.id)<f27PenCap(p))return p;if(D.pens.length>=14)return D.pens.find(p=>p.k===kind)||null;
+ const s=f27PenSpot(F27_PEN[kind].sz)||f27PenSpot(Math.min(2,F27_PEN[kind].sz),1);if(!s)return D.pens.find(p=>p.k===kind)||null;const p={id:-(D.nid++),k:kind,x:s[0],y:s[1],w:s[2],t:Math.round(S.clock)};D.pens.push(p);f27Log(F27_PEN[kind].e+' A new '+F27_PEN[kind].n.toLowerCase()+' was built of '+(kind==='coop'||kind==='hutch'?'woven sticks':'stakes and lashed poles')+'.');return p}
+function f27PenC(p){return p.k==='none'?[VX,VY]:[p.x+p.w/2,p.y+p.w/2]}
+// ================= rules: who can be tamed by whom =================
+function f27Young(a){const d=SP[a.sp];return a.age<(d.mat||1)*.6}
+function f27Rule(a,kn){const sp=a.sp,D=DOM27[sp],m=F27.meta[sp];if(!m||SP[sp].legend)return 0;const yg=f27Young(a);
+ if(m.dom||a.fer27)return D?1:0;if(!(m.tm>0))return 0;
+ if(D){if(D.tech.every(kn))return 1;if(yg&&kn('orphan')&&(D.young||m.cls==='herb'))return 2;return 0}
+ if(yg&&kn('orphan')&&m.tm>=.3&&(m.cls==='herb'||m.cls==='pred'))return 3;return 0}
+function f27Line(a,b){return a===b||(DOM27[a]&&DOM27[a].to===b)||(DOM27[b]&&DOM27[b].to===a)}
+function f27Cands(){if(S.clock-F27.candT<8&&F27.cand)return F27.cand;F27.candT=S.clock;const L=[],kn=id=>f27Kn('P',id);if(!ECO){F27.cand=L;return L}
+ for(const a of ECO.A){if(a.dead||a.n)continue;if(a.dom){if(a.dom<0&&a.o27==='P'&&a.tr27===0&&a.age>=(SP[a.sp].mat||1)*.8&&(W27_PACK.has(a.sp)||W27_DRAFT.has(a.sp)||W27_RIDE.has(a.sp)))L.push(a);continue}const d=SP[a.sp];if(d.fly||d.aq||d.cls==='flock'||d.cls==='school')continue;if(a.tcd&&a.tcd>S.clock)continue;if(Math.hypot(a.x-VX,a.y-VY)>24)continue;const r=f27Rule(a,kn);if(r)L.push(a)}F27.cand=L;return L}
+function f27Sk(c){const s=c.sk||{};return Math.min(1,(s.h||0)*.6+(s.f||0)*.3+(c.tr&&c.tr.A||.5)*.2)}
+function f27TameTick(T,sp,young,sk,o){const m=F27.meta[sp]||{tm:.3,dg:.1},tm=Math.max(.05,m.tm),yk=young?1.7:1,pk=f27Kn(o,'pen')?1.25:1,hk=f27Kn(o,'husb')?1.2:1,r=Math.random();T.n=(T.n||0)+1;
+ if(T.st===0){T.p+=(.25+tm*.5)*(1+sk)*yk;if(r<(1-tm)*.12/yk)return'flee';if(T.p>=1){T.st=1;T.p=0}return'step'}
+ if(T.st===1){T.p+=.16*(.4+tm)*(1+sk)*yk*hk;if(r<(1-tm)*.05/yk)return'flee';if(T.p>=1){T.st=2;T.p=0}return'feed'}
+ if(T.st===2){const ok=.22+tm*.5+sk*.15+(young?.25:0);if(r<ok){T.st=3;T.p=0;return'rope'}const q=Math.random(),hurt=((m.dg||0)*.8+.04)*(1-tm)*(young?.25:1);if(q<hurt)return'hurt';if(q<hurt+.25*(1-tm))return'flee';return'miss'}
+ if(T.st===3)return'lead';
+ if(T.st===4){T.p+=.12*(.5+tm)*(1+sk)*hk*pk;if(Math.random()<(1-tm)*.02/pk)return'bolt';if(T.p>=1){T.st=5;return'done'}return'train'}return'done'}
+const F27_STG=['approaching','feeding by hand','roping','leading to the pen','training','tamed'];
+function f27Inj(sp){const D=DOM27[sp];if(D&&D.inj!==undefined)return D.inj;const m=F27.meta[sp];if(!m)return'beast';if(m.g==='bird')return null;return m.cls==='pred'?(m.kg<20?'cat':'wolf'):m.kg>2000?'crush':m.kg>150?'boar':'beast'}
+// ================= the player's tamers (visible) =================
+function f27PickTarget(c){const L=f27Cands();const[x,y]=r27Pos(c,VIS.get(c.id));let best=null,bs=-1e9;for(const a of L){if(a.t27c&&a.t27c!==c.id&&S.clock-(a.t27t||0)<40)continue;const d=Math.hypot(a.x-x,a.y-y),s=-d+(f27Young(a)?6:0)+(DOM27[a.sp]?3:0)+Math.random()*3;if(s>bs){bs=s;best=a}}
+ if(!best)return null;c.t27={aid:best.id,sp:best.sp,st:best.dom<0?4:0,p:0,fl:0,n:0,t0:S.clock,tr:best.dom<0?1:0};best.t27c=c.id;best.t27t=S.clock;f27S().st.att++;return[best.x-.8,best.y+.4]}
+function f27TameEnd(c,why){const T=c.t27;if(!T)return;const a=AIDX.get(T.aid);if(a&&!why&&T.st===3&&!a.dead&&!a.dom){const pen=f27PenFor((DOM27[a.sp]&&DOM27[a.sp].pen)||'pen');if(pen){const pc=f27PenC(pen);a.x=a.tx=pc[0];a.y=a.ty=pc[1];a.dom=pen.id;a.o27='P';a.hd=0;a.st='pen';a.tq=.3;a.tr27=0;f27Log(SP[a.sp].e+' '+c.n+' penned a '+SP[a.sp].n.toLowerCase()+'; it still needs training.')}}if(a&&T.st===4&&a.dom<0&&a.tr27==null)a.tr27=0;if(a){if(a.t27c===c.id)a.t27c=0;if(!a.dom&&a.st==='led')a.st='idle'}c.t27=null;if(why)c.lt=Math.min(c.lt||S.clock,S.clock+1)}
+function f27Flee(a,x,y){const L=Math.hypot(a.x-x,a.y-y)||1;a.st='flee';setT(a,a.x+(a.x-x)/L*5,a.y+(a.y-y)/L*5)}
+function f27TameDo(c,p){const T=c.t27,a=AIDX.get(T.aid),D=f27S();if(!a||a.dead||(a.dom&&T.st<3)){f27TameEnd(c,'gone');return}const[x,y]=r27Pos(c,p);const d=Math.hypot(a.x-x,a.y-y);a.t27t=S.clock;if(S.clock-T.t0<240)c.lt=Math.max(c.lt||0,S.clock+6);
+ if(T.st===3){const kind=(DOM27[a.sp]&&DOM27[a.sp].pen)||'pen',pen=f27PenFor(kind);if(!pen){f27TameEnd(c,'nopen');return}const pc=f27PenC(pen);a.st='led';setT(a,x-.6,y+.3);
+  if(!c.tg||Math.hypot(c.tg[0]-pc[0],c.tg[1]-pc[1])>.8){c.tg=[pc[0]+.5,pc[1]+.8];r27Repath(c,p)}const dp=Math.hypot(x-pc[0],y-pc[1]);T.n++;
+  if(!p||dp<2.6||T.n>60){a.x=a.tx=pc[0]+r2(-.4,.4);a.y=a.ty=pc[1]+r2(-.4,.4);a.dom=pen.id;a.o27='P';a.hd=0;a.st='pen';a.tq=.3;a.tr27=0;T.st=4;T.p=0;f27Log(SP[a.sp].e+' '+c.n+' led a '+SP[a.sp].n.toLowerCase()+' into the '+F27_PEN[pen.k].n.toLowerCase()+'.')}return}
+ if(T.st<3&&d>2.4){if(!c.tg||Math.hypot(c.tg[0]-a.x,c.tg[1]-a.y)>1.5){c.tg=[a.x-.8,a.y+.4];r27Repath(c,p)}if(!T.ws)T.ws=S.clock;if(S.clock-T.ws>Math.max(90,(S.clock-T.t0)>200?40:90))f27TameEnd(c,'lost');return}T.ws=0;
+ if(T.st===4&&p){const pen=f27PenById(a.dom);if(pen){const pc=f27PenC(pen);if(Math.hypot(x-pc[0],y-pc[1])>3){if(!c.tg||Math.hypot(c.tg[0]-pc[0],c.tg[1]-pc[1])>1.5){c.tg=[pc[0]+.5,pc[1]+.9];r27Repath(c,p)}return}}}
+ if(p)p.doing='tame';const ev=f27TameTick(T,a.sp,f27Young(a),f27Sk(c),'P'),m=F27.meta[a.sp]||{},nm=SP[a.sp].n.toLowerCase();exp(c,'tame');if(W27_RIDE.has(a.sp)&&T.st>=2&&Math.random()<.25)exp(c,'ride');if(/elephant/.test(a.sp))exp(c,'ele');
+ if(ev==='flee'){f27Flee(a,x,y);T.fl++;if(T.fl>=3){a.tcd=S.clock+240;D.st.fail++;f27TameEnd(c,'fail')}}
+ else if(ev==='feed'){const f=.25*Math.max(.3,Math.sqrt(SP[a.sp].sz||1));if(S.food>f+1)S.food-=f;else T.p=Math.max(0,T.p-.1)}
+ else if(ev==='hurt'){const inj=f27Inj(a.sp);D.st.hurt++;if(inj&&typeof bodyHit==='function'){try{bodyHit(c,inj)}catch(e){}}chron('🩸 '+c.n+' was '+(inj==='crush'?'crushed':inj==='boar'?'gored':'bitten')+' trying to rope a '+nm+'.',1);f27Log('🩸 '+c.n+' was hurt roping a '+nm+'.');f27Flee(a,x,y);a.tcd=S.clock+300;f27TameEnd(c,'hurt')}
+ else if(ev==='rope'){a.st='led';exp(c,'tame')}
+ else if(ev==='bolt'&&T.tr){f27TameEnd(c,'fail')}else if(ev==='bolt'){a.dom=0;a.o27=0;a.st='flee';D.st.esc++;f27Flee(a,x,y);f27Log('💨 A half-trained '+nm+' broke loose and fled.');f27TameEnd(c,'bolt')}
+ else if(ev==='done'){if(T.tr){a.tr27=1;a.tq=Math.max(a.tq||0,.8);f27Log(SP[a.sp].e+' '+c.n+' trained a '+SP[a.sp].n.toLowerCase()+' to work.');const L=f27S().prod.P||(f27S().prod.P={});L.trained=(L.trained||0)+1}else f27Tamed(a,'P',c);f27TameEnd(c,'done')}}
+function f27Tamed(a,o,c){const D=f27S(),m=F27.meta[a.sp]||{tm:.3},d=SP[a.sp];a.tq=clamp(.45+m.tm*.35+(f27Young(a)?.2:0),0,1);a.tr27=1;a.t27at=Math.round(S.clock);a.o27=o;a.hd=0;D.st.tamed++;
+ const key=o+':'+a.sp;if(!D.first[key]){D.first[key]=Math.round(S.clock);chron('🪢 '+c.n+' tamed the first '+d.n.toLowerCase()+'! '+f27UseLine(a.sp),2);if(typeof gcXP==='function')try{gcXP('harvest',18,c.n+' tamed a '+d.n.toLowerCase(),'tame:'+a.sp)}catch(e){}}
+ f27Log('🪢 '+c.n+' finished taming a '+d.n.toLowerCase()+'.');if(typeof addMem==='function')try{addMem(c,'I tamed a '+d.n.toLowerCase()+' with my own hands.',2)}catch(e){}
+ if((a.sp==='dog'||a.sp==='cat'||a.sp==='wolf'||a.sp==='wildcat')&&!a.ow27){a.ow27=c.id;a.f27n=a.f27n||F27_NM[(a.id*7)%F27_NM.length];if(a.sp==='dog'||a.sp==='cat')a.br27=a.br27||'village'}if(typeof g27Deed==='function')g27Deed('tame');c.lt=S.clock}
+function f27UseLine(sp){const D=DOM27[sp];if(!D)return'It will live with the people.';const w=(D.work||[]).map(x=>({hunt:'hunt',guard:'guard',herd:'herd',haul:'haul loads',plow:'plough',ride:'be ridden',pack:'carry packs',war:'go to war',vermin:'kill vermin'})[x]).filter(Boolean),pr=(D.prod||[]);return'It can '+(w.length?w.join(', '):'give')+(pr.length?(w.length?' and give ':' ')+pr.join(', '):'')+'.'}
+
+// ================= tamed animals' daily life (pens, grazing, breeding, work) =================
+function f27Decide(a,d,young){const pen=f27PenById(a.dom);if(!pen){a.dom=0;a.o27=0;return}const pc=f27PenC(pen),day=phase()!=='night',i=tIdx(a.x,a.y);a.w=Math.min(a.w,.25);
+ if(a.h>.45){const gr=ECO.GR[i]||0;if(gr>.15&&(pen.k==='pen'||pen.k==='stable')&&day){a.st='graze';return}const f=.05*Math.max(.2,Math.sqrt(d.sz||1));if(a.o27==='P'&&S.food>f+2){S.food-=f;a.h=Math.max(0,a.h-.45)}else if(gr>.05)a.h=Math.max(0,a.h-.1)}
+ const DD=DOM27[a.sp],M=F27.meta[a.sp];
+ if(!young&&a.sex===0&&!a.pg&&a.mcd<=0&&a.h<.6&&!(DD&&DD.nobreed)&&(DD||(M&&M.dom))&&((d.bs||7)&(1<<SEASON)||SEASON<3)){let c=0,m=0;for(const o of ECO.A)if(o.dom===a.dom&&!o.dead){c++;if(o.sex===1&&o.age>=(SP[o.sp].mat||1)&&f27Line(o.sp,a.sp))m++}
+  if(c<f27PenCap(pen)&&m&&Math.random()<.25){a.pg=(d.gest||.5)*YEAR;a.pl=ri(d.lit[0],Math.max(d.lit[0],d.lit[1]-1));a.mcd=(d.gest||.5)*YEAR+40}}
+ if(a.r27c){const c=CIDX.get(a.r27c);if(c&&c.r27===a.id&&S.cit.includes(c)){const p=VIS.get(c.id);const q=r27Pos(c,p);a.x=a.tx=q[0];a.y=a.ty=q[1];a.st='ridden';return}a.r27c=0}
+ if(a.f27b){const c=CIDX.get(a.f27b);if(c&&c.w27&&c.w27.b===a.id){const q=r27Pos(c,VIS.get(c.id));a.st='work';setT(a,q[0]-.7,q[1]+.35);return}a.f27b=0}
+ if(a.ow27){const c=CIDX.get(a.ow27);if(c&&S.cit.includes(c)){const p=VIS.get(c.id);if(p&&!p.hidden&&(day||pen.k==='none'||a.sp==='dog')){a.st='follow';setT(a,p.x+r2(-1.2,1.2),p.y+r2(-.4,1.2));return}}}
+ if(a.plow27&&day){const b=S.bld.find(q=>q.id===a.plow27&&!q.ruin);if(b){const[x,y]=bCenter(b);a.st='plow';setT(a,x+r2(-1.2,1.2),y+r2(-1.2,1.2));return}a.plow27=0}
+ if(pen.k==='none'){a.st='idle';setT(a,VX+r2(-4,4),VY+r2(-4,4));return}
+ if(!day||((pen.k==='coop'||pen.k==='hutch')&&SEASON===3)){a.st='pen';setT(a,pen.x+r2(.2,pen.w-.2),pen.y+r2(.2,pen.w-.2));return}
+ const far=Math.hypot(a.x-pc[0],a.y-pc[1]);if(far<3&&(ECO.GR[i]||0)>.1&&Math.random()<.5){a.st='graze';return}a.st='idle';const rr=pen.k==='coop'||pen.k==='hutch'||pen.k==='sty'?1.3:2.6;setT(a,pc[0]+r2(-rr,rr),pc[1]+r2(-rr,rr))}
+{const _dd=domDecide;domDecide=function(a,d,young){if(a.dom<0){try{return f27Decide(a,d,young)}catch(e){f27Err('decide',e);return}}return _dd.apply(this,arguments)}}
+{const _dc=domCap;domCap=function(id){if(id<0)return f27PenCap(f27PenById(id));return _dc.apply(this,arguments)}}
+{const _ts=tameStep;tameStep=function(){if(S&&S.lv9)return;return _ts.apply(this,arguments)}}
+{const _ab=anBirth;anBirth=function(a){if(!(a.dom<0))return _ab.apply(this,arguments);try{f27Birth(a)}catch(e){f27Err('birth',e);a.pl=0}}}
+function f27Birth(a){const d=SP[a.sp],pen=f27PenById(a.dom),o=a.o27||'P',D=DOM27[a.sp],Dm=f27S();if(!pen){a.pl=0;return}const csp=D&&D.to&&SP[D.to]?D.to:a.sp;let n=f27PenCount(a.dom),cap=f27PenCap(pen),born=0;
+ for(let j=0;j<(a.pl||1)&&n<cap&&ECO.A.length<560;j++){const y=anNew(csp,a.x+r2(-.3,.3),a.y+r2(-.3,.3),{age:0,mom:a.id,dom:a.dom});y.h=.2;y.o27=o;y.tq=1;y.tr27=0;if(csp==='dog'||csp==='cat')f27Breed(y,a,o);n++;born++}
+ ECO.st.b+=born;ECO.st.bs[csp]=(ECO.st.bs[csp]||0)+born;a.pl=0;Dm.st.born+=born;
+ if(born){if(csp!==a.sp&&!Dm.first[o+':b:'+csp]){Dm.first[o+':b:'+csp]=Math.round(S.clock);chron(SP[csp].e+' The first true '+SP[csp].n.toLowerCase()+' was born in the '+F27_PEN[pen.k].n.toLowerCase()+' — born to a tamed '+d.n.toLowerCase()+', it has never known the wild.',2)}
+  f27Log(SP[csp].e+' '+(born>1?born+' young':'A young '+SP[csp].n.toLowerCase())+' born in the '+F27_PEN[pen.k].n.toLowerCase()+'.');for(const c of S.cit){if(c.act==='herd'||c.act==='tame'||(c.age>=10&&Math.random()<.12))exp(c,'birth27')}}}
+// ---- breeds: landrace until Selective Breeding, then real breeds suited to climate and work appear
+function f27PBName(pb){for(const k in F27_PBN)if(F27_PBN[k]===pb)return k;return''}
+function f27HomePB(o){if(o==='P'){const i=tIdx(VX|0,VY|0);return i>=0&&MAP.PB?MAP.PB[i]:F27_L2P[MAP.B[i]]||6}const c=typeof cvBy==='function'?cvBy(o):null,R=c&&c.R;if(R&&R.pb27!=null)return R.pb27;let pb=6;try{if(R&&R.camp&&R.camp.x!=null&&MAP.PB){const i=tIdx(R.camp.x|0,R.camp.y|0);if(i>=0)pb=MAP.PB[i]}else if(R&&R.biome!=null)pb=F27_L2P[R.biome]||6}catch(e){}if(R)R.pb27=pb;return pb}
+function f27Era(o){if(o==='P')return S.era||0;const c=typeof cvBy==='function'?cvBy(o):null;return c&&c.R?c.R.era||0:(S.rc&&S.rc.era)||0}
+function f27Breed(y,mom,o){const tab=y.sp==='dog'?DOGB:CATB;const mb=mom.br27&&tab[mom.br27]?mom.br27:'village';y.br27=mb;if(!f27Kn(o,'breed'))return;const era=f27Era(o),hp=f27PBName(f27HomePB(o));
+ const want=f27Jobs(o);const L=[];for(const k in tab){if(k==='village')continue;const b=tab[k];if(b.e>era)continue;let s=.2;if(b.pb&&hp&&b.pb.split(',').includes(hp))s+=1;if(b.job&&want[b.job])s+=want[b.job];L.push([k,s])}
+ if(!L.length)return;if(mb!=='village'&&Math.random()<.65)return;let tot=0;for(const q of L)tot+=q[1];let r=Math.random()*tot;for(const q of L){r-=q[1];if(r<=0){y.br27=q[0];break}}
+ const D=f27S(),key=o+':br:'+y.br27;if(y.br27!==mb&&!D.first[key]){D.first[key]=Math.round(S.clock);const b=tab[y.br27];if(o==='P')chron((y.sp==='dog'?'🐕':'🐈')+' Generations of careful breeding have made something new: the '+b.n+' ('+b.tmp+').',2);f27Log('🧬 '+b.n+' bred for the first time ('+(o==='P'?'your people':cvNm27(o))+').')}}
+function cvNm27(o){try{return typeof cvNm==='function'?cvNm(o):o}catch(e){return o}}
+function f27Jobs(o){const C=f27C(o),w={};w.hunt=.4;w.guard=.3+(C.tot>8?.3:0);w.herd=Math.min(1,(C.sheep||0)*.08);w.haul=f27PBName(f27HomePB(o)).match(/TUNDRA|ICE|TAIGA/)?1:.1;w.vermin=f27Kn(o,'agri')?.5:0;w.pet=f27Era(o)>=2?.4:0;w.fetch=f27Era(o)>=3?.5:0;return w}
+// ================= counting what each people keeps (real animals for you, the same tally for rivals) =================
+function f27Blank(){return{tot:0,haul:0,draft:0,ride:0,horse:0,dogs:0,cats:0,birds:0,milk:0,wool:0,dung:0,eggs:0,ele:0,sheep:0,herd:0,geese:0,plow:0,sp:{},br:{}}}
+function f27Tally(C,sp,n,adultF,trained,br){const D=DOM27[sp],m=F27.meta[sp];C.tot+=n;C.sp[sp]=(C.sp[sp]||0)+n;if(br){C.br[br]=(C.br[br]||0)+n}const pr=D?D.prod:[];
+ if(sp==='dog'||sp==='wolf')C.dogs+=n;else if(sp==='cat'||sp==='wildcat')C.cats+=n;if(m&&m.g==='bird')C.birds+=n;if(sp==='goose'||sp==='greylag')C.geese+=n;if(sp==='sheep'||sp==='goat')C.sheep+=n;
+ if(trained){if(W27_PACK.has(sp)||W27_DRAFT.has(sp))C.haul+=n;if(W27_DRAFT.has(sp))C.draft+=n;if(W27_RIDE.has(sp))C.ride+=n;if(sp==='horse')C.horse+=n;if(/elephant/.test(sp))C.ele+=n}
+ if(pr.includes('milk'))C.milk+=adultF;if(pr.includes('wool'))C.wool+=n;if(pr.includes('dung'))C.dung+=n;if(pr.includes('eggs'))C.eggs+=adultF;if(D)C.herd+=n}
+function f27CountP(){const C=f27Blank();if(!ECO)return C;const add=a=>{if(a.dead||!(a.dom<0)||a.o27!=='P')return;const d=SP[a.sp],ad=a.age>=(d.mat||1);f27Tally(C,a.sp,1,ad&&a.sex===0?1:0,ad&&a.tr27!==0,a.br27?(a.sp==='dog'?'dg_':'ct_')+a.br27:null);if(a.plow27)C.plow++};for(const a of ECO.A)add(a);for(const o of ECO.offA||[])if(o&&o.a)add(o.a);return C}
+function f27C(o){if(o==='P'){if(!F27.cP||S.clock-F27.cPt>5){F27.cP=f27CountP();F27.cPt=S.clock}return F27.cP}const H=f27R(o);if(!H)return f27Blank();if(H.C&&S.clock-H.Ct<5)return H.C;const C=f27Blank();for(const sp in H.h){const n=Math.floor(H.h[sp]);if(n>0)f27Tally(C,sp,n,Math.floor(n*.4),true,null)}for(const b in H.br||{}){C.br[b]=H.br[b]}C.plow=Math.min(C.draft,H.farms||0);H.C=C;H.Ct=S.clock;return C}
+// ================= beasts of burden for res27 hauling =================
+function f27Beast(o,c){if(o!=='P'||!(K('pack')||K('yoke')))return null;const q=r27Pos(c,VIS.get(c.id));let best=null,bd=30;for(const a of ECO.A){if(a.dead||!(a.dom<0)||a.o27!=='P'||a.f27b||a.r27c||a.plow27||a.tr27===0)continue;if(!(W27_PACK.has(a.sp)||W27_DRAFT.has(a.sp)))continue;if(a.age<(SP[a.sp].mat||1))continue;if(a.sp==='dog'&&!K('pack'))continue;const d=Math.hypot(a.x-q[0],a.y-q[1]);if(d<bd){bd=d;best=a}}
+ if(best){best.f27b=c.id;const D=f27S();D.prod.P=D.prod.P||{};D.prod.P.haul=(D.prod.P.haul||0)+1;if(Math.random()<.3)exp(c,'haul')}return best}
+function f27Free(id){const a=AIDX.get(id);if(a)a.f27b=0}
+function f27BeastCount(o){if(!(f27Kn(o,'pack')||f27Kn(o,'yoke')))return 0;const C=f27C(o);if(o==='P'){let n=0;for(const a of ECO.A)if(!a.dead&&a.dom<0&&a.o27==='P'&&!a.f27b&&!a.r27c&&!a.plow27&&a.tr27!==0&&(W27_PACK.has(a.sp)||W27_DRAFT.has(a.sp))&&a.age>=(SP[a.sp].mat||1))n++;return n}return C.haul}
+function g27Deed(k){const D=f27S();if(!D)return;D.deed=D.deed||{};D.deed[k]=(D.deed[k]||0)+1}
+
+// ================= products, upkeep and abstract husbandry (one formula for every people) =================
+const F27_NOFOOD=new Set(['dog','cat','wolf','wildcat','elephant','asianelephant']);
+function f27LsRate(C,era){let f=0;for(const sp in C.sp){if(F27_NOFOOD.has(sp))continue;f+=(SP[sp].yield||4)*.035*C.sp[sp]}return f*(1+era*.3)}
+{const _ef=ecoFood;ecoFood=function(){let v=_ef.apply(this,arguments);try{if(S&&S.lv9&&ECO){let x=0;for(const a of ECO.A)if(a.dom<0&&F27_NOFOOD.has(a.sp))x+=(SP[a.sp].yield||4)*.035;v=Math.max(0,v-x*(1+S.era*.3))}}catch(e){}return v}}
+function f27AvailSp(o,sp){const d=SP[sp];if(!d)return false;if(o==='P'){const D=f27S();if(D.seen[sp])return true}if(o==='P'&&ECO&&ECO.ext&&ECO.ext[sp])return false;const pb=f27HomePB(o);return!!(d.pbw&&(d.pbw[pb]||0)>=.25)}
+function f27Prod(o,C,dt){const f=dt/YEAR,era=f27Era(o),kn=id=>f27Kn(o,id),D=f27S(),L=D.prod[o]||(D.prod[o]={});
+ const give=(k,v)=>{if(!(v>0))return;L[k]=(L[k]||0)+v;if(['milk','eggs','honey','plow','fish','game','meat','vermin','herd'].includes(k)){if(k!=='herd'||o!=='P')cvGive(o,'food',v)}else if(k==='wool'){cvGive(o,'fiber',v);cvGive(o,'wool',v)}else cvGive(o,k,v)};
+ const ek=1+era*.25;if(kn('milk'))give('milk',C.milk*8*f*ek);if(kn('fowl'))give('eggs',C.eggs*5*f*ek);if(kn('wool'))give('wool',C.wool*3*f*ek);give('dung',C.dung*3*f);if(kn('yoke'))give('plow',C.plow*12*f*(1+era*.5));
+ if(o!=='P')give('herd',f27LsRate(C,era)*dt);else L.herd=(L.herd||0)+f27LsRate(C,era)*dt;
+ const AB=f27Ab(o);give('honey',(AB.bees||0)*3*f);give('wax',(AB.bees||0)*.6*f);give('silk',(AB.silk||0)*1.2*f);give('game',(AB.falcon||0)*2.5*f);give('fish',(AB.cormorant||0)*3*f);
+ if(C.cats>0&&kn('agri')){const c=o==='P'?null:cvBy(o),st=o==='P'?S.food:(c&&c.R?c.R.food:0)||0;give('vermin',Math.max(0,st)*.1*f*Math.min(1,C.cats/3))}}
+function f27Ab(o){const D=f27S();if(o==='P'){D.ab.P=D.ab.P||{};return D.ab.P}const H=f27R(o);return H?H.ab:{}}
+function f27AbStep(o,dt){const A=f27Ab(o);for(const k in AB27){const q=AB27[k];if(!f27Kn(o,q.tech)||!f27AvailSp(o,q.need))continue;const mx=k==='bees'?10:6;if((A[k]||0)<mx){const was=Math.floor(A[k]||0);A[k]=Math.min(mx,(A[k]||0)+.9*dt/YEAR);if(was===0&&A[k]>=1){f27Log(q.e+' '+(o==='P'?'Your people':cvNm27(o))+' now keep '+q.n.toLowerCase()+'.');if(o==='P')chron(q.e+' Your people now keep '+q.n.toLowerCase()+'.',1)}}}}
+function f27Cull(dt){const D=f27S();for(const pen of D.pens){if(pen.k==='none'||pen.k==='kennel')continue;const L=ECO.A.filter(a=>a.dom===pen.id&&!a.dead);if(L.length<f27PenCap(pen))continue;const ad=L.filter(a=>a.age>=(SP[a.sp].mat||1)&&!a.ow27&&!a.f27b&&!a.r27c&&!/elephant/.test(a.sp));if(ad.length<3)continue;
+  ad.sort((p,q)=>(q.sex-p.sex)||(q.age-p.age));const a=ad[0],d=SP[a.sp];a.dead=1;AIDX.delete(a.id);D.st.cull++;const L2=D.prod.P||(D.prod.P={});const m=(d.yield||4)*2;addFood(m);L2.meat=(L2.meat||0)+m;S.mat.hide=(S.mat.hide||0)+(d.sz||1)*.6;L2.hide=(L2.hide||0)+(d.sz||1)*.6;S.mat.bone=(S.mat.bone||0)+(d.sz||1)*.4;if(Math.random()<.4)f27Log('🔪 A '+d.n.toLowerCase()+' was slaughtered for meat and hide (the '+F27_PEN[pen.k].n.toLowerCase()+' was full).')}}
+// ================= experiences that lead to the husbandry ideas (same triggers for rivals) =================
+function f27ExpRun(o,ags,ex,C){const av=sp=>f27AvailSp(o,sp);const c=o==='P'?null:cvBy(o),R=c&&c.R;const set=o==='P'?!!(S.camp&&S.camp.set):!!(R&&R.camp&&R.camp.set);const farms=o==='P'?S.bld.some(b=>b.t==='farm'&&!b.ruin):((f27R(o)||{}).farms>0);
+ const egg=['junglefowl','mallard','greylag','wildturkey','duck'].some(av),bee=av(AB27.bees.need)||(o==='P'&&ECO&&ECO.H&&ECO.H.length>0),silk=av(AB27.silk.need),rap=av(AB27.falcon.need)||av('eagle'),dove=av(AB27.pigeon.need),corm=av(AB27.cormorant.need),cat=av('wildcat');
+ for(const a of ags){if(a.age<8)continue;const ac=a.act,r=Math.random;
+  if(ac==='hunt'){if(r()<.2)ex(a,'orphan');if(rap&&r()<.2)ex(a,'raptor');if(r()<.2)ex(a,'herd')}
+  if(ac==='forage'||ac==='fiber'){if(egg&&r()<.25)ex(a,'egg');if(bee&&r()<.2)ex(a,'honey');if(silk&&r()<.12)ex(a,'silk');if(r()<.06)ex(a,'orphan')}
+  if((ac==='farm'||ac==='forage'||ac==='cook')&&farms&&cat&&r()<.3)ex(a,'vermin');
+  if(set&&dove&&r()<.06)ex(a,'dove');if(ac==='fish'&&corm&&r()<.25)ex(a,'cormorant');
+  if(ac==='herd'||ac==='tame'){if(C.milk&&r()<.3)ex(a,'milk');if(C.wool&&r()<.3)ex(a,'shear');if(C.ride&&r()<.25)ex(a,'ride');if(C.ele&&r()<.3)ex(a,'ele');if(C.tot>2&&r()<.2)ex(a,'birth27')}
+  if((ac==='wood'||ac==='stone')&&C.haul&&r()<.2)ex(a,'haul')}}
+// ================= rival herds (abstract tally, same taming odds, same products) =================
+function f27R(o){const D=f27S();if(!D)return null;if(!D.R[o])D.R[o]={h:{},tq:{},br:{},ab:{},farms:0,acc:{}};const H=D.R[o];if(!H.st)H.st={tamed:0,fail:0,hurt:0,esc:0,born:0,cull:0,att:0};return H}
+function f27AvailR(o){const now=S.clock,c=F27.av[o];if(c&&now-c.t<60)return c.L;const L=[],kn=id=>f27Kn(o,id),pb=f27HomePB(o);
+ for(const sp of F27.allW||[]){const d=SP[sp];if(!d||!d.pbw||(d.pbw[pb]||0)<.25)continue;const mat=d.mat||1;for(const yg of[0,1]){if(f27Rule({sp,age:yg?0:mat*1.2},kn)){const w=Math.round((d.pbw[pb]||0)*3)+(yg?0:1);for(let k=0;k<w;k++)L.push({sp,yg:!!yg})}}}
+ F27.av[o]={t:now,L};return L}
+function f27RzTame(a){const R=S.rc,o=R.cv26id||'c0';let T=a.t27;const D=f27S(),HS=f27R(o).st;
+ if(!T){const L=f27AvailR(o);if(!L.length)return;let G=1;try{const y=S.r27&&S.r27.y[o];if(y)G=y.G}catch(e){}if(Math.random()>.35+.65*G)return;const pk=L[Math.floor(Math.random()*L.length)];a.t27={sp:pk.sp,yg:pk.yg,st:0,p:0,fl:0,n:0,wk:4+Math.floor(Math.random()*7)};HS.att++;return}
+ if(T.wk>0){T.wk--;rzEx(a,'herd');return}
+ const sk=Math.min(1,((a.sk&&a.sk.h)||0)*.6+((a.sk&&a.sk.f)||0)*.3+((a.tr&&a.tr.A)||.5)*.2);const ev=f27TameTick(T,T.sp,T.yg,sk,o);rzEx(a,'tame');if(W27_RIDE.has(T.sp)&&T.st>=2&&Math.random()<.25)rzEx(a,'ride');if(/elephant/.test(T.sp))rzEx(a,'ele');
+ if(ev==='flee'){T.fl++;if(T.fl>=3){a.t27=null;HS.fail++}}
+ else if(ev==='feed'){const f=.25*Math.max(.3,Math.sqrt(SP[T.sp].sz||1));if(R.food>f+1)R.food-=f;else T.p=Math.max(0,T.p-.1)}
+ else if(ev==='hurt'){HS.hurt++;if(f27Inj(T.sp)&&typeof rzHurt==='function')try{rzHurt(a,'beast')}catch(e){}a.t27=null}
+ else if(ev==='lead'){T.st=4;T.p=0}
+ else if(ev==='bolt'){a.t27=null;HS.esc++}
+ else if(ev==='done'){const H=f27R(o);H.h[T.sp]=(H.h[T.sp]||0)+1;const n=H.h[T.sp];H.tq[T.sp]=Math.min(1,((H.tq[T.sp]||.5)*(n-1)+.6)/n);HS.tamed++;if(T.sp==='wolf')H.br.dg_village=(H.br.dg_village||0)+1;if(T.sp==='wildcat')H.br.ct_village=(H.br.ct_village||0)+1;
+  const key=o+':'+T.sp;if(!D.first[key]){D.first[key]=Math.round(S.clock);f27Log(SP[T.sp].e+' '+cvNm27(o)+' tamed their first '+SP[T.sp].n.toLowerCase()+'.')}try{const y=S.r27&&S.r27.y[o];if(y)y.G=Math.max(0,y.G-.01)}catch(e){}a.t27=null;H.C=null}}
+function f27RivalTick(dt){if(typeof cvCities!=='function')return;for(const c of cvCities()){if(c.id==='P'||!c.R)continue;const o=c.id,R=c.R,H=f27R(o);H.farms=(R.bld||[]).filter(b=>b.t==='farm'&&(b.prog==null||b.prog>=1)&&!b.ruin).length;
+  const kn=id=>{const k=R.kn&&R.kn[id];return!TECH[id]||!!(k&&!k.lost)};const cap=(kn('pen')?14:8)+(R.bld||[]).filter(b=>b.t==='pasture').length*6,f=dt/YEAR;
+  for(const sp of Object.keys(H.h)){let n=Math.round(H.h[sp]||0);if(!(n>0)){delete H.h[sp];continue}const DD=DOM27[sp],m=F27.meta[sp]||{tm:.5};
+   let tq=H.tq[sp]==null?.6:H.tq[sp];tq=Math.min(1,tq+.006*dt/10);H.tq[sp]=tq;const pe=(1-tq)*(1-m.tm)*.012*(dt/10)*(kn('pen')?.5:1);let esc=0;for(let i=0;i<n;i++)if(Math.random()<pe)esc++;n-=esc;H.st.esc+=esc;
+   if(n>=2&&DD&&!DD.nobreed&&R.food>3){const to=DD.to&&SP[DD.to]?DD.to:sp,line=n+(to!==sp?(H.h[to]||0):0);const dn=Math.max(0,n*.5*(kn('husb')?1.3:1)*(1-line/cap))*f,bk='b:'+to;H.acc[bk]=(H.acc[bk]||0)+dn;
+    while(H.acc[bk]>=1){H.acc[bk]--;H.st.born++;if(to===sp)n++;else H.h[to]=(H.h[to]||0)+1;if(to==='dog'||to==='cat'){const y={sp:to};f27Breed(y,{br27:'village'},o);const k2=(to==='dog'?'dg_':'ct_')+y.br27;H.br[k2]=(H.br[k2]||0)+1}}}
+   if(R.food<2&&n>0&&Math.random()<.3*f*n)n--;if(n>cap*.95&&!/elephant|dog|cat|wolf/.test(sp)){n--;H.st.cull++;cvGive(o,'food',(SP[sp].yield||4)*2);cvGive(o,'hide',(SP[sp].sz||1)*.6)}H.h[sp]=n;if(n<=0)delete H.h[sp]}
+  H.C=null;const C=f27C(o);f27Prod(o,C,dt);f27AbStep(o,dt);try{f27ExpRun(o,R.ag||[],(a,k)=>{a.ex[k]=S.clock},C)}catch(e){}}}
+
+// ================= hooks: people & rivals choose to tame, herd, ride =================
+LACT.tame=['🪢','taming an animal'];LDUR.tame=[60,90];if(typeof RZD!=='undefined')RZD.tame=[60,90];if(typeof LBUB!=='undefined')LBUB.tame='🪢';
+const F27_LOW=['forage','pass','wood','herd','play','watch','fiber','stone','fish','craft'];
+{const _lc=lifeChoose;lifeChoose=function(c){const r=_lc.apply(this,arguments);try{if(S&&S.lv9&&c.t27&&c.t27.pz){const T=c.t27,a=AIDX.get(T.aid);if(a&&!a.dead&&(!a.dom||T.tr)&&S.clock-T.pz<150&&phase()!=='night'&&r!=='sleep'&&r!=='eat'){T.t0+=S.clock-T.pz;T.pz=0;T.ws=0;a.t27c=c.id;a.t27t=S.clock;return'tame'}f27TameEnd(c,'drop')}if(!S||!S.lv9||c.age<12||c.age>62||c.w27||!F27_LOW.includes(r)||phase()==='night')return r;
+  const C=f27C('P');if(C.tot>=3&&r!=='herd'&&Math.random()<.07&&f27S().pens.some(p=>p.k!=='none'))return'herd';
+  if(!f27Cands().length)return r;let tm=0;for(const o of S.cit)if(o.act==='tame')tm++;if(tm>=Math.max(1,Math.floor(S.cit.length/7)))return r;
+  const want=.06+(C.tot<3?.14:C.tot<8?.06:.02)+((c.tr&&c.tr.A)||.5)*.06+f27Sk(c)*.05;if(Math.random()<want)return'tame'}catch(e){f27Err('choose',e)}return r}}
+{const _lt=lifeTarget;lifeTarget=function(c,a){try{if(S&&S.lv9){if(a==='tame'){if(c.t27){const q=AIDX.get(c.t27.aid);if(q&&!q.dead)return[q.x-.8,q.y+.4]}const t=f27PickTarget(c);if(t)return t;c.act='pass';a='pass'}
+  else if(a==='herd'&&!S.bld.some(b=>b.t==='pasture'&&b.prog>=1&&!b.ruin)){const P=f27S().pens.filter(p=>p.k!=='none');if(P.length){const p=P[Math.floor(Math.random()*P.length)],q=f27PenC(p);return[q[0]+r2(-.5,.5)+p.w/2+.4,q[1]+r2(-.5,.5)]}}}}catch(e){f27Err('target',e)}return _lt.call(this,c,a)}}
+{const _ld=lifeDo;lifeDo=function(c,p){if(!S||!S.lv9)return _ld.apply(this,arguments);try{if(c.t27&&c.act!=='tame'){const T=c.t27;if(T.st<3&&!T.pz)T.pz=S.clock;else if(T.st>=3||S.clock-T.pz>150)f27TameEnd(c)}if(c.act==='tame'){if(!c.t27){const t=f27PickTarget(c);if(!t){c.lt=S.clock;return}c.tg=t;r27Repath(c,p)}f27TameDo(c,p);return}
+  if(c.act==='hunt'&&!c.r27&&K('ride'))f27Mount(c);else if(c.act!=='hunt'&&c.r27)f27Dismount(c)}catch(e){f27Err('do',e)}return _ld.apply(this,arguments)}}
+function f27Mount(c){let best=null;for(const a of ECO.A){if(a.dead||!(a.dom<0)||a.o27!=='P'||a.f27b||a.r27c||a.plow27||a.tr27===0||!W27_RIDE.has(a.sp)||a.age<(SP[a.sp].mat||1))continue;best=a;break}if(!best)return;c.r27=best.id;best.r27c=c.id;exp(c,'ride')}
+function f27Dismount(c){const a=AIDX.get(c.r27);if(a){a.r27c=0;a.st='idle'}c.r27=0}
+{const _rc=rzChoose;rzChoose=function(a){const r=_rc.apply(this,arguments);try{const R=S.rc;if(!S.lv9||!R||a.age<12||a.age>62||a.w27||!F27_LOW.includes(r)||phase()==='night')return r;const o=R.cv26id||'c0';if(!f27AvailR(o).length)return r;
+  let tm=0;for(const q of R.ag)if(q.act==='tame')tm++;if(tm>=Math.max(1,Math.floor(R.ag.length/7)))return r;const C=f27C(o);const want=.06+(C.tot<3?.14:C.tot<8?.06:.02)+((a.tr&&a.tr.A)||.5)*.06+((a.sk&&a.sk.h)||0)*.05;if(Math.random()<want){a.t27=null;return'tame'}}catch(e){f27Err('rchoose',e)}return r}}
+{const _rd=rzDo;rzDo=function(a){if(!S||!S.lv9||a.act!=='tame'){if(a.t27&&a.act!=='tame')a.t27=null;return _rd.apply(this,arguments)}try{f27RzTame(a)}catch(e){f27Err('rtame',e)}}}
+// animals being tamed stop treating their tamer as a threat
+{const _th=threatOf;threatOf=function(a,d){const t=_th.apply(this,arguments);if(t&&t.kind==='people'&&a.t27c&&S.clock-(a.t27t||0)<25)return null;return t}}
+// orphans, grief, losses
+{const _ad=anDie;anDie=function(a,cause,by){const was=!a.dead;const r=_ad.apply(this,arguments);try{if(was&&S&&S.lv9){
+  if(cause==='hunted'&&!a.dom&&a.sex===0){const kids=ECO.A.some(y=>y.mom===a.id&&!y.dead&&f27Young(y));if(kids){for(const c of S.cit)if(c.act==='hunt'||(LIFE.hunt&&LIFE.hunt.mem.includes(c.id)))exp(c,'orphan')}}
+  if(a.ow27){const c=CIDX.get(a.ow27);if(c&&S.cit.includes(c)){if(c.nd)c.nd.so=Math.max(0,(c.nd.so||0)-.3);c.pet27=0;chron('💧 '+c.n+' grieves for '+(a.f27n||'their '+SP[a.sp].n.toLowerCase())+', a faithful '+SP[a.sp].n.toLowerCase()+' ('+cause+').',1);if(typeof addMem==='function')try{addMem(c,'My '+SP[a.sp].n.toLowerCase()+' '+(a.f27n||'')+' died.',2)}catch(e){}}}
+  if(a.dom<0&&a.o27==='P'&&cause!=='old age')f27Log('☠️ A kept '+SP[a.sp].n.toLowerCase()+' died ('+cause+').')}}catch(e){f27Err('die',e)}return r}}
+// riders move faster and are drawn on their mount
+if(typeof a17Spd==='function'){const _sp=a17Spd;a17Spd=function(p,dt,dist){const v=_sp.apply(this,arguments);try{const c=CIDX.get(p.cid);if(c&&c.r27)return v*1.6}catch(e){}return v}}
+{const _da=drawAnimal;drawAnimal=function(a){if(a.r27c&&VIS.get(a.r27c))return;if(a.br27&&(a.sp==='dog'||a.sp==='cat')){const sp=a.sp,bk=(sp==='dog'?'dg_':'ct_')+a.br27;if(LK[bk]){a.sp=bk;try{return _da.apply(this,arguments)}finally{a.sp=sp}}}return _da.apply(this,arguments)}}
+{const _a7=a17Draw;a17Draw=function(p,c){if(!c||!c.r27||!S||!S.lv9)return _a7.apply(this,arguments);const a=AIDX.get(c.r27);if(!a)return _a7.apply(this,arguments);let r;try{const d=SP[a.sp],[sx,sy]=P(p.x,p.y,0),k=u15AnimK(a,d,false),s=aSprite(a.sp,p.mv||p.path&&p.path.length?(Math.sin(T*9)>0?1:0):0,false);
+  ctx.save();ctx.translate(sx,sy);ctx.scale((p.fx||a.fc||1)*k,k);ctx.drawImage(s.c,s.x0,s.y0,s.w,s.h);ctx.restore();const back=(U15.SH[a.sp]||1.5)*U15.VPM*.82;ctx.save();ctx.translate(0,-back);r=_a7.apply(this,arguments);ctx.restore()}catch(e){f27Err('ride',e);r=_a7.apply(this,arguments)}return r}}
+// dogs and geese guard; cats keep rats (and plague fleas) down; hunting dogs and falcons help hunts
+if(typeof predAttack==='function'){const _pa=predAttack;predAttack=function(a,d,c,x,y){try{if(S&&S.lv9){const C=f27C('P'),ch=Math.min(.6,C.dogs*.12+C.geese*.03);if(ch>0&&Math.random()<ch){ECO.atkCd=r2(200,320);a.st='flee';setT(a,a.x+(a.x-x)*3,a.y+(a.y-y)*3);const L=f27S().prod.P||(f27S().prod.P={});L.guard=(L.guard||0)+1;f27Log('🐕 The dogs drove off a '+d.n.toLowerCase()+' before it could strike.');return}}}catch(e){f27Err('guard',e)}return _pa.apply(this,arguments)}}
+if(typeof rzHurt==='function'){const _rh=rzHurt;rzHurt=function(a,by,pd){try{if(S&&S.lv9&&typeof by==='string'&&/wolf|bear|lion|tiger|jaguar|croc|pred|boar|leopard|hyena/i.test(by)){const R=S.rc,o=R&&R.cv26id||'c0',C=f27C(o),ch=Math.min(.6,C.dogs*.12+C.geese*.03);if(ch>0&&Math.random()<ch){const L=f27S().prod[o]||(f27S().prod[o]={});L.guard=(L.guard||0)+1;return}}}catch(e){}return _rh.apply(this,arguments)}}
+if(typeof bodyCatch==='function'){const _bc=bodyCatch;bodyCatch=function(c,id,force){try{if(S&&S.lv9&&id==='plague'&&!force){const C=f27C('P');if(C.cats>=2&&Math.random()<.35){const L=f27S().prod.P||(f27S().prod.P={});L.plague=(L.plague||0)+1;return false}}}catch(e){}return _bc.apply(this,arguments)}}
+if(typeof h12Kill==='function'){const _hk=h12Kill;h12Kill=function(h,c,a,w){const r=_hk.apply(this,arguments);try{if(S&&S.lv9&&h&&h.carcs&&h.carcs.length){const C=f27C('P'),b=Math.min(.25,C.dogs*.05)+(f27Ab('P').falcon?.05:0);if(b>0){const cc=h.carcs[h.carcs.length-1];cc.kg*=1+b;cc.left*=1+b;const L=f27S().prod.P||(f27S().prod.P={});L.hunt=(L.hunt||0)+cc.kg*b/(1+b)}}}catch(e){f27Err('hunt',e)}return r}}
+{const _hu=rzHuntEnd;rzHuntEnd=function(){const R=S.rc;if(!R||!S.lv9||!R.H)return _hu.apply(this,arguments);const f0=R.H.fm;let r;const A0=ECO&&ECO.A;try{if(A0)ECO.A=A0.filter(q=>!(q.dom<0));r=_hu.apply(this,arguments)}finally{if(A0)ECO.A=A0}try{const d=R.H.fm-f0;if(d>0){const o=R.cv26id||'c0',C=f27C(o),b=Math.min(.25,C.dogs*.05)+(f27Ab(o).falcon?.05:0)+(f27Kn(o,'ride')&&C.ride?.1:0);if(b>0){R.H.fm+=d*b;const L=f27S().prod[o]||(f27S().prod[o]={});L.hunt=(L.hunt||0)+d*b}}}catch(e){f27Err('rhunt',e)}return r}}
+{const _rs=rzSide;rzSide=function(P,att,ids){const o=_rs.apply(this,arguments);try{if(o&&o.tot>0&&S.lv9){const id=P?'P':(S.rc&&S.rc.cv26id)||'c0',b=f27WarB(id);if(b>0){o.tot*=1+b;o.f27=+b.toFixed(2)}}}catch(e){f27Err('side',e)}return o}}
+function f27WarB(id){const C=f27C(id),kn=x=>f27Kn(id,x);let b=0;if(kn('ride'))b+=Math.min(.12,C.ride*.02);if(kn('chariot'))b+=Math.min(.12,C.horse*.015);if(kn('cavalry'))b+=Math.min(.2,C.horse*.03);if(kn('warele'))b+=Math.min(.25,C.ele*.08);b+=Math.min(.06,C.dogs*.01);return Math.min(.5,b)}
+// ================= the 10-second husbandry tick =================
+function f27Pets(dt){for(const a of ECO.A){if(a.dead||!a.ow27)continue;const c=CIDX.get(a.ow27);if(!c||!S.cit.includes(c)){const heir=S.cit.find(q=>!f27PetOf(q)&&q.age>=4&&(q.par||[]).includes(a.ow27))||S.cit.find(q=>!f27PetOf(q)&&q.age>=4);a.ow27=heir?heir.id:0;continue}
+  c.pet27=a.id;if(c.nd)c.nd.so=Math.min(1,(c.nd.so||0)+.04*dt/10);if(c.tr){c.tr.N=Math.max(.02,(c.tr.N||.5)-.0008*dt/10);c.tr.A=Math.min(.98,(c.tr.A||.5)+.0004*dt/10)}a.bond27=Math.min(1,(a.bond27||0)+.01*dt/10)}}
+function f27PetOf(c){if(!c.pet27)return null;const a=AIDX.get(c.pet27);return a&&!a.dead&&a.ow27===c.id?a:null}
+function f27Assign(C){for(const a of ECO.A){if(a.dead||!(a.dom<0)||a.o27!=='P')continue;
+  if((a.sp==='dog'||a.sp==='cat')&&!a.ow27){const L=S.cit.filter(q=>q.age>=4&&!f27PetOf(q));if(L.length){const pref=a.sp==='dog'?L.find(q=>q.age<14)||L.find(q=>q.act==='hunt'):L.find(q=>q.act==='farm');const c=pref||L[Math.floor(Math.random()*L.length)];a.ow27=c.id;c.pet27=a.id;a.f27n=a.f27n||F27_NM[(a.id*7)%F27_NM.length];a.br27=a.br27||'village'}}
+  if(a.plow27&&!K('yoke'))a.plow27=0}
+ if(K('yoke')){const farms=S.bld.filter(b=>b.t==='farm'&&b.prog>=1&&!b.ruin);const used=new Set();for(const a of ECO.A)if(a.plow27)used.add(a.plow27);
+  for(const b of farms){if(used.has(b.id))continue;const ox=ECO.A.find(a=>!a.dead&&a.dom<0&&a.o27==='P'&&W27_DRAFT.has(a.sp)&&!a.plow27&&!a.f27b&&!a.r27c&&a.tr27!==0&&a.age>=(SP[a.sp].mat||1));if(!ox)break;ox.plow27=b.id;used.add(b.id)}}}
+function f27Tick(dt){const D=f27S();if(!ECO||!D)return;for(const a of ECO.A)if(!a.dead)D.seen[a.sp]=1;F27.cP=null;const C=f27C('P');
+ for(const a of ECO.A){if(a.dead||!(a.dom<0)||a.o27!=='P')continue;const m=F27.meta[a.sp]||{tm:.5};a.tq=Math.min(1,(a.tq==null?.5:a.tq)+.006*dt/10);
+  if(a.tq<1&&!a.ow27&&Math.random()<(1-a.tq)*(1-m.tm)*.012*(dt/10)*(K('pen')?.5:1)){a.dom=0;a.o27=0;a.fer27=1;a.f27b=0;a.plow27=0;a.st='flee';D.st.esc++;f27Log('💨 A '+SP[a.sp].n.toLowerCase()+' broke out and ran back to the wild.')}}
+ f27Pets(dt);f27Assign(C);f27Cull(dt);F27.cP=null;const C2=f27C('P');f27Prod('P',C2,dt);f27AbStep('P',dt);f27ExpRun('P',S.cit,(c,k)=>exp(c,k),C2);f27RivalTick(dt)}
+{const _wu=worldUpdate;worldUpdate=function(dt){const r=_wu.apply(this,arguments);try{if(S&&S.lv9&&!S.dead&&ECO){F27.t+=Math.min(dt||0,30);if(F27.t>=10){const t=F27.t;F27.t=0;f27Tick(t)}if(!F27.ui)f27UI()}}catch(e){f27Err('tick',e)}return r}}
+{const _es=ecoShift;ecoShift=function(dx,dy){const r=_es.apply(this,arguments);try{const D=S&&S.dm27;if(D)for(const p of D.pens){if(p.k==='none'){p.x=VX-.5;p.y=VY-.5;continue}p.x-=dx;p.y-=dy}}catch(e){f27Err('shift',e)}return r}}
+// ================= saves: tamed state rides along with the ecosystem =================
+{const _ep=ecoPack;ecoPack=function(){const o=_ep.apply(this,arguments);try{if(o&&ECO){const L=[];for(const a of ECO.A)if(a.o27||a.br27||a.ow27||a.fer27||a.tr27!=null)L.push([a.id,a.o27||0,+(a.tq||0).toFixed(2),a.br27||'',a.ow27||0,a.f27n||'',a.tr27==null?-1:a.tr27,a.fer27?1:0,a.plow27||0]);o.x27=L}}catch(e){f27Err('pack',e)}return o}}
+{const _eu=ecoUnpack;ecoUnpack=function(o){const r=_eu.apply(this,arguments);try{if(o&&o.x27&&ECO){for(const q of o.x27){const a=AIDX.get(q[0])||ECO.A.find(b=>b.id===q[0]);if(!a)continue;if(q[1])a.o27=q[1];a.tq=q[2];if(q[3])a.br27=q[3];if(q[4])a.ow27=q[4];if(q[5])a.f27n=q[5];if(q[6]>=0)a.tr27=q[6];if(q[7])a.fer27=1;if(q[8])a.plow27=q[8]}}}catch(e){f27Err('unpack',e)}return r}}
+
+// ================= drawing: pens, stables, coops, kennels, apiaries; rival corrals =================
+function f27Wood(){return ART==='real'?'#6a5038':'#a0703a'}
+function f27Seg(x0,y0,z0,x1,y1,z1,col,w){const a=P(x0,y0,z0),b=P(x1,y1,z1);ctx.strokeStyle=col;ctx.lineWidth=w||1;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()}
+function f27Fence(p,front){const col=f27Wood(),h=r27M(p.k==='sty'?.8:p.k==='coop'||p.k==='hutch'?.9:1.3),x=p.x,y=p.y,w=p.w;const sides=front?[[x+w,y,x+w,y+w],[x,y+w,x+w,y+w]]:[[x,y,x+w,y],[x,y,x,y+w]];
+ for(const[a0,b0,a1,b1]of sides){const n=Math.max(2,Math.round(Math.hypot(a1-a0,b1-b0)/.45));for(let i=0;i<=n;i++){const t=i/n;if(front&&b0===y+w&&a0===x&&Math.abs(t-.5)<.2)continue;const px=a0+(a1-a0)*t,py=b0+(b1-b0)*t;f27Seg(px,py,0,px,py,h,shadeC(col,-.15),1.5)}
+  if(front&&b0===y+w&&a0===x){f27Seg(a0,b0,h*.85,a0+(a1-a0)*.32,b1,h*.85,col);f27Seg(a0+(a1-a0)*.68,b0,h*.85,a1,b1,h*.85,col);f27Seg(a0,b0,h*.45,a0+(a1-a0)*.32,b1,h*.45,col);f27Seg(a0+(a1-a0)*.68,b0,h*.45,a1,b1,h*.45,col)}else{f27Seg(a0,b0,h*.85,a1,b1,h*.85,col);f27Seg(a0,b0,h*.45,a1,b1,h*.45,col)}}}
+function f27Box(x0,y0,x1,y1,h,wall,roof,peak){const q=(x,y,z)=>P(x,y,z);const f=(pts,c)=>{ctx.fillStyle=c;ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fill();if(ART!=='real'){ctx.strokeStyle=OUT;ctx.lineWidth=.8;ctx.stroke()}};
+ f([q(x0,y1,0),q(x1,y1,0),q(x1,y1,h),q(x0,y1,h)],shadeC(wall,-.1));f([q(x1,y0,0),q(x1,y1,0),q(x1,y1,h),q(x1,y0,h)],shadeC(wall,-.28));
+ const pk=peak||0,my=(y0+y1)/2;if(pk>0){f([q(x0,y1,h),q(x1,y1,h),q(x1,my,h+pk),q(x0,my,h+pk)],shadeC(roof,.05));f([q(x1,y0,h),q(x1,my,h+pk),q(x1,y1,h)],shadeC(wall,-.2));f([q(x0,y0,h),q(x1,y0,h),q(x1,my,h+pk),q(x0,my,h+pk)],shadeC(roof,-.15))}else f([q(x0,y0,h),q(x1,y0,h),q(x1,y1,h),q(x0,y1,h)],roof)}
+function f27DrawPen(p,front){const R=ART==='real',x=p.x,y=p.y,w=p.w,thatch=R?'#a08a5a':'#e0c070',wall=R?'#7a6048':'#c08a50';
+ if(!front){if(p.k==='sty'){const c=P(x+w/2,y+w/2,0);ctx.fillStyle=R?'rgba(70,50,30,.55)':'rgba(120,80,40,.5)';ctx.beginPath();ctx.ellipse(c[0],c[1],w*TW*.32,w*TH*.32,0,0,6.3);ctx.fill()}
+  if(p.k==='pen'||p.k==='stable'){const c=P(x+w*.8,y+w*.25,0);ctx.fillStyle=R?'#5a6a70':'#6ac0e8';ctx.beginPath();ctx.ellipse(c[0],c[1],5,2.2,0,0,6.3);ctx.fill();ctx.strokeStyle=f27Wood();ctx.lineWidth=1;ctx.stroke()}
+  f27Fence(p,false);
+  if(p.k==='stable')f27Box(x+.1,y+.1,x+w-.1,y+w*.42,r27M(2.2),wall,thatch,r27M(.9));
+  else if(p.k==='coop')f27Box(x+.1,y+.1,x+w*.55,y+w*.5,r27M(1.1),wall,thatch,r27M(.45));
+  else if(p.k==='kennel')f27Box(x+.15,y+.15,x+w*.5,y+w*.45,r27M(.8),wall,thatch,r27M(.35));
+  else if(p.k==='hutch'){f27Seg(x+.2,y+.2,0,x+.2,y+.2,r27M(.4),f27Wood(),1.4);f27Box(x+.15,y+.15,x+w*.6,y+w*.45,r27M(.9),wall,thatch,0)}
+  else if(p.k==='sty')f27Box(x+.1,y+.1,x+w*.5,y+w*.4,r27M(.9),wall,thatch,r27M(.3));
+  else{const c=P(x+w*.25,y+w*.25,0);ctx.fillStyle=R?'#b09a60':'#f0d070';ctx.beginPath();ctx.ellipse(c[0],c[1]-3,5,4,0,0,6.3);ctx.fill()}}
+ else f27Fence(p,true)}
+function f27AbSpot(){const D=f27S();if(!D.abs){const s=f27PenSpot(1.2);if(!s)return null;D.abs=[s[0]-VX,s[1]-VY]}return[VX+D.abs[0],VY+D.abs[1]]}
+function f27DrawAb(x,y){const A=f27Ab('P'),R=ART==='real';let i=0;const bees=Math.min(6,Math.floor(A.bees||0));for(let k=0;k<bees;k++){const a=P(x+(k%3)*.32,y+Math.floor(k/3)*.32,0);ctx.fillStyle=R?'#b8964e':'#f0c040';ctx.beginPath();ctx.ellipse(a[0],a[1]-3,3.2,4,0,Math.PI,0);ctx.fill();ctx.fillRect(a[0]-3.2,a[1]-3,6.4,2.4);ctx.fillStyle='#2a1a10';ctx.fillRect(a[0]-.6,a[1]-1.6,1.2,1.2);if(Math.random()<.3)disc(a[0]+r2(-6,6),a[1]-8+r2(-3,3),.6,'#e8c020');i++}
+ if((A.pigeon||0)>=1){const a=P(x+1,y,0),b=P(x+1,y,r27M(3.2));ctx.fillStyle=R?'#8a7a68':'#d8c0a0';ctx.fillRect(a[0]-3,b[1],6,a[1]-b[1]);ctx.fillStyle=R?'#6a4a30':'#c06030';ctx.beginPath();ctx.moveTo(a[0]-4,b[1]);ctx.lineTo(a[0],b[1]-5);ctx.lineTo(a[0]+4,b[1]);ctx.fill();for(let k=0;k<3;k++)drawBird(a[0]+Math.cos(T+k*2)*8,b[1]-6+Math.sin(T*1.3+k)*3,.9,R?'#9a9aa8':'#c8c8ff',T*10+k)}
+ if((A.falcon||0)>=1){const a=P(x-.2,y+.9,0),b=P(x-.2,y+.9,r27M(1.6));f27Seg(x-.2,y+.9,0,x-.2,y+.9,r27M(1.6),f27Wood(),1.4);ctx.fillStyle=R?'#5a4030':'#8a5a30';ctx.beginPath();ctx.ellipse(b[0],b[1]-2,1.6,2.4,0,0,6.3);ctx.fill()}
+ if((A.silk||0)>=1){const a=P(x+.4,y+1,0);ctx.fillStyle=R?'#8a7050':'#d0a060';ctx.fillRect(a[0]-5,a[1]-6,10,1.2);ctx.fillRect(a[0]-5,a[1]-3,10,1.2);ctx.fillStyle='#f4f0e0';for(let k=0;k<4;k++)disc(a[0]-4+k*2.6,a[1]-6.6,.7,'#f4f0e0')}}
+function f27Objs(objs,vis){if(!S||!S.lv9||!S.dm27||VIEW!=='local')return;const[x0,y0,x1,y1]=visTiles(3);const inV=(x,y)=>x>=x0-2&&x<=x1+2&&y>=y0-2&&y<=y1+2;
+ for(const p of S.dm27.pens){if(p.k==='none'||!inV(p.x,p.y))continue;objs.push({k:p.x+p.y+.05,f:()=>{ctx.save();try{f27DrawPen(p,false)}finally{ctx.restore()}}});objs.push({k:p.x+p.y+2*p.w-.05,f:()=>{ctx.save();try{f27DrawPen(p,true)}finally{ctx.restore()}}})}
+ const A=f27Ab('P');if((A.bees||0)>=1||(A.pigeon||0)>=1||(A.falcon||0)>=1||(A.silk||0)>=1){const s=f27AbSpot();if(s&&inV(s[0],s[1]))objs.push({k:s[0]+s[1]+.5,f:()=>{ctx.save();try{f27DrawAb(s[0],s[1])}finally{ctx.restore()}}})}}
+{const _eo=ecoObjs;ecoObjs=function(objs,vis){_eo.apply(this,arguments);try{f27Objs(objs,vis)}catch(e){f27Err('objs',e)}}}
+function f27CityPens(objs){if(typeof CV==='undefined'||!CV.inv)return;for(const o of CV.inv){const L=CV.lay.get(o.c.id),H=S.dm27&&S.dm27.R[o.c.id];if(!L||!H)continue;const C=f27C(o.c.id);if(C.tot<1)continue;const p={k:'pen',x:L.cx-3.4,y:L.cy+1.2,w:2.2};
+  const show=[];for(const sp in C.sp){if(!LK[sp])continue;for(let k=0;k<Math.min(3,C.sp[sp]);k++)show.push(sp);if(show.length>=6)break}
+  objs.push({k:p.x+p.y+.05,f:()=>{ctx.save();try{f27DrawPen(p,false)}finally{ctx.restore()}}});
+  show.forEach((sp,i)=>{const ax=p.x+.4+(i%3)*.6+Math.sin(T*.2+i)*.1,ay=p.y+.5+Math.floor(i/3)*.8;objs.push({k:ax+ay,f:()=>{try{const s=aSprite(sp,0,false),q=P(ax,ay,0),k=clamp((U15.SH[sp]||1)*U15.VPM/((LK[sp].l+LK[sp].h*.9)*AU),.3,2);ctx.save();ctx.translate(q[0],q[1]);ctx.scale(k*(i%2?1:-1),k);ctx.drawImage(s.c,s.x0,s.y0,s.w,s.h);ctx.restore()}catch(e){}}})});
+  objs.push({k:p.x+p.y+2*p.w-.05,f:()=>{ctx.save();try{f27DrawPen(p,true)}finally{ctx.restore()}}})}}
+if(typeof cvObjs==='function'){const _co=cvObjs;cvObjs=function(objs,vis){_co.apply(this,arguments);try{f27CityPens(objs)}catch(e){f27Err('cpen',e)}}}
+// ================= inspect cards: stumps, logs, stone, quarries, piles, pens, husbandry; richer animal cards =================
+const F27_TK=['broadleaf tree','oak','pine','fruit tree','palm','birch','dead snag','acacia','spruce','willow'];
+function f27Own(o){return o==='P'||!o?'your people':esc(cvNm27(o))}
+function f27Pick(sx,sy){const z=cam.z,tol=ins15Coarse()?30:16;let best=null,bd=1e9;const tr=(x,y,zm,kind,ref,r)=>{const q=t2s(x,y,zm*U15.VPM),d=Math.hypot(q[0]-sx,q[1]-sy);if(d<(r||tol)&&d<bd){bd=d;best={kind,ref}}};
+ const R=S.r27;if(R){for(const s of R.st)tr(s[0],s[1],.3,'r27st',s);for(const l of R.lg)if(l.n>0)tr(l.x,l.y,.2,'r27lg',l);for(const b of R.bk)tr(b.x,b.y,.2,'r27bk',b);for(const q of R.q)tr(q.x+.5,q.y+.5,0,'r27q',q,tol*1.3);for(const k of['w','s','o']){try{const p=r27YardPos(k==='w'?'wood':k==='o'?'ore':'stone');tr(p[0],p[1],.5,'r27pile',{k},tol*1.4)}catch(e){}}}
+ const D=S.dm27;if(D){for(const p of D.pens){if(p.k==='none')continue;tr(p.x+p.w/2,p.y+p.w/2,.6,'f27pen',p,Math.max(tol,p.w*TW*z*.45))}const s=D.abs&&f27AbSpot();if(s)tr(s[0]+.3,s[1]+.3,.4,'f27ab',{},tol*1.3)}return best}
+{const _ip=ins15Pick;ins15Pick=function(sx,sy){const r=_ip.apply(this,arguments);try{if(!S||!S.lv9||VIEW!=='local')return r;if(r&&['person','anim','demi','hut','bld','cv26c'].includes(r.kind))return r;const h=f27Pick(sx,sy);if(h)return h}catch(e){f27Err('pick',e)}return r}}
+function f27Card(h){const R_=ins15R,R27S=S.r27,age=t=>{const y=(S.clock-t)/YEAR;return y<1?Math.round(y*12)+' months':y.toFixed(1)+' years'};
+ if(h.kind==='r27st'){const s=h.ref,cop=[1,5,2,3].includes(s[3]);return{ic:'🪵',title:'Tree stump',sub:(F27_TK[s[3]]||'tree')+' · felled by '+f27Own(s[4]),html:R_('Felled',age(s[2])+' ago')+R_('Size','about 40–60 cm across, cut about 0.5 m above the ground with '+(K('bronze')||K('copper')?'a metal axe':'a stone axe'))+R_('Future',cop?'this kind resprouts from the stump (coppice) after 2–4 years':'will rot away over 5–8 years; the ground slowly reseeds')+'<div class="god">👁️ Every log on the woodpile left one of these.</div>',pos:[s[0],s[1],.2]}}
+ if(h.kind==='r27lg'){const l=h.ref,c=l.c&&CIDX.get(l.c);return{ic:'🪵',title:l.n>1?l.n+' logs':'A log',sub:'Cut timber waiting to be hauled · '+f27Own(l.o),html:R_('Each log','about 1.6 m long and 25 cm thick, roughly 40–60 kg green')+R_('Wood in this pile',(l.n*R27.K.logW).toFixed(1)+' units')+R_('Lying here',age(l.t))+R_('Being moved by',c?citLink(c.id,c.n):'nobody yet')+R_('Note','the woodpile only grows when someone carries or drags a log home; untouched logs rot after about 4 years'),pos:[l.x,l.y,.1]}}
+ if(h.kind==='r27bk'){const b=h.ref,ore=b.k!=='s'&&b.k!=='stone',nm=ore&&typeof RESI!=='undefined'&&RESI[b.id]?RESI[b.id].n:ore?'ore':'stone';return{ic:ore?'⛏️':'🪨',title:ore?'Basket of '+nm:'Quarried stone block',sub:'Waiting to be hauled · '+f27Own(b.o),html:R_('Amount',(b.a||0).toFixed(1)+' units')+R_('Weight',ore?'a heavy basket, about 25–40 kg':'about 0.5 m on a side, 100+ kg; dragged on rollers or carried by two')+R_('Waiting',age(b.t)),pos:[b.x,b.y,.1]}}
+ if(h.kind==='r27q'){const q=h.ref,ore=q.k&&q.k!=='stone',nm=ore&&typeof RESI!=='undefined'&&RESI[q.k]?RESI[q.k].n:ore?'ore':'stone';return{ic:'⛏️',title:ore?'Mine pit ('+nm+')':'Quarry',sub:'Worked by '+f27Own(q.o),html:R_('Worked out',Math.round(100*(q.u||0)/(q.cap||1))+'%'+(q.done?' — exhausted':''))+R_('Opened',age(q.t)+' ago')+R_('Size',(1+2*(q.u||0)/(q.cap||1)).toFixed(1)+' m deep pit with spoil heaps')+R_('Note','every block or basket cut here must be carried away before it counts'),pos:[q.x+.5,q.y+.5,0]}}
+ if(h.kind==='r27pile'){const k=h.ref.k,M=S.mat||{};const v=k==='w'?M.wood||0:k==='s'?M.stone||0:r27OreSum(M);const p=r27YardPos(k==='w'?'wood':k==='o'?'ore':'stone');return{ic:k==='w'?'🪵':k==='s'?'🪨':'⛏️',title:k==='w'?'Woodpile':k==='s'?'Stone pile':'Ore heap',sub:'The village stockpile',html:R_('Stored',v.toFixed(1)+' units')+R_('Hauled home so far',((R27S&&R27S.hauled&&R27S.hauled.P)||0).toFixed(1)+' units')+R_('Average haul',R27S&&R27S.trip.length?(R27S.trip.reduce((s,x)=>s+x,0)/R27S.trip.length*3).toFixed(0)+' m each way':'—'),pos:[p[0],p[1],.4]}}
+ if(h.kind==='f27pen'){const p=h.ref,L=ECO.A.filter(a=>a.dom===p.id&&!a.dead),by={};for(const a of L)by[a.sp]=(by[a.sp]||0)+1;const K_=F27_PEN[p.k];
+  return{ic:K_.e,title:K_.n,sub:'Built by your people '+age(p.t)+' ago',html:R_('Size',(p.w*3).toFixed(0)+' × '+(p.w*3).toFixed(0)+' m'+(p.k==='stable'?', thatched shed':p.k==='coop'?', roosting hut':''))+R_('Animals',L.length+' / '+f27PenCap(p))+R_('Kept here',Object.keys(by).map(sp=>SP[sp].e+' '+by[sp]+' '+esc(SP[sp].n.toLowerCase())).join('<br>')||'empty')+R_('Feed & water','graze nearby by day; fodder from the stores in winter; water trough')+(K('pen')?'':R_('Note','without Corrals & Pens, more animals break out'))+'<div class="god">👁️ They were wild once. Now they wait for the people at dawn.</div>',pos:[p.x+p.w/2,p.y+p.w/2,.5]}}
+ if(h.kind==='f27ab'){const A=f27Ab('P'),s=f27AbSpot();return{ic:'🐝',title:'Husbandry yard',sub:'Small creatures kept by your people',html:Object.keys(AB27).map(k=>R_(AB27[k].e+' '+AB27[k].n,Math.floor(A[k]||0)?Math.floor(A[k]||0)+'':'none')).join(''),pos:[s[0],s[1],.3]}}
+ return null}
+function f27AnimHtml(a){const m=F27.meta[a.sp],d=SP[a.sp],R_=ins15R;if(!m)return'';let h='';h+=R_('Group',FA27_GRP[m.g]||m.g);h+=R_('Used by people for',m.uses.map(u=>FA27_USE[u]?FA27_USE[u][0]+' '+FA27_USE[u][1]:u).join(', '));
+ h+=R_('Temperament',m.tm>=.6?'docile, easily tamed':m.tm>=.4?'can be tamed with patience':m.tm>=.2?'wary; taming is slow and risky':m.tm>0?'nearly untameable':'cannot be tamed')+R_('Danger to people',m.dg>=.5?'deadly':m.dg>=.25?'dangerous':m.dg>=.1?'can injure':'harmless');
+ if(a.dom<0){const pen=f27PenById(a.dom);h+=R_('Status','kept by '+f27Own(a.o27)+(pen?' · '+F27_PEN[pen.k].n.toLowerCase():'')+(a.tr27===0?' · not yet trained':'')+(a.f27b?' · hauling a load':'')+(a.plow27?' · pulling the plough':'')+(a.r27c?' · being ridden':''));h+=R_('Tameness',Math.round((a.tq||0)*100)+'%')}
+ else if(a.t27c){const c=CIDX.get(a.t27c);h+=R_('Status','being tamed by '+(c?citLink(c.id,c.n)+' ('+F27_STG[(c.t27&&c.t27.st)||0]+')':'someone'))}else if(a.fer27)h+=R_('Status','feral — escaped from the people');
+ if(a.ow27){const c=CIDX.get(a.ow27);h+=R_('Pet of',c?citLink(c.id,c.n):'nobody')+(a.f27n?R_('Name',esc(a.f27n)):'')+R_('Bond',Math.round((a.bond27||0)*100)+'%')}
+ if(a.br27&&(a.sp==='dog'||a.sp==='cat')){const b=(a.sp==='dog'?DOGB:CATB)[a.br27];if(b)h+=R_('Breed',esc(b.n))+R_('Coat',esc(b.coat))+R_('Character',esc(b.tmp))+R_('Size',Math.round(b.sh*100)+' cm at the shoulder, about '+b.kg+' kg')}
+ const D=DOM27[a.sp];if(D&&!(a.dom<0))h+=R_('If tamed',f27UseLine(a.sp)+(D.to&&D.to!==a.sp&&SP[D.to]?' Its young born in captivity become '+esc(SP[D.to].n.toLowerCase())+'.':''));return h}
+{const _ib=ins15Build;ins15Build=function(h){try{if(h&&/^(r27|f27)/.test(h.kind))return f27Card(h)}catch(e){f27Err('card',e);return null}const r=_ib.apply(this,arguments);try{if(r&&h&&h.kind==='anim'&&S&&S.lv9){const x=f27AnimHtml(h.ref);if(x)r.html=(r.html||'')+'<div class="f27a">'+x+'</div>';if(h.ref.br27&&(h.ref.sp==='dog'||h.ref.sp==='cat')){const b=(h.ref.sp==='dog'?DOGB:CATB)[h.ref.br27];if(b)r.title=(h.ref.f27n?esc(h.ref.f27n)+' · ':'')+esc(b.n)}}}catch(e){f27Err('acard',e)}return r}}
+if(typeof u14Kit==='function'){const _uk=u14Kit;u14Kit=function(c){let h=_uk.apply(this,arguments);try{if(S&&S.lv9&&typeof h==='string'){let x='';const pet=f27PetOf(c);if(pet){const b=pet.br27&&(pet.sp==='dog'?DOGB:CATB)[pet.br27];x+='<br>'+SP[pet.sp].e+' Pet: <b>'+esc(pet.f27n||SP[pet.sp].n)+'</b>'+(b?' ('+esc(b.n)+')':'')+' · bond '+Math.round((pet.bond27||0)*100)+'%'}
+  if(c.t27){const a=AIDX.get(c.t27.aid);if(a)x+='<br>🪢 Taming a '+esc(SP[a.sp].n.toLowerCase())+': '+F27_STG[c.t27.st]}if(c.r27){const a=AIDX.get(c.r27);if(a)x+='<br>'+SP[a.sp].e+' Riding a '+esc(SP[a.sp].n.toLowerCase())}
+  if(c.w27&&c.w27.m==='carry')x+='<br>'+(c.w27.k==='log'?'🪵 Hauling a log':c.w27.k==='ore'?'⛏️ Carrying a basket of ore':c.w27.k==='twig'?'🌿 Carrying firewood':'🪨 Carrying stone')+(c.w27.b?' with a pack animal':'')+' ('+c.w27.amt.toFixed(1)+' units, '+(c.w27.d*3).toFixed(0)+' m)';
+  if(x)h=h.replace(/<\/p><\/div>$/,x+'</p></div>')}}catch(e){f27Err('kit',e)}return h}}
+
+// ================= World ▸ Animals and World ▸ Resources =================
+function f27UI(){if(F27.ui||!document.getElementById('w14sub')||typeof U14SUB==='undefined')return;F27.ui=1;const sub=$('w14sub'),host=$('s_wld');
+ for(const[k,e,n]of[['ani27','🐾','Animals'],['res27','🪵','Resources']]){if(U14SUB.some(x=>x[0]===k))continue;U14SUB.push([k,e,n,2]);const b=document.createElement('button');b.dataset.s=k;b.textContent=e+' '+n;sub.appendChild(b);const d=document.createElement('div');d.id='ws_'+k;d.className='hidden cv26p f27p';host.appendChild(d)}
+ const st=document.createElement('style');st.textContent='.f27p .card{margin-bottom:8px}.f27p table{border-collapse:collapse;font-size:11px;width:100%}.f27p td,.f27p th{border:1px solid rgba(255,255,255,.12);padding:3px 3px;text-align:left}.f27p .bar{height:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}.f27p .bar i{display:block;height:100%;background:#7ac05a}.f27p small{opacity:.75}.f27a{margin-top:6px;border-top:1px solid rgba(255,255,255,.12);padding-top:4px}';document.head.appendChild(st)}
+function f27Bar(f){return'<div class="bar"><i style="width:'+Math.round(clamp(f,0,1)*100)+'%"></i></div>'}
+function f27Pane(){const el=$('ws_ani27');if(!el||!S)return;const D=f27S(),C=f27C('P');let h='';
+ const byG={},seenG={};for(const k in F27.meta){const m=F27.meta[k];if(SP[k]&&SP[k].legend)continue;byG[m.g]=(byG[m.g]||0)+1;if(D.seen[k])seenG[m.g]=(seenG[m.g]||0)+1}
+ h+='<div class="card"><h4>🐾 Animals of the world</h4><table><tr><th>Group</th><th>Species in the world</th><th>Seen in this land</th></tr>'+Object.keys(FA27_GRP).filter(g=>byG[g]).map(g=>'<tr><td>'+FA27_GRP[g]+'</td><td>'+byG[g]+'</td><td>'+(seenG[g]||0)+'</td></tr>').join('')+'<tr><td><b>All</b></td><td><b>'+Object.values(byG).reduce((s,v)=>s+v,0)+'</b></td><td><b>'+Object.values(seenG).reduce((s,v)=>s+v,0)+'</b></td></tr></table></div>';
+ const rows=Object.keys(C.sp).sort((a,b)=>C.sp[b]-C.sp[a]);
+ h+='<div class="card"><h4>🐄 Your herds ('+C.tot+')</h4>'+(rows.length?'<table><tr><th>Animal</th><th>#</th><th>Work & products</th></tr>'+rows.map(sp=>{const DD=DOM27[sp];return'<tr><td>'+SP[sp].e+' '+esc(f27KN(sp))+'</td><td>'+C.sp[sp]+'</td><td><small>'+(DD?[...DD.work,...DD.prod].join(', '):'kept')+'</small></td></tr>'}).join('')+'</table>':'<small>No animals kept yet. Your people must first learn to raise young animals, then tame them one by one.</small>')+
+  '<p><small>🎒 Free pack/draft beasts: '+f27BeastCount('P')+' · 🌾 Ploughing: '+C.plow+' · 🐎 Mounts: '+C.ride+' · 🐕 Dogs: '+C.dogs+' · 🐈 Cats: '+C.cats+' · 🐓 Birds: '+C.birds+' · ⚔️ War bonus +'+Math.round(f27WarB('P')*100)+'%</small></p></div>';
+ const pets=ECO?ECO.A.filter(a=>!a.dead&&a.ow27&&a.o27==='P'):[];h+='<div class="card"><h4>❤️ Pets ('+pets.length+')</h4>'+(pets.length?pets.slice(0,16).map(a=>{const c=CIDX.get(a.ow27),b=a.br27&&(a.sp==='dog'?DOGB:CATB)[a.br27];return SP[a.sp].e+' <b>'+esc(a.f27n||SP[a.sp].n)+'</b> '+(b?'<small>'+esc(b.n)+'</small> ':'')+'· '+(c?citLink(c.id,c.n):'—')+' · bond '+Math.round((a.bond27||0)*100)+'%'}).join('<br>'):'<small>Dogs and cats bond with one person each, calming them and easing loneliness.</small>')+'</div>';
+ const ids=['follow','orphan','dog','pen','husb','catdom','fowl','milk','wool','yoke','pack','apiary','ride','chariot','falcon','pigeon','cormor','sericul','breed','cavalry','warele'].filter(i=>TECH[i]);
+ h+='<div class="card"><h4>🪢 Taming</h4><p><small>Attempts '+D.st.att+' · tamed '+D.st.tamed+' · gave up '+D.st.fail+' · injured '+D.st.hurt+' · escaped '+D.st.esc+' · born in pens '+D.st.born+' · slaughtered '+D.st.cull+'</small></p>'+S.cit.filter(c=>c.t27).map(c=>{const a=AIDX.get(c.t27.aid);return'🪢 '+citLink(c.id,c.n)+' — '+(a?esc(SP[a.sp].n.toLowerCase()):'?')+': '+F27_STG[c.t27.st]+f27Bar(c.t27.p)}).join('')+
+  '<p>'+ids.map(i=>'<span class="kchip" style="opacity:'+(K(i)?1:.4)+'">'+TECH[i].i+' '+esc(TECH[i].n)+(K(i)?' ✓':'')+'</span>').join(' ')+'</p></div>';
+ const L=D.prod.P||{},pr=[['milk','🥛 Milk'],['eggs','🥚 Eggs'],['wool','🧶 Wool'],['dung','🔥 Dung fuel'],['plow','🌾 Ploughing'],['herd','🍖 Herd food'],['meat','🔪 Slaughter'],['hide','🟫 Hides'],['honey','🍯 Honey'],['silk','🧵 Silk'],['game','🦅 Falconry'],['fish','🐦‍⬛ Cormorants'],['hunt','🐕 Dog-aided hunts'],['vermin','🐭 Grain saved by cats'],['guard','🛡️ Attacks driven off'],['plague','🦠 Plague avoided'],['haul','🎒 Loads hauled by beasts']].filter(q=>L[q[0]]>0);
+ h+='<div class="card"><h4>📦 What the animals gave</h4>'+(pr.length?pr.map(q=>q[1]+': '+(L[q[0]]>=10?Math.round(L[q[0]]):L[q[0]].toFixed(1))).join(' · '):'<small>Nothing yet.</small>')+'<br>'+Object.keys(AB27).filter(k=>f27Ab('P')[k]>=1).map(k=>AB27[k].e+' '+Math.floor(f27Ab('P')[k])+' '+AB27[k].n.toLowerCase()).join(' · ')+'</div>';
+ const brs={};for(const k in C.br)brs[k]=C.br[k];h+='<div class="card"><h4>🧬 Breeds</h4>'+(Object.keys(brs).length?Object.keys(brs).map(k=>{const b=(k.startsWith('dg_')?DOGB:CATB)[k.slice(3)];return(k.startsWith('dg_')?'🐕 ':'🐈 ')+esc(b?b.n:k)+' ×'+brs[k]}).join('<br>'):'<small>Village landrace dogs and cats come first. With Selective Breeding, real breeds appear: '+(Object.keys(DOGB).length-1)+' dog breeds and '+(Object.keys(CATB).length-1)+' cat breeds, each suited to a climate and a job.</small>')+'</div>';
+ let rv='';if(typeof cvCities==='function')for(const c of cvCities()){if(c.id==='P')continue;const RC=f27C(c.id);if(!RC.tot&&!Object.keys(f27Ab(c.id)).length)continue;const top=Object.keys(RC.sp).sort((a,b)=>RC.sp[b]-RC.sp[a]).slice(0,5);rv+='<tr><td>'+esc(cvNm27(c.id))+'</td><td>'+RC.tot+'</td><td><small>'+top.map(sp=>SP[sp].e+RC.sp[sp]).join(' ')+'</small></td><td><small>'+Object.keys(RC.br).filter(k=>!/village/.test(k)).map(k=>{const b=(k.startsWith('dg_')?DOGB:CATB)[k.slice(3)];return b?b.n:k}).join(', ')+'</small></td></tr>'}
+ h+='<div class="card"><h4>🏙️ Rival herds</h4>'+(rv?'<table><tr><th>People</th><th>#</th><th>Animals</th><th>Breeds</th></tr>'+rv+'</table>':'<small>No rival keeps animals yet.</small>')+'</div>';
+ if(ECO){const w={};for(const a of ECO.A){if(a.dead||a.dom)continue;w[a.sp]=(w[a.sp]||0)+(a.n||1)}const top=Object.keys(w).sort((a,b)=>w[b]-w[a]).slice(0,14);const ext=Object.keys(ECO.ext||{});h+='<div class="card"><h4>🌿 Wildlife here</h4>'+top.map(sp=>SP[sp].e+' '+esc(SP[sp].n)+' '+w[sp]).join(' · ')+(ext.length?'<br>🦴 Locally extinct: '+ext.map(sp=>esc(SP[sp].n)).join(', '):'')+'</div>'}
+ if(D.log.length)h+='<div class="card"><h4>📜 Recent</h4>'+D.log.slice(0,10).map(l=>'<small>'+esc(l.m)+'</small>').join('<br>')+'</div>';el.innerHTML=h}
+function f27ResPane(){const el=$('ws_res27');if(!el||!S)return;const R=typeof r27S==='function'?r27S():null;if(!R){el.innerHTML='';return}let st=null;try{st=r27Stats()}catch(e){}let h='';const M=S.mat||{};
+ h+='<div class="card"><h4>🪵 Stockpiles (grow only when a load arrives)</h4>Wood '+(M.wood||0).toFixed(1)+' · Stone '+(M.stone||0).toFixed(1)+' · Ore '+r27OreSum(M).toFixed(1)+'<br><small>Logs lying in the forest: '+R.lg.reduce((s,l)=>s+(l.n||0),0)+' · stone/ore waiting: '+R.bk.length+' · people carrying now: '+S.cit.filter(c=>c.w27&&c.w27.m==='carry').length+'</small></div>';
+ if(st){const f=(a,b)=>b>0?a/b:1;h+='<div class="card"><h4>🌲 Forest around camp</h4>Within 18 m: '+f27Bar(f(st.t6,st.base.t6))+'Within 36 m: '+f27Bar(f(st.t12,st.base.t12))+'Within 60 m: '+f27Bar(f(st.t20,st.base.t20))+'<small>'+st.t6+' / '+st.t12+' / '+st.t20+' trees now (were '+st.base.t6+' / '+st.base.t12+' / '+st.base.t20+'). Stumps: '+R.st.length+'. Average haul '+(st.trip*3).toFixed(0)+' m.</small></div>';
+  h+='<div class="card"><h4>🫐 Wild food nearby</h4>Berries '+f27Bar(st.bb)+'<small>Fish shoals within 40 m: '+st.fs+' ('+st.fish+' fish) · game animals within 50 m: '+st.game+'</small>'+(st.ext.length?'<br>🦴 Hunted out: '+st.ext.map(sp=>esc(SP[sp].n)).join(', '):'')+'</div>'}
+ let rows='';const cs=typeof cvCities==='function'?cvCities():[];for(const c of cs){if(c.id==='P')continue;const y=R.y[c.id];if(!y)continue;rows+='<tr><td>'+esc(cvNm27(c.id))+'</td><td>'+Math.round(y.F*100)+'%</td><td>'+Math.round(y.Q*100)+'%</td><td>'+Math.round(y.G*100)+'%</td><td>'+Math.round(y.Fi*100)+'%</td><td>'+Math.round(y.B*100)+'%</td><td>'+Math.round((R.fell&&R.fell[c.id])||0)+'</td></tr>'}
+ h+='<div class="card"><h4>🏙️ Rivals’ lands</h4>'+(rows?'<table><tr><th>People</th><th>Forest</th><th>Quarry</th><th>Game</th><th>Fish</th><th>Berries</th><th>Trees cut</th></tr>'+rows+'</table>':'<small>No rival has worked its land yet.</small>')+'<small>Same rules for everyone: cut trees leave stumps, logs must be carried home, quarries run out, game and fish recover only when left alone.</small></div>';
+ h+='<div class="card"><h4>📊 Your people</h4>Trees felled '+Math.round((R.fell&&R.fell.P)||0)+' · loads hauled home '+((R.hauled&&R.hauled.P)||0).toFixed(1)+' units · quarries '+R.q.filter(q=>q.o==='P').length+' ('+R.q.filter(q=>q.o==='P'&&q.done).length+' exhausted)</div>';el.innerHTML=h}
+{const _ur=u14Render;u14Render=function(force){const r=_ur.apply(this,arguments);try{if(UI14.open&&!UI14.col&&UI14.tab==='wld'&&(UI14.sub==='ani27'||UI14.sub==='res27')&&S&&!S.dead){const n=performance.now();if(force||!F27.pt||n-F27.pt>900){F27.pt=n;if(UI14.sub==='ani27')f27Pane();else f27ResPane()}}}catch(e){f27Err('pane',e)}return r}}
+// ================= init =================
+try{f27Reg();f27RegBreeds()}catch(e){f27Err('reg',e)}
+F27.allW=SPK.filter(k=>{const m=F27.meta[k],d=SP[k];return m&&d&&!d.legend&&!m.dom&&!d.fly&&!d.aq&&d.cls!=='flock'&&d.cls!=='school'&&(DOM27[k]||m.tm>=.3)});
+(function(){for(const id in D27T){if(TECH[id])continue;const T=D27T[id];T.p=(T.p||[]).filter(q=>TECH[q]||D27T[q]);TECH[id]=T;TECHK.push(id);if(T.e>=1&&TACT.study&&!TACT.study.includes(id))TACT.study.push(id)}TECHK.sort((a,b)=>TECH[a].e-TECH[b].e);
+ const add=(act,ids)=>{TACT[act]=TACT[act]||[];for(const i of ids)if(TECH[i]&&!TACT[act].includes(i))TACT[act].push(i)};
+ add('tame',['dog','orphan','pen','husb','catdom','fowl','follow','ride','breed','warele']);add('herd',['pen','husb','milk','wool','yoke','pack','breed','ride','chariot','cavalry','warele','fowl']);add('hunt',['follow','orphan','falcon']);add('forage',['orphan','fowl','apiary','catdom','sericul']);add('fiber',['sericul','wool']);add('fish',['cormor']);add('farm',['yoke','catdom']);add('wood',['pack','yoke']);add('stone',['pack']);add('craft',['pen','chariot']);add('cook',['milk','catdom']);add('build',['pen'])})();
+
+// v27: the player's own hunters and traps never take penned/kept animals
+function f27HasKept(){if(!ECO||!ECO.A)return 0;if(ECO._kt27===S.clock)return ECO._kv27;let k=0;for(const a of ECO.A)if(a.dom<0&&!a.dead){k=1;break}ECO._kt27=S.clock;ECO._kv27=k;return k}
+function f27Wild(f,self,args){if(!S||!S.lv9||!f27HasKept())return f.apply(self,args);const A0=ECO.A;let r;try{ECO.A=A0.filter(q=>!(q.dom<0));r=f.apply(self,args)}finally{const A1=ECO.A;ECO.A=A0;if(A1.length>0){const s=new Set(A0);for(const q of A1)if(!s.has(q))A0.push(q)}}return r}
+if(typeof h12Plan==='function'){const _o=h12Plan;h12Plan=function(){return f27Wild(_o,this,arguments)}}
+if(typeof h12Game==='function'){const _o=h12Game;h12Game=function(){return f27Wild(_o,this,arguments)}}
+if(typeof h12TrapTick==='function'){const _o=h12TrapTick;h12TrapTick=function(){return f27Wild(_o,this,arguments)}}
+if(typeof h12TrapTarget==='function'){const _o=h12TrapTarget;h12TrapTarget=function(){return f27Wild(_o,this,arguments)}}
+if(typeof h12TrapPoint==='function'){const _o=h12TrapPoint;h12TrapPoint=function(){return f27Wild(_o,this,arguments)}}
+{const _lh=lifeHuntEnd;lifeHuntEnd=function(mem,a){if(a&&a.dom<0&&S&&S.lv9){LIFE.hunt=null;return}return _lh.apply(this,arguments)}}
+
+{const _af=typeof r22AnimalFor==='function'?r22AnimalFor:null;if(_af)r22AnimalFor=function(){if(!S||!S.lv9||!ECO||!ECO.A)return _af.apply(this,arguments);let k=0;for(const a of ECO.A)if(a.dom<0&&!a.dead)k++;if(k>=6)return _af.apply(this,arguments);return f27Wild(_af,this,arguments)}}
+
+/* kept animals are named by their domestic form (a kept wild sheep is a sheep) */
+const F27_KEPTN={sheep:'Sheep',horse:'Horse',goat:'Goat',boar:'Pig',aurochs:'Cattle',junglefowl:'Chicken',mouflon:'Sheep',bezoar:'Goat',guanaco:'Llama',vicuna:'Alpaca',wildcat:'Cat'};
+function f27KN(sp){const n=SP[sp]&&SP[sp].n||sp;if(F27_KEPTN[sp])return F27_KEPTN[sp];return n.replace(/^(Wild|Mountain) /,'')}
 
 loadLegacy();showStart();requestAnimationFrame(frame);
 window.__tg={get S(){return S},get D(){return D},get PPL(){return PPL},get RAID(){return RAID},get cam(){return cam},get MAP(){return MAP},get OCC(){return OCC},get FX(){return FX},get legacy(){return legacy},get armed(){return armed},get placing(){return placing},tick,worldUpdate,derive,cast,armPower,advance,canAdvance,civAction,catchUp,startGame,newState,spawnEvent,openEvent,chooseEvent,spawnRaid,resolveRaid,EVD,CIV,MOR,BLD,bList,bCost,bCount,canBuild,findSpot,placeBuilding,upgradeB,demolishB,selectB,startPlacing,confirmPlace,onTap,s2t,t2s,centerOn,zoomAt,bCenter,bAt,classify,newQuest,checkQuest,save,loadSave,setOff:v=>{off=v},draw,resize};
