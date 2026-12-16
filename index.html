@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="tg-version" content="v31-physics">
+<meta name="tg-version" content="v32-fx-ui">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0e2a">
@@ -1724,10 +1724,10 @@ function bubbleFor(p){if(S.food<=0)return'😫';if(S.t.plague>0)return'🤢';con
 function drawSay(dt){const rects=[];ctx.font='600 11px system-ui,sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';
  for(const p of PPL){if(!p.say)continue;p.say.t-=dt;if(p.say.t<=0||p.hidden){p.say=null;continue}const[sx,sy]=t2s(p.x,p.y,34);if(sx<-80||sx>CW+80||sy<-30||sy>CH+30)continue;
   const words=p.say.tx.split(' '),lines=[''];for(const w of words){const tl=(lines[lines.length-1]+' '+w).trim();if(ctx.measureText(tl).width>150&&lines[lines.length-1]){if(lines.length>=3){lines[2]+='…';break}lines.push(w)}else lines[lines.length-1]=tl}
-  const w=Math.max(...lines.map(l=>ctx.measureText(l).width))+14,h=lines.length*13+8,x=clamp(sx-w/2,4,CW-w-4);let y=sy-h-6;for(let g=0;g<3;g++){const hit=rects.find(r=>x<r[0]+r[2]&&x+w>r[0]&&y<r[1]+r[3]&&y+h>r[1]);if(!hit)break;y=hit[1]-h-4}rects.push([x,y,w,h]);ctx.globalAlpha=Math.min(1,p.say.t*2);
-  ctx.fillStyle=p.say.k==='t'?'rgba(235,240,255,.93)':'rgba(255,255,255,.95)';ctx.strokeStyle='rgba(20,20,60,.55)';ctx.lineWidth=1;ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,8):ctx.rect(x,y,w,h);ctx.fill();ctx.stroke();
+  const w=Math.max(...lines.map(l=>ctx.measureText(l).width))+14,h=lines.length*13+8,x=clamp(sx-w/2,(typeof UI32!=='undefined'&&UI32.safeL)||4,CW-w-((typeof UI32!=='undefined'&&UI32.safeR)||4));let y=sy-h-6;if(typeof UI32!=='undefined'&&UI32.safeT&&x<UI32.safeTR&&y<UI32.safeT)y=UI32.safeT;for(let g=0;g<3;g++){const hit=rects.find(r=>x<r[0]+r[2]&&x+w>r[0]&&y<r[1]+r[3]&&y+h>r[1]);if(!hit)break;y=hit[1]-h-4}rects.push([x,y,w,h]);ctx.globalAlpha=Math.min(1,p.say.t*2);
+  const _sc=document.documentElement.classList.contains('sci32');ctx.fillStyle=_sc?'rgba(7,16,28,.88)':p.say.k==='t'?'rgba(235,240,255,.93)':'rgba(255,255,255,.95)';ctx.strokeStyle=_sc?'rgba(70,224,255,.6)':'rgba(20,20,60,.55)';ctx.lineWidth=1;ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,8):ctx.rect(x,y,w,h);ctx.fill();ctx.stroke();
   if(p.say.k==='t'){ctx.beginPath();ctx.arc(sx,y+h+4,2.6,0,6.3);ctx.fill();ctx.stroke()}else{ctx.beginPath();ctx.moveTo(sx-4,y+h);ctx.lineTo(sx,y+h+6);ctx.lineTo(sx+4,y+h);ctx.fill()}
-  ctx.fillStyle=p.say.k==='t'?'#3a3f70':'#1c1c38';lines.forEach((l,i)=>ctx.fillText(l,x+7,y+10+i*13));ctx.globalAlpha=1}
+  ctx.fillStyle=_sc?(p.say.k==='t'?'#9fdcef':'#e4f6ff'):p.say.k==='t'?'#3a3f70':'#1c1c38';lines.forEach((l,i)=>ctx.fillText(l,x+7,y+10+i*13));ctx.globalAlpha=1}
  ctx.textBaseline='alphabetic'}
 /* ---- citizen profile UI ---- */
 function portrait(cv2,c){const g=cv2.getContext('2d'),oc=ctx;g.clearRect(0,0,cv2.width,cv2.height);g.fillStyle='#1d2366';g.beginPath();g.arc(36,36,34,0,6.3);g.fill();ctx=g;try{g.setTransform(2.3,0,0,2.3,36,68);pPerson(0,0,civCol(CIV[S.civ].color,c.tint),c.skin,0,false,false,c.age<12?1:1.3,0)}catch(e){}finally{ctx=oc;g.setTransform(1,0,0,1,0,0)}}
@@ -3844,7 +3844,7 @@ function lifeMigrate(){const C=S.camp;if(C.set||!townIn())return;const sn=SEASON
  if(K('agri')&&(K('pottery')||S.pop>=20||stay>900)&&LIFE.env&&(LIFE.env.water||LIFE.env.river)){lifeSettle();return}
  let go=false;if(sn!==C.sn&&stay>240&&Math.random()<.65)go=true;if(LIFE.lq<.62&&stay>300)go=true;if((LIFE.herb||0)<1&&stay>400&&Math.random()<.4)go=true;C.sn=sn;if(!go)return;
  let best=null,bs=-1e9;for(let k=0;k<50;k++){const a=Math.random()*6.283,r=rnd(10,20),x=Math.floor(VX+Math.cos(a)*r),y=Math.floor(VY+Math.sin(a)*r);if(x<10||y<10||x>N-11||y>N-11)continue;if(Math.hypot(x-RX,y-RY)<12)continue;
-  let open=0,berry=0,water=0;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const i=tIdx(x+dx,y+dy);if(i<0)continue;if(walkR(x+dx,y+dy))open++}if(open<16)continue;
+  let open=0,berry=0,water=0;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const i=tIdx(x+dx,y+dy);if(i<0)continue;if(walkR(x+dx,y+dy))open++}if(open<16)continue;if(typeof sp32MoveOK==='function'&&!sp32MoveOK(x,y))continue;
   for(let dy=-8;dy<=8;dy+=2)for(let dx=-8;dx<=8;dx+=2){const i=tIdx(x+dx,y+dy);if(i<0)continue;if(MAP.R[i]===1&&ECO)berry+=ECO.BB[i];if(MAP.T[i]===1)water=1}
   const herb=ECO?ECO.A.filter(q=>!q.dead&&SP[q.sp].cls==='herb'&&Math.hypot(q.x-x,q.y-y)<10).length:0;const sc=berry*.6+herb*1.2+water*3+(C.old.some(o=>{const[ox,oy]=toL(o.gx,o.gy);return Math.hypot(ox-x,oy-y)<3})?-2:0)+Math.random()*2;if(sc>bs){bs=sc;best=[x,y]}}
  if(!best)return;const og=toG(VX,VY);C.old.push({gx:S.home.gx,gy:S.home.gy,t:S.clock});if(C.old.length>8)C.old.shift();
@@ -6268,7 +6268,7 @@ function rzMigrate(){const R=S.rc,C=R.camp;if(C.set)return;const sn=SEASON;if(C.
  if(rzK('agri')&&(rzK('pottery')||R.ag.length>=20||stay>900)&&(R.env.water||R.env.river)){C.set=S.clock;rzLog('🏡 They settled in one place to farm.',1);if(!off&&!R.ff)chron(`🏕️ The ${rzNm()} stopped wandering and settled to farm.`,0);return}
  let go=false;if(sn!==C.sn&&stay>240&&Math.random()<.65)go=true;if(R.L.lq<.62&&stay>300)go=true;if(R.herb<1&&stay>400&&Math.random()<.4)go=true;C.sn=sn;if(!go)return;
  {const[PX,PY]=rzPos();let best=null,bs=-1e9;if(MAP&&PX>=3&&PY>=3&&PX<N-3&&PY<N-3)for(let k=0;k<50;k++){const a=Math.random()*6.283,r=rnd(10,20),x=Math.floor(PX+Math.cos(a)*r),y=Math.floor(PY+Math.sin(a)*r);if(x<10||y<10||x>N-11||y>N-11)continue;if(!R.tb&&Math.hypot(x-VX,y-VY)<12)continue;
-  let open=0,berry=0,water=0;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){if(walkR(x+dx,y+dy))open++}if(open<16)continue;
+  let open=0,berry=0,water=0;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){if(walkR(x+dx,y+dy))open++}if(open<16)continue;if(typeof sp32MoveOK==='function'&&!sp32MoveOK(x,y))continue;
   for(let dy=-8;dy<=8;dy+=2)for(let dx=-8;dx<=8;dx+=2){const i=tIdx(x+dx,y+dy);if(i<0)continue;if(MAP.R[i]===1)berry+=ECO&&!R.tb?ECO.BB[i]:.35;if(MAP.T[i]===1)water=1}
   const herb=R.tb?R.herb:ECO?ECO.A.filter(q=>!q.dead&&SP[q.sp].cls==='herb'&&Math.hypot(q.x-x,q.y-y)<10).length:0;const sc=berry*.6+herb*1.2+water*3+Math.random()*2;if(sc>bs){bs=sc;best=[x,y]}}
   if(best){if(R.tb)R.lp=best;else R.cg=toG(best[0],best[1]);R.scanT=0;rzScan()}}
@@ -6569,7 +6569,7 @@ let TBUIT=0;function tbUI(){const host=$('rvTxt');if(!host||!S.tribes)return;let
 {const _r=rzResolve;rzResolve=function(mode,auto){const tb=S.raid&&S.raid.tb?tbById(S.raid.tb):null;if(tb&&tb.rz)return tbOnly(tb,()=>_r(mode,auto));return _r(mode,auto)}}
 {const _l=rzLaunch;rzLaunch=function(att,lead,u){const r=_l(att,lead,u);if(S.raid&&S.rc&&S.rc.tb)S.raid.tb=S.rc.tb;return r}}
 
-/* ===== v31-physics: realistic human movement =====
+/* ===== v32-fx-ui: realistic human movement =====
  Locomotion model (all lengths scale with each person's own v15 height H):
   - Segment lengths: Winter (2009) anthropometric fractions of H (thigh .245, shank .246, ankle .039, foot .152,
     hip→shoulder .288, upper arm .186, forearm .146, shoulder width .259, hip width .191).
@@ -17579,6 +17579,354 @@ if(typeof g23World==='function'){const _gw31=g23World;g23World=function(dt){if(!
 
 /* ---- 3D: a stream's own tile is wet earth and moss under the ribbon, not the bright sandy river bed (that read as a pale sheet beside the water) ---- */
 if(typeof r3sTileCol==='function'){const _tc31=r3sTileCol,_wc=new THREE.Color('#3f4f2c');r3sTileCol=function(i,o){const r=_tc31.apply(this,arguments);if(R31.W&&R31.W[i]===4&&r&&r.lerp){const x=i%N,y=(i/N)|0;let c=0;const C=new THREE.Color(0,0,0),C2=new THREE.Color();for(const[dx,dy]of DIRS){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=N||Y>=N)continue;const j=Y*N+X;if(MAP.T[j]===1)continue;_tc31(j,C2);C.add(C2);c++}if(c){C.multiplyScalar(1/c);r.copy(C).lerp(_wc,.45)}else r.copy(_wc)}return r}}
+
+/* ======================================================================
+   v32: tribe start locations. Every people (the player's band, the window
+   rival and every v17 tribe) starts on habitable low ground: a plain or
+   valley, never a peak, cliff or high ridge; fresh water (river or lake,
+   from the v31 hydrology) a short walk away; gentle ground around the
+   camp; a large connected walkable area to spread into (flood fill with a
+   per-step climb limit); food nearby; and a fair distance between rivals.
+   Old saves with a stranded people walk down to a valid site in-world.
+   ====================================================================== */
+const SP32={step:.9,campRange:2.2,flatFrac:.72,wMin:3,wMax:9,reachMin:900,rise:1.1,pct:.6,foodMin:4,rivMin:13,rivMax:24,last:null,stat:{tries:0,wins:0,fall:0},log:[]};
+// raw relief field in the same units as the 3D terrain (1 = one tile of height), unclamped so plateaus still read as high
+function sp32Field(M){const n=M.n||N,NN=n*n,EL=M.EL||M.E,k=M.EL?55:18,el=[];for(let i=0;i<NN;i++)if(M.T[i]!==1)el.push(EL[i]);el.sort((a,b)=>a-b);const med=el.length?el[el.length>>1]:0;
+ const h=new Float32Array(NN);for(let i=0;i<NN;i++){const b=M.B[i];let v=(EL[i]-med)*k+(M.H?M.H[i]*.3:0);if(M.T[i]===2)v+=b===B_MOUNT?1.6:.45;if(b===B_HILLS)v+=(M.H?M.H[i]:0)*.5;h[i]=v}
+ const land=[];for(let i=0;i<NN;i++)if(M.T[i]!==1&&M.T[i]!==2)land.push(h[i]);land.sort((a,b)=>a-b);return{h,land,n}}
+const sp32Walk=(M,i)=>{const t=M.T[i];return t===0||t===3||t===4};
+// connected walkable regions: neighbours join only if the climb between them is gentle enough to walk
+function sp32Comp(M,F,step){step=step||SP32.step;const n=F.n,NN=n*n,h=F.h,C=new Int32Array(NN).fill(-1),sz=[];const q=new Int32Array(NN);
+ for(let s=0;s<NN;s++){if(C[s]>=0||!sp32Walk(M,s))continue;const id=sz.length;let qh=0,qt=0,c=0;q[qt++]=s;C[s]=id;
+  while(qh<qt){const i=q[qh++];c++;const x=i%n,y=(i/n)|0;for(let d=0;d<4;d++){const X=x+(d===0?1:d===1?-1:0),Y=y+(d===2?1:d===3?-1:0);if(X<0||Y<0||X>=n||Y>=n)continue;const j=Y*n+X;if(C[j]>=0||!sp32Walk(M,j))continue;if(Math.abs(h[j]-h[i])>step)continue;C[j]=id;q[qt++]=j}}sz.push(c)}
+ return{C,sz}}
+// steps to the nearest fresh water (river, lake, stream) over anything
+function sp32WaterD(M){const n=M.n||N,NN=n*n,D=new Int16Array(NN).fill(999),q=new Int32Array(NN);let qt=0,qh=0;
+ for(let i=0;i<NN;i++){const b=M.B[i];if(b===B_RIVER||b===B_LAKE||(M.RIV&&M.RIV[i])){D[i]=0;q[qt++]=i}}
+ while(qh<qt){const i=q[qh++],x=i%n,y=(i/n)|0,d=D[i]+1;for(let k=0;k<4;k++){const X=x+(k===0?1:k===1?-1:0),Y=y+(k===2?1:k===3?-1:0);if(X<0||Y<0||X>=n||Y>=n)continue;const j=Y*n+X;if(D[j]>d){D[j]=d;q[qt++]=j}}}return D}
+function sp32Ctx(M){const F=sp32Field(M),CP=sp32Comp(M,F),WD=sp32WaterD(M);return{M,F,CP,WD,n:F.n}}
+const SP32_GOOD=()=>({[B_GRASS]:1.2,[B_FOREST]:.8,[B_HILLS]:.1,[B_BEACH]:.2,[B_JUNGLE]:.1,[B_SWAMP]:-.6,[B_DESERT]:-.5,[B_TUNDRA]:-.6});
+// every criterion for one candidate camp; ok only if all pass
+function sp32Eval(X,cx,cy,loose){const{M,F,CP,WD,n}=X,h=F.h;cx=Math.floor(cx);cy=Math.floor(cy);const o={x:cx,y:cy,ok:false,why:''};if(cx<4||cy<4||cx>=n-4||cy>=n-4){o.why='edge';return o}
+ const c=cy*n+cx;if(!sp32Walk(M,c)||M.B[c]===B_MOUNT){o.why='ground';return o}
+ // relief around the camp
+ let mn=1e9,mx=-1e9,flat=0,tot=0,land=0,all=0;for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){if(dx*dx+dy*dy>17)continue;const i=(cy+dy)*n+cx+dx;all++;if(M.T[i]===1||M.T[i]===2)continue;land++;const v=h[i];mn=Math.min(mn,v);mx=Math.max(mx,v);
+  let st=0;if(cx+dx+1<n)st=Math.max(st,Math.abs(h[i+1]-v));if(cy+dy+1<n)st=Math.max(st,Math.abs(h[i+n]-v));tot++;if(st<=.45)flat++}
+ o.range=+(mx-mn).toFixed(2);o.flat=+(flat/Math.max(1,tot)).toFixed(2);o.land=+(land/all).toFixed(2);
+ // peak / ridge: higher than the land around it, or in the upper part of the window
+ let rs=0,rn=0;for(let a=0;a<24;a++){const ang=a/24*6.283;for(const r of[8,11,14]){const x=Math.round(cx+Math.cos(ang)*r),y=Math.round(cy+Math.sin(ang)*r);if(x<0||y<0||x>=n||y>=n)continue;const i=y*n+x;if(M.T[i]===1)continue;rs+=h[i];rn++}}
+ o.rise=+(h[c]-(rn?rs/rn:h[c])).toFixed(2);{const L=F.land;let lo=0,hi=L.length;while(lo<hi){const m=(lo+hi)>>1;if(L[m]<h[c])lo=m+1;else hi=m}o.pct=+(lo/Math.max(1,L.length)).toFixed(2)}
+ o.wd=WD[c];o.reach=CP.sz[CP.C[c]]||0;
+ let food=0,res=0;for(let dy=-10;dy<=10;dy++)for(let dx=-10;dx<=10;dx++){const x=cx+dx,y=cy+dy;if(x<0||y<0||x>=n||y>=n||dx*dx+dy*dy>100)continue;const i=y*n+x;if(M.R[i]===1)food+=1;else if(M.R[i])res+=.25;if(M.T[i]===3)food+=.12;const b=M.B[i];if(b===B_GRASS||b===B_FOREST)food+=.03;if(b===B_RIVER||b===B_LAKE)food+=.08}
+ o.food=+food.toFixed(1);
+ const S_=SP32,k=loose?1.35:1;const fails=[];
+ if(o.land<.85)fails.push('land');if(o.range>S_.campRange*k)fails.push('steep');if(o.flat<S_.flatFrac/k)fails.push('rough');
+ if(o.rise>S_.rise*k)fails.push('peak');if(o.pct>Math.min(.95,S_.pct*k))fails.push('high');
+ if(o.wd>S_.wMax*k)fails.push('dry');if(o.wd<S_.wMin)fails.push('wet');if(o.reach<S_.reachMin/k)fails.push('stranded');if(o.food<S_.foodMin/k)fails.push('hungry');
+ o.why=fails.join(',');o.ok=!fails.length;
+ const g=SP32_GOOD();let bs=0,bn=0,op=0;for(let dy=-5;dy<=5;dy++)for(let dx=-5;dx<=5;dx++){if(dx*dx+dy*dy>26)continue;const i=(cy+dy)*n+cx+dx;bs+=g[M.B[i]]||0;bn++;const t=M.T[i];if(t===0||t===4)op++}o.open=+(op/bn).toFixed(2);
+ o.sc=o.open*2.5+bs/bn*2+Math.min(4,o.food*.25)+(o.wd<=6?1.2:.6)+o.flat*1.5-o.range*.4-Math.max(0,o.rise)*.8-o.pct*1.5+Math.min(1.5,o.reach/1500)-fails.length*6;return o}
+// best site in a window: optional filter (rival distance), optional rng for fair tie breaks
+function sp32Best(M,opt){opt=opt||{};const X=opt.X||sp32Ctx(M),n=X.n,r=opt.r||Math.random;let best=null;
+ for(let cy=8;cy<n-8;cy+=2)for(let cx=8;cx<n-8;cx+=2){if(opt.filter&&!opt.filter(cx,cy,X))continue;const o=sp32Eval(X,cx,cy,opt.loose);if(!o.ok&&!opt.any)continue;
+  const s=o.sc-(opt.center===false?0:Math.hypot(cx-n/2,cy-n/2)*.04)+(opt.bias?opt.bias(cx,cy):0)+r()*.9;if(!best||s>best.s){best={s,o,p:[cx,cy]}}}
+ if(best)best.X=X;return best}
+/* ---- the player's band and the window rival ---- */
+// home + rival as a pair: the best homes first, each with a rival in the same walkable region at a fair distance
+function sp32Pair(m,r,X){X=X||sp32Ctx(m);const n=X.n,C=X.CP.C;const homes=[];
+ for(const loose of[false,true]){for(let cy=8;cy<n-8;cy+=2)for(let cx=8;cx<n-8;cx+=2){const o=sp32Eval(X,cx,cy,loose);if(!o.ok)continue;homes.push({o,p:[cx,cy],s:o.sc-Math.hypot(cx-n/2,cy-n/2)*.04+r()*.9,loose})}if(homes.length)break}
+ homes.sort((a,b)=>b.s-a.s);
+ for(const h of homes.slice(0,16)){const hc=C[h.p[1]*n+h.p[0]],hx=h.p[0]+.5,hy=h.p[1]+.5;
+  for(const[lo,hi,loose]of[[SP32.rivMin,SP32.rivMax,false],[11,30,false],[11,30,true]]){let best=null;
+   for(let y=6;y<n-6;y++)for(let x=6;x<n-6;x++){const d=Math.hypot(x+.5-hx,y+.5-hy);if(d<lo||d>hi||C[y*n+x]!==hc)continue;const o=sp32Eval(X,x,y,loose);if(!o.ok)continue;const s=o.sc-Math.abs(d-17)*.06+r()*.9;if(!best||s>best.s)best={o,p:[x,y],s}}
+   if(best)return{home:h,rival:best,X,strict:!h.loose&&!loose}}}
+ return{home:homes[0]||null,rival:null,X,strict:false}}
+chooseSites=function(m,r){const n=m.n;const X=sp32Ctx(m);const P=sp32Pair(m,r,X);SP32.stat.tries++;let b=P.home;
+ if(!b){b=sp32Best(m,{X,r,any:true});SP32.stat.fall++}
+ const hp=b?b.p:[n>>1,n>>1];VX=hp[0]+.5;VY=hp[1]+.5;let rb=P.rival;
+ if(!rb)rb=sp32Best(m,{X,r,filter:(x,y)=>{const d=Math.hypot(x+.5-VX,y+.5-VY);return d>=11&&d<=30},center:false,loose:true})||sp32Best(m,{X,r,filter:(x,y)=>{const d=Math.hypot(x+.5-VX,y+.5-VY);return d>=11&&d<=30},center:false,any:true});
+ const rp=rb?rb.p:[clamp(Math.round(VX+15),6,n-7),clamp(Math.round(VY),6,n-7)];RX=rp[0]+.5;RY=rp[1]+.5;
+ SP32.last={home:b&&b.o,rival:rb&&rb.o,strict:P.strict};
+ // the camp keeps the river: only scrub, rock and a little forest is cleared, water is never filled in (dry=false)
+ clearArea(m,VX,VY,Math.min(5.8,Math.max(2.5,(b&&b.o.wd||6)-.6)),7.8,false);clearArea(m,RX,RY,Math.min(4.3,Math.max(2.5,(rb&&rb.o.wd||6)-.6)),5,false)};
+// the homeland window: walk down the planet's start candidates until one holds a valid camp (each window gets the v31 hydrology first)
+if(typeof plStart==='function'){const _ps=plStart;plStart=function(PL,r){const tried=[];let first=null,loose1=null;const o={};
+ for(let a=0;a<18;a++){let st;if(a===0)st=_ps(PL,r);else{const ang=r()*6.283,d=(48+a*28);const c=tried[0];st=[c[0]+Math.cos(ang)*d,clamp(c[1]+Math.sin(ang)*d,40,PL_TY-40)];try{plSample(PL,st[0],st[1],12,o);if(o.e<0||o.e>1.3)continue}catch(e){}}
+  if(!st)continue;tried.push(st);if(!first)first=st;try{const gx0=Math.round((st[0]-N/2)/16)*16,gy0=clamp(Math.round((st[1]-N/2)/16)*16,0,PL_TY-N);const M=plWindow(PL,gx0,gy0);const P=sp32Pair(M,mulberry(7+a));if(P.home&&P.rival&&P.strict){SP32.stat.win=a;return st}if(P.home&&P.rival&&!loose1)loose1=st}catch(e){console.warn('sp32 start',e)}}
+ SP32.stat.win=loose1?-2:-1;return loose1||first}}
+/* ---- the v17 tribes: their camp in their own window, and their window moved if it holds no valid camp ---- */
+tbSite=function(){const b=sp32Best(MAP)||sp32Best(MAP,{loose:true})||sp32Best(MAP,{any:true});return b?b.p:[MAP.n>>1,MAP.n>>1]};
+if(typeof tribesInit==='function'){const _ti=tribesInit;tribesInit=function(){const had=!!S.tribes;const r=_ti.apply(this,arguments);if(!had&&S.tribes)for(const t of S.tribes)try{sp32FixTribe(t)}catch(e){console.warn('sp32 tribe',e)}return r}}
+function sp32TbWin(gx,gy){const gx0=(((Math.round((gx-WN/2)/16)*16)%PL_TX)+PL_TX)%PL_TX,gy0=clamp(Math.round((gy-WN/2)/16)*16,0,PL_TY-WN);return plWindow(PLANET,gx0,gy0)}
+function sp32FixTribe(t){if(t.sp32)return;t.sp32=1;let M=TBM[t.id]&&TBM[t.id].seed===PLANET.seed?TBM[t.id]:sp32TbWin(t.gx,t.gy);if(sp32Best(M)){TBM[t.id]=M;return}
+ const o={};for(const d of[40,72,110,150])for(let a=0;a<8;a++){const ang=a/8*6.283,gx=((t.gx+Math.cos(ang)*d)%PL_TX+PL_TX)%PL_TX,gy=clamp(t.gy+Math.sin(ang)*d,40,PL_TY-40);try{plSample(PLANET,gx,gy,12,o);if(o.e<0||o.e>1.3)continue}catch(e){}
+  const W=sp32TbWin(gx,gy);if(sp32Best(W)){t.gx=gx;t.gy=gy;t.sp32m=1;TBM[t.id]=W;delete t.rz;return}}}
+/* ---- seasonal moves never climb onto a peak or into a dead end ---- */
+function sp32MoveOK(x,y){try{if(!MAP||!MAP.EL)return true;let X=MAP._sp32;if(!X||X.T!==MAP.T||S.clock-X.t>120){X={X:sp32Ctx(MAP),T:MAP.T,t:S.clock};MAP._sp32=X}const o=sp32Eval(X.X,x,y,true);return o.ok||!/peak|high|steep|stranded/.test(o.why)}catch(e){return true}}
+/* ---- old saves: a stranded people walks down to a valid site ---- */
+function sp32Stranded(o){return!o||o.reach<SP32.reachMin*.5||o.rise>SP32.rise*1.6||o.pct>.85||o.range>SP32.campRange*1.8}
+function sp32Rescue(){if(!S||!MAP||!MAP.EL||!S.home)return null;const out={home:null,rival:null,tribes:0};const X=sp32Ctx(MAP),n=X.n;
+ // the player's band: only a wandering camp can pick up and go (settled villages keep their buildings)
+ const o=sp32Eval(X,VX,VY);out.home={ok:o.ok,why:o.why,stranded:sp32Stranded(o)};
+ if(out.home.stranded&&S.camp&&!S.camp.set){const F=X.F,h=F.h;// the way down: any land path (climbing down is slow, not impossible)
+  const reach=new Uint8Array(n*n),q=[Math.floor(VY)*n+Math.floor(VX)];reach[q[0]]=1;for(let k=0;k<q.length;k++){const i=q[k],x=i%n,y=(i/n)|0;for(const[dx,dy]of DIRS4){const X2=x+dx,Y2=y+dy;if(X2<1||Y2<1||X2>=n-1||Y2>=n-1)continue;const j=Y2*n+X2;if(!reach[j]&&M2W(j)){reach[j]=1;q.push(j)}}}
+  function M2W(j){const t=MAP.T[j];return t!==1&&t!==2||Math.hypot(j%n-VX,((j/n)|0)-VY)<3}
+  const b=sp32Best(MAP,{X,filter:(x,y)=>reach[y*n+x]&&Math.hypot(x+.5-RX,y+.5-RY)>=11,center:false,bias:(x,y)=>-Math.hypot(x-VX,y-VY)*.05})||sp32Best(MAP,{X,filter:(x,y)=>reach[y*n+x],loose:true,center:false})||sp32Best(MAP,{X,filter:(x,y)=>reach[y*n+x]&&!sp32Stranded(sp32Eval(X,x,y)),any:true,center:false,bias:(x,y)=>-sp32Eval(X,x,y).fails*0});
+  if(b){sp32Move(b.p);out.home.moved=b.p}}
+ // the window rival
+ try{const R=S.rv&&S.rc;const RR=S.rc;if(RR&&!RR.tb){const[px,py]=rzPos();const ro=sp32Eval(X,px,py);if(sp32Stranded(ro)&&!(RR.camp&&RR.camp.set)){const b=sp32Best(MAP,{X,filter:(x,y)=>Math.hypot(x+.5-VX,y+.5-VY)>=12,center:false});if(b){RR.cg=toG(b.p[0]+.5,b.p[1]+.5);RR.scanT=0;try{rzScan()}catch(e){}out.rival=b.p;try{rzLogX(RR,'🚶 The band left the bare heights and walked down to water and open land.')}catch(e){}}}}}catch(e){}
+ // every v17 tribe, in its own window
+ for(const t of S.tribes||[]){const R=t.rz;if(!R||!R.lp||(R.camp&&R.camp.set))continue;try{tbRun(t,()=>{const Xt=sp32Ctx(MAP),eo=sp32Eval(Xt,R.lp[0],R.lp[1]);if(!sp32Stranded(eo))return;const b=sp32Best(MAP,{X:Xt,center:false,bias:(x,y)=>-Math.hypot(x-R.lp[0],y-R.lp[1])*.05});if(!b)return;R.lp=[b.p[0]+.5,b.p[1]+.5];R.cx=R.lp[0];R.cy=R.lp[1];R.scanT=0;try{tbScan(R)}catch(e){}out.tribes++;try{rzLog('🚶 The band left the bare heights and walked down to water and open land.',1)}catch(e){}})}catch(e){}}
+ SP32.rescue=out;return out}
+function rzLogX(R,t){const s=S.rc;try{rzLog(t,1)}catch(e){}}
+// the same move the nomads already make each season: the camp moves, people walk to it
+function sp32Move(p){const C=S.camp,nx=p[0]+.5,ny=p[1]+.5;C.old=C.old||[];C.old.push({gx:S.home.gx,gy:S.home.gy,t:S.clock});if(C.old.length>8)C.old.shift();
+ const g=toG(nx,ny);S.home.gx=g.gx;S.home.gy=g.gy;if(S.towns&&S.towns[0]){S.towns[0].gx=g.gx;S.towns[0].gy=g.gy}
+ const from=[VX,VY];VX=nx;VY=ny;try{lifeClear(2.2,3)}catch(e){}for(const c of S.cit||[]){c.lt=0;c.sp32=1}C.since=S.clock;C.moves=(C.moves||0)+1;C.nh=null;C.bp=0;C.art=0;try{lifeHutsReset(Math.max(2,(C.huts||[]).length))}catch(e){}
+ let dir='down';try{dir=lifeDir(nx-from[0],ny-from[1])}catch(e){}
+ try{chron('⛰️ The band could not live on the bare heights: no water, no game, nowhere to go. They gathered their things and walked '+dir+' to '+(lifePlace()||'the valley below')+', where fresh water ran close and the land opened out.',1)}catch(e){}
+ SP32.moved={from,to:[nx,ny],t:S.clock}}
+if(typeof setupWorld==='function'){const _sw=setupWorld;setupWorld=function(){const fresh=!S||!S.home||!S.win;const r=_sw.apply(this,arguments);if(!fresh)try{SP32.pend=1}catch(e){}return r}}
+function sp32Tick(){if(!SP32.pend||!S||!MAP||!S.home)return;SP32.pend=0;try{sp32Rescue()}catch(e){console.warn('sp32 rescue',e)}}
+const __sp32={SP32,sp32Ctx,sp32Eval,sp32Best,sp32Rescue,sp32Stranded,sp32FixTribe,sp32TbWin};
+{const _wu32=worldUpdate;worldUpdate=function(dt){const r=_wu32.apply(this,arguments);try{sp32Tick()}catch(e){}return r}}
+
+/* ======================================================================
+   v32 stage 3: effects. A GPU particle system (motion integrated in the
+   vertex shader from emit-time attributes, two ring-buffer pools: additive
+   glow/fire/sparks/embers and alpha smoke/dust/debris/rain/splash),
+   explosions (flash sprite, shockwave ring, light pulse, fireball, smoke,
+   debris, embers), glowing god powers hooked into every power, impact
+   effects for combat and v31 physics (rockfall dust, splashes, tree-fall
+   dust), and flickering fire light. Pool size per quality tier is the cap:
+   the ring wraps at the tier's cap, so Low/Med/High bound the live count.
+   ====================================================================== */
+const FX32={init:false,on:true,pools:{},rings:[],flashes:[],lights:[],pulses:[],cap:{low:{add:1200,alp:600},med:{add:3500,alp:1800},high:{add:8000,alp:4000}},mul:{low:.35,med:.65,high:1},
+ q:'med',t:0,acc:{},stat:{emit:0,pow:{},kinds:{},expl:0,impact:0,maxAlive:{add:0,alp:0},err:0},seenB:null,fireSrc:[],ftT:0};
+const FX32_MAXP={add:8000,alp:4000};
+function fx32Err(w,e){if(FX32.stat.err++<12)console.warn('fx32 '+w,e)}
+const FX32_VS='attribute vec4 a0;attribute vec4 a1;attribute vec4 a2;attribute vec4 a3;uniform float uT;uniform float uPS;uniform vec3 uWind;varying vec3 vC;varying float vU;varying float vM;\n'+
+ 'void main(){float t=uT-a0.w;float L=a1.w;if(t<0.0||t>L||L<=0.0){gl_Position=vec4(2.0,2.0,2.0,1.0);gl_PointSize=0.0;vU=1.0;vM=0.0;vC=vec3(0.0);return;}\n'+
+ 'float u=t/L;float dr=a3.y;float k=dr>0.001?(1.0-exp(-dr*t))/dr:t;vec3 p=a0.xyz+a1.xyz*k+vec3(0.0,-0.5*a3.x*t*t,0.0)+uWind*(t*t*0.12*step(1.5,a3.w));\n'+
+ 'vec4 mv=modelViewMatrix*vec4(p,1.0);gl_Position=projectionMatrix*mv;float s=a2.w*(1.0+a3.z*u);gl_PointSize=clamp(s*uPS/max(0.05,-mv.z),1.5,320.0);vU=u;vM=a3.w;vC=a2.rgb;}';
+const FX32_FS_ADD='uniform float uBoost;varying vec3 vC;varying float vU;varying float vM;\n'+
+ 'void main(){vec2 d=gl_PointCoord-0.5;float r2=dot(d,d)*4.0;if(r2>1.0)discard;vec3 col;\n'+
+ 'if(vM<0.2){float core=exp(-r2*10.0),halo=exp(-r2*3.0);float a=(1.0-vU);a*=a;col=vC*(core*uBoost+halo*0.7)*a;}\n'+
+ 'else if(vM<0.5){float core=exp(-r2*5.0),halo=exp(-r2*1.6);float a=1.0-vU*vU;col=vC*(core*uBoost*0.8+halo*0.45)*a;}\n'+
+ 'else if(vM<1.5){vec3 fc=mix(vec3(1.0,0.85,0.5),vec3(1.0,0.36,0.05),smoothstep(0.0,0.25,vU));fc=mix(fc,vec3(0.35,0.06,0.02),smoothstep(0.4,1.0,vU));float core=exp(-r2*3.5);float a=(1.0-smoothstep(0.55,1.0,vU))*smoothstep(0.0,0.07,vU);col=fc*vC*core*a*0.38*(1.0+uBoost*0.2*(1.0-vU));}\n'+
+ 'else{float core=exp(-r2*14.0),halo=exp(-r2*4.0);float a=1.0-vU;col=vC*(core*uBoost*1.4+halo*0.5)*a;}\n'+
+ 'gl_FragColor=vec4(col,1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}';
+const FX32_FS_ALP='varying vec3 vC;varying float vU;varying float vM;\n'+
+ 'void main(){vec2 d=gl_PointCoord-0.5;float r2=dot(d,d)*4.0;if(r2>1.0)discard;float a;\n'+
+ 'if(vM<2.5){a=exp(-r2*2.2)*(1.0-vU)*smoothstep(0.0,0.12,vU)*0.55;}\n'+ // smoke/dust: soft, fades in and out
+ 'else if(vM<3.5){a=(1.0-smoothstep(0.55,0.95,r2))*(1.0-smoothstep(0.75,1.0,vU));}\n'+ // debris: solid chips
+ 'else{a=exp(-r2*3.0)*(1.0-vU)*0.7;}\n'+ // rain/splash droplets
+ 'if(a<0.01)discard;gl_FragColor=vec4(vC,a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}';
+function fx32Pool(kind){const T=THREE,n=FX32_MAXP[kind],g=new T.BufferGeometry();const A=k=>{const a=new T.BufferAttribute(new Float32Array(n*4),4);a.setUsage(T.DynamicDrawUsage);g.setAttribute(k,a);return a};
+ g.setAttribute('position',new T.BufferAttribute(new Float32Array(n*3),3));const a0=A('a0'),a1=A('a1'),a2=A('a2'),a3=A('a3');g.setDrawRange(0,n);g.boundingSphere=new T.Sphere(new T.Vector3(32,0,32),1e5);
+ const add=kind==='add';const u={uT:{value:0},uPS:{value:400},uWind:{value:new T.Vector3()},uBoost:{value:3}};
+ const m=new T.ShaderMaterial({uniforms:u,vertexShader:FX32_VS,fragmentShader:add?FX32_FS_ADD:FX32_FS_ALP,transparent:true,depthWrite:false,depthTest:true,blending:add?T.AdditiveBlending:T.NormalBlending});
+ const pts=new T.Points(g,m);pts.frustumCulled=false;pts.renderOrder=add?12:11;pts.name='fx32_'+kind;
+ // a slot is born far in the future until written, so the empty pool draws nothing
+ for(let i=0;i<n;i++){a0.array[i*4+3]=-1e9;a1.array[i*4+3]=0}
+ return{kind,n,g,m,pts,u,a:[a0,a1,a2,a3],cur:0,lo:1e9,hi:-1,death:new Float32Array(n)}}
+function fx32Init(){if(FX32.init)return!!FX32.pools.add;FX32.init=true;try{if(typeof THREE==='undefined'||!R3S||!R3S.scene)return false;const T=THREE;
+ FX32.grp=new T.Group();FX32.grp.name='fx32';R3S.scene.add(FX32.grp);for(const k of['alp','add']){const p=fx32Pool(k);FX32.pools[k]=p;FX32.grp.add(p.pts)}
+ // shockwave / glow rings
+ const rg=new T.RingGeometry(.82,1,72,1);rg.rotateX(-Math.PI/2);
+ for(let i=0;i<10;i++){const u={uC:{value:new T.Color(1,1,1)},uA:{value:0},uSoft:{value:1}};const m=new T.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,
+  vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+  fragmentShader:'uniform vec3 uC;uniform float uA;varying vec2 vUv;void main(){float r=length(vUv-0.5)*2.0;float e=1.0-abs(r-0.91)/0.09;e=clamp(e,0.0,1.0);gl_FragColor=vec4(uC*e*e*uA,1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});
+  const me=new T.Mesh(rg,m);me.visible=false;me.renderOrder=13;me.frustumCulled=false;FX32.grp.add(me);FX32.rings.push({me,u,t:0,d:0,live:false})}
+ // flash sprites
+ const cv=document.createElement('canvas');cv.width=cv.height=128;const c=cv.getContext('2d'),gr=c.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.18,'rgba(255,245,220,.85)');gr.addColorStop(.45,'rgba(255,200,140,.25)');gr.addColorStop(1,'rgba(255,160,80,0)');c.fillStyle=gr;c.fillRect(0,0,128,128);
+ const tx=new T.CanvasTexture(cv);for(let i=0;i<5;i++){const m=new T.SpriteMaterial({map:tx,blending:T.AdditiveBlending,depthWrite:false,transparent:true,color:new T.Color(1,1,1)});const sp=new T.Sprite(m);sp.visible=false;sp.renderOrder=14;FX32.grp.add(sp);FX32.flashes.push({sp,m,t:0,d:0,live:false})}
+ // a fixed set of point lights (fixed count: no shader recompiles); idle ones sit at zero intensity
+ for(let i=0;i<4;i++){const L=new T.PointLight(0xffa050,0,22,1.3);L.position.set(-999,-999,-999);FX32.grp.add(L);FX32.lights.push({L,use:null})}
+ FX32.pulses=[];return true}catch(e){fx32Err('init',e);return false}}
+// tile -> world
+function fx32W(x,y,z){let h=0;try{h=r3Hg(x,y)}catch(e){}return[x,h+(z||0),y]}
+const FX32K={// pool, mode, life, size, speed, up, gravity(+falls,-rises), drag, grow, colour
+ fire:['add',1,[.55,1.15],[.32,.62],.35,[.7,1.5],-1.1,1.4,.5,[1,1,1]],
+ flame:['add',1,[.35,.8],[.25,.45],.18,[.5,1.1],-1.2,1.8,.3,[1,1,1]],
+ spark:['add',2,[.35,.9],[.07,.12],3.2,[1.5,4],7,.4,0,[1,.78,.38]],
+ ember:['add',2,[1.4,3.2],[.06,.1],.5,[.6,1.6],-.25,.9,0,[1,.5,.15]],
+ glow:['add',0,[.5,1.1],[.25,.5],.6,[0,.5],0,1.5,.4,[1,1,1]],
+ mote:['add',0,[1.2,2.4],[.12,.24],.35,[.5,1.4],-.35,1.1,.2,[1,1,1]],
+ bolt:['add',.3,[.25,.45],[.2,.3],.05,[0,0],0,0,-.3,[.75,.85,1]],
+ smoke:['alp',2,[2.2,4.5],[.7,1.3],.25,[.4,.9],-.18,.8,1.6,[.2,.2,.22]],
+ dust:['alp',2,[1,2.2],[.45,.9],1.1,[.15,.6],-.05,1.8,1.3,[.62,.55,.45]],
+ debris:['alp',3,[.8,1.6],[.08,.16],2.6,[2,4.5],9.8,.25,0,[.32,.26,.2]],
+ rain:['alp',4,[.55,.8],[.05,.08],.05,[-11,-9],2,0,0,[.75,.85,.98]],
+ splash:['alp',4,[.45,.9],[.08,.14],1.4,[1.5,3.2],9.8,.4,.3,[.78,.9,1]]};
+function fx32Emit(kind,x,y,z,n,o){if(!FX32.pools.add)return 0;const K=FX32K[kind];if(!K)return 0;o=o||{};const P=FX32.pools[K[0]],cap=FX32.cap[FX32.q][K[0]];
+ n=Math.round(n*(o.raw?1:FX32.mul[FX32.q]));if(n<1)n=Math.random()<.5?1:0;if(!n)return 0;
+ const now=FX32.t,[a0,a1,a2,a3]=P.a,A0=a0.array,A1=a1.array,A2=a2.array,A3=a3.array,col=o.c||K[9],sp=(o.sp==null?1:o.sp)*K[4],rad=o.r||0,ls=o.life||1,ss=o.size||1;
+ for(let k=0;k<n;k++){let i=P.cur;P.cur=(P.cur+1)%cap;const j=i*4;const ang=Math.random()*6.283,rr=rad*Math.sqrt(Math.random()),life=(K[2][0]+Math.random()*(K[2][1]-K[2][0]))*ls;
+  A0[j]=x+Math.cos(ang)*rr+(o.dx?o.dx*Math.random():0);A0[j+1]=y+(o.h?o.h*Math.random():0);A0[j+2]=z+Math.sin(ang)*rr+(o.dz?o.dz*Math.random():0);A0[j+3]=now+(o.delay?o.delay*Math.random():0);
+  const va=Math.random()*6.283,vs=sp*(o.ring?1:Math.random()),up=K[5][0]+Math.random()*(K[5][1]-K[5][0]);
+  A1[j]=Math.cos(va)*vs+(o.vx||0);A1[j+1]=up*(o.up==null?1:o.up);A1[j+2]=Math.sin(va)*vs+(o.vz||0);A1[j+3]=life;
+  const jit=o.cj==null?.12:o.cj,cr=1+(Math.random()-.5)*jit;A2[j]=col[0]*cr;A2[j+1]=col[1]*cr;A2[j+2]=col[2]*cr;A2[j+3]=(K[3][0]+Math.random()*(K[3][1]-K[3][0]))*ss;
+  A3[j]=o.g==null?K[6]:o.g;A3[j+1]=K[7];A3[j+2]=o.grow==null?K[8]:o.grow;A3[j+3]=K[1];P.death[i]=now+life+(o.delay||0);
+  if(i<P.lo)P.lo=i;if(i>P.hi)P.hi=i}
+ FX32.stat.emit+=n;FX32.stat.kinds[kind]=(FX32.stat.kinds[kind]||0)+n;return n}
+// the same emitters, aimed at a tile
+function fx32At(kind,tx,ty,n,o){const w=fx32W(tx,ty,o&&o.z);return fx32Emit(kind,w[0],w[1],w[2],n,o)}
+function fx32Ring(tx,ty,r,d,c,a){const R=FX32.rings.find(q=>!q.live)||FX32.rings[0];const w=fx32W(tx,ty,.06);R.me.position.set(w[0],w[1],w[2]);R.r=r;R.d=d;R.t=0;R.a=a==null?1.6:a;R.live=true;R.me.visible=true;R.u.uC.value.setRGB(c[0],c[1],c[2]);R.me.scale.setScalar(.01);return R}
+function fx32Flash(tx,ty,z,s,d,c){const F=FX32.flashes.find(q=>!q.live)||FX32.flashes[0];const w=fx32W(tx,ty,z);F.sp.position.set(w[0],w[1],w[2]);F.s=s;F.d=d;F.t=0;F.live=true;F.sp.visible=true;F.m.color.setRGB(c?c[0]:1,c?c[1]:.92,c?c[2]:.8);return F}
+function fx32Pulse(tx,ty,z,i,d,c){const L=FX32.lights.find(q=>!q.use)||FX32.lights[FX32.lights.length-1];const w=fx32W(tx,ty,z);L.L.position.set(w[0],w[1],w[2]);L.L.color.setRGB(c[0],c[1],c[2]);L.use='pulse';L.i0=i;L.t=0;L.d=d;L.L.intensity=i;return L}
+/* ---- explosions: flash, shockwave ring, light pulse, fireball, smoke, debris, sparks, embers ---- */
+function fx32Explode(tx,ty,s,o){s=s||1;o=o||{};if(!fx32Ready())return 0;FX32.stat.expl++;FX32.glow=Math.max(FX32.glow||0,.3);const c=o.c||[1,.55,.18];
+ fx32Flash(tx,ty,.6*s,1.9*s,.3,o.fc);fx32Ring(tx,ty,4.5*s,.75,[1,.62,.3],2.2);fx32Ring(tx,ty,2.6*s,.5,[1,.85,.6],1.4);fx32Pulse(tx,ty,1.2*s,20*s,.9,[1,.6,.25]);
+ let n=0;n+=fx32At('fire',tx,ty,40*s,{r:.5*s,sp:2.2*s,up:1.6,size:1.1*s,life:.9});n+=fx32At('spark',tx,ty,60*s,{sp:1.6*s,up:1.3});n+=fx32At('ember',tx,ty,30*s,{sp:1.4*s,r:.4});
+ n+=fx32At('glow',tx,ty,16*s,{c:[1,.5,.16],sp:1.9*s,up:1.3,size:1.5*s,life:.6,z:.4});n+=fx32At('smoke',tx,ty,30*s,{r:.7*s,sp:1.5,up:1.6,size:1.7*s,delay:.22,c:[.13,.12,.12],life:1.2});n+=fx32At('debris',tx,ty,40*s,{sp:1.2*s});n+=fx32At('dust',tx,ty,30*s,{r:.4,sp:2.6*s,up:.4,ring:1,size:1.2});
+ try{if(typeof shake==='function')shake(6*s)}catch(e){}return n}
+/* ---- lightning: a jagged glowing channel from the cloud base to the ground, branches, then the strike ---- */
+function fx32Bolt(tx,ty,o){o=o||{};const w=fx32W(tx,ty,0),top=w[1]+16;let x=w[0]+(Math.random()-.5)*3,z=w[2]+(Math.random()-.5)*3,y=top;const pts=[];const steps=30;
+ for(let i=0;i<=steps;i++){const u=i/steps;const tx_=x+(w[0]-x)*u+(Math.random()-.5)*1.6*(1-u*.6),tz_=z+(w[2]-z)*u+(Math.random()-.5)*1.6*(1-u*.6),ty_=top+(w[1]-top)*u;pts.push([tx_,ty_,tz_])}
+ let n=0;const col=o.c||[.5,.66,1];const seg=(a,b,den,sz)=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]),k=Math.max(1,Math.ceil(L*den));for(let j=0;j<k;j++){const u=j/k;n+=fx32Emit('bolt',a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u,1,{raw:1,c:col,size:sz,cj:0})}};
+ const br=[];for(let b=0;b<(FX32.q==='low'?2:4);b++){const s=2+((Math.random()*(steps-8))|0);let p=pts[s];const P=[p];const ang=Math.random()*6.283;for(let k=0;k<6;k++){const q=[p[0]+Math.cos(ang)*.5+(Math.random()-.5)*.9,p[1]-.6-Math.random()*.7,p[2]+Math.sin(ang)*.5+(Math.random()-.5)*.9];P.push(q);p=q}br.push(P)}
+ try{fx32BoltMesh(pts,br)}catch(e){fx32Err('bolt',e)}
+ if(FX32.q==='low')for(let i=0;i<steps;i+=2)seg(pts[i],pts[i+1],1,1);FX32.glow=Math.max(FX32.glow||0,.45);
+ fx32Flash(tx,ty,.5,2.6,.22,[.7,.82,1]);fx32Pulse(tx,ty,3,38,.4,[.6,.75,1]);fx32Ring(tx,ty,3,.5,[.6,.8,1],2.6);
+ n+=fx32At('spark',tx,ty,70,{c:[.75,.85,1],sp:1.8,up:1.3});n+=fx32At('dust',tx,ty,14,{sp:1.6,up:.4,ring:1});n+=fx32At('smoke',tx,ty,6,{delay:.2,c:[.25,.25,.27]});return n}
+const FX32_BOLT_VS='attribute float aX;varying float vX;void main(){vX=aX;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}';
+const FX32_BOLT_FS='uniform vec3 uC;uniform float uI;uniform float uK;varying float vX;void main(){float e=exp(-vX*vX*uK);gl_FragColor=vec4(uC*e*uI,1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}';
+function fx32Ribbon(paths,w){const T=THREE,cp=R3S.cam.position,pos=[],ax=[],idx=[];let v=0;const d=new T.Vector3(),m=new T.Vector3(),vw=new T.Vector3(),sd=new T.Vector3();
+ for(const P of paths){const ww=w*(P.w||1);for(let i=0;i<P.p.length-1;i++){const a=P.p[i],b=P.p[i+1];d.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]);m.set((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2);vw.copy(cp).sub(m);sd.crossVectors(d,vw).normalize().multiplyScalar(ww);
+  const ext=.35*ww;d.normalize().multiplyScalar(ext);// overlap joints
+  pos.push(a[0]-d.x+sd.x,a[1]-d.y+sd.y,a[2]-d.z+sd.z, a[0]-d.x-sd.x,a[1]-d.y-sd.y,a[2]-d.z-sd.z, b[0]+d.x+sd.x,b[1]+d.y+sd.y,b[2]+d.z+sd.z, b[0]+d.x-sd.x,b[1]+d.y-sd.y,b[2]+d.z-sd.z);ax.push(1,-1,1,-1);idx.push(v,v+1,v+2,v+1,v+3,v+2);v+=4}}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('aX',new T.Float32BufferAttribute(ax,1));g.setIndex(idx);return g}
+function fx32BoltMesh(pts,branches){if(!R3S||!R3S.cam)return;const T=THREE;const paths=[{p:pts,w:1}].concat(branches.map(b=>({p:b,w:.55})));const out=[];
+ for(const[L,w,c,I,K]of[[0,.55,[.25,.42,1],1.1,3.2],[1,.16,[.5,.68,1],2.6,2],[2,.05,[.95,.97,1],9,1.2]]){const g=fx32Ribbon(paths,w);const u={uC:{value:new T.Color(c[0],c[1],c[2])},uI:{value:I},uK:{value:K}};
+  const m=new T.ShaderMaterial({uniforms:u,vertexShader:FX32_BOLT_VS,fragmentShader:FX32_BOLT_FS,transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide});const me=new T.Mesh(g,m);me.frustumCulled=false;me.renderOrder=15;FX32.grp.add(me);out.push({me,u,I})}
+ FX32.bolts=FX32.bolts||[];FX32.bolts.push({parts:out,t:0,d:.55})}
+function fx32BoltStep(dt){if(!FX32.bolts)return;for(const B of FX32.bolts){B.t+=dt;const t=B.t;// strike, dark, re-strike, fade
+  const k=t<.07?1:t<.12?.15:t<.2?.9:t<.25?.2:Math.max(0,1-(t-.25)/(B.d-.25))*.8;for(const p of B.parts)p.u.uI.value=p.I*k}
+ const dead=FX32.bolts.filter(B=>B.t>=B.d);for(const B of dead)for(const p of B.parts){FX32.grp.remove(p.me);p.me.geometry.dispose();p.me.material.dispose()}FX32.bolts=FX32.bolts.filter(B=>B.t<B.d)}
+/* ---- every god power gets its own glowing look ---- */
+const FX32_GOLD=[1,.82,.35],FX32_GREEN=[.45,1,.62],FX32_BLUE=[.55,.75,1],FX32_RED=[1,.25,.32],FX32_VIO=[.75,.4,1];
+function fx32Ready(){if(typeof R3D==='undefined'||!R3D.on||typeof r3dOn!=='function'||!r3dOn())return false;return fx32Init()}
+function fx32Power(id,tx,ty){if(!fx32Ready())return 0;let n=0;FX32.glow=Math.max(FX32.glow||0,.9);const p=(typeof POW!=='undefined'&&POW[id])||{};const r=(typeof POW_R!=='undefined'&&POW_R[id])||3;
+ const motes=(c,k,rad,up)=>fx32At('mote',tx,ty,k,{r:rad||r,c,up:up||1,h:.3});
+ try{switch(id){
+  case'lightning':n+=fx32Bolt(tx,ty);n+=fx32Explode(tx,ty,.45,{fc:[.8,.9,1]});break;
+  case'storm':for(let i=0;i<3;i++){const a=Math.random()*6.283,d=Math.random()*4;n+=fx32Bolt(tx+Math.cos(a)*d,ty+Math.sin(a)*d)}n+=fx32Rain(tx,ty,6,1.5);break;
+  case'rain':n+=fx32Rain(tx,ty,r,1);fx32Ring(tx,ty,r,1.2,FX32_BLUE,1);break;
+  case'flood':n+=fx32At('splash',tx,ty,140,{r:r,sp:1.5});n+=fx32At('glow',tx,ty,40,{r:r,c:[.35,.6,1]});fx32Ring(tx,ty,r*1.2,1.4,[.4,.7,1],1.6);break;
+  case'quake':fx32Ring(tx,ty,7,1.1,[1,.6,.3],2.4);fx32Ring(tx,ty,4.5,.8,[1,.75,.45],1.8);n+=fx32At('dust',tx,ty,110,{r:5,sp:1.2,up:.6,size:1.4});n+=fx32At('debris',tx,ty,90,{r:4.5,sp:.7});fx32Pulse(tx,ty,.5,12,.8,[1,.5,.2]);try{shake(14)}catch(e){}break;
+  case'volcano':n+=fx32Explode(tx,ty,2.2,{fc:[1,.6,.3]});n+=fx32At('fire',tx,ty,160,{r:.8,sp:.8,up:3,size:2,life:1.6});n+=fx32At('ember',tx,ty,90,{r:1,sp:1,up:2.4,life:1.8});n+=fx32At('smoke',tx,ty,70,{r:1.2,up:3,size:2.6,life:1.8,c:[.12,.11,.11],delay:.4});FX32.vol={x:tx,y:ty,t:9};break;
+  case'fire':case'heat':case'drought':n+=fx32Fire(tx,ty,id==='fire'?1.4:.6);fx32Pulse(tx,ty,.8,14,1.4,[1,.5,.15]);if(id!=='fire')n+=fx32At('ember',tx,ty,60,{r:r,sp:.4,up:.6});break;
+  case'heal':n+=motes(FX32_GREEN,110,r);n+=fx32At('glow',tx,ty,40,{r:1,c:FX32_GREEN,up:2.5,h:.2,life:1.3});fx32Ring(tx,ty,r,1.3,FX32_GREEN,2);fx32Pulse(tx,ty,1.5,15,1.3,FX32_GREEN);break;
+  case'harvest':case'fertile':case'forest':case'herd':case'drive':n+=motes(id==='forest'||id==='fertile'?[.55,1,.4]:FX32_GOLD,90,r);fx32Ring(tx,ty,r,1.2,FX32_GOLD,1.6);fx32Pulse(tx,ty,1.5,12,1.2,FX32_GOLD);break;
+  case'inspire':n+=fx32At('glow',tx,ty,70,{r:.4,c:[1,.95,.7],up:3.5,life:1.4});n+=motes([1,.95,.65],80,2.5,1.4);fx32Ring(tx,ty,2.5,1,[1,.95,.7],2);fx32Pulse(tx,ty,2,16,1.4,[1,.92,.7]);break;
+  case'plague':n+=motes([.6,1,.25],90,r,.5);n+=fx32At('smoke',tx,ty,30,{r:r,c:[.35,.45,.18],size:1.2});fx32Ring(tx,ty,r,1.3,[.6,1,.25],1.2);break;
+  case'famine':case'wither':n+=fx32At('dust',tx,ty,70,{r:r,c:[.6,.45,.25],sp:.5});n+=fx32At('debris',tx,ty,40,{r:r,c:[.55,.38,.18],sp:.3,up:.3});fx32Ring(tx,ty,r,1.2,[.8,.55,.25],1);break;
+  case'freeze':n+=fx32At('mote',tx,ty,100,{r:r,c:[.75,.9,1],up:-.5,h:5});fx32Ring(tx,ty,r,1.2,[.7,.9,1],1.8);fx32Pulse(tx,ty,1.5,12,1.2,[.7,.85,1]);break;
+  case'raise':case'lower':case'river':n+=fx32At('dust',tx,ty,60,{r:2,sp:.8});n+=fx32At('debris',tx,ty,30,{r:1.5});break;
+  default:{const good=!!p.g;n+=fx32At('glow',tx,ty,60,{r:.5,c:good?FX32_GOLD:FX32_VIO,up:3,life:1.3});n+=motes(good?FX32_GOLD:FX32_RED,70,2.5);fx32Ring(tx,ty,2.5,1,good?FX32_GOLD:FX32_VIO,1.8);fx32Pulse(tx,ty,1.5,15,1.2,good?FX32_GOLD:FX32_VIO);if(!good)n+=fx32Explode(tx,ty,.5,{fc:[1,.5,.8]})}}
+ }catch(e){fx32Err('power '+id,e)}
+ FX32.stat.pow[id]=(FX32.stat.pow[id]||0)+n;return n}
+function fx32Rain(tx,ty,r,k){let n=0;const w=fx32W(tx,ty,0);for(let i=0;i<(FX32.q==='low'?2:5);i++)n+=fx32Emit('smoke',w[0]+(Math.random()-.5)*r*2,w[1]+9+Math.random()*1.5,w[2]+(Math.random()-.5)*r*2,8*k,{r:r*.6,c:[.32,.34,.4],size:3,up:.05,g:0,life:1.5});
+ FX32.rain={x:tx,y:ty,r,t:5*k,k};return n}
+function fx32Fire(tx,ty,s){let n=0;n+=fx32At('fire',tx,ty,50*s,{r:1.1*s,sp:.6,up:1.4,size:1.1*s});n+=fx32At('ember',tx,ty,50*s,{r:s,sp:.7});n+=fx32At('smoke',tx,ty,26*s,{r:s,size:1.4,delay:.4});fx32Ring(tx,ty,2*s,.7,[1,.5,.15],1.6);FX32.burn=FX32.burn||[];FX32.burn.push({x:tx,y:ty,t:6,s});return n}
+/* ---- impacts: combat blows, rockfall, splashes, falling trees, collapsing buildings ---- */
+function fx32Impact(kind,tx,ty,s){if(!fx32Ready())return 0;s=s||1;FX32.stat.impact++;let n=0;
+ if(kind==='edge'||kind==='metal'){n+=fx32At('spark',tx,ty,10*s,{z:1,sp:.9,up:.6})}
+ else if(kind==='blunt'){n+=fx32At('dust',tx,ty,6*s,{z:.3,sp:.6,up:.3,size:.6})}
+ else if(kind==='pierce'){n+=fx32At('spark',tx,ty,5*s,{z:1,sp:.6,c:[1,.9,.7]})}
+ else if(kind==='rock'){n+=fx32At('dust',tx,ty,16*s,{sp:1.2,up:.4,ring:1,size:1});n+=fx32At('debris',tx,ty,10*s,{sp:.7,up:.6})}
+ else if(kind==='tree'){n+=fx32At('dust',tx,ty,26*s,{r:.8,sp:1.4,up:.3,ring:1,size:1.2,c:[.55,.5,.38]});n+=fx32At('debris',tx,ty,14*s,{r:.6,c:[.3,.42,.2],sp:.6,up:.6})}
+ else if(kind==='splash'){n+=fx32At('splash',tx,ty,22*s,{sp:.8});fx32Ring(tx,ty,1.2*s,.6,[.6,.8,1],.8)}
+ else if(kind==='collapse'){n+=fx32At('dust',tx,ty,50*s,{r:1,sp:1.6,up:.6,size:1.6});n+=fx32At('debris',tx,ty,40*s,{r:.8,sp:1});fx32Ring(tx,ty,2.5,.6,[1,.7,.4],1.2)}
+ else n+=fx32At('dust',tx,ty,8*s,{sp:.8});return n}
+{if(typeof burst==='function'){const _b=burst;burst=function(x,y,n,color){const r=_b.apply(this,arguments);try{if(!off&&fx32Ready()){const c=new THREE.Color(color||'#bbbbbb');fx32At('dust',x,y,Math.min(40,n||8)*.7,{c:[c.r*.8+.15,c.g*.8+.15,c.b*.8+.15],sp:.8,up:.6,size:.6});const hot=c.r>.8&&c.g>.55&&c.b<.5;if(hot)fx32At('spark',x,y,Math.min(30,n||8),{c:[c.r,c.g,c.b],sp:.9,z:.3})}}catch(e){fx32Err('burst',e)}return r}}}
+{if(typeof cast==='function'){const _c=cast;cast=function(id,tx,ty){const e0=S?S.energy:0;const f0=typeof FX!=='undefined'?FX.length:0;const r=_c.apply(this,arguments);try{if(r!==false&&S&&(S.energy<e0-.4||r===true)){if(typeof FX!=='undefined')for(let i=f0;i<FX.length;i++)FX[i]._x32=1;let x=tx,y=ty;if(x==null){x=VX;y=VY}fx32Power(id,x,y)}}catch(e){fx32Err('cast',e)}return r}}}
+{if(typeof cbHurt==='function'){const _h=cbHurt;cbHurt=function(B,A,D,o,W,M,Wid){const r=_h.apply(this,arguments);try{if(B&&B.vis&&D&&D.x&&fx32Ready()){const x=D.x;let p=[x.x,x.y];try{if(typeof cPos==='function'&&x.id&&S.cit.includes(x))p=cPos(x)}catch(e){}const Wd=W||{};const k=Wd.dmg==='edge'||Wd.dt==='cut'||/sword|axe|knife|blade/.test(Wid||'')?'edge':/spear|arrow|jav|pierce/.test(Wid||'')?'pierce':'blunt';fx32Impact(k,p[0],p[1],1)}}catch(e){fx32Err('hurt',e)}return r}}}
+{if(typeof ph31Impact==='function'){const _i=ph31Impact;ph31Impact=function(f){const r=_i.apply(this,arguments);try{if(fx32Ready()){const tl=Math.min(4,f.L/4);fx32Impact('tree',f.x+Math.cos(f.a)*tl*.8,f.y+Math.sin(f.a)*tl*.8,1)}}catch(e){fx32Err('tree',e)}return r}}}
+/* ---- per frame: physics events, FX entries from older code, continuous fires, flicker, rings/flashes/lights ---- */
+function fx32Scan(){// v31 splashes and rocks landing
+ if(typeof PH31!=='undefined'){for(const s of PH31.splash||[])if(!s._x32){s._x32=1;fx32Impact('splash',s.x,s.y,1)}for(const r of PH31.rock||[]){if(r.rest&&!r._x32){r._x32=1;fx32Impact('rock',r.x,r.y,1)}else if(!r.rest&&r.z===0&&!r._x32b&&r.t>.2){r._x32b=1;fx32Impact('rock',r.x,r.y,.6)}}}
+ // powers cast by other paths (class powers, rites, natural storms) still write FX entries
+ if(typeof FX!=='undefined')for(const f of FX){if(f._x32)continue;f._x32=1;if(f._x32p)continue;switch(f.k){case'bolt':fx32Bolt(f.x,f.y);fx32Explode(f.x,f.y,.35,{fc:[.8,.9,1]});break;case'quake':fx32Ring(f.x,f.y,6,1,[1,.6,.3],2);fx32At('dust',f.x,f.y,60,{r:4,sp:1});break;
+  case'ring':fx32Ring(f.x,f.y,f.r||2,f.d||1,fx32Col(f.c,[1,1,1]),1.4);break;case'beam':fx32At('glow',f.x,f.y,24,{r:.3,c:fx32Col(f.c,FX32_GOLD),up:3,life:1.2});break;
+  case'plume':fx32At('smoke',f.x,f.y,20,{r:.5,up:2.5,size:2});break;case'spark':fx32At('spark',f.x,f.y,10,{c:fx32Col(f.c,[1,.8,.4])});break;case'storm':fx32Bolt(f.x,f.y);break;}}
+ // buildings that collapse into ruins
+ if(S&&S.bld){if(!FX32.seenB){FX32.seenB=new WeakSet();for(const b of S.bld)if(b.ruin)FX32.seenB.add(b)}else for(const b of S.bld)if(b.ruin&&!FX32.seenB.has(b)){FX32.seenB.add(b);const sz=BLD[b.t]?BLD[b.t].sz:1;fx32Impact('collapse',b.x+sz/2,b.y+sz/2,sz)}}}
+function fx32Col(c,d){try{if(!c)return d;const C=new THREE.Color(c);return[C.r,C.g,C.b]}catch(e){return d}}
+function fx32Fires(dt){// burning buildings, the camp fire and wildfire near the camera keep feeding flames, embers and smoke
+ const src=[];const cx=R3D.fx-S.win.gx,cy=R3D.fy-S.win.gy;
+ for(const b of S.bld||[])if(b.burn>0&&BLD[b.t]){const sz=BLD[b.t].sz||1;src.push([b.x+sz/2,b.y+sz/2,.7*sz,1.2])}
+ try{if(S.camp&&S.camp.fuel>0&&(typeof fireLit!=='function'||fireLit()))src.push([VX,VY,.25,.35])}catch(e){}
+ if(typeof ECO!=='undefined'&&ECO&&ECO.FI){let k=0;for(let y=Math.max(0,(cy-14)|0);y<Math.min(N,cy+14);y++)for(let x=Math.max(0,(cx-14)|0);x<Math.min(N,cx+14);x++){const f=ECO.FI[y*N+x];if(f>0&&k<24){k++;src.push([x+.5,y+.5,.45,.6*Math.min(1,f+.3)])}}}
+ for(const b of FX32.burn||[]){b.t-=dt;if(b.t>0)src.push([b.x,b.y,1.1*b.s,1.6*b.s])}if(FX32.burn)FX32.burn=FX32.burn.filter(b=>b.t>0);
+ if(FX32.vol){FX32.vol.t-=dt;if(FX32.vol.t>0){src.push([FX32.vol.x,FX32.vol.y,.8,3]);}else FX32.vol=null}
+ FX32.fireSrc=src;const rate=FX32.mul[FX32.q];
+ for(const s of src){const k=s[3]*rate*dt;const key=s[0]+','+s[1];let a=(FX32.acc[key]||0);a+=k*22;let nf=a|0;a-=nf;FX32.acc[key]=a;if(nf>0){fx32At('flame',s[0],s[1],nf,{r:s[2],raw:1,size:Math.max(.6,s[3])});if(Math.random()<.5)fx32At('ember',s[0],s[1],1,{r:s[2],raw:1});if(Math.random()<.3*s[3])fx32At('smoke',s[0],s[1],1,{r:s[2],raw:1,z:.6,size:Math.max(.8,s[3])})}}
+ if(FX32.rain){const R=FX32.rain;R.t-=dt;if(R.t>0){const w=fx32W(R.x,R.y,0);fx32Emit('rain',w[0],w[1]+8,w[2],(60*R.k*dt*rate*4)|0,{r:R.r,raw:1});if(Math.random()<.3)fx32At('splash',R.x+(Math.random()-.5)*R.r*2,R.y+(Math.random()-.5)*R.r*2,2,{raw:1,sp:.3,up:.3})}else FX32.rain=null}}
+function fx32Lights(dt){const tm=FX32.t;// pulses decay; free lights flicker over the two fires nearest the camera focus
+ for(const L of FX32.lights){if(L.use==='pulse'){L.t+=dt;const u=L.t/L.d;if(u>=1){L.use=null;L.L.intensity=0}else L.L.intensity=L.i0*(1-u)*(1-u)}}
+ const cx=R3D.fx-S.win.gx,cy=R3D.fy-S.win.gy;const fs=FX32.fireSrc.slice().sort((a,b)=>Math.hypot(a[0]-cx,a[1]-cy)-Math.hypot(b[0]-cx,b[1]-cy));let k=0;
+ for(const L of FX32.lights){if(L.use==='pulse')continue;const f=fs[k++];if(!f){L.use=null;L.L.intensity=0;continue}L.use='fire';const w=fx32W(f[0],f[1],.9);L.L.position.set(w[0],w[1],w[2]);L.L.color.setRGB(1,.52,.18);
+  const fl=.72+.18*Math.sin(tm*11.3+f[0]*3)+.1*Math.sin(tm*23.7+f[1]*5)+.06*(Math.random()-.5);L.L.intensity=(2+3.5*Math.min(1.5,f[3]))*fl*(NIGHT>.3?1.5:.7)}}
+function fx32Frame(dt){if(!fx32Ready())return;dt=Math.min(dt||0,.1);FX32.t+=dt;const q=R3D.q||'med';if(q!==FX32.q){FX32.q=q;for(const k in FX32.pools){const P=FX32.pools[k],cap=FX32.cap[q][k];if(P.cur>=cap)P.cur=0;const A0=P.a[0].array;for(let i=cap;i<P.n;i++){A0[i*4+3]=-1e9;P.death[i]=0}P.lo=0;P.hi=P.n-1}}
+ try{fx32BoltStep(dt)}catch(e){fx32Err('boltstep',e)}if(FX32.glow>0){FX32.glow-=dt;const B=R3D.bloom;if(B){const k=Math.min(1,FX32.glow/.3);B.threshold=Math.min(B.threshold,1.8+(1-k)*6);B.strength=Math.max(B.strength,.5+.6*k);FX32.bloomKick=(FX32.bloomKick||0)+1}}
+ try{fx32Scan()}catch(e){fx32Err('scan',e)}try{fx32Fires(dt)}catch(e){fx32Err('fires',e)}try{fx32Lights(dt)}catch(e){fx32Err('lights',e)}
+ const rd=R3D.renderer,cam=R3S.cam;const hpx=rd?rd.getDrawingBufferSize(new THREE.Vector2()).y:600;const ps=hpx*cam.projectionMatrix.elements[5]/2;let w={x:0,y:0};try{if(typeof ph31Wind==='function')w=ph31Wind()}catch(e){}
+ const boost=R3D.composer?2.4:1.6;
+ for(const k in FX32.pools){const P=FX32.pools[k];P.u.uT.value=FX32.t;P.u.uPS.value=ps;P.u.uWind.value.set(w.x*.25,0,w.y*.25);P.u.uBoost.value=boost;
+  if(P.hi>=P.lo){for(const a of P.a){a.clearUpdateRanges&&a.clearUpdateRanges();if(a.addUpdateRange)a.addUpdateRange(P.lo*4,(P.hi-P.lo+1)*4);a.needsUpdate=true}P.lo=1e9;P.hi=-1}}
+ if((FX32.fr=(FX32.fr||0)+1)%15===0)for(const k in FX32.pools){const P=FX32.pools[k];let n=0;for(let i=0;i<P.n;i++)if(P.death[i]>FX32.t)n++;P.alive=n;if(n>FX32.stat.maxAlive[k])FX32.stat.maxAlive[k]=n}
+ for(const R of FX32.rings){if(!R.live)continue;R.t+=dt;const u=R.t/R.d;if(u>=1){R.live=false;R.me.visible=false;continue}const e=1-Math.pow(1-u,3);R.me.scale.setScalar(.05+R.r*e);R.u.uA.value=R.a*(1-u)*(1-u)*Math.max(1,boost*.35)}
+ for(const F of FX32.flashes){if(!F.live)continue;F.t+=dt;const u=F.t/F.d;if(u>=1){F.live=false;F.sp.visible=false;continue}const s=F.s*(.4+.6*Math.min(1,u*4));F.sp.scale.set(s,s,1);F.m.opacity=.85*(1-u)*(1-u);F.m.color.multiplyScalar(1)}}
+if(typeof r3sUpdate==='function'){const _u32=r3sUpdate;r3sUpdate=function(dt){const r=_u32.apply(this,arguments);try{fx32Frame(dt)}catch(e){fx32Err('frame',e)}return r}}
+// hide everything when 3D hands over to 2D or the planet view
+function fx32Alive(){const o={};for(const k in FX32.pools){const P=FX32.pools[k];let n=0;for(let i=0;i<P.n;i++)if(P.death[i]>FX32.t)n++;o[k]=n}return o}
+const __fx32={FX32,fx32Emit,fx32At,fx32Power,fx32Explode,fx32Bolt,fx32Impact,fx32Alive,fx32Ready,fx32Init};
+
+/* ======================================================================
+   v32 stage 3: dark, sleek sci-fi interface (Sins of a Solar Empire 2
+   feel). Translucent dark glass, thin cyan/teal glowing edges, clean sans
+   type, subtle animated accents, one consistent round icon button with
+   44px+ touch targets, tooltips (hover, or press-and-hold on touch), and
+   a mini status bar (renderer, quality, fps, wind, live effects). Every
+   existing element keeps its place and function; works in 3D and 2D.
+   ====================================================================== */
+const UI32={on:true,tips:{bGlobe:'Planet view',bHome:'Home camp',bRival:'Rival camp',bIn:'Zoom in',bOut:'Zoom out',muteBtn:'Sound',spdDn:'Slower',spdUp:'Faster',spdLbl:'Pause / play',eraBtn:'Eras and history'},t:0,fps:60,ft:[]};
+const UI32_CSS="\nhtml.sci32{--c32:#46e0ff;--c32b:rgba(70,224,255,.38);--c32d:rgba(70,224,255,.14);--t32:#2fd6b5;--g32:rgba(7,13,24,.66);--g32s:rgba(5,9,18,.84);--tx32:#e4f6ff;--mu32:#8fb3c6;\n --wbg:linear-gradient(180deg,rgba(10,20,34,.86),rgba(5,10,20,.9))!important;--wtx:#e4f6ff!important;--wac:#46e0ff!important;--wca:rgba(70,224,255,.07)!important;--wsh:rgba(0,0,0,.55)!important;\n font-family:\"Inter\",\"Segoe UI\",\"Roboto\",\"Helvetica Neue\",system-ui,sans-serif;color:var(--tx32);letter-spacing:.01em}\nhtml.sci32 body #app{background:#03060c!important}\nhtml.sci32 body #worldWrap{background:#04070e!important}\n/* glass panels with a thin glowing edge */\nhtml.sci32 body #w14,html.sci32 body #insp15,html.sci32 body #selCard,html.sci32 body #placeBar,html.sci32 body #dmHud,html.sci32 body #dmAct,html.sci32 body #dmBan,html.sci32 body .toast,html.sci32 body #modal .in,html.sci32 body #cit .in,html.sci32 body #modal>div,html.sci32 body #cit>div{\n background:linear-gradient(180deg,rgba(12,24,40,.82),rgba(5,10,20,.88))!important;border:1px solid var(--c32b)!important;box-shadow:0 0 0 1px rgba(0,0,0,.5),0 8px 30px rgba(0,0,0,.55),0 0 18px rgba(70,224,255,.10),inset 0 1px 0 rgba(160,240,255,.10)!important;\n backdrop-filter:blur(10px) saturate(1.15);-webkit-backdrop-filter:blur(10px) saturate(1.15);color:var(--tx32)!important;border-radius:10px!important}\nhtml.sci32 body #w14,html.sci32 body #insp15{position:fixed;overflow:hidden}\nhtml.sci32 body #w14::before,html.sci32 body #insp15::before,html.sci32 body #dmBan::before{content:\"\";position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(70,224,255,.95),transparent);background-size:40% 100%;background-repeat:no-repeat;animation:scan32 4.5s linear infinite;pointer-events:none;z-index:2}\n@keyframes scan32{0%{background-position:-40% 0}100%{background-position:140% 0}}\nhtml.sci32 body .w14h{background:linear-gradient(90deg,rgba(70,224,255,.12),rgba(70,224,255,.02))!important;border-bottom:1px solid var(--c32d)!important;text-transform:uppercase;letter-spacing:.08em;font-size:12px}\nhtml.sci32 body .w14t button{background:rgba(70,224,255,.05)!important;border:1px solid rgba(70,224,255,.16)!important;border-radius:6px!important;color:var(--tx32)!important;min-height:44px}\nhtml.sci32 body .w14t button.on,html.sci32 body .w14t button[aria-selected=true]{background:rgba(70,224,255,.18)!important;border-color:var(--c32)!important;box-shadow:0 0 10px rgba(70,224,255,.25)}\nhtml.sci32 body #modal,html.sci32 body #cit{background:rgba(1,3,8,.72)!important}\nhtml.sci32 body #modal .sheetbox,html.sci32 body #cit .sheetbox{color:var(--tx32)}\nhtml.sci32 body h1,html.sci32 body h2,html.sci32 body h3{letter-spacing:.04em}\nhtml.sci32 body h2,html.sci32 body h3{color:#bff3ff}\n/* top bar */\nhtml.sci32 body #vig14{background:linear-gradient(rgba(2,5,10,.7),rgba(2,5,10,.25) 55%,transparent)!important}\nhtml.sci32 body #vig14b{background:linear-gradient(transparent,rgba(2,5,10,.6))!important}\nhtml.sci32 body #title{text-shadow:0 0 10px rgba(70,224,255,.25)}\nhtml.sci32 body #eraBtn,html.sci32 body .chip{background:var(--g32)!important;border:1px solid var(--c32b)!important;border-radius:8px!important;color:var(--tx32)!important;text-transform:uppercase;letter-spacing:.08em;box-shadow:0 0 10px rgba(70,224,255,.12)}\nhtml.sci32 body #eraBtn{min-height:44px!important;min-width:44px;font-size:11px!important}\nhtml.sci32 body #muteBtn{width:44px!important;height:44px!important;min-height:44px!important}\nhtml.sci32 body #energy{background:rgba(2,8,14,.7)!important;border-radius:3px!important;box-shadow:0 0 0 1px var(--c32b),0 0 12px rgba(70,224,255,.15)!important;overflow:hidden}\nhtml.sci32 body #energyFill{background:linear-gradient(90deg,#0aa6c8,#46e0ff 70%,#bdf6ff)!important;box-shadow:0 0 12px rgba(70,224,255,.6);position:relative}\nhtml.sci32 body #energyFill::after{content:\"\";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);background-size:30% 100%;background-repeat:no-repeat;animation:scan32 3s linear infinite}\nhtml.sci32 body #energyTxt{color:#e9fbff!important;text-shadow:0 0 4px #000,0 0 8px rgba(0,0,0,.8);font-size:10px;letter-spacing:.08em;text-transform:uppercase}\nhtml.sci32 body #stats .st b,html.sci32 body #hud14t,html.sci32 body #qtxt{text-shadow:0 1px 3px #000}\nhtml.sci32 body #stats .st b{font-variant-numeric:tabular-nums;color:#dff8ff}\nhtml.sci32 body #qp{background:linear-gradient(90deg,var(--t32),var(--c32))!important;box-shadow:0 0 8px var(--c32)}\n/* icon buttons: one consistent round glass button, 44px+ touch targets */\nhtml.sci32 body #camBtns button,html.sci32 body #rail14 button,html.sci32 body #muteBtn,html.sci32 body #spdBar button{background:radial-gradient(circle at 50% 35%,rgba(30,60,84,.75),rgba(6,12,22,.82))!important;border:1px solid var(--c32b)!important;color:var(--tx32)!important;\n box-shadow:0 0 0 1px rgba(0,0,0,.45),0 0 10px rgba(70,224,255,.16),inset 0 0 8px rgba(70,224,255,.08)!important;transition:box-shadow .15s,border-color .15s,transform .1s;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}\nhtml.sci32 body #camBtns button,html.sci32 body #rail14 button{width:46px!important;height:46px!important;min-width:46px;min-height:46px;border-radius:50%!important}\nhtml.sci32 body #camBtns{gap:6px}\nhtml.sci32 body #camBtns button:hover,html.sci32 body #rail14 button:hover,html.sci32 body #spdBar button:hover,html.sci32 body #muteBtn:hover{border-color:var(--c32)!important;box-shadow:0 0 0 1px rgba(0,0,0,.45),0 0 16px rgba(70,224,255,.45),inset 0 0 10px rgba(70,224,255,.15)!important}\nhtml.sci32 body #camBtns button:active,html.sci32 body #rail14 button:active,html.sci32 body #spdBar button:active{transform:scale(.94)}\nhtml.sci32 body #rail14 button.on,html.sci32 body #camBtns button.on{border-color:var(--c32)!important;box-shadow:0 0 18px rgba(70,224,255,.55)!important}\nhtml.sci32 body #spdBar{background:var(--g32)!important;border:1px solid var(--c32b)!important;border-radius:26px!important;box-shadow:0 0 14px rgba(70,224,255,.14)!important}\nhtml.sci32 body #spdBar button{min-width:44px!important;height:44px!important;min-height:44px!important;border-radius:22px!important}\nhtml.sci32 body #spdLbl{background:transparent!important;border-color:transparent!important;box-shadow:none!important;font-variant-numeric:tabular-nums;letter-spacing:.06em}\nhtml.sci32 body .tag{background:var(--g32)!important;border:1px solid rgba(70,224,255,.22);border-radius:6px!important;color:#cfefff;letter-spacing:.04em;text-transform:uppercase;font-size:10px!important}\nhtml.sci32 body #rail14 small{background:rgba(4,10,18,.85)!important;border:1px solid var(--c32d);border-radius:4px;letter-spacing:.06em;text-transform:uppercase;font-size:10px}\n/* buttons, options, cards */\nhtml.sci32 body .btn{background:linear-gradient(180deg,rgba(24,70,96,.9),rgba(8,28,44,.92))!important;border:1px solid var(--c32b)!important;color:#e9fbff!important;border-radius:8px!important;box-shadow:0 0 12px rgba(70,224,255,.18),inset 0 1px 0 rgba(180,245,255,.15)!important;letter-spacing:.04em;min-height:44px}\nhtml.sci32 body .btn.gold{background:linear-gradient(180deg,rgba(120,84,18,.92),rgba(60,36,6,.94))!important;border-color:rgba(255,196,90,.7)!important;color:#fff4d6!important;box-shadow:0 0 14px rgba(255,190,70,.3),inset 0 1px 0 rgba(255,230,170,.25)!important}\nhtml.sci32 body .btn.gray{background:rgba(20,30,42,.9)!important}\nhtml.sci32 body .opt{background:rgba(10,20,32,.78)!important;border:1px solid rgba(70,224,255,.16)!important;border-radius:8px!important;color:var(--tx32)!important}\nhtml.sci32 body .opt.on{border-color:var(--c32)!important;background:rgba(18,52,70,.85)!important;box-shadow:0 0 12px rgba(70,224,255,.3)!important}\nhtml.sci32 body .fcard,html.sci32 body .card{background:rgba(10,20,32,.7)!important;border:1px solid rgba(70,224,255,.14)!important;border-radius:8px!important}\nhtml.sci32 body #start{background:radial-gradient(circle at 50% -10%,#123048,#03060c 70%)!important}\nhtml.sci32 body input,html.sci32 body select,html.sci32 body textarea{background:rgba(6,14,24,.9)!important;border:1px solid var(--c32b)!important;color:var(--tx32)!important;border-radius:6px!important}\nhtml.sci32 body .toast{border-radius:8px!important;letter-spacing:.02em}\nhtml.sci32 body #dmBan{position:fixed}\nhtml.sci32 body ::-webkit-scrollbar{width:6px;height:6px}html.sci32 body ::-webkit-scrollbar-thumb{background:rgba(70,224,255,.35);border-radius:3px}\n/* tooltips */\nhtml.sci32 body [data-tip]{position:relative}\nhtml.sci32 body #tip32{position:fixed;z-index:90;pointer-events:none;padding:5px 9px;border-radius:5px;background:rgba(4,10,18,.95);border:1px solid var(--c32b);color:#dff8ff;font-size:11px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;box-shadow:0 0 12px rgba(70,224,255,.25);opacity:0;transition:opacity .12s;transform:translate(-50%,-100%)}\nhtml.sci32 body #tip32.on{opacity:1}\n/* mini status bar */\n#sb32{position:fixed;right:10px;bottom:calc(64px + env(safe-area-inset-bottom));z-index:7;display:none;gap:8px;align-items:center;padding:3px 10px;border-radius:4px;background:rgba(4,10,18,.72);border:1px solid rgba(70,224,255,.3);color:#9fdcef;font:600 10px/16px ui-monospace,\"SF Mono\",Menlo,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;pointer-events:none;box-shadow:0 0 10px rgba(70,224,255,.12)}\nhtml.sci32 body #sb32{display:flex}\n#sb32 i{font-style:normal;color:#46e0ff;text-shadow:0 0 6px rgba(70,224,255,.7)}\n#sb32 .d{width:6px;height:6px;border-radius:50%;background:#2fd6b5;box-shadow:0 0 6px #2fd6b5;animation:pulse32 2s ease-in-out infinite}\n@keyframes pulse32{0%,100%{opacity:.45}50%{opacity:1}}\n@media (max-width:420px){#sb32{font-size:9px;padding:2px 7px;gap:6px}}\n@media (prefers-reduced-motion:reduce){html.sci32 body *{animation:none!important}}\n\n/* v32b: a real command panel behind the top-left readouts, docks for both button columns */\n:root{--br32:linear-gradient(var(--c32),var(--c32))}\nhtml.sci32 body #hudp32,html.sci32 body #dockL32,html.sci32 body #dockR32{position:fixed;z-index:5;pointer-events:none;display:block;border:1px solid rgba(70,224,255,.32);border-radius:3px;\n background:var(--br32) left top/14px 2px no-repeat,var(--br32) left top/2px 14px no-repeat,var(--br32) right top/14px 2px no-repeat,var(--br32) right top/2px 14px no-repeat,\n  var(--br32) left bottom/14px 2px no-repeat,var(--br32) left bottom/2px 14px no-repeat,var(--br32) right bottom/14px 2px no-repeat,var(--br32) right bottom/2px 14px no-repeat,\n  linear-gradient(180deg,rgba(9,18,30,.74),rgba(4,9,17,.7));\n backdrop-filter:blur(12px) saturate(1.2);-webkit-backdrop-filter:blur(12px) saturate(1.2);box-shadow:0 0 0 1px rgba(0,0,0,.55),0 10px 30px rgba(0,0,0,.45),0 0 22px rgba(70,224,255,.13),inset 0 0 24px rgba(70,224,255,.05)}\n#hudp32,#dockL32,#dockR32{display:none}\nhtml.sci32 body #hudp32 .hd{position:absolute;left:0;right:0;top:0;height:17px;display:flex;align-items:center;gap:7px;padding:0 10px;border-bottom:1px solid rgba(70,224,255,.3);\n background:linear-gradient(90deg,rgba(70,224,255,.26),rgba(70,224,255,.05) 70%,transparent);font:700 9px/17px ui-monospace,\"SF Mono\",Menlo,Consolas,monospace;letter-spacing:.22em;color:#9feaff;text-transform:uppercase;overflow:hidden;white-space:nowrap}\nhtml.sci32 body #hudp32 .hd b{width:6px;height:6px;background:#46e0ff;box-shadow:0 0 8px #46e0ff;transform:rotate(45deg);flex:none}\nhtml.sci32 body #hudp32 .hd i{margin-left:auto;font-style:normal;color:#2fd6b5;letter-spacing:.12em}\nhtml.sci32 body #hudp32 .sep{position:absolute;left:10px;right:10px;height:1px;background:linear-gradient(90deg,rgba(70,224,255,.45),transparent)}\nhtml.sci32 body #hudp32::after{content:\"\";position:absolute;left:0;right:0;top:0;height:100%;background:linear-gradient(180deg,transparent,rgba(70,224,255,.06),transparent);background-size:100% 40%;background-repeat:no-repeat;animation:sweep32 6s linear infinite}\n@keyframes sweep32{0%{background-position:0 -40%}100%{background-position:0 140%}}\nhtml.sci32 body #dockL32 .hd,html.sci32 body #dockR32 .hd{position:absolute;left:50%;transform:translateX(-50%);top:-1px;width:18px;height:2px;background:#46e0ff;box-shadow:0 0 8px #46e0ff}\n/* make room for the header strip */\nhtml.sci32 body #top{padding-top:calc(27px + env(safe-area-inset-top))!important}\nhtml.sci32 body #stats{top:calc(94px + env(safe-area-inset-top))!important}\nhtml.sci32 body #hud14{top:calc(114px + env(safe-area-inset-top))!important}\nhtml.sci32 body #questBar{top:calc(150px + env(safe-area-inset-top))!important;padding:3px 8px 4px!important;border-left:2px solid #46e0ff!important;background:linear-gradient(90deg,rgba(70,224,255,.12),transparent)!important;text-transform:uppercase;letter-spacing:.06em;font-size:10px!important}\nhtml.sci32 body #camBtns{top:calc(64px + env(safe-area-inset-top))!important}\nhtml.sci32 body #title{font-weight:700}\nhtml.sci32 body #title small,html.sci32 body #title .sub{color:var(--mu32)!important}\nhtml.sci32 body #eraBtn{border-radius:3px!important;min-width:56px!important}\nhtml.sci32 body #muteBtn{border-radius:3px!important}\nhtml.sci32 body #camBtns button,html.sci32 body #rail14 button{border-radius:4px!important;clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)}\nhtml.sci32 body #spdBar{border-radius:3px!important;background:var(--br32) left top/12px 2px no-repeat,var(--br32) left top/2px 12px no-repeat,var(--br32) right bottom/12px 2px no-repeat,var(--br32) right bottom/2px 12px no-repeat,linear-gradient(180deg,rgba(9,18,30,.78),rgba(4,9,17,.74))!important}\nhtml.sci32 body #spdBar button{border-radius:3px!important}\nhtml.sci32 body #sb32{border-radius:2px}\nhtml.sci32 body .tag{border-radius:2px!important;border-left:2px solid #46e0ff!important;background:rgba(6,14,24,.78)!important;backdrop-filter:blur(6px)}\nhtml.sci32 body #dmBan{border-radius:3px!important}\nhtml.sci32 body #dmBan button{border-radius:3px!important}\nhtml.sci32 body #vig14{height:120px!important;background:linear-gradient(rgba(2,5,10,.45),transparent)!important}\nhtml.sci32 body #toast{top:calc(170px + env(safe-area-inset-top))!important}\n\nhtml.sci32 body #dmBan{width:min(420px,calc(100vw - 132px))!important;top:calc(186px + env(safe-area-inset-top))!important}\n";
+function ui32Init(){try{const bi=$('bIn'),bo=$('bOut'),zi=bi.onclick,zo=bo.onclick;bi.onclick=e=>{if(typeof R3D!=='undefined'&&R3D.on&&VIEW==='local'&&typeof r3dZoom==='function'){r3dZoom(-.07);return}zi&&zi(e)};bo.onclick=e=>{if(typeof R3D!=='undefined'&&R3D.on&&VIEW==='local'&&typeof r3dZoom==='function'){r3dZoom(.07);return}zo&&zo(e)}}catch(e){}if(UI32.init)return;UI32.init=true;try{const st=document.createElement('style');st.id='ui32css';st.textContent=UI32_CSS;document.head.appendChild(st);
+ let pref=true;try{pref=localStorage.getItem('tg_ui32')!=='classic'}catch(e){}if(pref)document.documentElement.classList.add('sci32');
+ const sb=document.createElement('div');sb.id='sb32';sb.innerHTML='<span class="d"></span><span id="sb32r"></span><span id="sb32f"></span><span id="sb32w"></span><span id="sb32x"></span>';document.body.appendChild(sb);
+ const tip=document.createElement('div');tip.id='tip32';document.body.appendChild(tip);ui32Tips();
+ let hold=null;const show=(el)=>{const t=el&&el.getAttribute('data-tip');if(!t)return;const r=el.getBoundingClientRect();tip.textContent=t;let x=r.left+r.width/2,y=r.top-6;if(y<30)y=r.bottom+28;x=Math.max(60,Math.min(innerWidth-60,x));tip.style.left=x+'px';tip.style.top=y+'px';tip.classList.add('on')};
+ const hide=()=>{tip.classList.remove('on')};
+ document.addEventListener('mouseover',e=>{const el=e.target.closest&&e.target.closest('[data-tip]');if(el)show(el);else hide()},true);
+ document.addEventListener('touchstart',e=>{const el=e.target.closest&&e.target.closest('[data-tip]');clearTimeout(hold);if(el)hold=setTimeout(()=>{show(el);setTimeout(hide,1400)},420)},{passive:true,capture:true});
+ document.addEventListener('touchend',()=>clearTimeout(hold),{passive:true,capture:true});
+ setInterval(ui32Status,500);setInterval(()=>{try{if(document.documentElement.classList.contains('sci32'))ui32Layout()}catch(e){}},150)}catch(e){console.warn('ui32',e)}}
+function ui32Tips(){for(const id in UI32.tips){const el=document.getElementById(id);if(el&&!el.getAttribute('data-tip'))el.setAttribute('data-tip',UI32.tips[id])}
+ document.querySelectorAll('#rail14 button').forEach(b=>{if(b.getAttribute('data-tip'))return;const s=b.querySelector('small');const t=(s&&s.textContent)||b.title||'';if(t)b.setAttribute('data-tip',t.trim())});
+ document.querySelectorAll('button[title]').forEach(b=>{if(!b.getAttribute('data-tip'))b.setAttribute('data-tip',b.title)})}
+function ui32El(id,cls,html){let e=document.getElementById(id);if(!e){e=document.createElement('div');e.id=id;if(html)e.innerHTML=html;document.body.appendChild(e)}return e}
+function ui32Union(els,pad){let l=1e9,t=1e9,r=-1e9,b=-1e9;for(const e of els){if(!e||e.offsetParent===null&&getComputedStyle(e).position!=='fixed')continue;const R=e.getBoundingClientRect();if(!R.width||!R.height)continue;l=Math.min(l,R.left);t=Math.min(t,R.top);r=Math.max(r,R.right);b=Math.max(b,R.bottom)}return r>l?{l:l-pad,t:t-pad,r:r+pad,b:b+pad}:null}
+function ui32Place(e,u){if(!u){e.style.display='none';return}e.style.display='block';e.style.left=Math.round(u.l)+'px';e.style.top=Math.round(u.t)+'px';e.style.width=Math.round(u.r-u.l)+'px';e.style.height=Math.round(u.b-u.t)+'px'}
+function ui32Layout(){const q=s=>document.querySelector(s),qa=s=>[...document.querySelectorAll(s)];
+ const P=ui32El('hudp32','','<div class="hd"><b></b><span>Divine command</span><i id="hud32era"></i></div><div class="sep" id="hud32sep"></div>');
+ const tEls=[q('#eraBtn'),q('#energy'),...qa('#stats .st'),q('#hud14t'),q('#qtxt')];const u=ui32Union(tEls,9);try{const ti=q('#title');if(u&&ti){const rg=document.createRange();rg.selectNodeContents(ti);for(const R of rg.getClientRects()){if(R.width>0&&R.width<innerWidth*.8){u.r=Math.max(u.r,R.right+10)}}}}catch(e){}
+ if(u){u.t=Math.max(0,u.t-19);u.r=Math.min(u.r,innerWidth-64);u.l=Math.max(2,u.l)}ui32Place(P,u);
+ try{const st=q('#stats');if(u&&st){const R=st.getBoundingClientRect();const sp=document.getElementById('hud32sep');sp.style.top=Math.round(R.top-u.t-4)+'px'}const ei=document.getElementById('hud32era');const eb=q('#eraBtn');if(ei&&eb)ei.textContent=(typeof S!=='undefined'&&S&&S.clock!=null)?'T+'+Math.floor(S.clock):''}catch(e){}
+ const L=ui32El('dockL32','','<div class="hd"></div>'),Rr=ui32El('dockR32','','<div class="hd"></div>');
+ const rb=qa('#rail14>button').filter(b=>b.offsetParent!==null),cb=qa('#camBtns>button').filter(b=>b.offsetParent!==null);
+ const ul=ui32Union(rb,7),ur=ui32Union(cb,7);ui32Place(L,ul);ui32Place(Rr,ur);
+ const vert=u=>u&&(u.b-u.t)>(u.r-u.l);UI32.safeL=vert(ul)?ul.r+6:4;UI32.safeR=vert(ur)?innerWidth-ur.l+6:4;UI32.safeT=u?u.b+4:0;UI32.safeTR=u?u.r:0}
+function ui32Set(on){document.documentElement.classList.toggle('sci32',!!on);try{localStorage.setItem('tg_ui32',on?'sci':'classic')}catch(e){}}
+function ui32Status(){try{if(!document.documentElement.classList.contains('sci32'))return;ui32Tips();ui32Layout();const on3=typeof R3D!=='undefined'&&R3D.on;const q=on3?(R3D.q||'med'):(typeof G23Q!=='undefined'?G23Q:'');
+ const fps=on3&&R3D.fps?R3D.fps:(typeof G23_FPS!=='undefined'?G23_FPS:0);let w='';try{if(typeof ph31Wind==='function'&&S){const W=ph31Wind(),d=['E','SE','S','SW','W','NW','N','NE'][((Math.round(W.a/(Math.PI/4))%8)+8)%8];w='<i>≋</i> '+W.s.toFixed(0)+' m/s '+d}}catch(e){}
+ let fx='';if(on3&&typeof FX32!=='undefined'&&FX32.pools&&FX32.pools.add){const a=(FX32.pools.add.alive||0)+(FX32.pools.alp.alive||0);fx='<i>✦</i> '+(a>999?(a/1000).toFixed(1)+'k':a)}
+ const set=(id,h)=>{const e=document.getElementById(id);if(e&&e.innerHTML!==h)e.innerHTML=h};
+ set('sb32r','<i>◆</i> '+(on3?'3D':'2D')+(q?' · '+q:''));set('sb32f',fps?Math.round(fps)+' fps':'');set('sb32w',w);set('sb32x',fx)}catch(e){}}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ui32Init);else ui32Init();
+const __ui32={UI32,ui32Set,ui32Status,ui32Tips};
 
 loadLegacy();showStart();requestAnimationFrame(frame);
 window.__tg={get S(){return S},get D(){return D},get PPL(){return PPL},get RAID(){return RAID},get cam(){return cam},get MAP(){return MAP},get OCC(){return OCC},get FX(){return FX},get legacy(){return legacy},get armed(){return armed},get placing(){return placing},tick,worldUpdate,derive,cast,armPower,advance,canAdvance,civAction,catchUp,startGame,newState,spawnEvent,openEvent,chooseEvent,spawnRaid,resolveRaid,EVD,CIV,MOR,BLD,bList,bCost,bCount,canBuild,findSpot,placeBuilding,upgradeB,demolishB,selectB,startPlacing,confirmPlace,onTap,s2t,t2s,centerOn,zoomAt,bCenter,bAt,classify,newQuest,checkQuest,save,loadSave,setOff:v=>{off=v},draw,resize};
