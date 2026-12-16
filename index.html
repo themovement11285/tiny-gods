@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="tg-version" content="v33-birds-pickup-camera">
+<meta name="tg-version" content="v34-camera-stable">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0e2a">
@@ -6569,7 +6569,7 @@ let TBUIT=0;function tbUI(){const host=$('rvTxt');if(!host||!S.tribes)return;let
 {const _r=rzResolve;rzResolve=function(mode,auto){const tb=S.raid&&S.raid.tb?tbById(S.raid.tb):null;if(tb&&tb.rz)return tbOnly(tb,()=>_r(mode,auto));return _r(mode,auto)}}
 {const _l=rzLaunch;rzLaunch=function(att,lead,u){const r=_l(att,lead,u);if(S.raid&&S.rc&&S.rc.tb)S.raid.tb=S.rc.tb;return r}}
 
-/* ===== v33-birds-pickup-camera: realistic human movement =====
+/* ===== v34-camera-stable: realistic human movement =====
  Locomotion model (all lengths scale with each person's own v15 height H):
   - Segment lengths: Winter (2009) anthropometric fractions of H (thigh .245, shank .246, ankle .039, foot .152,
     hip→shoulder .288, upper arm .186, forearm .146, shoulder width .259, hip width .191).
@@ -16353,7 +16353,7 @@ class R3Pool{constructor(scene){this.sc=scene;this.m=new Map()}
 function r3sMats(){const T=THREE;R3S.timeU={value:0};
  R3S.mStd=new T.MeshStandardMaterial({vertexColors:true,roughness:.86,metalness:0});
  R3S.mTree=new T.MeshStandardMaterial({vertexColors:true,roughness:.9,metalness:0});
- R3S.nearU=R3S.nearU||{value:0};R3S.mTree.onBeforeCompile=sh=>{sh.uniforms.uTime=R3S.timeU;sh.uniforms.uNear=R3S.nearU;sh.fragmentShader='uniform float uNear;varying float vR3Fd;\n'+sh.fragmentShader.replace('void main() {','void main() {\nif(vR3Fd<uNear)discard;');sh.vertexShader='uniform float uTime;varying float vR3Fd;varying float vR3Y;varying vec3 vR3T;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat r3ph=instanceMatrix[3].x*.7+instanceMatrix[3].z*.9;vR3Fd=length((modelMatrix*vec4(instanceMatrix[3].xyz,1.)).xyz-cameraPosition);\n#else\nfloat r3ph=0.;vR3Fd=1e5;\n#endif\nfloat r3s=(sin(uTime*1.6+r3ph)+.4*sin(uTime*3.7+r3ph*1.3))*.035*max(position.y-.25,0.);transformed.x+=r3s;transformed.z+=r3s*.6;vR3Y=position.y;\n#ifdef USE_INSTANCING\nvR3T=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;\n#else\nvR3T=(modelMatrix*vec4(transformed,1.)).xyz;\n#endif\n');sh.fragmentShader=sh.fragmentShader.replace('varying float vR3Fd;','varying float vR3Fd;varying float vR3Y;varying vec3 vR3T;\n'+R3_GLSL_NOISE.replace('k<5','k<3')).replace('#include <color_fragment>','#include <color_fragment>\n{float cn=fb3(vR3T*2.6);float cn2=vn3(vR3T*9.);diffuseColor.rgb*=(.62+.38*smoothstep(.05,.95,vR3Y))*(.74+.44*cn+.12*(cn2-.5));}')};
+ R3S.nearU=R3S.nearU||{value:0};R3S.mTree.onBeforeCompile=sh=>{sh.uniforms.uTime=R3S.timeU;sh.uniforms.uNear=R3S.nearU;sh.fragmentShader='uniform float uNear;varying float vR3Fd;\n'+sh.fragmentShader.replace('void main() {','void main() {\n{float r3fd=smoothstep(uNear*.3,uNear*1.05,vR3Fd);float r3dn=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(r3fd<.999&&r3dn>r3fd)discard;}');sh.vertexShader='uniform float uTime;varying float vR3Fd;varying float vR3Y;varying vec3 vR3T;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat r3ph=instanceMatrix[3].x*.7+instanceMatrix[3].z*.9;vR3Fd=length((modelMatrix*vec4(instanceMatrix[3].xyz,1.)).xyz-cameraPosition);\n#else\nfloat r3ph=0.;vR3Fd=1e5;\n#endif\nfloat r3s=(sin(uTime*1.6+r3ph)+.4*sin(uTime*3.7+r3ph*1.3))*.035*max(position.y-.25,0.);transformed.x+=r3s;transformed.z+=r3s*.6;vR3Y=position.y;\n#ifdef USE_INSTANCING\nvR3T=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;\n#else\nvR3T=(modelMatrix*vec4(transformed,1.)).xyz;\n#endif\n');sh.fragmentShader=sh.fragmentShader.replace('varying float vR3Fd;','varying float vR3Fd;varying float vR3Y;varying vec3 vR3T;\n'+R3_GLSL_NOISE.replace('k<5','k<3')).replace('#include <color_fragment>','#include <color_fragment>\n{float cn=fb3(vR3T*2.6);float cn2=vn3(vR3T*9.);diffuseColor.rgb*=(.62+.38*smoothstep(.05,.95,vR3Y))*(.74+.44*cn+.12*(cn2-.5));}')};
  R3S.mTer=new T.MeshStandardMaterial({vertexColors:true,roughness:.96,metalness:0});
  R3S.mTer.onBeforeCompile=sh=>{sh.vertexShader='varying vec3 vR3W;varying vec3 vR3N;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvR3W=(modelMatrix*vec4(transformed,1.)).xyz;vR3N=normalize(mat3(modelMatrix)*objectNormal);');
   sh.fragmentShader='varying vec3 vR3W;varying vec3 vR3N;\n'+R3_GLSL_NOISE.replace('k<5','k<4')+'\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n{float n1=fb3(vR3W*vec3(.55,1.,.55));float n2=vn3(vR3W*3.3);float n3=vn3(vR3W*11.);diffuseColor.rgb*=.8+.3*n1+.12*(n2-.5)+.08*(n3-.5);float sl=1.-clamp(vR3N.y,0.,1.);float r3ed=min(min(vR3W.x,vR3W.z),min('+N+'.-vR3W.x,'+N+'.-vR3W.z));float rk=smoothstep(.34,.56,sl+(n1-.5)*.16)*smoothstep(3.,12.,r3ed);vec3 rc=vec3(.36,.34,.31)*(.7+.55*fb3(vR3W*1.7+3.));diffuseColor.rgb=mix(diffuseColor.rgb,rc,rk);}')};
@@ -18121,6 +18121,75 @@ for(const fn of['startGame','loadGame','loadSave']){try{if(fn==='loadSave')conti
 /* ---------------- toasts: keep clear of the right camera dock on phones ---------------- */
 (function(){const st=document.createElement('style');st.textContent='@media (max-width:699px),(max-height:520px){#toast{left:8px!important;right:66px!important;width:auto!important;max-width:none!important;transform:none!important;align-items:center}#toast .toast{max-width:100%;box-sizing:border-box}#banners{right:66px!important}}';document.head.appendChild(st)})();
 window.__ui33={UI33,drop:hand33Drop,held:()=>typeof HELD!=='undefined'?HELD:null,press:()=>typeof HPRESS!=='undefined'?HPRESS:null};
+
+/* ===================== v34: stable camera + no pop-in while moving ===================== */
+const C34={ref:new Map(),planet:null,hf:null,lift:0,alt:null,gx0:null,gy0:null,st:{shifts:0}};
+const C34_SP=32,C34_R=224;
+function c34NodeEL(ix,iy){const k=ix*1000003+iy;let v=C34.ref.get(k);if(v!==undefined)return v;const cx=ix*C34_SP,cy=iy*C34_SP,o={},a=[];
+ for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){const x=cx+i*C34_R/2,y=clamp(cy+j*C34_R/2,0,PL_TY-1);plSample(PLANET,x,y,6,o);a.push(Math.max(-.2,o.e)*.22+(o.lr||0)*1.6)}
+ a.sort((p,q)=>p-q);v=a[a.length>>1];if(C34.ref.size>20000)C34.ref.clear();C34.ref.set(k,v);return v}
+function c34Ref(gx,gy){const fx=gx/C34_SP,fy=gy/C34_SP,ix=Math.floor(fx),iy=Math.floor(fy),u=fx-ix,v=fy-iy;
+ return(c34NodeEL(ix,iy)*(1-u)+c34NodeEL(ix+1,iy)*u)*(1-v)+(c34NodeEL(ix,iy+1)*(1-u)+c34NodeEL(ix+1,iy+1)*u)*v}
+window.__c34={C34,ref:c34Ref};
+function c34Med(){const el=[],n=N*N;for(let i=0;i<n;i++)if(MAP.T[i]!==1)el.push(MAP.EL?MAP.EL[i]:MAP.E[i]);el.sort((a,b)=>a-b);return el.length?el[el.length>>1]:0}
+{const _h=r3sHeights;r3sHeights=function(){const r=_h.apply(this,arguments);try{if(!MAP||!PLANET||!r||!r.ht)return r;
+  if(C34.planet!==PLANET){C34.planet=PLANET;C34.ref.clear()}
+  const n=N,med=(MAP.WL&&MAP.HY31&&R31.med!=null)?R31.med:c34Med(),sc=MAP.EL?55:18,ht=r.ht,ws=r.ws,gx0=MAP.gx0!=null?MAP.gx0:(S&&S.win?S.win.gx:0),gy0=MAP.gy0!=null?MAP.gy0:(S&&S.win?S.win.gy:0);
+  // shift from the window median to the smooth global reference (water surfaces, beds, banks and stream channels move together)
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){const i=y*n+x,d=(med-c34Ref(gx0+x+.5,gy0+y+.5))*sc;ht[i]+=d;if(ws&&ws[i]>-1e8)ws[i]+=d;if(R31&&R31.hs&&R31.hs[i]>-1e8)R31.hs[i]+=d}
+  let fy=1e9;for(let k=0;k<n;k++)for(const i of[k,(n-1)*n+k,k*n,k*n+n-1])fy=Math.min(fy,ws&&ws[i]>-1e8?ws[i]:ht[i]);R3S.farY=fy-.08;C34.med=med}catch(e){console.warn('c34 heights',e)}return r}}
+/* ---- 3) rescan static objects immediately when the window (MAP) changes ---- */
+{const _t=r3sTerrain;r3sTerrain=function(){const m0=R3S.mapRef,r=_t.apply(this,arguments);if(m0!==R3S.mapRef){R3S.scanT=9;C34.st.shifts++;try{r3sScan()}catch(e){}}return r}}
+/* stage-2 dynamic pools (people, animals, buildings) are keyed in local coords too: shift them with the window instead of waiting for their next update */
+{const _w=winMove;winMove=function(nx,ny,keep){const ox=S&&S.win?S.win.gx:0,oy=S&&S.win?S.win.gy:0;const r=_w.apply(this,arguments);try{if(r&&R3S.scene){const dx=wdx(S.win.gx,ox),dy=S.win.gy-oy;C34.st.lastShift=[dx,dy];
+  for(const k of['dyn30','pool30','dyn']){const P=R3S[k];if(P&&P.m)for(const[,me]of P.m){me.position.x-=dx;me.position.z-=dy}}
+  try{r3sScan()}catch(e){}R3S.scanT=9;if(typeof R30!=='undefined'&&R30){if('scanT' in R30)R30.scanT=9;if('sig' in R30)R30.sig=-1}}}catch(e){console.warn('c34 shift',e)}return r}}
+/* ---- 4) smooth camera height ---- */
+function c34Ground(lx,ly){let s=0,w=0;for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){const d=Math.hypot(i,j);if(d>2.3)continue;const k=1/(1+d);s+=r3Hg(lx+i*1.5,ly+j*1.5)*k;w+=k}return s/w}
+{const _u=r3sUpdate;r3sUpdate=function(dt,fx,fy,ds,az,tilt,aspect,fade){
+  const cam=R3S.cam;if(!cam||!MAP||!R3S.hv)return _u.apply(this,arguments);
+  if(R3S.mapRef!==MAP||R3S.fldRef!==ensureFields()||R3S.q!==R3D.q){R3S.q=R3D.q;r3sTerrain();R3S.scanT=9}
+  const lx=fx-MAP.gx0,ly=fy-MAP.gy0;let raw;try{raw=c34Ground(lx,ly)}catch(e){return _u.apply(this,arguments)}
+  const key=S&&S.win?S.win.gx+','+S.win.gy:'';const gx=MAP.gx0+lx,gy=MAP.gy0+ly;
+  let snap=C34.hf==null||!isFinite(C34.hf);
+  if(!snap&&C34.gx0!=null&&Math.hypot(wdx(gx,C34.gx0),gy-C34.gy0)>30)snap=true;
+  if(!snap&&C34.alt!=null&&Math.abs(R3D.alt-C34.alt)>.12)snap=true;
+  C34.gx0=gx;C34.gy0=gy;C34.alt=R3D.alt;
+  const k=1-Math.exp(-Math.max(0,Math.min(dt,.1))*2.2);
+  if(snap){C34.hf=raw;C34.lift=0}else C34.hf+=(raw-C34.hf)*k;
+  const hf=r3Hg(lx,ly),dh=C34.hf-hf; // how much to move the v29 camera vertically
+  const r=_u.apply(this,arguments);
+  // v29 ground clamp may have lifted the camera; measure it, then smooth the lift and apply camera + look-at together (tilt unchanged)
+  const tl=tilt*Math.PI/180;const baseY=hf+Math.sin(tl)*ds;const lifted=Math.max(0,cam.position.y-baseY);
+  const kl=1-Math.exp(-Math.max(0,Math.min(dt,.1))*(lifted>C34.lift?6:1.6));
+  if(snap)C34.lift=lifted;else C34.lift+=(lifted-C34.lift)*kl;
+  cam.position.y=baseY+dh+C34.lift;cam.lookAt(lx,C34.hf+C34.lift,ly);cam.updateMatrixWorld();
+  C34.st.dh=dh;C34.st.lift=C34.lift;return r}}
+/* ---- edge band: v29 blends the outer 14 tiles of the window down/up to farY (min edge height, which changes with every
+   window) and that band moves with the window -> terrain reshaped at each shift. v34 keeps true heights there and
+   continues the land outward with a coarse skirt that follows the planet, fading into the far plane. ---- */
+function c34Skirt(){const T=THREE;if(R3S.skirt){R3S.scene.remove(R3S.skirt);R3S.skirt.geometry.dispose();R3S.skirt=null}if(!MAP||!PLANET||!R3S.ter)return;
+ const n=N,M=12,OUT=420,step=4,gx0=MAP.gx0,gy0=MAP.gy0;const ax=[];for(let v=-OUT;v<0;v+=step)ax.push(v);for(let v=0;v<=n;v+=step)ax.push(v);ax.push(n);for(let v=n+step;v<=n+OUT;v+=step)ax.push(v);
+ const pos=[],col=[],idx=[],C=new T.Color(),o={},q=[0,0,0],W=ax.length;
+ for(let j=0;j<W;j++)for(let i=0;i<W;i++){const x=ax[i],y=ax[j];let h;
+  if(x>=0&&y>=0&&x<=n&&y<=n){h=r3H(x,y)-.04}else{const d=c34Ref(gx0+x,gy0+y);plSample(PLANET,gx0+x,clamp(gy0+y,0,PL_TY-1),6,o);const el=Math.max(-.2,o.e)*.22+(o.lr||0)*1.6;h=clamp((el-d)*55,-4,7)-.25;
+   const dd=Math.max(x<0?-x:x-n,0,y<0?-y:y-n),t=clamp((dd-60)/300,0,1);h=h*(1-t)+(R3S.farY-.05)*t}
+  pos.push(x,h,y);plSample(PLANET,gx0+x,clamp(gy0+y,0,PL_TY-1),6,o);r3sFarCol(o.pb,o.e,true,q);C.setRGB(q[0],q[1],q[2]);col.push(C.r,C.g,C.b)}
+ for(let j=0;j<W-1;j++)for(let i=0;i<W-1;i++){const x0=ax[i],x1=ax[i+1],y0=ax[j],y1=ax[j+1];if(x0>=0&&x1<=n&&y0>=0&&y1<=n)continue;const a=j*W+i,b=a+1,c=a+W,d=c+1;idx.push(a,c,b,b,c,d)}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();g.computeBoundingSphere();
+ R3S.skirt=new T.Mesh(g,R3S.mTer);R3S.skirt.receiveShadow=false;R3S.skirt.name='c34skirt';R3S.scene.add(R3S.skirt)}
+{const _t=r3sTerrain;r3sTerrain=function(){const r=_t.apply(this,arguments);try{if(R3S.hv&&R3S.ter&&MAP){const G=R3S.G,R=R3S.R,n=N,ht=R3S.ht,ws=R3S.ws;
+  const tb=(f,x,y)=>{x=clamp(x-.5,0,n-1);y=clamp(y-.5,0,n-1);const x0=Math.floor(x),y0=Math.floor(y),x1=Math.min(n-1,x0+1),y1=Math.min(n-1,y0+1),fx=x-x0,fy=y-y0;return(f(y0*n+x0)*(1-fx)+f(y0*n+x1)*fx)*(1-fy)+(f(y1*n+x0)*(1-fx)+f(y1*n+x1)*fx)*fy};
+  const P=R3S.ter.geometry.attributes.position,WP=R3S.wat&&R3S.wat.geometry.attributes.position;
+  // stable far level: smooth reference at window centre, minus a fixed depth
+  const gx0=MAP.gx0,gy0=MAP.gy0;R3S.farY=(0-c34Ref(gx0+n/2,gy0+n/2))*55-4.1;
+  for(let j=0;j<G;j++)for(let i=0;i<G;i++){const x=i/R,y=j/R,k=j*G+i;const ed=Math.min(x,y,n-x,n-y);if(ed>=14)continue;const h=tb(q=>ht[q],x,y);R3S.hv[k]=h;P.setY(k,h);
+   if(WP&&R3S.wv[k]>-1e8){let s=0,c=0;for(let dy=-1;dy<=0;dy++)for(let dx=-1;dx<=0;dx++){const XX=clamp(x%1===0?Math.floor(x)+dx:Math.floor(x),0,n-1),YY=clamp(y%1===0?Math.floor(y)+dy:Math.floor(y),0,n-1);const v=ws[YY*n+XX];if(v>-1e8){s+=v;c++}}if(c){R3S.wv[k]=s/c;WP.setY(k,s/c)}}}
+  P.needsUpdate=true;if(WP)WP.needsUpdate=true;R3S.ter.geometry.computeVertexNormals();R3S.ter.geometry.computeBoundingSphere();
+  if(R3S.ftM)for(const m of R3S.ftM){} 
+  r3sFarPlace();c34Skirt();}}catch(e){console.warn('c34 edge',e)}return r}}
+/* pool buckets: never frustum-cull whole 32x32 buckets (cheap, removes any stale-bounds pop) */
+{const _rb=R3Pool.prototype.rebuild;R3Pool.prototype.rebuild=function(){const r=_rb.apply(this,arguments);for(const[,me]of this.m)me.frustumCulled=false;return r}}
 
 loadLegacy();showStart();requestAnimationFrame(frame);
 window.__tg={get S(){return S},get D(){return D},get PPL(){return PPL},get RAID(){return RAID},get cam(){return cam},get MAP(){return MAP},get OCC(){return OCC},get FX(){return FX},get legacy(){return legacy},get armed(){return armed},get placing(){return placing},tick,worldUpdate,derive,cast,armPower,advance,canAdvance,civAction,catchUp,startGame,newState,spawnEvent,openEvent,chooseEvent,spawnRaid,resolveRaid,EVD,CIV,MOR,BLD,bList,bCost,bCount,canBuild,findSpot,placeBuilding,upgradeB,demolishB,selectB,startPlacing,confirmPlace,onTap,s2t,t2s,centerOn,zoomAt,bCenter,bAt,classify,newQuest,checkQuest,save,loadSave,setOff:v=>{off=v},draw,resize};
