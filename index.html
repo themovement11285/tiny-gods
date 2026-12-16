@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="tg-version" content="v30-3d-models">
+<meta name="tg-version" content="v31-physics">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0e2a">
@@ -6569,7 +6569,7 @@ let TBUIT=0;function tbUI(){const host=$('rvTxt');if(!host||!S.tribes)return;let
 {const _r=rzResolve;rzResolve=function(mode,auto){const tb=S.raid&&S.raid.tb?tbById(S.raid.tb):null;if(tb&&tb.rz)return tbOnly(tb,()=>_r(mode,auto));return _r(mode,auto)}}
 {const _l=rzLaunch;rzLaunch=function(att,lead,u){const r=_l(att,lead,u);if(S.raid&&S.rc&&S.rc.tb)S.raid.tb=S.rc.tb;return r}}
 
-/* ===== v30-3d-models: realistic human movement =====
+/* ===== v31-physics: realistic human movement =====
  Locomotion model (all lengths scale with each person's own v15 height H):
   - Segment lengths: Winter (2009) anthropometric fractions of H (thigh .245, shank .246, ankle .039, foot .152,
     hip→shoulder .288, upper arm .186, forearm .146, shoulder width .259, hip width .191).
@@ -11077,7 +11077,7 @@ function cbSwing(B,A,D,mk){const M=CBM[mk],Wid=M.rng?A.ws:A.w,W=CBW[Wid]||CBW.fi
  if(M.rng){dE=D.ph.a*8+(D.sh?cbEff(D,'shield')*.7+15:0);best=D.sh?'block':'dodge'}
  else if(!D.down){if(D.sh){const v=cbEff(D,'shield')+14;if(v>dE){dE=v;best='block'}}const DW=CBW[D.w];if(DW&&DW.st!=='strike'&&DW.st!=='grap'&&!DW.proj){const v=cbEff(D,DW.st)*.85+(DW.r>W.r?6:0);if(v>dE){dE=v;best='parry'}}if(st==='grap'){const v=cbEff(D,'grap')+D.ph.s*10;if(v>=dE){dE=v;best='sprawl'}}}
  else dE*=.35;
- let ph;if(M.rng){const d=Math.max(2,B.dist||10),rg=W.rg||20;ph=clamp((.15+aE/120)*(1-d/(rg*1.3))+(D.down?.15:0),.03,.92)*(1-clamp((dE-8)/220,0,.5))}
+ let ph;if(M.rng){const d=Math.max(2,B.dist||10),rg=W.rg||20;ph=clamp((.15+aE/120)*(1-d/(rg*1.3))+(D.down?.15:0),.03,.92)*(1-clamp((dE-8)/220,0,.5));if(A.ph31w!=null){ph*=A.ph31w;A.ph31w=null}}
  else ph=clamp(.5+(aE-dE)/100+(D.down?.22:0)-A.fat*.12+D.fat*.1+(D.ko?.5:0),.07,.95);
  if(B.noDmg)ph=fin?1:Math.min(ph,.12);if(B.force)ph=1;
  cbLearn(B,A,st,1,D);
@@ -17143,6 +17143,442 @@ function r30PenItems(add,p,low){const W=r3c('#ffffff'),x=p.x,y=p.y,w=p.w,np=Math
 window.__r30={R30,R30A,get clips(){return R30.clips},get cnt(){return R30.cnt},caps:R30_CAP,
  meshes(){const o={};for(const k in R30.M){const m=R30.M[k].m;if(m.count)o[k]=m.count}for(const k in R30A.M){const m=R30A.M[k].m;if(m&&m.count)o['a:'+k]=m.count}return o},
  sprites(){return{a17:R30.rec.length,an:R30.an.length}}};
+
+/* ===================== v31: REAL HYDROLOGY =====================
+ Water obeys the terrain: every window (plus a 16-tile margin so edges behave) is priority-flooded from the sea and the
+ margin edge; every cell gets a downhill receiver; rain is routed and accumulated; rivers appear where enough water
+ gathers (and where major planet rivers enter the window); lakes exist only in true depressions, filled flat to their
+ spill level, and every lake that receives water drains through an outlet river at its spill point. Lakes that the old
+ generator painted on slopes are cut back to the part that lies below their real spill level. Runs on every window build,
+ so old saves are migrated simply by being loaded. */
+const HY31={on:true,pad:16,stat:{},ms:0,thrS:0,inc:null};
+function hy31Heap(cap){const v=new Float64Array(cap+1),k=new Int32Array(cap+1);let n=0;
+ return{get size(){return n},push(val,key){let i=++n;while(i>1){const p=i>>1;if(v[p]<=val)break;v[i]=v[p];k[i]=k[p];i=p}v[i]=val;k[i]=key},
+  pop(){const rk=k[1],rv=v[1],lv=v[n],lk=k[n];n--;let i=1;for(;;){let c=i*2;if(c>n)break;if(c<n&&v[c+1]<v[c])c++;if(v[c]>=lv)break;v[i]=v[c];k[i]=k[c];i=c}v[i]=lv;k[i]=lk;hy31Heap.lv=rv;return rk}}}
+const HY_D8=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+function hy31Land(pbOld,mo,tp){if(tp<.12)return PB_TUNDRA;if(mo>.62)return PB_WET;if(mo>.4)return PB_TEMP;if(mo>.2)return PB_GRASS;return PB_SAV}
+function hy31Run(M,PL){if(!HY31.on||!M||!M.EL||!M.B)return M;PL=PL||PLANET;if(!PL)return M;const t0=performance.now();
+ const n=M.n||WN,pad=HY31.pad,G=n+2*pad,GG=G*G,CK=PL_CK,nc=G/CK,cp=pad/CK,ncw=n/CK;
+ const EL=new Float32Array(GG),B=new Uint8Array(GG),PB=new Uint8Array(GG),MO=new Float32Array(GG),TP=new Float32Array(GG),CEN=new Int32Array(GG).fill(-1);
+ for(let j=0;j<nc;j++)for(let i=0;i<nc;i++){const lx=i-cp,ly=j-cp,inC=lx>=0&&ly>=0&&lx<ncw&&ly<ncw;let c=null;
+  if(!inC){const gcy=clamp(M.gy0/CK+ly,0,PL_TY/CK-1);c=plChunk(PL,M.gx0/CK+lx,gcy)}
+  for(let ty=0;ty<CK;ty++)for(let tx=0;tx<CK;tx++){const d=(j*CK+ty)*G+i*CK+tx;
+   if(inC){const s=(ly*CK+ty)*n+lx*CK+tx;EL[d]=M.EL[s];B[d]=M.B[s];PB[d]=M.PB[s];MO[d]=M.M[s];TP[d]=M.TP[s];CEN[d]=s}
+   else{const s=ty*CK+tx;EL[d]=c.EL[s];B[d]=c.B[s];PB[d]=c.PB[s];MO[d]=c.M[s];TP[d]=c.TP[s]}}}
+ // long-term erosion (river incision) and deposition (deltas) remembered per global tile
+ const INC=(typeof S!=='undefined'&&S&&S.ph31&&S.ph31.inc)||null;if(INC){for(const key in INC){const p=key.split(',');let dx=wdx(+p[0],M.gx0)+pad,dy=+p[1]-M.gy0+pad;if(dx>=0&&dy>=0&&dx<G&&dy<G)EL[dy*G+dx]-=INC[key]}}
+ const OCE=new Uint8Array(GG),LK0=new Uint8Array(GG),RV0=new Uint8Array(GG),ICE=new Uint8Array(GG);
+ for(let k=0;k<GG;k++){const b=B[k];if(b===B_OCEAN)OCE[k]=1;else if(b===B_LAKE)LK0[k]=1;else if(b===B_RIVER)RV0[k]=1;if(PB[k]===PB_ICE||PB[k]===PB_GLAC)ICE[k]=1}
+ const nb=(k,f)=>{const x=k%G,y=(k/G)|0;for(let q=0;q<8;q++){const X=x+HY_D8[q][0],Y=y+HY_D8[q][1];if(X<0||Y<0||X>=G||Y>=G)continue;f(Y*G+X,q)}};
+ const onEdge=k=>{const x=k%G,y=(k/G)|0;return x===0||y===0||x===G-1||y===G-1};
+ // 1) old lakes: keep only the part below the real spill level (min of the rim), flatten it there, carve its bed
+ const ELb=Float32Array.from(EL),comp=new Int32Array(GG).fill(-1),KEEP=new Uint8Array(GG);let nLk=0,cut=0,kept=0;
+ for(let s=0;s<GG;s++){if(!LK0[s]||comp[s]>=0)continue;const cells=[s];comp[s]=nLk;let L=1e9;
+  for(let h=0;h<cells.length;h++){nb(cells[h],(q)=>{if(LK0[q]){if(comp[q]<0){comp[q]=nLk;cells.push(q)}}else L=Math.min(L,EL[q])})}
+  if(L>1e8)L=Math.min(...cells.map(c=>EL[c]))+.02;
+  for(const c of cells){if(EL[c]<=L+.004){KEEP[c]=1;ELb[c]=Math.min(EL[c],L-.012);kept++}else cut++}nLk++}
+ // 2) where do major rivers enter? river cells on the margin edge that lie upstream
+ const SEED=new Uint8Array(GG),rc=new Int32Array(GG).fill(-1);let nR=0;const entries=[];
+ for(let s=0;s<GG;s++){if(!RV0[s]||rc[s]>=0)continue;const cells=[s];rc[s]=nR;let sea=0;
+  for(let h=0;h<cells.length;h++){nb(cells[h],q=>{if(RV0[q]&&rc[q]<0){rc[q]=nR;cells.push(q)}if(OCE[q])sea=1})}
+  const bc=cells.filter(onEdge);if(bc.length){const els=cells.map(c=>EL[c]).sort((a,b)=>a-b),med=els[els.length>>1];let mx=-1e9,mn=1e9;for(const c of bc){mx=Math.max(mx,EL[c]);mn=Math.min(mn,EL[c])}
+   for(const c of bc){if(sea||(bc.length>1&&mx-mn>.01?EL[c]>=(mx+mn)/2:EL[c]>=med))entries.push(c)}}nR++}
+ const ENT=new Uint8Array(GG),entN={};for(const c of entries){ENT[c]=1;entN[rc[c]]=(entN[rc[c]]||0)+1}
+ // 3) priority flood from the sea and the margin edge -> filled surface FIL + downhill receiver DN
+ const FIL=new Float32Array(GG),DN=new Int32Array(GG).fill(-1),seen=new Uint8Array(GG),order=new Int32Array(GG);let no=0;const hp=hy31Heap(GG);
+ const flood=()=>{seen.fill(0);DN.fill(-1);no=0;for(let k=0;k<GG;k++){if(OCE[k]||(onEdge(k)&&!ENT[k])){seen[k]=1;FIL[k]=ELb[k];hp.push(ELb[k],k)}}
+  if(!hp.size){seen[0]=1;FIL[0]=ELb[0];hp.push(ELb[0],0)}
+  while(hp.size){const k=hp.pop(),v=FIL[k];order[no++]=k;nb(k,(q)=>{if(seen[q])return;seen[q]=1;DN[q]=k;const f=Math.max(ELb[q],v);FIL[q]=f;hp.push(f,q)})}};
+ flood();
+ // major rivers are older than the hills they cross: they breach barriers (carve a gorge at the running minimum) instead of ponding
+ const CARV=new Uint8Array(GG);if(entries.length){for(const e of entries){let c=e,m=ELb[e],st=0;while(c>=0&&!OCE[c]&&st++<GG){if(ELb[c]>m){ELb[c]=m;CARV[c]=1}else m=ELb[c];m-=1e-6;c=DN[c]}}flood()}
+ // 4) depressions (connected cells below their filled surface) and their exits
+ const DEP=new Int32Array(GG).fill(-1),DC=[];
+ for(let s=0;s<GG;s++){if(DEP[s]>=0||OCE[s]||FIL[s]-ELb[s]<=1e-6)continue;const id=DC.length,cells=[s];DEP[s]=id;let hasK=0,ice=0,mo=0;
+  for(let h=0;h<cells.length;h++){const c=cells[h];if(KEEP[c])hasK=1;ice+=ICE[c];mo+=MO[c];nb(c,q=>{if(DEP[q]<0&&!OCE[q]&&FIL[q]-ELb[q]>1e-6){DEP[q]=id;cells.push(q)}})}
+  DC.push({cells,hasK,ice,mo:mo/cells.length,lv:FIL[s],term:0,A:0})}
+ // 5) water balance: runoff from rain (+ major rivers entering) is routed downstream; a basin overflows (lake to its spill level, with an
+ //    outlet) only if its inflow beats evaporation off a full lake, else it is a terminal lake sized by the balance
+ const RC=.3,rain=new Float32Array(GG);for(let k=0;k<GG;k++){if(OCE[k]||ICE[k])continue;rain[k]=TP[k]<.08?0:(.15+MO[k]*1.2)*RC;if(ENT[k])rain[k]+=420/Math.max(1,entN[rc[k]]||1)}
+ const EV=k=>(.35+2.2*(1-MO[k])*(1-MO[k]))*RC*1.6;
+ const ACC=new Float32Array(GG);
+ for(let it=0;it<3;it++){ACC.set(rain);for(let o=no-1;o>=0;o--){const k=order[o],d=DN[k];if(d<0||OCE[k])continue;const D=DEP[k];if(D>=0&&DC[D].term&&DEP[d]!==D)continue;ACC[d]+=ACC[k]}
+  for(const D of DC){let q=0,ev=0;for(const c of D.cells){const d=DN[c];if(d>=0&&DEP[d]!==DEP[c])q+=ACC[c];ev+=EV(c)}if(it===0)D.q0=q;D.q=q;D.ev=ev;D.term=q<ev?1:0}}
+ const thrS=HY31.thrS||33;
+ // terminal basins: water runs downhill inside the basin to its lowest point; the lake fills the lowest cells up to the balance level
+ const LAKE=new Uint8Array(GG),LV=new Float32Array(GG).fill(-9);
+ for(const D of DC){if(D.ice)continue;const big=D.cells.length;
+  if(!D.term){if(D.hasK||D.q>=thrS*.6||(big>=3&&D.mo>.32))for(const c of D.cells){LAKE[c]=1;LV[c]=FIL[c]}continue}
+  const srt=D.cells.slice().sort((a,b)=>ELb[a]-ELb[b]);let ev=0,A=0;for(const c of srt){ev+=EV(c);if(ev>D.q)break;A++}
+  for(const c of D.cells){let best=-1,bv=ELb[c];nb(c,q=>{if(DEP[q]===DEP[c]&&ELb[q]<bv){bv=ELb[q];best=q}});DN[c]=best}
+  if(A>=1){const lv=A<srt.length?Math.min(ELb[srt[A]],FIL[srt[0]]):FIL[srt[0]];D.A=A;D.lvT=lv;for(const c of D.cells)if(ELb[c]<lv-1e-6){LAKE[c]=1;LV[c]=lv}}}
+ // final routing order (Kahn) and discharge
+ const indeg=new Int32Array(GG);for(let k=0;k<GG;k++){const d=DN[k];if(d>=0)indeg[d]++}
+ const topo=new Int32Array(GG);let th=0,tt=0;for(let k=0;k<GG;k++)if(!indeg[k])topo[tt++]=k;
+ ACC.set(rain);while(th<tt){const k=topo[th++],d=DN[k];if(d<0||OCE[k])continue;ACC[d]+=ACC[k];if(--indeg[d]===0)topo[tt++]=d}
+ // water surface along every flow path: never rises downstream (pools where the bed dips)
+ const SUR=new Float32Array(GG);for(let o=tt-1;o>=0;o--){const k=topo[o],d=DN[k];SUR[k]=LV[k]>-8?LV[k]:d>=0&&!OCE[k]?Math.max(ELb[k],SUR[d]):ELb[k]}
+ // 6) rivers: wherever enough water gathers (closed downstream by construction), widened for big discharge
+ const RIV=new Uint8Array(GG);for(let k=0;k<GG;k++){if(OCE[k]||LAKE[k]||ICE[k])continue;if(ACC[k]>=thrS)RIV[k]=1}
+ for(let pass=0;pass<2;pass++){const add=[];for(let k=0;k<GG;k++){if(!RIV[k])continue;const need=pass?thrS*18:thrS*4;if(ACC[k]<need)continue;
+  const x=k%G,y=(k/G)|0;for(const[dx,dy]of DIRS4){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=G||Y>=G)continue;const q=Y*G+X;if(RIV[q]||OCE[q]||LAKE[q]||ICE[q]||DEP[q]>=0)continue;if(ELb[q]<=SUR[k]+.006&&SUR[q]<=SUR[k]+.006)add.push(q)}}for(const q of add)RIV[q]=1}
+ // diagonal steps leave a river only corner-connected: open the lower orthogonal cell so the channel is continuous
+ const WLx=new Float32Array(GG).fill(-9),DNo=new Int32Array(GG).fill(-2);
+ for(let k=0;k<GG;k++){if(!RIV[k])continue;const d=DN[k];if(d<0)continue;const x=k%G,y=(k/G)|0,dx=(d%G)-x,dy=((d/G)|0)-y;if(!dx||!dy)continue;
+  const a=y*G+x+dx,b=(y+dy)*G+x;if(RIV[a]||RIV[b]||LAKE[a]||LAKE[b]||OCE[a]||OCE[b])continue;const o=ELb[a]<=ELb[b]?a:b;if(ICE[o]||DEP[o]>=0&&!LAKE[o])continue;
+  RIV[o]=1;WLx[o]=(SUR[k]+SUR[d])/2;DNo[o]=d;SUR[o]=WLx[o]}
+ // 7) write back into the window
+ const NN=n*n;M.WL=new Float32Array(NN).fill(-9);M.DNX=new Int32Array(NN).fill(-1);M.Q=new Float32Array(NN);M.WF=new Uint8Array(NN);M.WD=new Float32Array(NN);M.GW=new Float32Array(NN);M.FLAT=new Float32Array(NN);
+ const st={term:DC.filter(D=>D.term&&D.A).length,basins:DC.length,lakes:0,rivers:0,cut,kept,entries:entries.length,newLake:0,newRiv:0,dried:0,falls:0,rapids:0};
+ for(let k=0;k<GG;k++){const s=CEN[k];if(s<0)continue;M.Q[s]=ACC[k];const d=DNo[k]>=-1?DNo[k]:DN[k];M.DNX[s]=d>=0?CEN[d]:-1;M.FLAT[s]=SUR[k];
+  if(OCE[k]){M.WL[s]=EL[k];continue}
+  const wasW=LK0[k]||RV0[k];
+  if(LAKE[k]){if(!LK0[k])st.newLake++;M.B[s]=B_LAKE;M.PB[s]=PB_LAKE;M.T[s]=1;M.RIV[s]=0;M.EL[s]=LV[k];M.WL[s]=LV[k];M.WD[s]=LV[k]-ELb[k];M.R[s]=0;if(M.TS0)M.TS0[s]=0;st.lakes++}
+  else if(RIV[k]){if(!RV0[k])st.newRiv++;M.B[s]=B_RIVER;M.PB[s]=PB_RIVER;M.T[s]=1;M.RIV[s]=1;M.EL[s]=SUR[k];M.WL[s]=SUR[k];M.WD[s]=.05+Math.min(.12,Math.log2(1+ACC[k]/thrS)*.02);M.R[s]=0;if(M.TS0)M.TS0[s]=0;st.rivers++}
+  else{if(wasW){st.dried++;const pb=hy31Land(PB[k],MO[k],TP[k]);M.PB[s]=pb;M.B[s]=PB2B[pb];M.T[s]=0;M.RIV[s]=0;M.EL[s]=EL[k]}}}
+ // waterfalls & rapids: surface drop to the receiver (3D height units ~ 55 per EL unit)
+ for(let s=0;s<NN;s++){if(M.B[s]!==B_RIVER)continue;const d=M.DNX[s];if(d<0)continue;const dz=(M.WL[s]-(M.WL[d]>-8?M.WL[d]:M.EL[d]))*55;if(dz>1.1){M.WF[s]=2;st.falls++}else if(dz>.38){M.WF[s]=1;st.rapids++}}
+ // groundwater: water table follows the nearest open water surface; depth in metres for wells
+ {const D=distField(M.T.map(t=>t===1?1:0),n);for(let s=0;s<NN;s++){if(M.T[s]===1){M.GW[s]=0;continue}let best=1e9,bw=0;const x=s%n,y=(s/n)|0,R=6;for(let j=-R;j<=R;j+=2)for(let i=-R;i<=R;i+=2){const X=x+i,Y=y+j;if(X<0||Y<0||X>=n||Y>=n)continue;const q=Y*n+X;if(M.WL[q]>-8&&M.T[q]===1){const dd=i*i+j*j;if(dd<best){best=dd;bw=M.WL[q]}}}
+  M.GW[s]=best<1e8?Math.max(1.5,(M.EL[s]-bw)*180+2+Math.sqrt(best)*.6):Math.max(6,12+D[s]*.8)}}
+ M.DW=distField(M.T.map(t=>t===1?1:0),n);M.HY31=1;st.ms=Math.round(performance.now()-t0);M.hst=st;M.hdc=DC.slice().sort((a,b)=>b.cells.length-a.cells.length).slice(0,5).map(D=>[D.cells.length,+D.q.toFixed(1),+D.ev.toFixed(1),D.term,D.A,+D.mo.toFixed(2)]);HY31.stat=st;HY31.ms=st.ms;return M}
+// every window build runs the hydrology (new worlds, window shifts, rival tribe maps, old saves)
+{const _pw31=plWindow;plWindow=function(PL,gx0,gy0){const M=_pw31.apply(this,arguments);try{hy31Run(M,PL)}catch(e){console.warn('hydro31',e)}return M}}
+// saved terrain edits overwrite tiles: re-run the water layer on the edited window so old saved water obeys the rules too
+if(typeof terrApplyAll==='function'){const _ta31=terrApplyAll;terrApplyAll=function(m){const r=_ta31.apply(this,arguments);try{if(m&&m.B&&typeof TDK!=='undefined'&&TDK.size)hy31Run(m)}catch(e){console.warn('hydro31 edits',e)}return r}}
+/* ---- analysis helpers (tests, inspector) ---- */
+function hy31Lakes(M){M=M||MAP;const n=M.n||N,seen=new Uint8Array(n*n),out=[];for(let s=0;s<n*n;s++){if(M.B[s]!==B_LAKE||seen[s])continue;const cells=[s];seen[s]=1;
+ for(let h=0;h<cells.length;h++){const c=cells[h],x=c%n,y=(c/n)|0;for(const[dx,dy]of HY_D8){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=n||Y>=n)continue;const q=Y*n+X;if(!seen[q]&&M.B[q]===B_LAKE){seen[q]=1;cells.push(q)}}}
+ let mn=1e9,mx=-1e9,inflow=0,outlet=0,edge=0;const set=new Set(cells);for(const c of cells){const w=M.WL?M.WL[c]:M.EL[c];mn=Math.min(mn,w);mx=Math.max(mx,w);const x=c%n,y=(c/n)|0;if(x===0||y===0||x===n-1||y===n-1)edge=1;const d=M.DNX?M.DNX[c]:-1;if(d<0&&M.DNX)outlet=1;else if(d>=0&&!set.has(d)&&(M.T[d]===1))outlet=1}
+ if(M.DNX)for(let s=0;s<n*n;s++){if(M.B[s]===B_RIVER&&set.has(M.DNX[s]))inflow=1}out.push({n:cells.length,range:mx-mn,inflow,outlet,edge,lv:mn})}return out}
+function hy31Check(M){M=M||MAP;const n=M.n||N,L=hy31Lakes(M);let badLake=0,maxRange=0,badRiv=0,riv=0,noOut=0,shore=0;
+ for(const l of L){maxRange=Math.max(maxRange,l.range);if(l.range>1e-4)badLake++;if(l.inflow&&!l.outlet)noOut++}
+ for(let s=0;s<n*n;s++){if(M.B[s]===B_LAKE){const x=s%n,y=(s/n)|0;for(const[dx,dy]of HY_D8){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=n||Y>=n)continue;const q=Y*n+X;if(M.T[q]!==1&&M.EL[q]<M.WL[s]-1e-5)shore++}}
+  if(M.B[s]!==B_RIVER)continue;riv++;const d=M.DNX[s];if(d<0)continue;const a=M.WL[s],b=M.WL[d]>-8?M.WL[d]:M.EL[d];if(b>a+1e-5)badRiv++}
+ return{lakes:L.length,badLake,maxRange,riv,badRiv,noOut,shoreBelow:shore,st:HY31.stat}}
+
+/* ===================== v31: WORLD PHYSICS =====================
+ wind (direction + gusts; pushes fire, smoke, dust and projectiles), ballistics with drag and wind drift (v28 combat shots),
+ felled trees that topple under gravity, rockfall and landslides on steep rain-soaked slopes, buoyancy and currents
+ (logs and bodies float and drift downstream, stones sink), river floods driven by rain and soil saturation, slow erosion,
+ knockback in combat. Every event is something people can witness and learn from. Detailed bodies only simulate near the
+ camera / in the live window; the flood and slope fields are per-tile coarse grids. Rivals share the same world rules. */
+const PH31={wind:{a:Math.random()*6.283,s:3,ta:0,ts:3,g:1},fall:[],rock:[],flo:[],splash:[],FL:null,flVer:0,flMap:null,sat:.2,stage:0,t:0,tFl:0,tSl:0,tEr:0,tLo:0,flooding:0,
+ stat:{fall:0,slide:0,rock:0,flood:0,float:0,sink:0,kb:0,windMiss:0,shots:0,lodge:0,witness:0},lastErr:0,noRand:0};
+const G31=9.81;
+function ph31Err(w,e){if(PH31.lastErr++<20)console.warn('phys31 '+w,e)}
+function ph31S(){if(!S)return null;if(!S.ph31)S.ph31={inc:{},n:{fall:0,slide:0,flood:0,shots:0,windMiss:0},log:[]};return S.ph31}
+/* ---------- wind ---------- */
+function ph31WindStep(dt){const W=PH31.wind,k=ECO&&ECO.wx?ECO.wx.k:'clear';let ts={clear:3.5,fog:1.2,rain:7.5,snow:6,drought:6}[k]||3.5;if(S&&S.t&&S.t.rain>0)ts=9.5;if(PH31.forceWind!=null)ts=PH31.forceWind;
+ W.ts=ts;W.s+=(W.ts-W.s)*Math.min(1,dt*.05);W.ta+=(Math.random()-.5)*dt*.03;W.a+=(W.ta)*dt*.02;if(PH31.forceDir!=null)W.a=PH31.forceDir;W.ta*=Math.exp(-dt*.01);
+ PH31.t+=dt;W.g=1+.25*Math.sin(PH31.t*.7)+.15*Math.sin(PH31.t*2.3+1.3);if(PH31.forceWind!=null)W.g=1}
+function ph31Wind(){const W=PH31.wind,s=W.s*W.g;return{x:Math.cos(W.a)*s,y:Math.sin(W.a)*s,s,a:W.a}}
+/* ---------- ballistics: point mass, quadratic drag against the moving air, gravity ---------- */
+const PH31P={arrow:{v:55,m:.025,cda:.00042},spear:{v:24,m:.8,cda:.0035},jav:{v:24,m:.8,cda:.0035},rock:{v:18,m:.3,cda:.0022},sling:{v:32,m:.05,cda:.0004},gun:{v:380,m:.02,cda:.00006},cbball:{v:18,m:.3,cda:.0022},cbshot:{v:380,m:.02,cda:.00006}};
+function ph31Fly(o){const p=PH31P[o.k]||PH31P.rock,v=o.v||p.v,m=o.m||p.m,k=.5*1.2*(o.cda||p.cda)/m,dt=o.dt||.01,wx=o.wx||0,wy=o.wy||0;
+ let x=0,y=0,z=o.h0==null?1.5:o.h0,vx=v*Math.cos(o.ang),vy=0,vz=v*Math.sin(o.ang),t=0,apex=z;const path=o.path?[]:null;
+ while(t<30){const rx=vx-wx,ry=vy-wy,rz=vz,sp=Math.hypot(rx,ry,rz);vx-=k*sp*rx*dt;vy-=k*sp*ry*dt;vz-=(G31+k*sp*rz)*dt;x+=vx*dt;y+=vy*dt;z+=vz*dt;t+=dt;apex=Math.max(apex,z);if(path&&((t/dt)|0)%5===0)path.push([x,y,z]);if(z<=(o.h1||0)&&vz<0)break}
+ return{x,y,z,t,apex,path}}
+// the shooter aims for the range in still air (they cannot see the air); low arc, bisection on elevation
+function ph31Aim(k,d,h0,h1){let lo=-.2,hi=.78;for(let i=0;i<26;i++){const m=(lo+hi)/2,r=ph31Fly({k,ang:m,h0,h1,dt:.02}).x;if(r<d)lo=m;else hi=m}return(lo+hi)/2}
+// wind drift of a shot of 'd' metres along unit direction (ux,uy): returns landing error vector in world metres
+function ph31Drift(k,d,ux,uy,w){w=w||ph31Wind();const ang=ph31Aim(k,d,1.45,1.1),head=w.x*ux+w.y*uy,cross=-w.x*uy+w.y*ux;
+ const r=ph31Fly({k,ang,h0:1.45,h1:1.1,wx:head,wy:cross,dt:.01}),ex=r.x-d,ey=r.y;return{ex:ex*ux-ey*uy,ey:ex*uy+ey*ux,along:ex,cross:ey,t:r.t,apex:r.apex,ang}}
+// called from cbShoot (before the swing resolves): decide whether the wind carries the shot off the mark
+function ph31Shot(ea,eb,wid,A){const W=CBW[wid]||CBW.stone,k=W.proj==='arrow'?'arrow':W.proj==='spear'?'spear':W.proj==='cbshot'?'gun':wid==='sling'?'sling':'rock';
+ const dx=eb.x-ea.x,dy=eb.y-ea.y,dl=Math.hypot(dx,dy)||1,dm=Math.max(3,dl*3);const dr=ph31Drift(k,dm,dx/dl,dy/dl);
+ const st=W.st||'throw';let sk=0;try{sk=cbP(A.x).v[CB_I[st]]||0}catch(e){}const lore=A&&A.x&&A.x.pl31?A.x.pl31.w||0:0;
+ const comp=clamp(.25+sk/140+lore*.35,0,.95),res=Math.hypot(dr.ex,dr.ey)*(1-comp),mult=Math.exp(-Math.pow(res/.9,2));
+ PH31.stat.shots++;const P=ph31S();if(P)P.n.shots++;const miss=Math.random()>mult;if(A)A.ph31w=miss?0:1;
+ if(miss){PH31.stat.windMiss++;if(P)P.n.windMiss++;if(A&&A.x&&A.x.ex){exp(A.x,'miss');if(res>1.2)ph31Learn(A.x,'w',.08)}}
+ return{dr,res,miss,mult,k}}
+/* ---------- witnesses learn from what physics does in front of them ---------- */
+function ph31Learn(c,key,amt){if(!c)return;c.pl31=c.pl31||{w:0,f:0,s:0};c.pl31[key]=Math.min(1,(c.pl31[key]||0)+amt)}
+function ph31Witness(x,y,r,keys,tx,lk,la){if(!S||!S.cit)return 0;let n=0;for(const c of S.cit){if(c.dead)continue;let p;try{p=cPos(c)}catch(e){continue}if(!p||p[2]||Math.hypot(p[0]-x,p[1]-y)>r)continue;if(c.act==='sleep')continue;
+  for(const k of keys)exp(c,k);if(tx&&Math.random()<.6)addMem(c,{k:'life',tx,c:.5});if(lk)ph31Learn(c,lk,la||.15);n++}PH31.stat.witness+=n;return n}
+/* ---------- felled trees topple: rigid rod hinged at the stump, theta'' = (3g / 2L) sin(theta) ---------- */
+function ph31Topple(x,y,dx,dy,ts,k,o){if(PH31.fall.length>24)PH31.fall.shift();const L=7+ts*11,a=Math.atan2(dy,dx)+(Math.random()-.5)*.5;
+ const f={x,y,a,L,th:.035,w:0,k:k||0,ts,o,t:0,done:0,hit:0};PH31.fall.push(f);PH31.stat.fall++;const P=ph31S();if(P)P.n.fall++;return f}
+function ph31FallStep(dt){for(const f of PH31.fall){if(f.done){f.t+=dt;continue}const sub=4,h=dt/sub;for(let i=0;i<sub;i++){f.w+=1.5*G31/f.L*Math.sin(f.th)*h;f.th+=f.w*h;if(f.th>=Math.PI/2){f.th=Math.PI/2;
+   if(Math.abs(f.w)>.6&&f.hit<2){f.w=-f.w*.18;f.hit++}else{f.w=0;f.done=1;f.t=0;break}
+   if(f.hit===1){ph31Impact(f)}}}f.t+=dt}
+ PH31.fall=PH31.fall.filter(f=>!(f.done&&f.t>6))}
+function ph31Impact(f){const tl=Math.min(4,f.L/4),tx=f.x+Math.cos(f.a)*tl*.8,ty=f.y+Math.sin(f.a)*tl*.8;try{burst(tx,ty,8,'#8a7458')}catch(e){}
+ ph31Witness(f.x,f.y,5,['roll','fall','wood'],null,null);
+ // crown lands in water? the trunk floats off
+ const i=tIdx(tx,ty);if(i>=0&&MAP.T[i]===1&&MAP.B[i]!==B_OCEAN){ph31Float('log',tx,ty);if(S.r27){const R=S.r27;const L=R.lg.find(l=>Math.hypot(l.x-f.x,l.y-f.y)<1.3&&S.clock-l.t<3);if(L&&L.n>0)L.n--}}}
+/* ---------- buoyancy and currents ---------- */
+const PH31RHO={log:.6,body:.985,boat:.35,stone:2.6,bundle:.5};
+function ph31Current(x,y,out){out=out||{x:0,y:0,w:0};out.x=out.y=0;out.w=0;const i=tIdx(x,y);if(i<0||!MAP)return out;if(MAP.T[i]!==1)return out;out.w=1;const W=ph31Wind();
+ if(MAP.B[i]===B_RIVER&&MAP.DNX){const d=MAP.DNX[i];if(d>=0){const dx=(d%N)-(i%N),dy=((d/N)|0)-((i/N)|0),l=Math.hypot(dx,dy)||1;const dz=Math.max(0,(MAP.WL[i]-(MAP.WL[d]>-8?MAP.WL[d]:MAP.EL[d]))*55),q=MAP.Q?MAP.Q[i]:40;
+   const sp=clamp(.16+dz*.25+Math.log2(1+q/40)*.03,.12,.9)*(1+PH31.stage*.35);out.x=dx/l*sp;out.y=dy/l*sp}}
+ else if(MAP.B[i]===B_LAKE&&MAP.DNX){const d=MAP.DNX[i];if(d>=0){const dx=(d%N)-(i%N),dy=((d/N)|0)-((i/N)|0),l=Math.hypot(dx,dy)||1;out.x=dx/l*.04;out.y=dy/l*.04}}
+ out.x+=W.x*.006;out.y+=W.y*.006;return out}
+function ph31Float(k,x,y,extra){if(PH31.flo.length>60)PH31.flo.shift();const f=Object.assign({k,x,y,vx:0,vy:0,rho:PH31RHO[k]||.6,t:0,z:0,rot:Math.random()*6.283,sp:0,lodged:0,id:++PH31.stat.float},extra||{});PH31.flo.push(f);return f}
+const _c31={x:0,y:0,w:0};
+function ph31FloStep(dt){const out=[];for(const f of PH31.flo){f.t+=dt;const c=ph31Current(f.x,f.y,_c31);
+  if(f.rho>1.02){f.z-=dt*.6;if(f.z<-1){PH31.stat.sink++;continue}out.push(f);continue}
+  if(!c.w){f.lodged+=dt;f.vx*=.8;f.vy*=.8;if(f.lodged>18){if(f.k==='log'&&typeof r27Drop==='function'&&S.r27)try{r27Drop(f.x,f.y,'log',R27.K.logW,null,'P')}catch(e){}PH31.stat.lodge++;continue}out.push(f);continue}
+  f.lodged=0;const drag=f.k==='body'?.9:1.4;f.vx+=(c.x-f.vx)*Math.min(1,drag*dt);f.vy+=(c.y-f.vy)*Math.min(1,drag*dt);
+  // bob on the surface: draft = density fraction of the height
+  f.z=-(f.rho)*.1+Math.sin(f.t*2.2+f.id)*.02;f.rot+=(f.vx*.7-f.vy*.5)*dt;
+  const nx=f.x+f.vx*dt,ny=f.y+f.vy*dt,ni=tIdx(nx,ny);if(ni<0){continue}
+  if(MAP.T[ni]!==1){f.vx*=-.25;f.vy*=-.25;f.lodged+=dt*3}else{f.x=nx;f.y=ny}f.sp=Math.hypot(f.vx,f.vy);out.push(f)}
+ PH31.flo=out}
+/* ---------- rockfall and landslides ---------- */
+function ph31Slope(i){if(!MAP||!MAP.EL)return 0;const x=i%N,y=(i/N)|0;let m=0;for(const[dx,dy]of DIRS){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=N||Y>=N)continue;const j=Y*N+X;m=Math.max(m,(MAP.EL[i]-MAP.EL[j])*55/(dx&&dy?1.41:1))}return m}
+function ph31SlideTry(dt){if(!MAP||!MAP.EL)return;const sat=PH31.sat;const quake=S&&S.t&&S.t.quake>0;
+ const tries=6;for(let n=0;n<tries;n++){const i=(Math.random()*N*N)|0,t=MAP.T[i];if(t===1)continue;const sl=ph31Slope(i);if(sl<1.6)continue;
+  const rocky=t===2||MAP.B[i]===B_MOUNT||MAP.B[i]===B_HILLS;const p=(Math.max(0,sat-.45)*1.6*(rocky?.6:1)+(rocky?.012:0)+(quake?.25:0))*(sl-1.4)*.04*dt;
+  if(Math.random()<p){ph31Slide(i,sat>.55&&!rocky?'slide':'rockfall',sl);return}}}
+function ph31Slide(i,kind,sl){const x=i%N+.5,y=((i/N)|0)+.5,P=ph31S();const n=kind==='slide'?6+((Math.random()*5)|0):2+((Math.random()*3)|0);
+ for(let k=0;k<n&&PH31.rock.length<80;k++)PH31.rock.push({x:x+(Math.random()-.5)*.8,y:y+(Math.random()-.5)*.8,z:.3+Math.random()*.6,vx:0,vy:0,vz:0,r:.12+Math.random()*.18,t:0,rest:0,kind});
+ if(kind==='slide'){PH31.stat.slide++;if(P)P.n.slide++;
+  // the slope gives way downhill: trees go, mud covers the ground, buildings in the path are struck
+  let c=i;for(let s=0;s<5&&c>=0;s++){const cx=c%N,cy=(c/N)|0;for(const[dx,dy]of[[0,0]].concat(DIRS4)){const j=tIdx(cx+dx,cy+dy);if(j<0||MAP.T[j]===1)continue;if(ECO&&ECO.TS[j]>0){ECO.TS[j]=0;try{applyTree(j)}catch(e){}ecoDirtyT(j)}if(ECO&&ECO.GR)ECO.GR[j]*=.3;const o=OCC[j];if(o&&!o.ruin)try{damageB(o,.25,0)}catch(e){}}
+   let best=-1,bv=MAP.EL[c];for(const[dx,dy]of DIRS){const j=tIdx(cx+dx,cy+dy);if(j>=0&&MAP.EL[j]<bv){bv=MAP.EL[j];best=j}}c=best}
+  const pl=typeof placeName==='function'?placeName(x,y):'the hills';try{ecoLog('⛰️ A rain-soaked slope gave way near '+pl+'. Mud and boulders slid downhill.',1)}catch(e){}
+  ph31Witness(x,y,9,['roll','fall','cliff'],'I saw the wet hillside slide down like porridge, trees and all.','s',.3)}
+ else{PH31.stat.rock++;ph31Witness(x,y,7,['roll','fall','cliff','stone'],Math.random()<.5?'Stones came bouncing down the slope out of nowhere.':null,'s',.15)}}
+function ph31RockStep(dt){const out=[];for(const r of PH31.rock){r.t+=dt;if(r.rest){if(r.t<40)out.push(r);continue}
+  const i=tIdx(r.x,r.y);if(i<0){continue}const x=r.x|0,y=r.y|0;let gx=0,gy=0;
+  // downhill force from the local gradient (central differences), friction, airborne gravity
+  const e=(X,Y)=>{const j=tIdx(X,Y);return j<0?MAP.EL[i]:MAP.EL[j]};gx=(e(x+1,y)-e(x-1,y))*.5*55;gy=(e(x,y+1)-e(x,y-1))*.5*55;
+  if(r.z>0){r.vz-=G31*.6*dt;r.z+=r.vz*dt;if(r.z<=0){r.z=0;r.vz=-r.vz*.35;if(r.vz<.4)r.vz=0}}
+  r.vx+=(-gx*G31*.35-r.vx*(r.kind==='slide'?.9:.45))*dt;r.vy+=(-gy*G31*.35-r.vy*(r.kind==='slide'?.9:.45))*dt;
+  const sp=Math.hypot(r.vx,r.vy);if(sp>2.6){r.vx*=2.6/sp;r.vy*=2.6/sp}
+  if(Math.abs(gx)+Math.abs(gy)>.9&&r.z===0&&Math.random()<sp*dt*.6){r.vz=1+sp*.4;r.z=.01}
+  r.x+=r.vx*dt;r.y+=r.vy*dt;const j=tIdx(r.x,r.y);if(j<0)continue;if(MAP.T[j]===1){PH31.splash.push({x:r.x,y:r.y,t:0});continue}
+  const o=OCC[j];if(o&&!o.ruin&&sp>.8){try{damageB(o,.05*sp,0)}catch(e){}r.vx*=-.3;r.vy*=-.3}
+  if(sp<.05&&r.t>1.5&&r.z===0)r.rest=1;out.push(r)}PH31.rock=out;PH31.splash=PH31.splash.filter(s=>(s.t+=dt)<1.2)}
+/* ---------- rain, soil saturation, river stage, floods ---------- */
+function ph31RainRate(){if(!ECO||!ECO.wx)return 0;let r={rain:1,snow:.25,fog:.05,clear:0,drought:0}[ECO.wx.k]||0;if(S&&S.t&&S.t.rain>0)r=Math.max(r,2.2);if(S&&S.t&&S.t.flood>0)r=Math.max(r,2.6);if(PH31.forceRain!=null)r=PH31.forceRain;return r}
+function ph31HydroStep(dt){const rr=ph31RainRate();PH31.sat=clamp(PH31.sat+rr*dt/260-(ECO&&ECO.wx&&ECO.wx.k==='drought'?3:1)*dt/1100,0,1);
+ const tgt=rr*PH31.sat*1.45;PH31.stage+=(tgt-PH31.stage)*Math.min(1,dt*(tgt>PH31.stage?.02:.008));
+ PH31.tFl+=dt;if(PH31.tFl<3)return;const h=PH31.tFl;PH31.tFl=0;ph31FloodMap();if(PH31.flooding)ph31FloodEffects(h)}
+function ph31FloodMap(){if(!MAP||!MAP.WL)return;const rise=(PH31.stage-1)*.012;const need=rise>0;
+ if(!need){if(PH31.FL&&PH31.flooding){PH31.flooding=0;PH31.FL=null;PH31.flVer++;ph31FloodEnd()}return}
+ const FL=new Float32Array(N*N),q=[],lev=new Float32Array(N*N).fill(-9),dist=new Uint8Array(N*N);const thr=(HY31.thrS||33)*2.5;
+ for(let i=0;i<N*N;i++){if(MAP.T[i]!==1||MAP.B[i]===B_OCEAN)continue;if(MAP.B[i]===B_RIVER&&MAP.Q[i]<thr)continue;lev[i]=MAP.WL[i]+rise*(MAP.B[i]===B_LAKE?.5:1);q.push(i)}
+ let n=0;for(let h=0;h<q.length;h++){const i=q[h],x=i%N,y=(i/N)|0;if(dist[i]>=3)continue;for(const[dx,dy]of DIRS4){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=N||Y>=N)continue;const j=Y*N+X;if(MAP.T[j]===1||lev[j]>-8)continue;const d=lev[i]-MAP.EL[j];if(d<=0)continue;lev[j]=lev[i]-.0015;dist[j]=dist[i]+1;FL[j]=d;n++;q.push(j)}}
+ const was=PH31.flooding;PH31.FL=n?FL:null;PH31.flooding=n>0?1:0;PH31.flLev=lev;PH31.flN=n;PH31.flVer++;if(n&&!was)ph31FloodStart(FL)}
+function ph31FloodStart(FL){PH31.stat.flood++;const P=ph31S();if(P)P.n.flood++;let bx=0,by=0,c=0;for(let i=0;i<N*N;i++)if(FL[i]>0){bx+=i%N;by+=(i/N)|0;c++}bx/=c;by/=c;
+ const pl=typeof placeName==='function'?placeName(bx,by):'the valley';PH31.flCenter=[bx,by];
+ try{ecoLog('🌊 After the long rains the river burst its banks near '+pl+'.',2)}catch(e){}
+ ph31Witness(bx,by,14,['river','water'],'The river rose over its banks and swallowed the low ground.','f',.35)}
+function ph31FloodEnd(){try{ecoLog('🌊 The flood waters drained away and left fresh silt on the fields.',0)}catch(e){}}
+function ph31FloodEffects(h){const FL=PH31.FL;if(!FL)return;for(let i=0;i<N*N;i++){if(!(FL[i]>0))continue;if(ECO){if(ECO.FE)ECO.FE[i]=Math.min(2.2,ECO.FE[i]+.01*h);if(ECO.FI&&ECO.FI[i]>0)ECO.FI[i]=0}
+  const o=OCC[i];if(o&&!o.ruin&&Math.random()<.12*h)try{damageB(o,.02+FL[i]*.6,0)}catch(e){}}
+ // people standing in flood water wade to higher ground; those who know floods move first; deep water can drown
+ if(S&&S.cit&&typeof VIS!=='undefined')for(const c of S.cit){const p=VIS.get(c.id);if(!p||p.hidden)continue;const i=tIdx(p.x,p.y);if(i<0||!(FL[i]>0))continue;exp(c,'water');
+  const kn=c.pl31?c.pl31.f||0:0;if(Math.random()<(.15+kn*.6)*h){let best=null,bv=1e9;for(const[dx,dy]of DIRS){const j=tIdx(p.x+dx*2,p.y+dy*2);if(j>=0&&MAP.T[j]!==1&&!(FL[j]>0)&&MAP.EL[j]<bv+1){bv=MAP.EL[j];best=[p.x+dx*2,p.y+dy*2]}}if(best){p.x+=(best[0]-p.x)*.35;p.y+=(best[1]-p.y)*.35}}
+  if(FL[i]>.03&&c.age<6&&Math.random()<.004*h){c.nd&&(c.nd.s=Math.max(0,c.nd.s-.2))}ph31Learn(c,'f',.01*h)}
+ // animals caught in deep flood water drown
+ if(ECO&&ECO.A)for(const a of ECO.A){if(a.dead)continue;const i=tIdx(a.x,a.y);if(i>=0&&FL[i]>.035&&Math.random()<.01*h){try{anDie(a,'drowned');if(Math.random()<.5)ph31Float('body',a.x,a.y,{sp2:a.sp})}catch(e){}}}}
+/* ---------- slow erosion (river incision) and deposition (silt where rivers meet still water) ---------- */
+function ph31Erode(){const P=ph31S();if(!P||!MAP||!MAP.DNX||!S.win)return;const inc=P.inc;let n=0;
+ for(let i=0;i<N*N;i++){if(MAP.B[i]!==B_RIVER)continue;const q=MAP.Q[i];const f=MAP.WF[i];if(q<(HY31.thrS||33)*3&&!f)continue;const g=toG(i%N,(i/N)|0),key=g.gx+','+g.gy;inc[key]=Math.min(.03,(inc[key]||0)+.00008*(1+f)*Math.log2(1+q/40)*(1+PH31.stage));n++;
+  const d=MAP.DNX[i];if(d>=0&&(MAP.B[d]===B_LAKE||MAP.B[d]===B_OCEAN)&&ECO&&ECO.FE)ECO.FE[i]=Math.min(2.2,ECO.FE[i]+.02)}
+ const ks=Object.keys(inc);if(ks.length>700)for(const k of ks.slice(0,ks.length-700))delete inc[k];return n}
+/* ---------- knowledge passes on: people who understand wind, floods and slopes teach those nearby ---------- */
+function ph31LoreStep(){if(!S||!S.cit)return;for(const c of S.cit){if(!c.pl31||c.age<12)continue;const o=S.cit[(Math.random()*S.cit.length)|0];if(!o||o===c||o.dead)continue;let a,b;try{a=cPos(c);b=cPos(o)}catch(e){continue}if(Math.hypot(a[0]-b[0],a[1]-b[1])>3)continue;
+  for(const k of['w','f','s'])if((c.pl31[k]||0)>.25&&(!o.pl31||(o.pl31[k]||0)<c.pl31[k]*.8))ph31Learn(o,k,c.pl31[k]*.08)}}
+/* ---------- wind-aware wildfire spread (replaces the v1 isotropic spread) ---------- */
+if(typeof fireStep==='function'){fireStep=function(h){const e=ECO;if(!e.fire.length)return;const s=SEASON,dry=[.5,1.3,1,.15][s]*(e.wx.k==='drought'?1.7:1)*(e.wx.k==='rain'||e.wx.k==='snow'?.05:1);const nf=[];const W=ph31Wind(),ws=W.s,wa=W.a;
+ for(const i of e.fire){e.FI[i]-=h;const x=i%N,y=(i/N)|0;
+  if(e.wx.k==='rain'&&Math.random()<.15)e.FI[i]=0;
+  if(e.FI[i]>0){nf.push(i);for(const[dx,dy]of DIRS){const j=tIdx(x+dx,y+dy);if(j<0||e.FI[j]>0||e.SG[j]>0)continue;const fuel=(e.TS[j]>.3?.9:0)+(e.GR[j]>.5?e.GR[j]*.22:0);
+    const al=Math.cos(Math.atan2(dy,dx)-wa),wf=clamp(1+al*ws*.16,.15,3.2),up=MAP.EL?clamp(1+(MAP.EL[j]-MAP.EL[i])*55*.35,.5,2):1;
+    if(fuel>0&&Math.random()<fuel*dry*.055*h*(dx&&dy?.6:1)/.5*wf*up)ignite(j)}
+   // embers carried downwind in strong wind
+   if(ws>6&&Math.random()<(ws-6)*.01*h){const d=2+Math.random()*2,j=tIdx(x+Math.cos(wa)*d,y+Math.sin(wa)*d);if(j>=0&&e.FI[j]<=0&&e.TS[j]>.3)ignite(j)}
+   const o=OCC[i]||[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>{const j=tIdx(x+dx,y+dy);return j>=0?OCC[j]:null}).find(Boolean);if(o&&!o.ruin&&Math.random()<.15*h){damageB(o,.08,8);if(!e.villFire||S.clock-e.villFire>90){e.villFire=S.clock;ecoLog('🔥 The wildfire reached the '+BLD[o.t].n.toLowerCase()+'!',2)}}}
+  else{e.FI[i]=0;ecoDirtyT(i);if(e.TS[i]>0){e.TS[i]=0;e.SG[i]=150;applyTree(i)}e.GR[i]=0;e.BU[i]=1;e.FE[i]=Math.min(2.2,e.FE[i]+.35);if(e.fireLog)e.fireLog.n++}}
+ e.fire=nf;if(!nf.length&&e.fireLog&&e.fireLog.n>8){ecoLog('🔥 The fire in '+e.fireLog.pl+' burned itself out after scorching '+e.fireLog.n+' tiles. Green shoots will follow.',0);e.fireLog.n=0}}}
+/* ---------- protect buildings from water the new hydrology put under them (old saves) ---------- */
+function ph31Protect(){if(!MAP||!S||!S.bld||PH31.protMap===MAP)return;PH31.protMap=MAP;let n=0;for(const b of S.bld){const sz=BLD[b.t]?BLD[b.t].sz:1;for(let i=0;i<sz;i++)for(let j=0;j<sz;j++){const k=tIdx(b.x+i,b.y+j);if(k<0||MAP.T[k]!==1||MAP.B[k]===B_OCEAN)continue;if(b.t==='harbor'||b.t==='dock')continue;MAP.T[k]=0;MAP.B[k]=B_GRASS;MAP.PB[k]=PB_GRASS;MAP.RIV[k]=0;if(MAP.WL)MAP.WL[k]=-9;if(MAP.T0)MAP.T0[k]=0;n++}}
+ if(n){MAP.DW=distField(MAP.T.map(t=>t===1?1:0),N);try{if(typeof FLD!=='undefined')FLD=null}catch(e){}}PH31.prot=n}
+/* ---------- the step ---------- */
+function ph31Step(dt){if(!S||!S.lv9||!MAP)return;ph31S();ph31Protect();dt=Math.min(dt,1);
+ ph31WindStep(dt);ph31FallStep(dt);ph31FloStep(dt);ph31RockStep(dt);ph31HydroStep(dt);
+ PH31.tSl+=dt;if(PH31.tSl>2){if(!PH31.noRand)ph31SlideTry(PH31.tSl);PH31.tSl=0}
+ PH31.tEr+=dt;if(PH31.tEr>120){PH31.tEr=0;ph31Erode()}
+ PH31.tLo+=dt;if(PH31.tLo>30){PH31.tLo=0;ph31LoreStep()}
+ if(ECO){ECO.wind=Math.max(ECO.wind||0,PH31.wind.s/10)}}
+{const _wu31=worldUpdate;worldUpdate=function(dt){const r=_wu31.apply(this,arguments);try{ph31Step(dt)}catch(e){ph31Err('step',e)}return r}}
+// felling: the tree falls away from the cut toward open ground (where the log ends up)
+if(typeof r27Fell==='function'){const _rf31=r27Fell;r27Fell=function(x,y,o,noLogs){const ts=ECO&&tIdx(x,y)>=0?Math.min(1,ECO.TS[tIdx(x,y)]||0):.6,k=MAP&&MAP.TK?MAP.TK[tIdx(x,y)]:0;const L=_rf31.apply(this,arguments);
+ try{if(L){const dx=L.x-(x+.5),dy=L.y-(y+.5);let ax=dx,ay=dy;if(!ax&&!ay){const a=Math.random()*6.283;ax=Math.cos(a);ay=Math.sin(a)}ph31Topple(x+.5,y+.5,ax,ay,ts,k,o)}}catch(e){ph31Err('fell',e)}return L}}
+// combat: wind drift on every shot, knockback on hard hits
+if(typeof cbShoot==='function'){const _cs31=cbShoot;cbShoot=function(ea,eb,wid,T,A){let r=null;try{if(ea&&eb&&A)r=ph31Shot(ea,eb,wid,A)}catch(e){ph31Err('shot',e)}const n0=A17.fx.length;const out=_cs31.apply(this,arguments);
+ try{if(r&&A17.fx.length>n0){const q=A17.fx[n0],W=ph31Wind();const off=r.miss?Math.max(.35,Math.min(2.2,r.res*.25)):0;const ex=(r.dr.ex/(Math.hypot(r.dr.ex,r.dr.ey)||1))*off,ey=(r.dr.ey/(Math.hypot(r.dr.ex,r.dr.ey)||1))*off;
+  q.vx+=ex/q.life*1.6;q.vy+=ey/q.life*1.6;q.w31={x:W.x*.004,y:W.y*.004};q.drift=off}}catch(e){}return out}}
+if(typeof cbHurt==='function'){const _ch31=cbHurt;cbHurt=function(B,A,D,out,W,M,Wid){const r=_ch31.apply(this,arguments);try{const ea=A.ent,ed=D.ent;if(ea&&ed&&out&&out.hit&&out.e>.18&&!(CBK[B.kind]&&CBK[B.kind].prac)){const dx=ed.x-ea.x,dy=ed.y-ea.y,l=Math.hypot(dx,dy)||1,mass=60*(D.ph&&D.ph.s?(.8+D.ph.s*.4):1),imp=out.e*(W&&W.m?Math.max(.3,W.m):.5)*55;const push=clamp(imp/mass*.35,0,.4);const nx=ed.x+dx/l*push,ny=ed.y+dy/l*push;
+  if(typeof walkR!=='function'||walkR(nx|0,ny|0)){ed.x=nx;ed.y=ny;PH31.stat.kb++}}}catch(e){}return r}}
+// god powers: earthquakes shake loose rockfalls; floods power raises the rivers at once
+if(typeof S!=='undefined'){}
+const __ph31={PH31,ph31Fly,ph31Aim,ph31Drift,ph31Topple,ph31Float,ph31Current,ph31Slide,ph31Wind,ph31FloodMap,ph31Step,ph31Erode};
+
+/* ===================== v31 3D: water that obeys the terrain + physics bodies =====================
+ - surface heights: lakes are flat at their hydrology level, rivers step down along their real descent, the sea is one level
+ - water shader: flow-mapped normals and foam streaks advected along each river's flow direction, white water on rapids
+   and waterfalls, spray at the foot of falls
+ - floods drawn as a muddy moving water sheet over the flooded tiles
+ - toppling trees, tumbling rocks and floating logs/bodies as real meshes
+ - dusk haze fix: the sky's turbidity/rayleigh and the fog no longer wash out the low-sun hours */
+const R31={grp:null,fallM:new Map(),rockI:null,logI:null,bodyI:null,flood:null,floodV:-1,spray:null,med:0,flowT:null,dbg:{}};
+if(typeof r3sHeights==='function'){const _h29=r3sHeights;r3sHeights=function(){if(!MAP||!MAP.WL||!MAP.HY31)return _h29.apply(this,arguments);
+ const n=N,F=ensureFields(),NN=n*n,ht=new Float32Array(NN),el=[];for(let i=0;i<NN;i++)if(MAP.T[i]!==1)el.push(MAP.EL[i]);el.sort((a,b)=>a-b);const med=el.length?el[el.length>>1]:0;R31.med=med;
+ const H=e=>clamp((e-med)*55,-4,7);const W=new Uint8Array(NN),SB=(HY31.thrS||33)*4;for(let i=0;i<NN;i++)W[i]=MAP.T[i]===1?(MAP.B[i]===B_OCEAN?3:MAP.B[i]===B_LAKE?2:(MAP.Q&&MAP.Q[i]<SB?4:1)):0;R31.W=W;
+ const ws=new Float32Array(NN).fill(-1e9);
+ // sea: one flat level just under the lowest coast
+ let sea=1e9,anyO=0;for(let i=0;i<NN;i++){if(W[i]!==3)continue;anyO=1;const x=i%n,y=(i/n)|0;for(const[dx,dy]of DIRS4){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=n||Y>=n)continue;const j=Y*n+X;if(!W[j])sea=Math.min(sea,H(MAP.EL[j]))}}
+ if(anyO&&sea>1e8){const oe=[];for(let i=0;i<NN;i++)if(W[i]===3)oe.push(H(MAP.EL[i]));oe.sort((a,b)=>a-b);sea=oe[oe.length>>1]||0}sea-=.12;
+ for(let i=0;i<NN;i++){if(W[i]===3)ws[i]=sea;else if(W[i]&&W[i]!==4)ws[i]=H(MAP.WL[i]>-8?MAP.WL[i]:MAP.EL[i])}
+ // rivers: smooth the surface along the flow (monotone: a weighted mean of upstream, self and downstream)
+ if(MAP.DNX){const up=new Int32Array(NN).fill(-1);for(let i=0;i<NN;i++){if(W[i]!==1)continue;const d=MAP.DNX[i];if(d>=0&&W[d]&&(up[d]<0||MAP.Q[i]>MAP.Q[up[d]]))up[d]=i}
+  for(let p=0;p<3;p++){const o=ws.slice();for(let i=0;i<NN;i++){if(W[i]!==1)continue;const d=MAP.DNX[i],u=up[i];const a=u>=0?o[u]:o[i],c=d>=0&&W[d]?o[d]:o[i];ws[i]=o[i]*.5+a*.25+c*.25}}}
+ for(let i=0;i<NN;i++){const t=MAP.T[i],b=MAP.B[i];if(W[i]&&W[i]!==4){ht[i]=ws[i];continue}let h=H(MAP.EL[i])+MAP.H[i]*.3;if(t===2)h+=b===B_MOUNT?1.6:.45;if(b===B_HILLS)h+=MAP.H[i]*.5;ht[i]=h}
+ // smooth the land twice (water cells take part at their surface but keep it)
+ for(let p=0;p<2;p++){const o=ht.slice();for(let y=0;y<n;y++)for(let x=0;x<n;x++){const i=y*n+x;if(W[i]&&W[i]!==4)continue;let s=0,w=0;for(let j=-1;j<=1;j++)for(let k=-1;k<=1;k++){const X=x+k,Y=y+j;if(X<0||Y<0||X>=n||Y>=n)continue;const q=(k||j)?1:2;s+=o[Y*n+X]*q;w+=q}ht[i]=s/w}}
+ // banks never dip below the water next to them
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){const i=y*n+x;if(W[i]&&W[i]!==4)continue;let m=-1e9;for(const[dx,dy]of DIRS){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=n||Y>=n)continue;const v=ws[Y*n+X];if(v>m)m=v}if(m>-1e8)ht[i]=Math.max(ht[i],m+.07)}
+ // beds: lakes deepen away from the shore, rivers by discharge, the sea by its old depth field
+ const D=distField(MAP.T.map(t=>t===1?0:1),n);
+ for(let i=0;i<NN;i++){if(!W[i]||W[i]===4)continue;if(W[i]===2)ht[i]=ws[i]-.28-Math.min(1.5,(D[i]-1)*.32);else if(W[i]===1)ht[i]=ws[i]-.08-Math.min(.4,Math.log2(1+(MAP.Q?MAP.Q[i]:40)/40)*.06);else ht[i]=ws[i]-.3-1.6*(F.fd?F.fd[i]:0)}
+ const hs=new Float32Array(NN).fill(-1e9);if(MAP.DNX){const ind=new Int32Array(NN),q=[];for(let i=0;i<NN;i++){if(W[i]!==4)continue;const d=r31Next(i);if(d>=0&&W[d]===4)ind[d]++}
+  for(let i=0;i<NN;i++)if(W[i]===4){hs[i]=ht[i]-.04;if(!ind[i])q.push(i)}
+  for(let h=0;h<q.length;h++){const i=q[h],d=r31Next(i);if(d<0||W[d]!==4)continue;hs[d]=Math.min(hs[d],hs[i]);if(--ind[d]===0)q.push(d)}
+  for(let i=0;i<NN;i++){if(W[i]!==4)continue;ht[i]=Math.min(ht[i],hs[i]-.08);const x=i%n,y=(i/n)|0;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){if(!dx&&!dy)continue;const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=n||Y>=n)continue;const j=Y*n+X;if(W[j])continue;const r=Math.hypot(dx,dy),lim=hs[i]+.1+(r-1)*.3;if(ht[j]>lim)ht[j]=lim+(ht[j]-lim)*(r<1.5?.3:.55)}}}
+ R31.hs=hs;
+ let fy=1e9;for(let k=0;k<n;k++)for(const i of[k,(n-1)*n+k,k*n,k*n+n-1])fy=Math.min(fy,ws[i]>-1e8?ws[i]:ht[i]);R3S.farY=fy-.08;R31.ws=ws;R31.sea=sea;return{ht,ws}}}
+
+// the next cell downstream; a diagonal step goes through the open orthogonal cell when there is one (continuous channel)
+function r31Next(i){const d=MAP.DNX[i];if(d<0)return-1;const n=N,x=i%n,y=(i/n)|0,dx=(d%n)-x,dy=((d/n)|0)-y;if(dx&&dy){const a=y*n+x+dx,b=(y+dy)*n+x;if(MAP.T[a]===1&&MAP.DNX[a]===d)return a;if(MAP.T[b]===1&&MAP.DNX[b]===d)return b}return d}
+/* ---- streams: water ribbons along the flow, width from discharge, lying in their channel ---- */
+function r31Streams(){const T=THREE;if(R31.str){R31.str.geometry.dispose();R3S.scene.remove(R31.str);R31.str=null}const W=R31.W,hs=R31.hs;if(!W||!hs||!MAP.DNX||!R3S.wat)return;const n=N,NN=n*n,thr=HY31.thrS||33;
+ const hasUp=new Uint8Array(NN);for(let i=0;i<NN;i++){if(W[i]!==4)continue;const d=r31Next(i);if(d>=0)hasUp[d]=1}
+ const used=new Uint8Array(NN),chains=[];
+ for(let s0=0;s0<NN;s0++){if(W[s0]!==4||hasUp[s0]||used[s0])continue;let c=s0;const ch=[];let g=0;while(c>=0&&g++<400){if(W[c]!==4){ch.push(c);break}ch.push(c);if(used[c])break;used[c]=1;c=r31Next(c)}if(ch.length>1)chains.push(ch)}
+ for(let s0=0;s0<NN;s0++){if(W[s0]===4&&!used[s0]){let c=s0;const ch=[];let g=0;while(c>=0&&g++<400){ch.push(c);if(W[c]!==4||used[c])break;used[c]=1;c=r31Next(c)}if(ch.length>1)chains.push(ch)}}
+ const pos=[],dep=[],flw=[],fom=[],idx=[];let v=0;const wsT=R31.ws;
+ for(const ch of chains){let P=ch.map(i=>{const x=i%n+.5,y=((i/n)|0)+.5;const h=W[i]===4?hs[i]:(wsT&&wsT[i]>-1e8?wsT[i]:hs[i]);return[x,y,h,MAP.Q[i]||thr,MAP.WF[i]||0]});
+  for(let it=0;it<2;it++){const Q=[P[0]];for(let k=0;k<P.length-1;k++){const a=P[k],b=P[k+1],m=(u)=>a.map((av,j)=>av+(b[j]-av)*u);Q.push(m(.25),m(.75))}Q.push(P[P.length-1]);P=Q}
+  for(let k=1;k<P.length;k++)P[k][2]=Math.min(P[k][2],P[k-1][2]);
+  for(let k=0;k<P.length;k++){const a=P[Math.max(0,k-1)],b=P[Math.min(P.length-1,k+1)],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,nx=-dy/l,ny=dx/l;
+   const w=(.3+.45*clamp(Math.log2(1+P[k][3]/thr)/2.2,0,1))*(k===0?.4:1),dz=Math.max(0,(a[2]-b[2]))/Math.max(.2,l),sp=clamp(.35+dz*1.6,.3,2),fo=clamp((dz-.6)*1.1,0,.7);
+   const h=P[k][2]+.015;for(const sd of[-1,1]){pos.push(P[k][0]+nx*w*sd,h,P[k][1]+ny*w*sd);dep.push(.32);flw.push(dx/l*sp,dy/l*sp);fom.push(fo)}
+   if(k>0){idx.push(v-2,v,v-1,v-1,v,v+1)}v+=2}}
+ if(!v)return;const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('wdep',new T.Float32BufferAttribute(dep,1));g.setAttribute('wflow',new T.Float32BufferAttribute(flw,2));g.setAttribute('wfoam',new T.Float32BufferAttribute(fom,1));g.setIndex(idx);g.computeBoundingSphere();
+ if(!R31.strM||R31.strM.uniforms!==R3S.wat.material.uniforms){R31.strM=R3S.wat.material.clone();R31.strM.uniforms=R3S.wat.material.uniforms;R31.strM.side=T.DoubleSide}R31.str=new T.Mesh(g,R31.strM);R31.str.renderOrder=2;R3S.scene.add(R31.str);R31.dbg.streams=chains.length}
+/* ---- per-tile flow (units/s along the river) and white water ---- */
+function r31TileFlow(){const n=N,NN=n*n,fx=new Float32Array(NN),fy=new Float32Array(NN),fo=new Float32Array(NN);if(!MAP||!MAP.DNX)return{fx,fy,fo};
+ for(let i=0;i<NN;i++){if(MAP.T[i]!==1||MAP.B[i]===B_OCEAN)continue;const d=MAP.DNX[i];if(d<0)continue;const dx=(d%n)-(i%n),dy=((d/n)|0)-((i/n)|0),l=Math.hypot(dx,dy)||1;
+  if(MAP.B[i]===B_RIVER){const dz=Math.max(0,(MAP.WL[i]-(MAP.WL[d]>-8?MAP.WL[d]:MAP.EL[d]))*55),sp=clamp(.35+dz*.55+Math.log2(1+MAP.Q[i]/40)*.08,.3,2.2);fx[i]=dx/l*sp;fy[i]=dy/l*sp;fo[i]=MAP.WF[i]===2?1:MAP.WF[i]===1?.5:0}
+  else{fx[i]=dx/l*.06;fy[i]=dy/l*.06}}
+ return{fx,fy,fo}}
+function r31WaterAttrs(){const g=R3S.wat&&R3S.wat.geometry;if(!g||!MAP)return;const G=R3S.G,R=R3S.R,n=N,TF=r31TileFlow();R31.flowT=TF;const fl=new Float32Array(G*G*2),fm=new Float32Array(G*G);const wv=R3S.wv;
+ for(let j=0;j<G;j++)for(let i=0;i<G;i++){const x=i/R,y=j/R,k=j*G+i;let sx=0,sy=0,so=0,c=0;for(let dy=-1;dy<=0;dy++)for(let dx=-1;dx<=0;dx++){const X=clamp(Math.floor(x+dx*.5+.25),0,n-1),Y=clamp(Math.floor(y+dy*.5+.25),0,n-1),t=Y*n+X;if(MAP.T[t]!==1)continue;sx+=TF.fx[t];sy+=TF.fy[t];so=Math.max(so,TF.fo[t]);c++}
+  if(c){fl[k*2]=sx/c;fl[k*2+1]=sy/c}
+  // steep water surface = falling water
+  if(wv&&wv[k]>-1e8){let st=0;if(i+1<G&&wv[k+1]>-1e8)st=Math.max(st,Math.abs(wv[k+1]-wv[k])*R);if(j+1<G&&wv[k+G]>-1e8)st=Math.max(st,Math.abs(wv[k+G]-wv[k])*R);if(i>0&&wv[k-1]>-1e8)st=Math.max(st,Math.abs(wv[k-1]-wv[k])*R);if(j>0&&wv[k-G]>-1e8)st=Math.max(st,Math.abs(wv[k-G]-wv[k])*R);so=Math.max(so,clamp((st-1.1)/1.6,0,1))}
+  fm[k]=so}
+ g.setAttribute('wflow',new THREE.BufferAttribute(fl,2));g.setAttribute('wfoam',new THREE.BufferAttribute(fm,1));r31Spray();try{r31Streams()}catch(e){console.warn('r31 streams',e)}}
+/* ---- the water material (replaces v29's): flow-mapped ripples, foam streaks, white water ---- */
+function r31WaterMat(u,mud){const T=THREE;return new T.ShaderMaterial({uniforms:u,fog:true,transparent:true,depthWrite:false,defines:mud?{MUD:1}:{},
+ vertexShader:'attribute float wdep;attribute vec2 wflow;attribute float wfoam;varying float vD;varying vec3 vW;varying vec2 vF;varying float vFo;\n#include <fog_pars_vertex>\nvoid main(){vD=wdep;vF=wflow;vFo=wfoam;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vec4 mvPosition=viewMatrix*w;gl_Position=projectionMatrix*mvPosition;\n#include <fog_vertex>\n}',
+ fragmentShader:'uniform float time;uniform vec3 sun,sunC,skyZ,skyH;varying float vD;varying vec3 vW;varying vec2 vF;varying float vFo;\n#include <fog_pars_fragment>\n'+R3_GLSL_NOISE+'vec2 wv(vec2 p,float t){return vec2(sin(p.x*1.7+t*1.3)+sin(p.x*.8+p.y*1.3+t*.9)*.7+sin(p.y*3.1-t*1.7)*.3,cos(p.y*1.9+t*1.1)+cos(p.x*1.1-p.y*.7-t*.8)*.6+cos(p.x*2.9+t*1.9)*.3);}'+
+  'vec2 rip(vec2 q,float t){return (vec2(vn3(vec3(q*3.1,t*.35)),vn3(vec3(q*3.1+7.3,t*.35)))-.5)*.16+(vec2(vn3(vec3(q*8.,t*.6)),vn3(vec3(q*8.+3.,t*.6)))-.5)*.07;}'+
+  'void main(){vec2 p=vW.xz;vec2 fl=vF;float sp=length(fl);'+
+  'vec2 gs=wv(p*1.3,time)*.06+wv(p*4.1+7.,time*1.6)*.03+(vec2(vn3(vec3(p*7.,time*.6)),vn3(vec3(p*7.+5.,time*.6)))-.5)*.08;'+
+  'float c0=fract(time*.45),c1=fract(time*.45+.5),wq=abs(1.-2.*c0);vec2 q0=p-fl*c0*1.4,q1=p-fl*c1*1.4;vec2 gf=mix(rip(q0,time),rip(q1+.37,time),wq)*(1.+sp*.6);'+
+  'vec2 g=mix(gs,gf,clamp(sp*2.2,0.,1.));vec3 n=normalize(vec3(-g.x,1.,-g.y));vec3 V=normalize(cameraPosition-vW);'+
+  'float F=.02+.98*pow(1.-max(dot(n,V),0.),5.);vec3 R=reflect(-V,n);vec3 sky=mix(skyH,skyZ,clamp(R.y*1.6,0.,1.));float spc=(pow(max(dot(R,sun),0.),420.)*3.+pow(max(dot(R,sun),0.),60.)*.12)*smoothstep(.0,.25,sun.y)+pow(max(dot(R,sun),0.),900.)*1.2;'+
+  'float d=clamp(vD,0.,3.);vec3 body=mix(vec3(.10,.32,.30),vec3(.015,.07,.11),clamp(d/1.6,0.,1.));\n#ifdef MUD\nbody=mix(vec3(.30,.25,.15),vec3(.20,.17,.10),clamp(d/.6,0.,1.));\n#endif\nbody*=.35+.65*max(sun.y,0.)+.05;vec3 col=mix(body,sky*vec3(.72,.85,1.),F*.62)+sunC*spc*step(0.,sun.y);'+
+  'float fo=(1.-smoothstep(.02,.14,vD))*.6*(1.-clamp(sp*2.5,0.,.85))*(.55+.45*sin(time*2.+p.x*3.+p.y*2.));fo*=smoothstep(.35,.6,vn3(vec3(p*6.,time*.5)));'+
+  'float st=mix(smoothstep(.62,.82,vn3(vec3(q0*vec2(5.,5.),1.7))),smoothstep(.62,.82,vn3(vec3((q1+.37)*vec2(5.,5.),1.7))),wq)*clamp((sp-.7)*.9,0.,.45);'+
+  'float ww=vFo*(.55+.45*vn3(vec3(q0*9.,time*3.)));fo=max(fo,max(st,ww));col=mix(col,vec3(.93,.95,.95)*(.4+.6*max(sun.y,0.)),clamp(fo,0.,1.)*.8);'+
+  'float a=mix(.55,.93,smoothstep(0.,.9,vD));a=max(a,F);a=max(a,vFo*.95);\n#ifdef MUD\na=.82;\n#endif\ngl_FragColor=vec4(col,a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n#include <fog_fragment>\n}'})}
+if(typeof r3sWaterMat==='function'){r3sWaterMat=function(){const T=THREE;const u=T.UniformsUtils.merge([T.UniformsLib.fog,{time:{value:0},sun:{value:new T.Vector3(0,1,0)},sunC:{value:new T.Color(1,1,1)},skyZ:{value:new T.Color(.3,.5,.8)},skyH:{value:new T.Color(.7,.8,.9)}}]);R3S.wU=u;return r31WaterMat(u,false)}}
+if(typeof r3sTerrain==='function'){const _t29=r3sTerrain;r3sTerrain=function(){const r=_t29.apply(this,arguments);try{r31WaterAttrs();R31.floodV=-1}catch(e){console.warn('r31 water',e)}return r}}
+/* ---- waterfall spray: GPU-animated points at the foot of every fall ---- */
+function r31Spray(){const T=THREE;if(!R3S.scene)return;if(R31.spray){R31.spray.geometry.dispose();R3S.scene.remove(R31.spray);R31.spray=null}if(!MAP||!MAP.WF)return;const pts=[],sd=[];let c=0;
+ for(let i=0;i<N*N&&c<60;i++){if(MAP.WF[i]!==2)continue;const d=MAP.DNX[i];if(d<0)continue;c++;const x=(d%N)+.5,y=((d/N)|0)+.5,h=r3H(x,y);for(let k=0;k<26;k++){pts.push(x,h,y);sd.push(Math.random(),Math.random(),Math.random())}}
+ if(!pts.length)return;const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pts,3));g.setAttribute('sd',new T.Float32BufferAttribute(sd,3));
+ const m=new T.ShaderMaterial({uniforms:{time:R3S.wU?R3S.wU.time:{value:0},px:{value:R3D.renderer?R3D.renderer.getPixelRatio():1}},transparent:true,depthWrite:false,
+  vertexShader:'attribute vec3 sd;uniform float time,px;varying float vA;void main(){float t=fract(time*.55+sd.x);vec3 p=position+vec3((sd.y-.5)*.9*t,.15+sin(t*3.14)*.55*sd.z,(sd.z-.5)*.9*t);vA=(1.-t)*.38;vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;gl_PointSize=px*(9.+15.*t)/max(1.,-mv.z);}',
+  fragmentShader:'varying float vA;void main(){vec2 c=gl_PointCoord-.5;float r=length(c);if(r>.5)discard;gl_FragColor=vec4(.92,.95,.97,vA*(1.-r*2.));}'});
+ R31.spray=new T.Points(g,m);R31.spray.frustumCulled=false;R31.spray.renderOrder=3;R3S.scene.add(R31.spray);R31.dbg.spray=c}
+/* ---- flood sheet ---- */
+function r31Flood(){const T=THREE;if(R31.floodV===PH31.flVer&&R31.floodM===MAP)return;R31.floodV=PH31.flVer;R31.floodM=MAP;if(R31.flood){R31.flood.geometry.dispose();R3S.scene.remove(R31.flood);R31.flood=null}
+ const FL=PH31.FL,lev=PH31.flLev;if(!FL||!lev||!R3S.wU)return;const pos=[],dep=[],flw=[],fm=[],idx=[];let v=0;const H=e=>clamp((e-R31.med)*55,-4,7);
+ for(let i=0;i<N*N;i++){if(!(FL[i]>0))continue;const x=i%N,y=(i/N)|0;let L=lev[i];const h=H(L)+.04;const corners=[[x,y],[x+1,y],[x+1,y+1],[x,y+1]];for(const[cx,cy]of corners){const gh=r3H(cx,cy);pos.push(cx,Math.max(h,gh+.03),cy);dep.push(clamp(FL[i]*20,.05,.6));flw.push(0,0);fm.push(0)}idx.push(v,v+3,v+1,v+1,v+3,v+2);v+=4}
+ if(!v)return;const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('wdep',new T.Float32BufferAttribute(dep,1));g.setAttribute('wflow',new T.Float32BufferAttribute(flw,2));g.setAttribute('wfoam',new T.Float32BufferAttribute(fm,1));g.setIndex(idx);g.computeBoundingSphere();
+ if(!R31.floodMat)R31.floodMat=r31WaterMat(R3S.wU,true);R31.flood=new T.Mesh(g,R31.floodMat);R31.flood.renderOrder=2;R3S.scene.add(R31.flood);R31.dbg.flood=v/4}
+/* ---- physics bodies ---- */
+function r31Geo(){if(R31.geo)return R31.geo;const T=THREE,col=(g,c)=>{const n=g.attributes.position.count,a=new Float32Array(n*3),C=new T.Color(c);for(let i=0;i<n;i++){a[i*3]=C.r;a[i*3+1]=C.g;a[i*3+2]=C.b}g.setAttribute('color',new T.BufferAttribute(a,3));g.deleteAttribute('uv');return g};
+ const trunk=c=>{const g=new T.CylinderGeometry(.045,.07,1,7);g.translate(0,.5,0);return col(g,c)};
+ const conifer=()=>{const t=trunk('#5a4030');const parts=[t];for(let k=0;k<3;k++){const c=new T.ConeGeometry(.34-k*.08,.5,8);c.translate(0,.42+k*.22,0);parts.push(col(c,k%2?'#2e4a28':'#355a2e'))}return T.mergeGeometries(parts.map(p=>p.toNonIndexed()))};
+ const broad=()=>{const t=trunk('#5e4632');const c=new T.IcosahedronGeometry(.34,1);c.scale(1,.85,1);c.translate(0,.78,0);const c2=new T.IcosahedronGeometry(.24,1);c2.translate(.15,.66,.08);return T.mergeGeometries([t.toNonIndexed(),col(c,'#4a6a2e').toNonIndexed(),col(c2,'#557a34').toNonIndexed()])};
+ const log=new T.CylinderGeometry(.06,.07,.9,7);log.rotateZ(Math.PI/2);col(log,'#6a4e36');
+ const body=new T.CapsuleGeometry(.07,.32,3,6);body.rotateZ(Math.PI/2);col(body,'#7a5a46');
+ const rock=new T.IcosahedronGeometry(1,0);col(rock,'#7a7266');
+ for(const g of[log,body,rock])g.computeVertexNormals();const cg=conifer(),bg=broad();cg.computeVertexNormals();bg.computeVertexNormals();
+ R31.geo={conifer:cg,broad:bg,log,body,rock};return R31.geo}
+function r31Init(){if(R31.grp||!R3S.scene)return;const T=THREE,G=r31Geo();R31.grp=new T.Group();R3S.scene.add(R31.grp);const mat=R3S.mStd||new T.MeshStandardMaterial({vertexColors:true,roughness:.9});R31.mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.92,metalness:0});
+ const mk=(g,n)=>{const m=new T.InstancedMesh(g,R31.mat,n);m.count=0;m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;R31.grp.add(m);return m};
+ R31.rockI=mk(G.rock,96);R31.logI=mk(G.log,64);R31.bodyI=mk(G.body,32)}
+const _m31=new THREE.Matrix4(),_q31=new THREE.Quaternion(),_v31=new THREE.Vector3(),_s31=new THREE.Vector3(),_a31=new THREE.Vector3(),_e31=new THREE.Euler();
+function r31Bodies(dt){if(!R31.grp)r31Init();if(!R31.grp)return;const G=r31Geo(),T=THREE;
+ // toppling trees
+ const live=new Set();for(const f of PH31.fall){live.add(f);let m=R31.fallM.get(f);if(!m){m=new T.Mesh(f.k===1||f.k===2||f.k===5?G.broad:G.conifer,R31.mat);m.castShadow=true;R31.grp.add(m);R31.fallM.set(f,m)}
+  const h=.9+f.ts*1.4,bx=f.x,bz=f.y,by=r3H(bx,bz);_a31.set(Math.sin(f.a),0,-Math.cos(f.a)).normalize();_q31.setFromAxisAngle(_a31,f.th);m.quaternion.copy(_q31);
+  const sink=f.done?Math.max(0,f.t-3)*.15:0;m.position.set(bx,by-sink,bz);m.scale.setScalar(h);m.visible=!(f.done&&f.t>5.5)}
+ for(const[f,m]of R31.fallM)if(!live.has(f)){R31.grp.remove(m);R31.fallM.delete(f)}
+ // rocks
+ let n=0;for(const r of PH31.rock){if(n>=96)break;const h=r3H(r.x,r.y);_v31.set(r.x,h+r.r*.7+r.z*.6,r.y);_e31.set(r.t*r.vx*2,r.t*.7,r.t*r.vy*2);_q31.setFromEuler(_e31);_s31.setScalar(r.r*1.3);_m31.compose(_v31,_q31,_s31);R31.rockI.setMatrixAt(n++,_m31)}R31.rockI.count=n;R31.rockI.instanceMatrix.needsUpdate=true;
+ // floating things ride the water surface
+ let nl=0,nb=0;for(const f of PH31.flo){const ti=tIdx(f.x,f.y);const h=(R31.hs&&ti>=0&&R31.hs[ti]>-1e8?R31.hs[ti]+.02:r3H(f.x,f.y))+f.z*.6;_v31.set(f.x,h,f.y);_e31.set(0,f.rot,Math.sin(f.t*1.7+f.id)*.08);_q31.setFromEuler(_e31);_s31.setScalar(f.k==='body'?1:1.1);_m31.compose(_v31,_q31,_s31);
+  if(f.k==='body'){if(nb<32)R31.bodyI.setMatrixAt(nb++,_m31)}else if(nl<64)R31.logI.setMatrixAt(nl++,_m31)}
+ R31.logI.count=nl;R31.bodyI.count=nb;R31.logI.instanceMatrix.needsUpdate=true;R31.bodyI.instanceMatrix.needsUpdate=true;R31.dbg.bodies={fall:PH31.fall.length,rock:n,log:nl,body:nb}}
+/* ---- per frame: bodies, flood sheet, dusk sky fix ---- */
+if(typeof r3sUpdate==='function'){const _u29=r3sUpdate;r3sUpdate=function(dt){const r=_u29.apply(this,arguments);try{
+ if(!R31.spray&&MAP&&MAP.WF&&R31.sprayM!==MAP){R31.sprayM=MAP;r31Spray()}
+ r31Bodies(dt);r31Flood();if(R3D.bloom&&!R31.noBloomFix){const dy=R3S.day==null?1:R3S.day;R3D.bloom.threshold=.95+14*clamp((dy-.12)/.4,0,1);R3D.bloom.strength=R3D.q==='high'?.5:.42}
+ // the low-sun hours: v29 drove turbidity to 8.5 and rayleigh to 2.8 for the whole golden window and lerped the fog orange,
+ // which washed every frame after mid-afternoon into haze. Keep the sky clear and only warm it near the horizon.
+ const sd=R3S.sd;if(sd&&R3S.sky){const el=sd.y,gold=clamp(1-Math.abs(el-.03)/.13,0,1),day=R3S.day;const su=R3S.sky.material.uniforms;su.turbidity.value=2.6+gold*2.2;su.rayleigh.value=1.05+gold*.9;su.mieCoefficient.value=.0035+gold*.002;
+  const fogC=new THREE.Color(.58,.68,.80).lerp(new THREE.Color(.86,.62,.46),gold*.45).multiplyScalar(.06+.94*day);if(day<.02)fogC.setRGB(.025,.035,.07);R3S.scene.fog.color.copy(fogC);
+  const cam=R3S.cam,hf=r3Hg(cam.position.x,cam.position.z),alt=Math.max(1,cam.position.y-hf);R3S.scene.fog.density=(R31.fogK==null?1:R31.fogK)*clamp(.0024*Math.pow(40/Math.max(40,alt),1.1)*(1+(ECO&&ECO.wx&&ECO.wx.k==='fog'?2.5:0)+(ECO&&ECO.wx&&ECO.wx.k==='rain'?.6:0)),.000004,.008);
+  R3S.hemi.color.setRGB(.55+.25*day,.62+.25*day,.8+.15*day).multiplyScalar(.25+.75*day).lerp(new THREE.Color(1,.7,.5),gold*.25);if(R3S.wU)R3S.wU.skyH.value.copy(fogC);R31.dbg.gold=gold;R31.dbg.el=el}
+ }catch(e){if(!R31.err)console.warn('r31',e);R31.err=1}return r}}
+/* ---- wind in the 2D smoke plumes (also used by the 3D billboard overlay) ---- */
+if(typeof smoke==='function'){smoke=function(sx,sy,n){n=n||3;const c=ctx,ga=c.globalAlpha;let dx=6,dy=0,fl=1;try{const W=ph31Wind(),a=P(0,0,0),b=P(W.x*.35,W.y*.35,0);dx=(b[0]-a[0])*.5+1;dy=(b[1]-a[1])*.5;fl=1-.45*Math.min(1,W.s/11)}catch(e){}
+ for(let i=0;i<n;i++){const t=(T*.45+i/n)%1,x=sx+Math.sin(T*1.7+i)*2+t*dx,y=sy-t*26*fl+t*dy;
+  if(ART==='real'){c.globalAlpha=ga*.32*(1-t);c.fillStyle='#b9b6b0';c.beginPath();c.arc(x,y,2.5+t*5.5,0,6.3);c.fill();c.globalAlpha=ga*.18*(1-t);c.beginPath();c.arc(x+1,y-1,4+t*7,0,6.3);c.fill()}
+  else{const r=2+t*5,xx=x+t*5;c.globalAlpha=ga*Math.min(1,(1-t)*1.5);c.fillStyle='#fff';c.strokeStyle='rgba(34,21,46,.45)';c.lineWidth=1;c.beginPath();c.arc(xx,y,r,0,6.3);c.arc(xx+r*.8,y+r*.3,r*.7,0,6.3);c.fill();c.beginPath();c.arc(xx,y,r,0,6.3);c.stroke()}}
+ c.globalAlpha=ga}}
+/* ---- Classic 2D: physics bodies + flood water as depth-sorted world objects ---- */
+function r31Objs2D(objs,vis){if(typeof R3D!=='undefined'&&R3D.bb)return;if(typeof VIEW!=='undefined'&&VIEW!=='local')return;
+ const FL=PH31.FL;if(FL){for(let i=0;i<N*N;i++){if(!(FL[i]>0))continue;const x=i%N,y=(i/N)|0;if(vis&&!vis(x,y))continue;objs.push({k:x+y-.6,f:()=>{ctx.globalAlpha=clamp(.35+FL[i]*6,.35,.7);fillPoly([P(x,y,0),P(x+1,y,0),P(x+1,y+1,0),P(x,y+1,0)],'#6a6a4a');ctx.globalAlpha=1}})}}
+ for(const f of PH31.fall){const h=(18+f.ts*26),dx=Math.cos(f.a),dy=Math.sin(f.a),s=Math.sin(f.th),c=Math.cos(f.th);objs.push({k:f.x+f.y+.5,f:()=>{const b=P(f.x,f.y,0),tp=P(f.x+dx*s*h/22,f.y+dy*s*h/22,c*h);line(b,tp,'#5a4030',2.2);disc(tp[0],tp[1],5+f.ts*3,f.k===1||f.k===2?'#4a6a2e':'#2e5a2e')}})}
+ for(const r of PH31.rock)objs.push({k:r.x+r.y+.2,f:()=>{const a=P(r.x,r.y,r.z*8);disc(a[0],a[1]-2,2+r.r*6,'#7a7266')}});
+ for(const f of PH31.flo)objs.push({k:f.x+f.y+.1,f:()=>{const a=P(f.x,f.y,0),L=f.k==='body'?4:7;const ca=Math.cos(f.rot),sa=Math.sin(f.rot);line([a[0]-ca*L,a[1]-sa*L*.5],[a[0]+ca*L,a[1]+sa*L*.5],f.k==='body'?'#7a5a46':'#6a4e36',f.k==='body'?3:3.2)}})}
+if(typeof lifeObjs==='function'){const _lo31=lifeObjs;lifeObjs=function(objs,vis){const r=_lo31.apply(this,arguments);try{r31Objs2D(objs,vis)}catch(e){}return r}}
+const __r31={R31,r31TileFlow};
+
+/* ---- 3D: weather fog lives in the scene (exp2 fog above), not as a flat screen-space wash.
+   The 2D fog / dawn-dusk river mist gradient painted over the whole 3D frame was the white haze. ---- */
+if(typeof ecoWeatherFX==='function'){const _ew31=ecoWeatherFX;ecoWeatherFX=function(){if(!(typeof R3D!=='undefined'&&R3D.bb&&ECO&&ECO.wx))return _ew31.apply(this,arguments);
+ const k=ECO.wx.k,dp=dayPh;if(k==='fog')ECO.wx.k='clear';dayPh=function(){return .5};try{return _ew31.apply(this,arguments)}finally{ECO.wx.k=k;dayPh=dp}}}
+
+/* ---- 3D: the 2D shoreline foam dashes, glints and ripples (g23World) were painted flat over the 3D frame along tile edges:
+   those were the white zig-zag "wires" over hills and trees. In 3D the water shader draws shore foam, glints and flow itself. ---- */
+if(typeof g23World==='function'){const _gw31=g23World;g23World=function(dt){if(!(typeof R3D!=='undefined'&&R3D.bb))return _gw31.apply(this,arguments);
+ const sh=g23Shore,tt=tileT,E=[];g23Shore=function(){return E};tileT=function(){return 0};try{return _gw31.apply(this,arguments)}finally{g23Shore=sh;tileT=tt}}}
+
+/* ---- 3D: a stream's own tile is wet earth and moss under the ribbon, not the bright sandy river bed (that read as a pale sheet beside the water) ---- */
+if(typeof r3sTileCol==='function'){const _tc31=r3sTileCol,_wc=new THREE.Color('#3f4f2c');r3sTileCol=function(i,o){const r=_tc31.apply(this,arguments);if(R31.W&&R31.W[i]===4&&r&&r.lerp){const x=i%N,y=(i/N)|0;let c=0;const C=new THREE.Color(0,0,0),C2=new THREE.Color();for(const[dx,dy]of DIRS){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=N||Y>=N)continue;const j=Y*N+X;if(MAP.T[j]===1)continue;_tc31(j,C2);C.add(C2);c++}if(c){C.multiplyScalar(1/c);r.copy(C).lerp(_wc,.45)}else r.copy(_wc)}return r}}
 
 loadLegacy();showStart();requestAnimationFrame(frame);
 window.__tg={get S(){return S},get D(){return D},get PPL(){return PPL},get RAID(){return RAID},get cam(){return cam},get MAP(){return MAP},get OCC(){return OCC},get FX(){return FX},get legacy(){return legacy},get armed(){return armed},get placing(){return placing},tick,worldUpdate,derive,cast,armPower,advance,canAdvance,civAction,catchUp,startGame,newState,spawnEvent,openEvent,chooseEvent,spawnRaid,resolveRaid,EVD,CIV,MOR,BLD,bList,bCost,bCount,canBuild,findSpot,placeBuilding,upgradeB,demolishB,selectB,startPlacing,confirmPlace,onTap,s2t,t2s,centerOn,zoomAt,bCenter,bAt,classify,newQuest,checkQuest,save,loadSave,setOff:v=>{off=v},draw,resize};
