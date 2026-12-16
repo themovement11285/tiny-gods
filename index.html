@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="tg-version" content="v32-fx-ui">
+<meta name="tg-version" content="v33-birds-pickup-camera">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0e2a">
@@ -6569,7 +6569,7 @@ let TBUIT=0;function tbUI(){const host=$('rvTxt');if(!host||!S.tribes)return;let
 {const _r=rzResolve;rzResolve=function(mode,auto){const tb=S.raid&&S.raid.tb?tbById(S.raid.tb):null;if(tb&&tb.rz)return tbOnly(tb,()=>_r(mode,auto));return _r(mode,auto)}}
 {const _l=rzLaunch;rzLaunch=function(att,lead,u){const r=_l(att,lead,u);if(S.raid&&S.rc&&S.rc.tb)S.raid.tb=S.rc.tb;return r}}
 
-/* ===== v32-fx-ui: realistic human movement =====
+/* ===== v33-birds-pickup-camera: realistic human movement =====
  Locomotion model (all lengths scale with each person's own v15 height H):
   - Segment lengths: Winter (2009) anthropometric fractions of H (thigh .245, shank .246, ankle .039, foot .152,
     hip→shoulder .288, upper arm .186, forearm .146, shoulder width .259, hip width .191).
@@ -17927,6 +17927,200 @@ function ui32Status(){try{if(!document.documentElement.classList.contains('sci32
  set('sb32r','<i>◆</i> '+(on3?'3D':'2D')+(q?' · '+q:''));set('sb32f',fps?Math.round(fps)+' fps':'');set('sb32w',w);set('sb32x',fx)}catch(e){}}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ui32Init);else ui32Init();
 const __ui32={UI32,ui32Set,ui32Status,ui32Tips};
+
+/* ===================== v33: birds, the Hand, and camera controls =====================
+ 1) Birds: v30 drew every flock member on a fixed circle around the flock centre (ang = simT*0.45 + i*0.9, radius 0.5-1.7 tiles), so birds
+    spun in place like a tornado whenever the flock hovered, and flew sideways/backwards while it travelled. Now each flock has a flight
+    model: it follows its sim position with lag, members hold a loose V / cluster formation aligned with the direction of travel, wander a
+    little, bank into turns, glide between wing beats. Vultures/crows over a carcass soar in WIDE slow circles (thermals). At night (and
+    sometimes by day) flocks settle and perch on the ground or in trees, then take off again.
+ 2) Divine Hand: a held person/beast could get stuck on the phone because the 3D input layer (capture phase) swallowed the pointer-up of a
+    drag (it only forwarded "hand" releases when the pointer had NOT moved past 8 px before the grab), and later taps carry a new pointer id,
+    which handUpEv ignored. Now: while holding, the next press carries (drag) and drops on release; a tap drops at the tapped spot; a big
+    Drop button (and Put back) is shown; Esc / right-click / middle-click drop; watchdogs drop safely on load, view changes, lost pointers.
+    Touch pickup needs a deliberate 750 ms hold (mouse 500 ms) or the Divine Hand power.
+ 3) Camera: one-finger drag pans with inertia, pinch zooms about the fingers, twist rotates, two-finger vertical drag tilts, double-tap
+    zooms in (kept), desktop WASD/arrows, wheel zoom, right/middle drag rotate+tilt, Shift+drag rotate. Home button = recenter on tribe. */
+var UI33={v:33,birds:new Map(),drawn:[],dropBtn:null,hold:null,carry:null,stat:{grabs:0,drops:0,tapDrops:0,btnDrops:0,keyDrops:0,forced:0},
+ in:{vx:0,vy:0,last:0,moved:false,id:null,sx:0,sy:0,inertia:false,keys:{},pinch:null,pts:new Map(),lastTap:0},err:0};
+function ui33Err(k,e){UI33.err++;if(UI33.err<6)console.warn('ui33 '+k,e&&e.stack||e)}
+const UI33_TOUCH_HOLD=750,UI33_MOUSE_HOLD=500;
+/* ---------------- birds ---------------- */
+function bird33Hash(i,j){const s=Math.sin(i*127.1+j*311.7)*43758.5453;return s-Math.floor(s)}
+function bird33Wrap(a){while(a>Math.PI)a-=6.2832;while(a<-Math.PI)a+=6.2832;return a}
+function bird33State(a,now){let s=UI33.birds.get(a.id);if(!s){s={id:a.id,x:a.x,y:a.y,h:bird33Hash(a.id,1)*6.2832,vh:0,vx:0,vy:0,t:now,seen:now,land:0,landT:now+20+bird33Hash(a.id,2)*60,lx:a.x,ly:a.y,ph:bird33Hash(a.id,3)*6.28,spd:0};UI33.birds.set(a.id,s)}return s}
+function bird33Night(){return typeof NIGHT==='number'&&NIGHT>.55}
+function bird33TreeNear(x,y){try{for(let r=0;r<4;r++)for(let k=0;k<8;k++){const an=k*.785+r,tx=Math.floor(x+Math.cos(an)*r),ty=Math.floor(y+Math.sin(an)*r),i=tIdx(tx,ty);if(i>=0&&MAP.T[i]===3)return[tx+.5,ty+.5]}}catch(e){}return null}
+function bird33Step(a,s,now){let dt=now-s.t;s.t=now;s.seen=now;if(!(dt>0))dt=0;dt=Math.min(dt,.25);
+ const dx=a.x-s.x,dy=a.y-s.y,d=Math.hypot(dx,dy);if(d>14){s.x=a.x;s.y=a.y}
+ // follow the sim flock with a soft lag (no jitter, smooth arcs)
+ const k=1-Math.exp(-dt*1.6),ox=s.x,oy=s.y;s.x+=(a.x-s.x)*k;s.y+=(a.y-s.y)*k;
+ const ivx=dt>0?(s.x-ox)/dt:0,ivy=dt>0?(s.y-oy)/dt:0;s.vx+=(ivx-s.vx)*(1-Math.exp(-dt*3));s.vy+=(ivy-s.vy)*(1-Math.exp(-dt*3));
+ const sp=Math.hypot(s.vx,s.vy);s.spd+=(sp-s.spd)*(1-Math.exp(-dt*2));
+ // heading: direction of travel when moving; slow lazy drift when hovering
+ let want=s.h;if(s.spd>.12)want=Math.atan2(s.vy,s.vx);else want=s.h+dt*.12*(bird33Hash(a.id,7)<.5?-1:1);
+ const turn=bird33Wrap(want-s.h),maxT=dt*(s.spd>.12?.9:.35);const ap=clamp(turn,-maxT,maxT);s.h+=ap;s.vh+=(  (dt>0?ap/dt:0)-s.vh)*(1-Math.exp(-dt*4));
+ // landing / perching
+ const night=bird33Night(),soar=a.st==='circle';
+ if(s.land===0&&!soar&&(night||now>s.landT)){s.land=1;s.lt=now;const t=bird33TreeNear(a.x,a.y);s.lx=t?t[0]:a.x;s.ly=t?t[1]:a.y;s.tree=!!t}
+ if(s.land===1&&now-s.lt>2.5)s.land=2;
+ if((s.land===1||s.land===2)&&!night&&(soar||now>s.landT+ (s.dayLen||25))&&!(s.land===1&&now-s.lt<2.5)){if(s.land!==3){s.land=3;s.lt=now}}
+ if(s.land===2&&night){}
+ if(s.land===3&&now-s.lt>2.2){s.land=0;s.landT=now+35+bird33Hash(a.id|0,Math.floor(now/10))*70;s.dayLen=18+bird33Hash(a.id,9)*30}
+ if((s.land===1||s.land===2)&&Math.hypot(a.x-s.lx,a.y-s.ly)>10&&!night){s.land=3;s.lt=now}// flock wandered off: take off again
+ return s}
+function bird33Alt(a,s,now,i){const base=Math.max(1.1,(a.z||40)/34.2);
+ if(s.land===2)return s.tree?.55:0;
+ if(s.land===1){const u=clamp((now-s.lt)/2.5,0,1);return (s.tree?.55:0)+(base-(s.tree?.55:0))*(1-u*u*(3-2*u))}
+ if(s.land===3){const u=clamp((now-s.lt)/2.2,0,1);return (s.tree?.55:0)+(base-(s.tree?.55:0))*(u*u*(3-2*u))}
+ return base+Math.sin(now*.7+i*1.3+s.ph)*.08}
+function bird33Put(r,S0,M,now){const a=r.a,s0=r30AnSt(r),st=r.st||a.st,d=SP[r.sp]||{},u=1/3;
+ const flying=(a.z||0)>4||st==='fly'||st==='circle'||st==='migrate'||r.flock&&(a.z||0)>1;
+ if(!r.flock||!flying&&st!=='rest'){ // single birds / grounded: unchanged-style placement, no orbit
+  const gy=r3Hg(r.x,r.y);r30AnOne(M,r.x,flying?gy+Math.max(1.1,(a.z||40)/34.2):gy,r.y,s0.h,u,flying?(now*2.2+s0.ph)%1:s0.ph,flying?1:.3,flying?4:0,0,null);return}
+ const s0b=UI33.birds.get(a.id),dt33=s0b?Math.min(1,Math.max(0,now-s0b.t)):.25; const s=bird33Step(a,UI33.birds.get(a.id)||bird33State(a,now),now);
+ const n=Math.min(7,Math.max(1,a.n||1)),soar=st==='circle'&&s.land===0,ins=!!d.ins;
+ const ch=Math.cos(s.h),sn=Math.sin(s.h),bank=clamp(-s.vh*.6,-.6,.6);
+ for(let i=0;i<n;i++){let x,y,h,alt;
+  if(s.land===2||s.land===1||s.land===3){ // perched: spread on the ground / in the tree, small hops
+   const an=i*2.4+s.ph*6,rr=i?.35+bird33Hash(i,a.id|0)*.9:0;x=s.lx+Math.cos(an)*rr;y=s.ly+Math.sin(an)*rr;h=an+s.ph;alt=bird33Alt(a,s,now,i);
+   if(s.land===1){const u=clamp((now-s.lt)/2.5,0,1);x=x*u+(s.x+Math.cos(an)*rr*1.6)*(1-u);y=y*u+(s.y+Math.sin(an)*rr*1.6)*(1-u);h=s.h}
+   if(s.land===3){const u=clamp((now-s.lt)/2.2,0,1);x=x*(1-u)+(s.x+Math.cos(an)*rr*1.6)*u;y=y*(1-u)+(s.y+Math.sin(an)*rr*1.6)*u;h=s.h}
+  }else if(soar){ // wide, slow thermal circles (radius 3-5 tiles, ~0.16 rad/s)
+   const R=3+bird33Hash(i,a.id|0)*2,an=now*.16*(s.ph<.5?-1:1)+i*6.283/n+s.ph*6;x=s.x+Math.cos(an)*R;y=s.y+Math.sin(an)*R;h=an+(s.ph<.5?-Math.PI/2:Math.PI/2);alt=bird33Alt(a,s,now,i)+Math.sin(now*.3+i)*.15;
+  }else{ // loose formation aligned with travel: leader in front, others trail in a V / cluster
+   let bx=0,by=0;if(i){const row=Math.ceil(i/2),side=i%2?1:-1;bx=-row*(ins?.25:.55);by=side*row*(ins?.25:.38)+(bird33Hash(i,a.id|0)-.5)*.3}
+   bx+=Math.sin(now*.5+i*1.7+s.ph*6)*(ins?.25:.12);by+=Math.sin(now*.37+i*2.3+s.ph*3)*(ins?.3:.18);
+   x=s.x+ch*bx-sn*by;y=s.y+sn*bx+ch*by;h=s.h+Math.sin(now*.2+s.ph*5)*.4*clamp(1-s.spd/.3,0,1);alt=bird33Alt(a,s,now,i)-(i?i*.015:0)}
+  s.dh=s.dh||{};const wasG=(s.land===2||s.land===1||s.land===3||soar),pg=s.dh['g'+i];s.dh['g'+i]=wasG;
+  if(s.dh[i]==null||wasG||pg||!(dt33>0))s.dh[i]=h;else{const d33=bird33Wrap(h-s.dh[i]),m33=dt33*1.1;s.dh[i]+=clamp(d33,-m33,m33)}h=s.dh[i]; // v33c: ease the drawn heading after takeoff / leaving a thermal so it never snaps
+  const gy=r3Hg(x,y),perched=s.land===2,flap=perched?0:soar?.25:(Math.sin(now*.45+s.ph*6)>-.2?1:.15);
+  r30AnOne(M,x,gy+alt,y,h,u,perched?s.ph:(now*(soar?1.2:2.3)+i*.21+s.ph)%1,perched?.2:flap,perched?0:4,perched?0:bank*.0,null);
+  if(UI33.drawn.length<400)UI33.drawn.push({id:a.id,i,x,y,h,alt,land:s.land,soar,t:now,sp:a.sp})}}
+if(typeof r30AnPut==='function'){const _p33=r30AnPut;r30AnPut=function(r,S0,M,now){if(S0&&S0.fam==='bird'&&r.a&&r.flock){try{return bird33Put(r,S0,M,now)}catch(e){ui33Err('bird',e)}}return _p33.apply(this,arguments)}}
+// Classic 2D: flocks drawn as a loose formation flying along their heading instead of spinning circles
+function bird33Draw2D(a,c,big,ins){const d=SP[a.sp],[sx,sy]=P(a.x,a.y,0),z=a.z||40,n=Math.min(a.n||1,ins?18:14);
+ if(ins){ctx.fillStyle=c;for(let k=0;k<n;k++){const q=T*1.3+k*2.4+a.id;disc(sx+Math.sin(q)*5+Math.sin(k*3.1)*6,sy-6-Math.abs(Math.cos(q*.7))*5+Math.cos(k*1.7)*3,ART==='real'?.7:1,c)}return}
+ let s=UI33.birds.get('2d'+a.id);if(!s){s={x:a.x,y:a.y,h:0,t:T,vx:0,vy:0};UI33.birds.set('2d'+a.id,s)}const dt=clamp(T-s.t,0,.25);s.t=T;
+ const ox=s.x,oy=s.y;s.x+=(a.x-s.x)*(1-Math.exp(-dt*2));s.y+=(a.y-s.y)*(1-Math.exp(-dt*2));if(Math.hypot(a.x-s.x,a.y-s.y)>14){s.x=a.x;s.y=a.y}
+ if(dt>0){s.vx+=(  (s.x-ox)/dt-s.vx)*.2;s.vy+=((s.y-oy)/dt-s.vy)*.2}if(Math.hypot(s.vx,s.vy)>.1){let w=Math.atan2((s.vx+s.vy)*TH/2,(s.vx-s.vy)*TW/2);let df=bird33Wrap(w-s.h);s.h+=clamp(df,-dt*2,dt*2)}
+ const[cx,cy]=P(s.x,s.y,0),fx=Math.cos(s.h),fy=Math.sin(s.h),night=bird33Night();
+ ctx.fillStyle='rgba(0,0,0,.12)';for(let k=0;k<Math.min(n,6);k++){ctx.beginPath();ctx.ellipse(cx+Math.sin(a.id*7+k*2.3)*8,cy+Math.cos(a.id+k)*3,1.5,.8,0,0,6.3);ctx.fill()}
+ for(let k=0;k<n;k++){let bx,by;
+  if(a.st==='circle'){const an=T*.25+k*6.283/n+a.id,R=16+k%3*5;bx=Math.cos(an)*R;by=Math.sin(an)*R*.45}
+  else if(night){bx=Math.sin(a.id*7+k*2.3)*9;by=z-2+Math.cos(a.id+k)*2}
+  else{const row=Math.ceil(k/2),side=k%2?1:-1;const back=k?row*5:0,lat=k?side*row*3.5:0;bx=-fx*back-fy*lat+Math.sin(T*.6+k*1.7+a.id)*1.5;by=-fy*back+fx*lat*.5+Math.cos(T*.5+k*2.1)*1}
+  drawBird(cx+bx,cy-z+by,big?1.8:1.1,c,night?0:T*(big?5:12)+k*1.3)}}
+if(typeof drawFlock==='function'){const _df33=drawFlock;drawFlock=function(a){if(typeof R30!=='undefined'&&R30.cap)return _df33.apply(this,arguments);try{const d=SP[a.sp];let c;
+  if(d&&d.c27)c=ART==='real'?d.c27[0]:d.c27[1]||d.c27[0];else c=a.sp==='parrot'?(ART==='real'?'#b0402a':'#ff3a4a'):a.sp==='song'?(ART==='real'?'#5a4a3a':'#ffcf3a'):a.sp==='duck'?(ART==='real'?'#3e5a3a':'#2fae6a'):a.sp==='crow'?'#1a1a22':ART==='real'?'#3a2e26':'#5a3a2a';
+  bird33Draw2D(a,c,a.sp==='vulture'||a.sp==='eagle'||(d&&d.big27),!!(d&&d.ins))}catch(e){ui33Err('2d',e);return _df33.apply(this,arguments)}}}
+/* ---------------- Divine Hand: pickup & drop ---------------- */
+function hand33Held(){return typeof HELD!=='undefined'&&!!HELD}
+function hand33Drop(x,y,why){const H=typeof HELD!=='undefined'?HELD:null;if(!H||H.drop)return false;
+ if(x!=null){H.x=clamp(x,.5,N-.5);H.y=clamp(y,.5,N-.5)}
+ H.drop=true;H.vz=0;H.spd=0;H.vx=0;H.vy=0;UI33.stat.drops++;if(why==='tap')UI33.stat.tapDrops++;if(why==='btn')UI33.stat.btnDrops++;if(why==='key')UI33.stat.keyDrops++;
+ UI33.carry=null;return true}
+function hand33PutBack(){const H=HELD;if(!H)return;hand33Drop(H.from[0],H.from[1],'btn')}
+function hand33UI(){let el=document.getElementById('hand33bar');if(el)return el;const w=document.getElementById('worldWrap')||document.body;
+ const st=document.createElement('style');st.textContent='#hand33bar{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(128px + env(safe-area-inset-bottom,0px));display:none;gap:8px;z-index:40;align-items:center;padding:6px;border-radius:14px;background:rgba(5,9,18,.84);border:1px solid rgba(70,224,255,.45);box-shadow:0 0 18px rgba(70,224,255,.18)}'+
+ '#hand33bar.on{display:flex}#hand33bar button{min-width:96px;min-height:48px;height:48px;padding:0 14px;border-radius:11px;font:700 15px system-ui,sans-serif;color:#e4f6ff;background:rgba(20,60,84,.85);border:1px solid rgba(70,224,255,.55);touch-action:manipulation}'+
+ '#hand33bar #hand33drop{background:linear-gradient(180deg,#1f8fb0,#14607c);border-color:#7ff0ff;font-size:17px}#hand33bar .tip{display:none}'+
+ '@media (max-height:520px){#hand33bar{bottom:70px}}';document.head.appendChild(st);
+ el=document.createElement('div');el.id='hand33bar';el.setAttribute('role','group');el.setAttribute('aria-label','Holding someone');
+ el.innerHTML='<button id="hand33drop" aria-label="Drop">✋ Drop</button><button id="hand33back" aria-label="Put back where they were">↩ Put back</button>';w.appendChild(el);
+ const stop=e=>{e.stopPropagation()};for(const ev of['pointerdown','pointerup','touchstart','mousedown'])el.addEventListener(ev,stop);
+ el.querySelector('#hand33drop').addEventListener('click',e=>{e.preventDefault();hand33Drop(null,null,'btn')});
+ el.querySelector('#hand33back').addEventListener('click',e=>{e.preventDefault();hand33PutBack()});
+ for(const ev of['pointerdown','pointerup','click'])el.addEventListener(ev,stop);return el}
+function hand33Sync(){const el=hand33UI();const on=hand33Held()&&!HELD.drop;el.classList.toggle('on',on);if(on){const nm=HELD.c?HELD.c.n:'it';const b=el.querySelector('#hand33drop');const t='✋ Drop';el.title=HELD.c?'Holding '+nm:'';if(b.textContent!==t)b.textContent=t}}
+// deliberate long-press on touch; the grab power still grabs at once
+if(typeof handDown==='function'){const _hd33=handDown;handDown=function(e,x,y){const had=HPRESS;const r=_hd33.apply(this,arguments);
+  if(HPRESS&&HPRESS!==had){HPRESS.hold=e.pointerType==='mouse'?UI33_MOUSE_HOLD:UI33_TOUCH_HOLD;HPRESS.touch=e.pointerType!=='mouse'}return r}}
+if(typeof handFrame==='function'){const _hf33=handFrame;handFrame=function(dt){
+  if(HPRESS&&!HELD&&HPRESS.hold&&performance.now()-HPRESS.t<HPRESS.hold){ /* wait for the deliberate hold */ const P0=HPRESS;HPRESS=null;try{_hf33(dt)}finally{if(!HELD&&HPRESS===null)HPRESS=P0}hand33Watch(dt);hand33Sync();return}
+  _hf33(dt);hand33Watch(dt);hand33Sync()}}
+let UI33_lostT=0;
+function hand33Watch(dt){try{
+ // orphaned "held" flags (e.g. after a load) — never leave a person frozen
+ if(!HELD){if(typeof PPL!=='undefined')for(const p of PPL)if(p.held){p.held=false;UI33.stat.forced++}if(typeof ECO!=='undefined'&&ECO&&ECO.A)for(const a of ECO.A)if(a.held&&!a.dead){a.held=0}}
+ else{const H=HELD;
+  if(H.drop&&H.z<=0.001&&H.t>0){}
+  if(H.drop){H.dropT=(H.dropT||0)+dt;if(H.dropT>4){H.z=0;try{handLand()}catch(e){handRelease(true)}UI33.stat.forced++}}
+  // pointer vanished without an up event (browser gesture, app switch): keep holding, but the Drop button / tap still work
+ }
+ if(VIEW!=='local'&&HELD){hand33Drop(null,null,'view')}
+}catch(e){ui33Err('watch',e)}}
+function hand33Reset(){try{if(HELD){handRelease(true);UI33.stat.forced++}HPRESS=null;UI33.carry=null;if(typeof PPL!=='undefined')for(const p of PPL)if(p.held)p.held=false}catch(e){ui33Err('reset',e)}}
+for(const fn of['startGame','loadGame','loadSave']){try{if(fn==='loadSave')continue;const f=eval(fn);if(typeof f==='function'){const w=function(){hand33Reset();return f.apply(this,arguments)};eval(fn+'=w')}}catch(e){}}
+// capture-phase pointer handling while holding: runs before the 3D and 2D handlers
+(function(){const cv=document.querySelector('#worldWrap canvas')||document.querySelector('canvas');if(!cv)return;
+ const pos=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+ const onCanvas=e=>e.target===cv;
+ window.addEventListener('pointerdown',e=>{UI33.in.pts.set(e.pointerId,{x:e.clientX,y:e.clientY,t:performance.now(),type:e.pointerType,b:e.button});
+  if(!hand33Held()||!onCanvas(e))return;
+  if(e.pointerType==='mouse'&&(e.button===2||e.button===1)){hand33Drop(null,null,'key');e.stopImmediatePropagation();e.preventDefault();return}
+  const[x,y]=pos(e);UI33.carry={pid:e.pointerId,sx:x,sy:y,x,y,moved:false,t:performance.now()};e.stopImmediatePropagation();e.preventDefault()},true);
+ window.addEventListener('pointermove',e=>{const q=UI33.in.pts.get(e.pointerId);if(q){q.x=e.clientX;q.y=e.clientY}
+  try{if(typeof HPRESS!=='undefined'&&HPRESS&&HPRESS.pid===e.pointerId){const r=cv.getBoundingClientRect();if(Math.hypot(e.clientX-r.left-HPRESS.x,e.clientY-r.top-HPRESS.y)>8)HPRESS=null}}catch(_){}
+  const C=UI33.carry;if(!C||C.pid!==e.pointerId)return;if(!hand33Held()){UI33.carry=null;return}
+  const[x,y]=pos(e);C.x=x;C.y=y;if(Math.hypot(x-C.sx,y-C.sy)>8)C.moved=true;
+  if(C.moved&&!HELD.drop){const H=HELD;const now=performance.now(),dt=Math.max(1,now-(H.lt||now-16))/1000;H.vx=H.vx*.6+(x-H.sx)/dt*.4;H.vy=H.vy*.6+(y-H.sy)/dt*.4;H.lt=now;H.sx=x;H.sy=y}
+  e.stopImmediatePropagation()},true);
+ const up=(e,cancel)=>{try{if(typeof HPRESS!=='undefined'&&HPRESS&&HPRESS.pid===e.pointerId)HPRESS=null}catch(_){}UI33.in.pts.delete(e.pointerId);const C=UI33.carry;if(!C||C.pid!==e.pointerId)return;UI33.carry=null;
+  if(!hand33Held())return;const[x,y]=pos(e);
+  if(HELD.drop)return;
+  if(cancel){return}
+  if(C.moved){ // carried by dragging: release drops where it is
+   HELD.sx=x;HELD.sy=y;hand33Drop(null,null,'drag')}
+  else{const g=s2t(x,y);hand33Drop(g[0],g[1],'tap')}
+  };
+ const up0=(e,cancel)=>{const C=UI33.carry;if(!(C&&C.pid===e.pointerId)&&hand33Held()&&!HELD.drop&&HELD.pid===e.pointerId&&e.target===cv){
+   // the finger that did the long-press lift: releasing it drops (works even if the drag moved)
+   UI33.in.pts.delete(e.pointerId);hand33Drop(null,null,'release');UI33.grabPid=null;return} /* v33b: let the release reach the 3D/2D handlers so they clear their pointer maps */
+  up(e,cancel)};
+ window.addEventListener('pointerup',e=>up0(e,false),true);window.addEventListener('pointercancel',e=>up0(e,true),true);
+ window.addEventListener('keydown',e=>{if(e.key==='Escape'&&hand33Held()){hand33Drop(null,null,'key');e.preventDefault();e.stopImmediatePropagation()}},true);
+ cv.addEventListener('contextmenu',e=>{if(hand33Held()){hand33Drop(null,null,'key');e.preventDefault()}},true);
+})();
+/* ---------------- camera ---------------- */
+(function(){const cv=document.querySelector('#worldWrap canvas')||document.querySelector('canvas');if(!cv)return;
+ const I=UI33.in;const is3=()=>typeof R3D!=='undefined'&&R3D.on;
+ const local=()=>typeof VIEW!=='undefined'&&VIEW==='local'&&S&&MAP;
+ function pan(dx,dy){if(is3())r3dPan(dx,dy);else{cam.x-=dx/cam.z;cam.y-=dy/cam.z;clampCam()}}
+ // track one-finger pans for inertia (passive observers; never block)
+ window.addEventListener('pointerdown',e=>{if(e.target!==cv)return;I.n=(I.n||0)+1;if(I.n===1){I.id=e.pointerId;I.lx=e.clientX;I.ly=e.clientY;I.sx=e.clientX;I.sy=e.clientY;I.vx=0;I.vy=0;I.smp=[[performance.now(),e.clientX,e.clientY]];I.last=performance.now();I.moved=false;I.inertia=false;I.multi=false}else I.multi=true},true);
+ window.addEventListener('pointermove',e=>{if(e.pointerId!==I.id||I.n!==1)return;const now=performance.now(),dt=Math.max(1,now-I.last)/1000;const dx=e.clientX-I.lx,dy=e.clientY-I.ly;
+  if(Math.hypot(e.clientX-I.sx,e.clientY-I.sy)>8)I.moved=true;I.smp=(I.smp||[]).concat([[now,e.clientX,e.clientY]]);while(I.smp.length>2&&now-I.smp[0][0]>260)I.smp.shift();I.lx=e.clientX;I.ly=e.clientY;I.last=now},true);
+ const end=e=>{if(!I.n)return;I.n=Math.max(0,I.n-1);if(e.pointerId===I.id){const nowU=performance.now(),fresh=nowU-I.last<750;{const S0=(I.smp||[]).filter(q=>nowU-q[0]<1800);if(S0.length>=2){const a0=S0[0],a1=S0[S0.length-1],dts=(a1[0]-a0[0])/1000;if(dts>.008){I.vx=(a1[1]-a0[1])/dts;I.vy=(a1[2]-a0[2])/dts}}}const sp0=Math.hypot(I.vx,I.vy);if(sp0>2600){I.vx*=2600/sp0;I.vy*=2600/sp0}if(I.moved&&!I.multi&&fresh&&!hand33Held()&&local()&&Math.hypot(I.vx,I.vy)>120){I.inertia=true}I.id=null}};
+ window.addEventListener('pointerup',end,true);window.addEventListener('pointercancel',e=>{end(e);I.inertia=false},true);
+ // two-finger tilt/rotate: in 3D the existing handler twists to rotate and drags vertically to tilt; add pinch-centre pan in 3D for looking around
+ let last=performance.now();
+ function camFrame(){const now=performance.now(),dt=Math.min(.1,(now-last)/1000||.016);last=now;
+  try{if(I.inertia){if(I.n>0||!local()||hand33Held()){I.inertia=false}else{pan(I.vx*dt,I.vy*dt);const k=Math.pow(.04,dt);I.vx*=k;I.vy*=k;if(Math.hypot(I.vx,I.vy)<25)I.inertia=false}}
+   const K=I.keys;let kx=0,ky=0;if(K.l)kx-=1;if(K.r)kx+=1;if(K.u)ky-=1;if(K.d)ky+=1;
+   if((kx||ky)&&local()&&!hand33Held()){const sp=Math.min(CW,CH)*.9*dt;pan(-kx*sp,-ky*sp)}
+   if(is3()){const F=R3D.fly;if(F)UI33.flyT=[F.gx,F.gy];else if(UI33.flyT){const T0=UI33.flyT;UI33.flyT=null;
+     // a tilted camera lands a scripted flight (home / rival button) short of its target: finish exactly on it
+     if(VIEW==='local'&&Math.abs(R3D.tiltOff)>.5){const dd=Math.hypot(wdx(T0[0],R3D.fx),T0[1]-R3D.fy);if(dd>0.05&&dd<30){R3D.tfx=T0[0];R3D.tfy=T0[1]}}}}
+   if(is3()&&VIEW==='local'){R3D.talt=clamp(R3D.talt,0,.995)}
+  }catch(e){ui33Err('cam',e)}
+  requestAnimationFrame(camFrame)}
+ requestAnimationFrame(camFrame);
+ // recenter buttons: always come back down to the local village view (after zooming out to the planet the zoom target can stay high)
+ for(const id of['bHome']){const b=document.getElementById(id);if(!b)continue;b.addEventListener('click',()=>{if(!is3())return;setTimeout(()=>{try{if(VIEW!=='local'&&!R3D.fly){const h=id==='bHome'?S.home:null;if(h)r3dFlyTo(h.gx,h.gy,.13)}if(R3D.talt>.3)R3D.talt=.13;if(R3D.fly&&R3D.fly.alt>.3)R3D.fly.alt=.13}catch(e){ui33Err('home',e)}},0)})}
+ window.addEventListener('keydown',e=>{const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable))return;if(e.ctrlKey||e.metaKey||e.altKey)return;
+  const k=e.key;if(k==='a'||k==='A'||k==='ArrowLeft')I.keys.l=1;else if(k==='d'||k==='D'||k==='ArrowRight')I.keys.r=1;else if(k==='w'||k==='W'||k==='ArrowUp')I.keys.u=1;else if(k==='s'||k==='S'||k==='ArrowDown')I.keys.d=1;else return;
+  if(k.startsWith('Arrow'))e.preventDefault()});
+ window.addEventListener('keyup',e=>{const k=e.key;if(k==='a'||k==='A'||k==='ArrowLeft')I.keys.l=0;else if(k==='d'||k==='D'||k==='ArrowRight')I.keys.r=0;else if(k==='w'||k==='W'||k==='ArrowUp')I.keys.u=0;else if(k==='s'||k==='S'||k==='ArrowDown')I.keys.d=0});
+ window.addEventListener('blur',()=>{I.keys={}});
+ // Shift + left drag rotates/tilts on desktop (right/middle drag already rotate in 3D)
+ let sh=null;cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.shiftKey&&e.button===0&&is3()){sh={x:e.clientX,y:e.clientY};e.stopImmediatePropagation()}},true);
+ window.addEventListener('pointermove',e=>{if(!sh)return;r3dOrbit(e.clientX-sh.x,e.clientY-sh.y);sh.x=e.clientX;sh.y=e.clientY;e.stopImmediatePropagation()},true);
+ window.addEventListener('pointerup',e=>{if(sh){sh=null;e.stopImmediatePropagation()}},true);
+})();
+/* ---------------- toasts: keep clear of the right camera dock on phones ---------------- */
+(function(){const st=document.createElement('style');st.textContent='@media (max-width:699px),(max-height:520px){#toast{left:8px!important;right:66px!important;width:auto!important;max-width:none!important;transform:none!important;align-items:center}#toast .toast{max-width:100%;box-sizing:border-box}#banners{right:66px!important}}';document.head.appendChild(st)})();
+window.__ui33={UI33,drop:hand33Drop,held:()=>typeof HELD!=='undefined'?HELD:null,press:()=>typeof HPRESS!=='undefined'?HPRESS:null};
 
 loadLegacy();showStart();requestAnimationFrame(frame);
 window.__tg={get S(){return S},get D(){return D},get PPL(){return PPL},get RAID(){return RAID},get cam(){return cam},get MAP(){return MAP},get OCC(){return OCC},get FX(){return FX},get legacy(){return legacy},get armed(){return armed},get placing(){return placing},tick,worldUpdate,derive,cast,armPower,advance,canAdvance,civAction,catchUp,startGame,newState,spawnEvent,openEvent,chooseEvent,spawnRaid,resolveRaid,EVD,CIV,MOR,BLD,bList,bCost,bCount,canBuild,findSpot,placeBuilding,upgradeB,demolishB,selectB,startPlacing,confirmPlace,onTap,s2t,t2s,centerOn,zoomAt,bCenter,bAt,classify,newQuest,checkQuest,save,loadSave,setOff:v=>{off=v},draw,resize};
