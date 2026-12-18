@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="tg-version" content="v34-camera-stable">
+<meta name="tg-version" content="v35-aoe3-style">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0e2a">
@@ -220,7 +220,7 @@ body[data-art=toon] .kn{border:2px solid #1d1240}
       <div class="card"><h4>🌍 World</h4><div id="worldTxt"></div></div>
       <div class="card"><h4>Realm</h4><div id="realmTxt"></div></div>
       <div class="card"><h4>Journal</h4><div id="logList"></div></div>
-      <div class="card"><h4>🤖 AI voices (optional)</h4><div class="llmn">Off by default. When on, a real AI model writes some citizen dialogue, prayers, scripture and religion names through an OpenAI-compatible API. Your key is stored <b>only in this browser</b> (localStorage) and sent only to the endpoint you enter. Calls cost money on your provider account; the daily cap limits them. Everything falls back to the offline generator.</div><label class="llmr"><input type="checkbox" id="llmOn"> Use AI voices</label><input id="llmUrl" class="llmi" placeholder="Endpoint, e.g. https://api.openai.com/v1" autocomplete="off"><input id="llmModel" class="llmi" placeholder="Model, e.g. gpt-4o-mini" autocomplete="off"><input id="llmKey" class="llmi" type="password" placeholder="API key (stored on this device only)" autocomplete="off"><label class="llmr">Daily call cap <input id="llmCap" type="number" min="0" max="1000" value="40" style="width:70px"></label><button class="btn gray" id="llmClr" style="min-height:36px;padding:6px">Forget key</button><div id="llmStat" class="llmn"></div></div><div class="card"><h4>🎨 Art style</h4><div id="artOpts2" class="opts2 artopts"></div></div><button class="btn gray" id="newBtn">🌍 New World…</button>
+      <div class="card"><h4>🤖 AI voices (optional)</h4><div class="llmn">Off by default. When on, a real AI model writes some citizen dialogue, prayers, scripture and religion names through an OpenAI-compatible API. Your key is stored <b>only in this browser</b> (localStorage) and sent only to the endpoint you enter. Calls cost money on your provider account; the daily cap limits them. Everything falls back to the offline generator.</div><label class="llmr"><input type="checkbox" id="llmOn"> Use AI voices</label><input id="llmUrl" class="llmi" placeholder="Endpoint, e.g. https://api.openai.com/v1" autocomplete="off"><input id="llmModel" class="llmi" placeholder="Model, e.g. gpt-4o-mini" autocomplete="off"><input id="llmKey" class="llmi" type="password" placeholder="API key (stored on this device only)" autocomplete="off"><label class="llmr">Daily call cap <input id="llmCap" type="number" min="0" max="1000" value="40" style="width:70px"></label><button class="btn gray" id="llmClr" style="min-height:36px;padding:6px">Forget key</button><div id="llmStat" class="llmn"></div></div><div class="card"><h4>🎛️ Graphics quality</h4><div id="artOpts2" class="opts2 artopts"></div></div><button class="btn gray" id="newBtn">🌍 New World…</button>
     </div>
     <div class="pane" id="pane3"><div id="faithList"></div></div>
     <div class="pane" id="pane4"><div id="ecoPane"></div></div>
@@ -232,7 +232,7 @@ body[data-art=toon] .kn{border:2px solid #1d1240}
   <h3>1 · Name your people</h3>
   <div id="nameRow"><input id="nameIn" maxlength="16" autocomplete="off"><button id="dice">🎲</button></div>
   <h3>2 · Their nature</h3><div class="lvnote">🌄 Your people begin as a small band of Stone Age wanderers with no fire and no tools. You don't choose their path or their morals: their own personalities and their history will make them inventors, warriors, a people of faith or of trade, gentle or ruthless. You can only influence them.</div><div id="civOpts" class="hidden"></div><div id="morOpts" class="opts2 hidden"></div>
-  <h3>3 · Art style</h3><div id="artOpts" class="opts2 artopts"></div><h3>4 · World seed <small style="opacity:.6;font-weight:400">(optional)</small></h3><div id="seedRow"><input id="seedIn" maxlength="24" autocomplete="off" placeholder="Random new world"><button id="seedDice" aria-label="Random seed">🎲</button></div><button class="btn gold" id="beginBtn" style="margin-top:16px">✨ Begin Creation</button>
+  <h3>3 · Graphics quality</h3><div id="artOpts" class="opts2 artopts"></div><h3>4 · World seed <small style="opacity:.6;font-weight:400">(optional)</small></h3><div id="seedRow"><input id="seedIn" maxlength="24" autocomplete="off" placeholder="Random new world"><button id="seedDice" aria-label="Random seed">🎲</button></div><button class="btn gold" id="beginBtn" style="margin-top:16px">✨ Begin Creation</button>
   <button class="btn gray" id="contBtn" style="margin-top:8px">▶ Continue your world</button>
 </div></div>
 <div id="cit" class="overlay sheet hidden"><div class="sheetbox" id="citBox"></div></div>
@@ -1057,7 +1057,7 @@ function onTap(sx,sy){
 
 /* ============ art styles: realistic & cartoon ============ */
 const ART_KEY='tinygods.art';
-let ART=safeLS.get(ART_KEY)==='real'?'real':'toon';
+let ART='real';
 let pc=ctx,PRIM=true;
 const OUT='#22152e';
 const DUMC=document.createElement('canvas');DUMC.width=DUMC.height=1;const DUM=DUMC.getContext('2d');
@@ -6569,7 +6569,7 @@ let TBUIT=0;function tbUI(){const host=$('rvTxt');if(!host||!S.tribes)return;let
 {const _r=rzResolve;rzResolve=function(mode,auto){const tb=S.raid&&S.raid.tb?tbById(S.raid.tb):null;if(tb&&tb.rz)return tbOnly(tb,()=>_r(mode,auto));return _r(mode,auto)}}
 {const _l=rzLaunch;rzLaunch=function(att,lead,u){const r=_l(att,lead,u);if(S.raid&&S.rc&&S.rc.tb)S.raid.tb=S.rc.tb;return r}}
 
-/* ===== v34-camera-stable: realistic human movement =====
+/* ===== v35-aoe3-style: realistic human movement =====
  Locomotion model (all lengths scale with each person's own v15 height H):
   - Segment lengths: Winter (2009) anthropometric fractions of H (thigh .245, shank .246, ankle .039, foot .152,
     hip→shoulder .288, upper arm .186, forearm .146, shoulder width .259, hip width .191).
@@ -16371,7 +16371,7 @@ function r3sHeights(){const n=N,F=ensureFields(),ht=new Float32Array(n*n),el=[];
  let fy=1e9;for(let k=0;k<n;k++)for(const i of[k,(n-1)*n+k,k*n,k*n+n-1])fy=Math.min(fy,ws[i]>-1e8?ws[i]:ht[i]);R3S.farY=fy-.08;return{ht,ws}}
 function r3sTileCol(i,o){const b=MAP.B[i],t=MAP.T[i],F=FLD,bc=BCOL.real,E=ECO;let c=b===B_OCEAN||b===B_LAKE||b===B_RIVER||t===1?'#6a6048':(bc[b]?bc[b][MAP.H[i]>.5?1:0]:'#6a8a3e');if(t===1){c=b===B_OCEAN&&F&&F.fd&&F.fd[i]>.5?'#3a4a44':'#8a7a58'}
  let col=r3c(c).clone();if(t===2)col.lerp(r3c('#7a7468'),.7);const R=MAP.R[i];if(R===3)col.lerp(r3c('#a8664a'),.5);if(R===4)col.lerp(r3c('#4a3a22'),.35);
- if(E&&t!==1){const gr=E.GR?E.GR[i]:1;if(gr<.35)col.lerp(r3c('#8a7a58'),(.35-gr)*1.2);if(E.BU&&E.BU[i]>0)col.lerp(r3c('#24201c'),clamp(E.BU[i],0,.8));if(E.SNW&&E.SNW[i]>.05)col.lerp(r3c('#eef2f4'),clamp(E.SNW[i]*1.2,0,1))}
+ if(E&&t!==1){const gr=E.GR?E.GR[i]:1;if(gr<.35)col.lerp(r3c('#7a6a4a'),(.35-gr)*.75);if(E.BU&&E.BU[i]>0)col.lerp(r3c('#24201c'),clamp(E.BU[i],0,.8));if(E.SNW&&E.SNW[i]>.05)col.lerp(r3c('#eef2f4'),clamp(E.SNW[i]*1.2,0,1))}
  if(F&&F.fs&&F.fs[i]>0)col.lerp(r3c('#eef2f4'),clamp(F.fs[i],0,1)*.9);if(typeof TRAIL!=='undefined'&&TRAIL[i]>.5)col.lerp(r3c('#7a6448'),clamp((TRAIL[i]-.5)/6,0,.7));
  if(typeof OCC!=='undefined'&&OCC[i]&&t!==1)col.lerp(r3c('#7a6a4e'),.25);o.copy(col);return o}
 function r3sTerrain(){const T=THREE,n=N,R=R3D.q==='low'?1:2,G=n*R+1;R3S.R=R;R3S.G=G;const{ht,ws}=r3sHeights();R3S.ht=ht;R3S.ws=ws;
@@ -16507,7 +16507,7 @@ const R3D={ok:null,on:false,pref:(()=>{try{return localStorage.getItem('tg_r3d')
 const R3_RT=PL_TX/(2*Math.PI),R3_LN=Math.log(8*R3_RT/9),R3_X0=Math.log(9000/9)/R3_LN,R3_X1=Math.log(50000/9)/R3_LN,R3_XV=(R3_X0+R3_X1)/2;
 function r3dGlobeAlt(){const asp=CW/Math.max(1,CH),hf=2*Math.atan(Math.tan(21*Math.PI/180)*Math.min(1,asp)),d=1/Math.sin(.42*hf);return clamp(Math.log((d-1)*R3_RT/9)/R3_LN,.8,.99)}
 const r3dA=a=>9*Math.exp(a*R3_LN);
-const r3dTilt=a=>clamp(15+66*clamp((a-.06)/.42,0,1)*clamp((a-.06)/.42,0,1)*(3-2*clamp((a-.06)/.42,0,1))+R3D.tiltOff,12,86);
+let r3dTilt=a=>clamp(15+66*clamp((a-.06)/.42,0,1)*clamp((a-.06)/.42,0,1)*(3-2*clamp((a-.06)/.42,0,1))+R3D.tiltOff,12,86);
 const P_ISO=P;
 function r3dWanted(){return ART==='real'&&R3D.pref!=='2d'}
 function r3dOn(){return R3D.ok!==false&&r3dWanted()&&!!S&&!!MAP&&VIEW!=='meet'&&typeof THREE!=='undefined'}
@@ -16518,8 +16518,8 @@ function r3dInit(){if(R3D.init)return R3D.ok;R3D.init=true;try{
  {const pc=document.createElement('canvas');let g2=null;try{g2=pc.getContext('webgl2')}catch(_){}if(!g2)throw new Error('WebGL2 unavailable');const lx=g2.getExtension('WEBGL_lose_context');if(lx)lx.loseContext()}
  const T=THREE;R3D.q=r3dQ();const rd=new T.WebGLRenderer({canvas:c,antialias:R3D.q!=='low',powerPreference:'high-performance',alpha:false,stencil:false});if(!rd.capabilities.isWebGL2)throw new Error('WebGL2 unavailable');
  R3D.renderer=rd;rd.info.autoReset=false;rd.toneMapping=T.ACESFilmicToneMapping;rd.toneMappingExposure=1;rd.outputColorSpace=T.SRGBColorSpace;rd.shadowMap.enabled=true;rd.shadowMap.type=T.PCFShadowMap;
- c.addEventListener('webglcontextlost',e=>{e.preventDefault();R3D.ok=false;try{toast('⚠️ 3D graphics stopped. Using Classic 2D.')}catch(_){}});
- r3pBuild();r3sBuild();r3dComposer();r3dInput();R3D.ok=true}catch(e){console.warn('3D renderer unavailable, using Classic 2D:',e&&e.stack||e);R3D.ok=false;if(R3D.cv)R3D.cv.style.display='none'}try{r3dUI()}catch(e){}return R3D.ok}
+ c.addEventListener('webglcontextlost',e=>{e.preventDefault();R3D.ok=false;try{R3D.lost=true}catch(_){}});
+ r3pBuild();r3sBuild();r3dComposer();r3dInput();R3D.ok=true}catch(e){console.warn('3D renderer unavailable (WebGL 2 needed):',e&&e.stack||e);R3D.ok=false;if(R3D.cv)R3D.cv.style.display='none'}try{r3dUI()}catch(e){}return R3D.ok}
 function r3dComposer(){const T=THREE,rd=R3D.renderer;if(R3D.composer){R3D.composer.dispose&&R3D.composer.dispose();R3D.composer=null}if(R3D.q==='low')return;
  const rt=new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType,samples:R3D.q==='high'?4:0});const co=new T.EffectComposer(rd,rt);R3D.rpS=new T.RenderPass(R3S.scene,R3S.cam);R3D.rpP=new T.RenderPass(R3P.scene,R3P.cam);R3D.rpP.clear=false;R3D.rpP.clearDepth=true;
  R3D.bloom=new T.UnrealBloomPass(new T.Vector2(256,256),R3D.q==='high'?.55:.45,.4,.92);co.addPass(R3D.rpS);co.addPass(R3D.rpP);co.addPass(R3D.bloom);co.addPass(new T.OutputPass());R3D.composer=co;R3D.csz=''}
@@ -16610,7 +16610,7 @@ function r3dOverlay(dt,alpha){const P0=P,cz=cam.z;let shx=0,shy=0;if(shakeA>.1){
  if(S.t.rain>0){ctx.strokeStyle='rgba(180,210,255,.45)';ctx.lineWidth=1;ctx.beginPath();for(let i=0;i<45;i++){const x=((i*53+T*60)%(CW+40))-20,y=((i*37+T*340)%CH);ctx.moveTo(x,y);ctx.lineTo(x-4,y+11)}ctx.stroke()}
  }finally{P=P0;R3D.bb=false;cam.z=cz;ctx.setTransform(DPR,0,0,DPR,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}}
 /* ---- wrap the 2D renderer & helpers ---- */
-{const _draw=draw;draw=function(dt){if(r3dOn()){try{if(r3dDraw(dt)!==false){R3D.err=0;return}}catch(e){R3D.err++;console.error('r3d',e&&e.stack||e);if(R3D.err>=3){R3D.ok=false;try{toast('⚠️ 3D graphics failed. Using Classic 2D.')}catch(_){}}}}
+{const _draw=draw;draw=function(dt){if(r3dOn()){try{if(r3dDraw(dt)!==false){R3D.err=0;return}}catch(e){R3D.err++;console.error('r3d',e&&e.stack||e);if(R3D.err>=3){R3D.ok=false;try{R3D.lost=true}catch(_){}}}}
  if(R3D.on){R3D.on=false;if(R3D.cv)R3D.cv.style.display='none';cv.style.background='';if(VIEW==='globe'){}}return _draw(dt)}}
 {const _s=s2t;s2t=function(sx,sy){if(R3D.on&&VIEW==='local'&&R3S.cam){const r=r3dRay(sx,sy);const o=r3dPickObj(sx,sy,k=>!k.startsWith('t')&&!k.startsWith('bush'));const g=r3dGround(sx,sy);if(o&&o.it.m.startsWith('b_')&&o.it.ref)return[o.it.x,o.it.y];return g}return _s(sx,sy)}}
 {const _t=t2s;t2s=function(x,y,z){if(R3D.on&&VIEW==='local'&&R3S.cam)return r3Pdir(x,y,z);return _t(x,y,z)}}
@@ -18173,7 +18173,7 @@ function c34Skirt(){const T=THREE;if(R3S.skirt){R3S.scene.remove(R3S.skirt);R3S.
  const pos=[],col=[],idx=[],C=new T.Color(),o={},q=[0,0,0],W=ax.length;
  for(let j=0;j<W;j++)for(let i=0;i<W;i++){const x=ax[i],y=ax[j];let h;
   if(x>=0&&y>=0&&x<=n&&y<=n){h=r3H(x,y)-.04}else{const d=c34Ref(gx0+x,gy0+y);plSample(PLANET,gx0+x,clamp(gy0+y,0,PL_TY-1),6,o);const el=Math.max(-.2,o.e)*.22+(o.lr||0)*1.6;h=clamp((el-d)*55,-4,7)-.25;
-   const dd=Math.max(x<0?-x:x-n,0,y<0?-y:y-n),t=clamp((dd-60)/300,0,1);h=h*(1-t)+(R3S.farY-.05)*t}
+   const dd=Math.max(x<0?-x:x-n,0,y<0?-y:y-n),t=clamp((dd-60)/300,0,1);{/* v35: no cliff at the window edge - ease from the edge height into the planet height over 48 tiles */const he=r3H(clamp(x,0,n),clamp(y,0,n))-.04,t0=clamp(dd/48,0,1),s0=t0*t0*(3-2*t0);h=he*(1-s0)+h*s0}h=h*(1-t)+(R3S.farY-.05)*t}
   pos.push(x,h,y);plSample(PLANET,gx0+x,clamp(gy0+y,0,PL_TY-1),6,o);r3sFarCol(o.pb,o.e,true,q);C.setRGB(q[0],q[1],q[2]);col.push(C.r,C.g,C.b)}
  for(let j=0;j<W-1;j++)for(let i=0;i<W-1;i++){const x0=ax[i],x1=ax[i+1],y0=ax[j],y1=ax[j+1];if(x0>=0&&x1<=n&&y0>=0&&y1<=n)continue;const a=j*W+i,b=a+1,c=a+W,d=c+1;idx.push(a,c,b,b,c,d)}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();g.computeBoundingSphere();
@@ -18190,6 +18190,126 @@ function c34Skirt(){const T=THREE;if(R3S.skirt){R3S.scene.remove(R3S.skirt);R3S.
   r3sFarPlace();c34Skirt();}}catch(e){console.warn('c34 edge',e)}return r}}
 /* pool buckets: never frustum-cull whole 32x32 buckets (cheap, removes any stale-bounds pop) */
 {const _rb=R3Pool.prototype.rebuild;R3Pool.prototype.rebuild=function(){const r=_rb.apply(this,arguments);for(const[,me]of this.m)me.frustumCulled=false;return r}}
+
+/* ===================== v35 AoE3-style look (marker v35-aoe3-style) =====================
+ Realistic, painterly RTS look in the spirit of Age of Empires 3, all procedural/original:
+  - only one renderer and one style: realistic 3D. The Classic 2D renderer option, the Cartoon style, their settings,
+    buttons and stored preferences are gone (old preferences are migrated to 3D realistic on load).
+  - classic RTS camera: ~40-50 degree default pitch at village zoom (two-finger tilt still adds/subtracts).
+  - warm late-morning sun, warm ground bounce, soft PCF shadows, warm haze, gentle warm grade + vignette, ACES tone mapping.
+  - terrain: splat-style detail shader (olive grass with lush/dry patches, worn dirt patches, grainy soil and pebbles,
+    layered rock strata on slopes, snow) plus procedural micro bump normals; no flat bands.
+  - fuller trees with layered canopies (pine, oak, palm, rainforest, mangrove, acacia), root flare, colour variation.
+  - Stone Age dwellings: wattle hut with layered thatch, posts, doorway, woodpile and pot; hide tent with poles and
+    drying rack; lean-to with rafters, cover, bedding and fire ring. */
+const A35={near:.3,exp:1.04,err:0,cSun:null,cSky:null,cBounce:null,cHaze:null,grade:null};
+/* ---- 1. one renderer, one style ---- */
+try{safeLS.set(ART_KEY,'real')}catch(e){}
+try{localStorage.removeItem('tg_r3d')}catch(e){}
+ART='real';try{document.body.dataset.art='real'}catch(e){}
+setArt=function(){ART='real';try{safeLS.set(ART_KEY,'real')}catch(e){}try{document.body.dataset.art='real'}catch(e){}};
+initArtUI=function(){};
+document.querySelectorAll('.artopts').forEach(el=>{el.innerHTML='';el.style.display='none'});try{g23UI()}catch(e){}
+try{window.__art.setArt=setArt}catch(e){}
+R3D.pref='3d';
+r3dWanted=function(){return true};
+r3dSet=function(){R3D.pref='3d';try{localStorage.removeItem('tg_r3d')}catch(e){}};
+r3dUI=function(){document.querySelectorAll('.r3dq').forEach(e=>e.remove())};
+try{window.__r3d.set=r3dSet}catch(e){}
+try{r3dUI()}catch(e){}
+function a35NoGL(msg){if(document.getElementById('a35gl'))return;const d=document.createElement('div');d.id='a35gl';
+ d.style.cssText='position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:rgba(12,9,6,.94);color:#f2e6cc;font:16px system-ui,sans-serif;text-align:center;padding:24px';
+ d.innerHTML='<div style="max-width:420px"><div style="font-size:44px">🌄</div><h2 style="margin:8px 0">3D graphics needed</h2><p style="line-height:1.4">'+msg+'</p><button id="a35rl" style="margin-top:14px;padding:12px 24px;min-height:44px;font-size:16px;border-radius:8px;border:0;background:#c8a050;color:#1a1208">Reload</button></div>';
+ document.body.appendChild(d);document.getElementById('a35rl').onclick=()=>{try{if(S)save()}catch(e){}location.reload()}}
+setInterval(()=>{try{if(R3D.init&&R3D.ok===false)a35NoGL(R3D.lost?'The graphics were interrupted. Your world is saved, reload to continue.':'Tiny Gods draws its world in 3D and needs WebGL 2. Please update your browser or try another device.')}catch(e){}},1000);
+/* ---- 2. RTS camera pitch: ~40 deg at the closest zoom, 50 deg at village zoom, rising to top-down toward the planet view ---- */
+r3dTilt=a=>{const t=clamp((a-.12)/.5,0,1);const b=a<.12?40+10*clamp(a/.12,0,1):50+31*t*t*(3-2*t);return clamp(b+R3D.tiltOff,12,86)};
+/* ---- 3. light, haze, shadows, exposure (applied after the day/night cycle every frame) ---- */
+{const _u=r3sUpdate;r3sUpdate=function(dt,fx,fy,ds){const r=_u.apply(this,arguments);try{a35Light(ds)}catch(e){if(!A35.err++)console.warn('a35 light',e)}return r}}
+function a35Light(ds){if(!R3S.sun||!R3S.hemi)return;const T=THREE;
+ if(!A35.cSun){A35.cSun=new T.Color(1,.84,.64);A35.cSky=new T.Color(.78,.84,1);A35.cBounce=new T.Color(.46,.38,.25);A35.cHaze=new T.Color(.86,.82,.72)}
+ const day=R3S.day==null?1:R3S.day,gold=R3S.gold||0;
+ if(R3S.nearU)R3S.nearU.value=ds*A35.near;
+ if(day>.02){R3S.sun.color.lerp(A35.cSun,.42*day*(1-gold*.5));R3S.sun.intensity*=1.06}
+ R3S.hemi.color.lerp(A35.cSky,.3*day);R3S.hemi.groundColor.copy(A35.cBounce).multiplyScalar(.3+.7*day);R3S.hemi.intensity*=.94;
+ const f=R3S.scene&&R3S.scene.fog;if(f&&day>.02)f.color.lerp(A35.cHaze,.45*day*(1-gold));
+ const sh=R3S.sun.shadow;if(sh)sh.radius=R3D.q==='high'?3:R3D.q==='med'?2:1;
+ if(R3D.renderer)R3D.renderer.toneMappingExposure=A35.exp}
+/* ---- 4. warm grade + vignette before tone mapping (med/high; low tier keeps the same light colours) ---- */
+{const _c=r3dComposer;r3dComposer=function(){const r=_c.apply(this,arguments);try{a35Grade()}catch(e){console.warn('a35 grade',e)}return r}}
+function a35Grade(){const co=R3D.composer;if(!co||!THREE.ShaderPass)return;const p=new THREE.ShaderPass({uniforms:{tDiffuse:{value:null},uV:{value:.62}},
+ vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:'uniform sampler2D tDiffuse;uniform float uV;varying vec2 vUv;void main(){vec4 c=texture2D(tDiffuse,vUv);vec3 x=c.rgb;float l=dot(x,vec3(.2126,.7152,.0722));x=mix(vec3(l),x,.93);x*=vec3(1.045,1.,.9);vec2 d=vUv-.5;x*=1.-uV*dot(d,d);gl_FragColor=vec4(x,c.a);}'});
+ co.insertPass(p,co.passes.length-1);A35.grade=p}
+/* ---- 5. terrain: splat-style ground detail + micro bump ---- */
+{const _m=r3sMats;r3sMats=function(){const r=_m.apply(this,arguments);try{a35TerMat()}catch(e){console.warn('a35 terrain',e)}return r}}
+function a35TerMat(){const m=R3S.mTer;if(!m)return;m.roughness=.95;
+ m.onBeforeCompile=sh=>{sh.vertexShader='varying vec3 vR3W;varying vec3 vR3N;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvR3W=(modelMatrix*vec4(transformed,1.)).xyz;vR3N=normalize(mat3(modelMatrix)*objectNormal);');
+  sh.fragmentShader='varying vec3 vR3W;varying vec3 vR3N;float a35h;\n'+R3_GLSL_NOISE.replace('k<5','k<3')+'\n'+sh.fragmentShader
+   .replace('#include <color_fragment>','#include <color_fragment>\n{vec3 b=diffuseColor.rgb;vec3 W=vR3W;vec2 p=W.xz;'+
+    'float m1=fb3(vec3(p*.085,1.7));float m2=vn3(vec3(p*.42,4.1));float m3=vn3(vec3(p*2.2,8.3));float m4=vn3(vec3(p*8.5,2.2));float m5=vn3(vec3(p*21.,6.6));float aa=clamp(1.-length(fwidth(p))*5.,0.,1.);m5=mix(.5,m5,aa);m4=mix(.5,m4,clamp(1.-length(fwidth(p))*1.6,0.,1.));'+
+    'float lum=dot(b,vec3(.3,.59,.11));float grn=clamp((b.g-max(b.r,b.b))/(lum+.02)*2.4,0.,1.);float snw=smoothstep(.40,.62,min(b.r,min(b.g,b.b)));float sl=1.-clamp(vR3N.y,0.,1.);'+
+    'float r3ed=min(min(W.x,W.z),min('+N+'.-W.x,'+N+'.-W.z));'+
+    'vec3 g=b*vec3(.9,.96,.7);g=mix(g*vec3(.8,.9,.7),g*vec3(1.1,1.04,.8),smoothstep(.28,.78,m1));g=mix(g,g*vec3(1.1,1.02,.76),smoothstep(.6,.88,m2)*.35);g*=.8+.32*m3;g*=.88+.22*m4;g*=.93+.14*m5;'+
+    'float dm=smoothstep(.68,.86,m2*.55+m1*.3+m3*.15+(m4-.5)*.1)*.6;vec3 dirt=vec3(.29,.215,.14)*(.72+.5*m3)*(.82+.34*m5);g=mix(g,dirt,dm);'+
+    'vec3 o=b*vec3(.9,.85,.76)*(.86+.2*m2)*(.9+.14*m3)*(.95+.08*m4)*(.97+.05*m5);float peb=smoothstep(.74,.82,vn3(vec3(p*13.,5.)))*aa;o=mix(o,o*.7,peb*.4);'+
+    'vec3 c=mix(o,g,grn);c=mix(c,b*(.92+.1*m3),snw);'+
+    'float rk=smoothstep(.36,.6,sl+(m2-.5)*.2)*smoothstep(3.,12.,r3ed);float st=.8+.2*sin(W.y*5.5+m2*4.+m3*1.5);vec3 rc=mix(vec3(.36,.33,.29),vec3(.27,.25,.22),m3)*(.72+.5*fb3(W*1.3+3.))*st;'+
+    'c=mix(c,rc,rk*(1.-snw*.6));diffuseColor.rgb=c;a35h=mix((m5*.55+m4*.45)*(1.-dm*.5),st*.7+m4*.3,rk);}')
+   .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);vec3 R1=cross(sy,normal),R2=cross(normal,sx);float fd=dot(sx,R1);vec2 dh=vec2(dFdx(a35h),dFdy(a35h))*.035;vec3 gr=sign(fd)*(dh.x*R1+dh.y*R2);normal=normalize(abs(fd)*normal-gr);}')};
+ m.customProgramCacheKey=()=>'a35ter'+N;m.needsUpdate=true}
+/* ---- 6. trees: fuller layered canopies (unit height; scaled per instance) ---- */
+{const _t=r3treeDefs;r3treeDefs=function(){const r=_t.apply(this,arguments);try{a35Trees()}catch(e){console.warn('a35 trees',e)}return r}}
+function a35Dir(a,tx){return[Math.cos(a)*Math.sin(tx),Math.cos(tx),Math.sin(a)*Math.sin(tx)]}
+function a35Trees(){const G=R3G,P=r3part,bark='#5a4632',barkD='#4a3a2a',barkL='#7a6650';
+ /* pine / spruce: ragged drooping tiers */
+ r3mDef('t0',(v,r)=>{const ps=[P(G.cyl(.028,.07,.7,7),bark,[0,.35,0]),P(G.cyl(.07,.1,.06,7),barkD,[0,.03,0])];const n=8+v%3,cs=['#2f5534','#3a6038','#2a4c2f','#44683c','#335a35'];
+  for(let i=0;i<n;i++){const f=i/n,y=.15+f*.76,rr=.36*(1-f)*(1-f*.12)+.045,hh=.2+.1*(1-f);ps.push(P(G.cone(rr,hh,11,2),cs[(i+v)%5],[(r()-.5)*.03,y+hh*.42,(r()-.5)*.03],[(r()-.5)*.14,r()*6.28,(r()-.5)*.14],[1,1,1],true,[.28,v*13+i]))}
+  ps.push(P(G.cone(.045,.16,6),'#3a6038',[0,.99,0]));return r3fin(ps)},'tree');
+ /* oak / broadleaf: root flare, three limbs, dense dome of leaf clumps around a dark core */
+ r3mDef('t1',(v,r)=>{const ps=[P(G.cyl(.045,.09,.52,8),bark,[0,.26,0]),P(G.cyl(.09,.13,.07,8),barkD,[0,.035,0])];
+  for(let i=0;i<3;i++){const a=i*2.1+r(),d=a35Dir(a,.75);ps.push(P(G.cyl(.016,.032,.34,5),bark,[d[0]*.13,.5+d[1]*.13,d[2]*.13],[.75,Math.PI/2-a,0,'YXZ']))}
+  const cs=['#3d5c28','#47682d','#34522a','#527233','#2e4a24','#5a7a38'];ps.push(P(G.ico(.27,1),'#2a4220',[0,.73,0],0,[1.15,.78,1.15],true,[.2,v]));
+  const n=11+v%3;for(let i=0;i<n;i++){const ring=i<6?0:i<n-2?1:2,a=i/6*6.28+r()*.8,d=ring===0?.2+r()*.07:ring===1?.12+r()*.05:r()*.05,y=ring===0?.63+r()*.07:ring===1?.79+r()*.06:.9+r()*.05,s=.13+r()*.06;
+   ps.push(P(G.ico(s,1),cs[(i*7+v)%6],[Math.cos(a)*d,y,Math.sin(a)*d],[r(),r(),r()],[1,.82,1],true,[.38,v*7+i]))}return r3fin(ps)},'tree');
+ /* palm: ringed curved trunk, two-segment drooping fronds, coconuts */
+ r3mDef('t2',(v,r)=>{const ps=[];let x=0,y=0;const bend=.05+r()*.05;for(let i=0;i<7;i++){ps.push(P(G.cyl(.024,.032,.15,6),i%2?barkL:'#6e5a44',[x,y+.075,0],[0,0,-bend*1.4]));x+=bend*.16*(i+1)*.4;y+=.142}
+  for(let i=0;i<12;i++){const a=i/12*6.28+r()*.25,col=i%2?'#4d7430':'#5a7f36',L1=.3,L2=.26,d1=a35Dir(a,1.2+r()*.2),d2=a35Dir(a,2.0+r()*.25);
+   ps.push(P(G.cone(.055,L1,4),col,[x+d1[0]*L1/2,y+d1[1]*L1/2,d1[2]*L1/2],[1.2,Math.PI/2-a,0,'YXZ'],[1,1,.28],false));
+   const e=[x+d1[0]*L1,y+d1[1]*L1,d1[2]*L1];ps.push(P(G.cone(.045,L2,4),col,[e[0]+d2[0]*L2/2,e[1]+d2[1]*L2/2,e[2]+d2[2]*L2/2],[2.05,Math.PI/2-a,0,'YXZ'],[1,1,.28],false))}
+  for(let i=0;i<3;i++){const a=i*2.1;ps.push(P(G.ico(.032,0),'#5a4426',[x+Math.cos(a)*.04,y-.04,Math.sin(a)*.04]))}return r3fin(ps)},'tree');
+ /* rainforest giant: buttress roots, tall trunk, layered flat canopies */
+ r3mDef('t3',(v,r)=>{const ps=[P(G.cyl(.04,.075,.78,8),bark,[0,.39,0])];for(let i=0;i<4;i++){const a=i*1.57+r()*.4;ps.push(P(G.box(.025,.16,.12),barkD,[Math.cos(a)*.06,.07,Math.sin(a)*.06],[0,-a,0]))}
+  const cs=['#24501f','#2c5a26','#346a2a','#1f4620'];for(let k=0;k<2;k++){const y=.72+k*.16,R=.3-k*.08;for(let i=0;i<6-k;i++){const a=i/(6-k)*6.28+r()*.5,d=R*.55*r()+R*.25;ps.push(P(G.ico(.17+r()*.05,1),cs[(i+k+v)%4],[Math.cos(a)*d,y+r()*.05,Math.sin(a)*d],[r(),r(),r()],[1.25,.5,1.25],true,[.3,v*5+i+k*9]))}}return r3fin(ps)},'tree');
+ /* mangrove: arched stilt roots and a low dense crown */
+ r3mDef('t5',(v,r)=>{const ps=[];for(let i=0;i<8;i++){const a=i/8*6.28+r()*.3;ps.push(P(G.cyl(.01,.018,.34,4),bark,[Math.cos(a)*.11,.12,Math.sin(a)*.11],[Math.sin(a)*.45,0,-Math.cos(a)*.45]))}ps.push(P(G.cyl(.028,.04,.36,6),bark,[0,.4,0]));
+  const cs=['#3a5e36','#335532','#2e4e2e','#41663a'];for(let i=0;i<8;i++){const a=r()*6.28,d=r()*.18;ps.push(P(G.ico(.14+r()*.04,1),cs[(i+v)%4],[Math.cos(a)*d,.6+r()*.12,Math.sin(a)*d],[r(),r(),r()],[1,.72,1],true,[.32,v*3+i]))}return r3fin(ps)},'tree');
+ /* acacia: forked trunk, flat umbrella crown in layers */
+ r3mDef('t7',(v,r)=>{const ps=[P(G.cyl(.028,.05,.5,6),bark,[0,.25,0])];for(let i=0;i<3;i++){const a=i*2.1+r()*.5,d=a35Dir(a,.55);ps.push(P(G.cyl(.014,.024,.38,5),bark,[d[0]*.17,.48+d[1]*.17,d[2]*.17],[.55,Math.PI/2-a,0,'YXZ']))}
+  const cs=['#5f7034','#6a7a3a','#56682f','#71803f'];for(let i=0;i<7;i++){const a=i/7*6.28+r()*.4,d=i?.16+r()*.06:0;ps.push(P(G.ico(.2+r()*.05,1),cs[(i+v)%4],[Math.cos(a)*d,.76+r()*.05,Math.sin(a)*d],[0,r()*3,0],[1.35,.3,1.35],true,[.25,i+v*11]))}return r3fin(ps)},'tree')}
+/* ---- 7. Stone Age dwellings ---- */
+{const _h=r3house;r3house=function(e,lv,w,d){if(e!==0||w>1)return _h.apply(this,arguments);try{return a35Hut(lv,w)}catch(err){console.warn('a35 hut',err);return _h.apply(this,arguments)}}}
+function a35Hut(lv,w){const G=R3G,P=r3part,E=R3ERA[0],ps=[],wh=.46+lv*.06,R=w*.44;
+ ps.push(P(G.cyl(R*1.12,R*1.18,.05,14),'#6a5a44',[0,0,0]));
+ ps.push(P(G.cyl(R,R*1.04,wh,14,1),E.w,[0,wh/2,0]));
+ for(let i=0;i<10;i++){const a=i/10*6.28;ps.push(P(G.cyl(.016,.02,wh+.04,5),'#5a4030',[Math.cos(a)*R*1.02,wh/2,Math.sin(a)*R*1.02]))}
+ const th=[E.r,E.r2,E.r];for(let k=0;k<3;k++){const rr=R*(1.34-k*.33),hh=wh*(.64-k*.08),y=wh-.03+k*wh*.34;ps.push(P(G.cone(rr,hh,16,2),th[k],[0,y+hh/2,0],[0,k*.4,0],[1,1,1],true,[.05,lv*3+k]))}
+ ps.push(P(G.cyl(.028,.05,.13,6),'#4a3a2a',[0,wh*2.02,0]));
+ ps.push(P(G.box(.17,.3,.05),'#1e140c',[0,.15,R*.99]),P(G.box(.13,.27,.02),'#9a7a58',[.08,.14,R*1.04],[0,.5,0]),P(G.box(.25,.035,.06),'#4a3020',[0,.31,R*1.01]));
+ for(let i=0;i<3;i++)ps.push(P(G.cyl(.034,.034,.24,6),['#6a4a30','#7a5a3a','#6a4a2a'][i],[R+.13,.04+(i>1?.06:0),.04+i*.065-(i>1?.1:0)],[0,0,Math.PI/2]));
+ ps.push(P(G.sph(.05,8,6),'#8a5a3a',[-R-.06,.045,.14],0,[1,.9,1]),P(G.sph(.035,8,6),'#7a4e32',[-R-.02,.035,.24]));return ps}
+{const _b=r3bldDefs;r3bldDefs=function(){const r=_b.apply(this,arguments);try{a35Camp()}catch(e){console.warn('a35 camp',e)}return r}}
+function a35Camp(){const G=R3G,P=r3part;
+ r3mDef('lean',()=>{const ps=[P(G.cyl(.022,.026,.62,6),'#5a4030',[-.37,.31,-.18]),P(G.cyl(.022,.026,.62,6),'#5a4030',[.37,.31,-.18]),P(G.cyl(.02,.02,.88,6),'#4a3a2a',[0,.6,-.18],[0,0,Math.PI/2])];
+  for(let i=0;i<7;i++)ps.push(P(G.cyl(.012,.016,.78,5),i%2?'#6a4a30':'#5a4030',[-.36+i*.12,.345,.115],[-.85,0,0]));
+  ps.push(P(G.box(.86,.76,.025),'#8a7048',[0,.36,.13],[-.85,0,0],[1,1,1],false,[.02,1]),P(G.box(.8,.04,.5),'#5a4a32',[0,.02,.02]));
+  ps.push(P(G.cyl(.12,.14,.05,10),'#3a342c',[0,.025,.5]),P(G.cyl(.015,.015,.22,4),'#4a3020',[-.04,.06,.5],[0,0,1.2]),P(G.cyl(.015,.015,.22,4),'#4a3020',[.04,.06,.5],[0,0,-1.2]));return r3fin(ps)});
+ r3mDef('tent',(v)=>{const ps=[P(G.cone(.4,.8,12,3),v%2?'#a88a62':'#9a7a54',[0,.4,0],[0,0,0],[1,1,1],true,[.04,v]),P(G.cyl(.43,.45,.03,12),'#6a5a44',[0,.015,0])];
+  for(let i=0;i<6;i++){const a=i/6*6.28+.3;ps.push(P(G.cyl(.009,.012,.34,4),'#4a3020',[Math.cos(a)*.035,.88,Math.sin(a)*.035],[Math.sin(a)*.35,0,-Math.cos(a)*.35]))}
+  ps.push(P(G.box(.16,.3,.02),'#2a1a10',[0,.15,.33],[-.46,0,0]));
+  ps.push(P(G.cyl(.012,.012,.4,4),'#5a4030',[.54,.2,-.12]),P(G.cyl(.012,.012,.4,4),'#5a4030',[.54,.2,.18]),P(G.cyl(.01,.01,.34,4),'#5a4030',[.54,.39,.03],[Math.PI/2,0,0]),P(G.box(.02,.24,.26),'#b89a70',[.55,.26,.03]));return r3fin(ps)})}
+setInterval(()=>{try{if(A35.grade)A35.grade.enabled=VIEW==='local'&&R3D.alt<.6}catch(e){}},250);
+window.__a35={A35,tilt:a=>r3dTilt(a)};
 
 loadLegacy();showStart();requestAnimationFrame(frame);
 window.__tg={get S(){return S},get D(){return D},get PPL(){return PPL},get RAID(){return RAID},get cam(){return cam},get MAP(){return MAP},get OCC(){return OCC},get FX(){return FX},get legacy(){return legacy},get armed(){return armed},get placing(){return placing},tick,worldUpdate,derive,cast,armPower,advance,canAdvance,civAction,catchUp,startGame,newState,spawnEvent,openEvent,chooseEvent,spawnRaid,resolveRaid,EVD,CIV,MOR,BLD,bList,bCost,bCount,canBuild,findSpot,placeBuilding,upgradeB,demolishB,selectB,startPlacing,confirmPlace,onTap,s2t,t2s,centerOn,zoomAt,bCenter,bAt,classify,newQuest,checkQuest,save,loadSave,setOff:v=>{off=v},draw,resize};
