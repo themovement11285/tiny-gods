@@ -16409,7 +16409,7 @@ function r3sWaterMat(){const T=THREE;const u=T.UniformsUtils.merge([T.UniformsLi
   'float fo=(1.-smoothstep(.02,.14,vD))*.6*(.55+.45*sin(time*2.+p.x*3.+p.y*2.));fo*=smoothstep(.35,.6,vn3(vec3(p*6.,time*.5)));col=mix(col,vec3(.9,.93,.92)*(.4+.6*max(sun.y,0.)),fo*.7);'+
   'float edgeN=(vn3(vec3(p*1.35,0.))-.5)*.16+(vn3(vec3(p*3.1,1.7))-.5)*.07;float dSoft=vD+edgeN*(1.-smoothstep(.04,.42,vD));float shoreA=smoothstep(-.02,.12,dSoft);if(shoreA<.01)discard;float a=mix(.30,.93,smoothstep(0.,.9,max(0.,dSoft)));a=max(a,F*.85)*shoreA;gl_FragColor=vec4(col,a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n#include <fog_fragment>\n}'})}
 /* ---- far ground: the planet around the live window, two rings of detail, sampled in the background ---- */
-function r3sFarInit(){const T=THREE;const mk=(res,span,lod)=>{const c=document.createElement('canvas');c.width=c.height=res;const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;const mat=new T.MeshStandardMaterial({map:tex,roughness:1,metalness:0});mat.onBeforeCompile=sh=>{sh.vertexShader='varying vec3 vR3W;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvR3W=(modelMatrix*vec4(transformed,1.)).xyz;');sh.fragmentShader='varying vec3 vR3W;\n'+R3_GLSL_NOISE.replace('k<5','k<3')+'\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n{float n1=fb3(vR3W*vec3(.55,1.,.55));float n2=vn3(vR3W*3.3);diffuseColor.rgb*=.8+.3*n1+.12*(n2-.5);}')};const m=new T.Mesh(new T.PlaneGeometry(span,span),mat);m.rotation.x=-Math.PI/2;m.receiveShadow=true;R3S.scene.add(m);return{c,g:c.getContext('2d'),tex,m,res,span,lod,row:0,img:c.getContext('2d').createImageData(res,1)}};
+function r3sFarInit(){const T=THREE;const mk=(res,span,lod)=>{const c=document.createElement('canvas');c.width=c.height=res;const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;const mat=new T.MeshStandardMaterial({map:tex,roughness:1,metalness:0});mat.onBeforeCompile=sh=>{sh.vertexShader='varying vec3 vR3W;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvR3W=(modelMatrix*vec4(transformed,1.)).xyz;');sh.fragmentShader='varying vec3 vR3W;\n'+R3_GLSL_NOISE.replace('k<5','k<3')+'\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n{if(vR3W.x>.5&&vR3W.x<'+(N-.5).toFixed(1)+'&&vR3W.z>.5&&vR3W.z<'+(N-.5).toFixed(1)+')discard;float n1=fb3(vR3W*vec3(.55,1.,.55));float n2=vn3(vR3W*3.3);diffuseColor.rgb*=.8+.3*n1+.12*(n2-.5);}')};const m=new T.Mesh(new T.PlaneGeometry(span,span),mat);m.rotation.x=-Math.PI/2;m.receiveShadow=true;R3S.scene.add(m);return{c,g:c.getContext('2d'),tex,m,res,span,lod,row:0,img:c.getContext('2d').createImageData(res,1)}};
  R3S.farN=mk(R3D.q==='low'?128:256,1400,9);R3S.farB=mk(R3D.q==='low'?128:256,140000,5);R3S.farN.m.position.y=-.02;R3S.farB.m.position.y=-.6;R3S.farB.m.renderOrder=-1}
 function r3sFarCol(pb,e,near,o){if(near){const b=PB2B[pb];const water=b===B_OCEAN||b===B_LAKE||b===B_RIVER;const c=water?(pb<=1?(e<-1?'#123a52':'#1f5464'):'#2a5a6a'):(BCOL.real[b]?BCOL.real[b][0]:'#6a8a3e');const v=r3c(c);o[0]=v.r;o[1]=v.g;o[2]=v.b;return}const h=hx(PBI[pb]?PBI[pb].r:'#556b3a');o[0]=h[0]/255;o[1]=h[1]/255;o[2]=h[2]/255;o.srgb=1}
 function r3sFarWork(ms){if(!S||!S.win||!R3S.farN)return;const t0=performance.now(),o={},c=[0,0,0];const cx=S.win.gx+N/2,cy=S.win.gy+N/2;
@@ -18171,7 +18171,10 @@ function c34Ground(lx,ly){let s=0,w=0;for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i+
   const tl=tilt*Math.PI/180;const baseY=hf+Math.sin(tl)*ds;const lifted=Math.max(0,cam.position.y-baseY);
   const kl=1-Math.exp(-Math.max(0,Math.min(dt,.1))*(lifted>C34.lift?6:1.6));
   if(snap)C34.lift=lifted;else C34.lift+=(lifted-C34.lift)*kl;
-  cam.position.y=baseY+dh+C34.lift;cam.lookAt(lx,C34.hf+C34.lift,ly);cam.updateMatrixWorld();
+  cam.position.y=baseY+dh+C34.lift;
+  const camGh=(typeof r36Ground==='function'?r36Ground:r3Hg)(cam.position.x,cam.position.z)+.8;
+  if(cam.position.y<camGh){const ex=camGh-cam.position.y;cam.position.y=camGh;C34.lift+=ex}
+  cam.lookAt(lx,C34.hf+C34.lift,ly);cam.updateMatrixWorld();
   C34.st.dh=dh;C34.st.lift=C34.lift;return r}}
 /* ---- edge band: v29 blends the outer 14 tiles of the window down/up to farY (min edge height, which changes with every
    window) and that band moves with the window -> terrain reshaped at each shift. v34 keeps true heights there and
@@ -18189,8 +18192,9 @@ function c34Skirt(){const T=THREE;if(R3S.skirt){R3S.scene.remove(R3S.skirt);R3S.
 {const _t=r3sTerrain;r3sTerrain=function(){const r=_t.apply(this,arguments);try{if(R3S.hv&&R3S.ter&&MAP){const G=R3S.G,R=R3S.R,n=N,ht=R3S.ht,ws=R3S.ws;
   const tb=(f,x,y)=>{x=clamp(x-.5,0,n-1);y=clamp(y-.5,0,n-1);const x0=Math.floor(x),y0=Math.floor(y),x1=Math.min(n-1,x0+1),y1=Math.min(n-1,y0+1),fx=x-x0,fy=y-y0;return(f(y0*n+x0)*(1-fx)+f(y0*n+x1)*fx)*(1-fy)+(f(y1*n+x0)*(1-fx)+f(y1*n+x1)*fx)*fy};
   const P=R3S.ter.geometry.attributes.position,WP=R3S.wat&&R3S.wat.geometry.attributes.position;
-  // stable far level: smooth reference at window centre, minus a fixed depth
-  const gx0=MAP.gx0,gy0=MAP.gy0;R3S.farY=(0-c34Ref(gx0+n/2,gy0+n/2))*55-4.1;
+  // stable far level: smooth reference at window centre, minus a fixed depth, never above any live terrain or water
+  let minH=1e9;for(let i=0;i<ht.length;i++){const v=ht[i];if(v<minH)minH=v;if(ws&&ws[i]>-1e8&&ws[i]<minH)minH=ws[i]}
+  const gx0=MAP.gx0,gy0=MAP.gy0;R3S.farY=Math.min((0-c34Ref(gx0+n/2,gy0+n/2))*55-4.1,(minH<1e8?minH:0)-2.5);
   for(let j=0;j<G;j++)for(let i=0;i<G;i++){const x=i/R,y=j/R,k=j*G+i;const ed=Math.min(x,y,n-x,n-y);if(ed>=14)continue;const h=tb(q=>ht[q],x,y);R3S.hv[k]=h;P.setY(k,h);
    if(WP&&R3S.wv[k]>-1e8){let s=0,c=0;for(let dy=-1;dy<=0;dy++)for(let dx=-1;dx<=0;dx++){const XX=clamp(x%1===0?Math.floor(x)+dx:Math.floor(x),0,n-1),YY=clamp(y%1===0?Math.floor(y)+dy:Math.floor(y),0,n-1);const v=ws[YY*n+XX];if(v>-1e8){s+=v;c++}}if(c){R3S.wv[k]=s/c;WP.setY(k,s/c)}}}
   P.needsUpdate=true;if(WP)WP.needsUpdate=true;R3S.ter.geometry.computeVertexNormals();R3S.ter.geometry.computeBoundingSphere();
@@ -21808,6 +21812,1339 @@ function a39Gallery(){a39CSS();let g=a39$('a39Gallery');if(!g){g=document.create
  `<div style="display:grid;grid-template-columns:repeat(${cols},1fr);gap:12px;max-width:1100px;margin:0 auto">`+A39_IDS.map(k=>{const A=A39_ANGELS[k];return `<div data-angel="${k}" style="border-radius:16px;padding:10px 8px;text-align:center;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02));border:1px solid ${A.col}99;box-shadow:0 0 18px ${A.col}33"><div style="display:flex;justify-content:center">${a39Portrait(k,cols===2?118:150)}</div><div style="font-weight:800;font-size:16px;margin-top:6px;color:${A.col2}">${a39Esc(A.n)}</div><div style="font-size:12px;opacity:.85">${a39Esc(A.t)}</div><div style="margin-top:4px;font-size:12px;color:${A.col};font-weight:700">${GCL[k].e} ${a39Esc(GCL[k].n)}</div></div>`}).join('')+`</div>`;
  return g}
 window.__a39={A39,A39_ANGELS,A39_IDS,A39_LESSONS,portrait:a39Portrait,angel:a39Angel,cls:a39Class,open:a39TutOpen,help:a39HelpOpen,close:a39HelpClose,gallery:a39Gallery,load:a39Load,advice:a39Advice,end:a39TutEnd,key:A39_KEY};
+})();
+
+/* ===================== v40: CIVILIZATION PROGRESSION, ROADS, LIGHTING, TRAFFIC & SELF-CHOSEN HISTORICAL JOBS ===================== */
+(function(){
+'use strict';
+
+const CIV40_TIERS = [
+  { id:'camp', idx:0, name:'Camp', icon:'🏕️', minEra:0, radius:5.8, rings:0, spokes:4, road:'Packed Dirt Trails', roadKey:'dirt', roadW:0.38, light:'Campfire & Wooden Torches', lightKey:'torch', transport:'Villagers on Foot', transportKey:'foot', civic:['Central Hearth','Lean-to Shelters','Drying Racks'], nextHint:'Reach Bronze Age (Era 2) or settle 10+ villagers to grow into a Village.' },
+  { id:'village', idx:1, name:'Village', icon:'🏡', minEra:1, radius:8.6, rings:1, spokes:4, road:'Gravel & Packed-Earth Lanes', roadKey:'dirt', roadW:0.56, light:'Torches & Iron Braziers', lightKey:'brazier', transport:'Walkers & Pack Horses', transportKey:'horse', civic:['Timber Cottages','Granary','Blacksmith Forge'], nextHint:'Reach Iron Age (Era 3) to upgrade into a Cobblestone Town.' },
+  { id:'town', idx:2, name:'Town', icon:'🏘️', minEra:2, radius:11.8, rings:1, spokes:6, road:'Cobblestone Streets & Curbs', roadKey:'cobble', roadW:0.78, light:'Wrought-Iron Oil & Gas Lamps', lightKey:'lamp', transport:'Horses, Riders & Cargo Carts', transportKey:'cart', civic:['Stone Townhouses','Market Square','Foundry & Smithy','Town Watchtower','Firehouse & Constabulary'], nextHint:'Reach Atomic / Modern Age (Era 5) to expand into a Paved City with power & traffic.' },
+  { id:'city', idx:3, name:'City', icon:'🏙️', minEra:4, radius:15.2, rings:2, spokes:6, road:'Paved Asphalt Roads & Sidewalks', roadKey:'asphalt', roadW:1.02, light:'Electric Street Lights & Lit Windows', lightKey:'electric', transport:'Cars, Trucks & Emergency Vehicles', transportKey:'car', civic:['Brick & Concrete Blocks','Fire Station','Police Precinct','Electrical Substation & Grid','Clinic'], nextHint:'Reach Space Age (Era 6) to rise into a towering Metropolis.' },
+  { id:'metropolis', idx:4, name:'Metropolis', icon:'🌆', minEra:5, radius:18.2, rings:2, spokes:8, road:'Multi-Lane Asphalt Avenues & Crosswalks', roadKey:'asphalt', roadW:1.12, light:'High-Output LED Streetlights & Skyline Glow', lightKey:'electric', transport:'Bustling Traffic, Police, Fire & Utility Fleet', transportKey:'metro', civic:['Glass & Steel Skyscrapers','Central Fire HQ','Metropolitan Police','High-Voltage Grid','Research Tower'], nextHint:'Your civilization has reached its grandest metropolitan form!' }
+];
+
+const CIV40_JOBS = {
+  forager:     { id:'forager',     n:'Forager',           ic:'🧺', era:0, cat:'Food',    sk:'f',  tr:['C','O'],  need:0.16, work:'camp',       path:['forager','farmer'], desc:'Gathers wild berries, roots, nuts, and edible greens.' },
+  hunter:      { id:'hunter',      n:'Hunter',            ic:'🏹', era:0, cat:'Food',    sk:'h',  tr:['am','E'], need:0.12, work:'wilds',      path:['hunter','guard','police'], desc:'Tracks game across the wilds for meat, sinew, and hides.' },
+  firekeeper:  { id:'firekeeper',  n:'Firekeeper',        ic:'🔥', era:0, cat:'Civic',   sk:'b',  tr:['C','pi'], need:0.08, work:'hearth',     path:['firekeeper','carpenter','firefighter'], desc:'Tends the central hearth and keeps camp torches burning through the night.' },
+  toolmaker:   { id:'toolmaker',   n:'Toolmaker',         ic:'🪨', era:0, cat:'Craft',   sk:'c',  tr:['O','cu'], need:0.10, work:'camp',       path:['toolmaker','blacksmith','engineer','electrician'], desc:'Knaps flint blades, scrapers, and bone needles.' },
+  healer:      { id:'healer',      n:'Herbalist',         ic:'🌿', era:0, cat:'Health',  sk:'he', tr:['A','O'],  need:0.08, work:'clinic',     path:['healer','doctor','scientist'], desc:'Treats wounds and fevers with poultices and wild botanicals.' },
+  farmer:      { id:'farmer',      n:'Farmer',            ic:'🌾', era:1, cat:'Food',    sk:'f',  tr:['C','A'],  need:0.18, work:'farm',       path:['forager','farmer'], desc:'Plows fertile soil, sows grain, and fills the village granary.' },
+  potter:      { id:'potter',      n:'Potter',            ic:'🏺', era:1, cat:'Craft',   sk:'c',  tr:['C','O'],  need:0.06, work:'craft',      path:['potter','mason'], desc:'Shapes and kiln-fires clay jars, roof tiles, and storage vessels.' },
+  weaver:      { id:'weaver',      n:'Weaver',            ic:'🧵', era:1, cat:'Craft',   sk:'c',  tr:['A','C'],  need:0.06, work:'craft',      path:['weaver','merchant'], desc:'Spins flax and wool into cloth, cloaks, and market awnings.' },
+  carpenter:   { id:'carpenter',   n:'Carpenter',         ic:'🪚', era:1, cat:'Build',   sk:'b',  tr:['C','am'], need:0.10, work:'build',      path:['carpenter','engineer'], desc:'Frames timber cottages, granaries, bridges, and wooden carts.' },
+  blacksmith:  { id:'blacksmith',  n:'Blacksmith',        ic:'⚒️', era:1, cat:'Craft',   sk:'c',  tr:['C','am'], need:0.11, work:'smithy',     path:['toolmaker','blacksmith','engineer'], desc:'Smelts bronze and iron at the forge to hammer tools, horseshoes, and ironwork.' },
+  mason:       { id:'mason',       n:'Stonemason',        ic:'🧱', era:2, cat:'Build',   sk:'b',  tr:['C','st'], need:0.09, work:'build',      path:['potter','mason','engineer'], desc:'Cuts ashlar blocks and lays cobblestone streets, walls, and civic halls.' },
+  merchant:    { id:'merchant',    n:'Merchant',          ic:'⚖️', era:2, cat:'Trade',   sk:'l',  tr:['E','am'], need:0.09, work:'market',     path:['weaver','merchant'], desc:'Operates market stalls, weighs coin, and organizes regional trade.' },
+  guard:       { id:'guard',       n:'Town Watch',        ic:'🛡️', era:2, cat:'Safety',  sk:'h',  tr:['C','st'], need:0.10, work:'watch',      path:['hunter','guard','police'], desc:'Patrols cobblestone streets, tends watchtowers, and repels raiders.' },
+  scribe:      { id:'scribe',      n:'Scribe & Teacher',  ic:'📜', era:2, cat:'Civic',   sk:'l',  tr:['O','cu'], need:0.07, work:'civic',      path:['scribe','scientist'], desc:'Keeps civic ledgers, teaches apprentices, and preserves discoveries.' },
+  teamster:    { id:'teamster',    n:'Teamster & Rider',  ic:'🐎', era:2, cat:'Transit', sk:'h',  tr:['E','C'],  need:0.07, work:'road',       path:['teamster','mechanic'], desc:'Rides horses and drives cargo carts along village and town roads.' },
+  engineer:    { id:'engineer',    n:'Engineer',          ic:'⚙️', era:3, cat:'Tech',    sk:'b',  tr:['O','C'],  need:0.09, work:'smithy',     path:['blacksmith','engineer','electrician'], desc:'Designs engines, steel bridges, water mains, and civic workshops.' },
+  firefighter: { id:'firefighter', n:'Fireman',           ic:'🚒', era:3, cat:'Safety',  sk:'b',  tr:['A','C'],  need:0.10, work:'firehouse',  path:['firekeeper','carpenter','firefighter'], desc:'Staffs the fire station, maintains hoses and engines, and fights blazes.' },
+  police:      { id:'police',      n:'Police Officer',    ic:'👮', era:3, cat:'Safety',  sk:'h',  tr:['C','E'],  need:0.10, work:'precinct',   path:['hunter','guard','police'], desc:'Patrols avenues and precincts to keep public order and protect citizens.' },
+  electrician: { id:'electrician', n:'Electrical Worker', ic:'⚡', era:4, cat:'Power',   sk:'c',  tr:['O','C'],  need:0.11, work:'substation', path:['toolmaker','blacksmith','engineer','electrician'], desc:'Maintains substations, utility poles, overhead power lines, and street lights.' },
+  doctor:      { id:'doctor',      n:'Doctor',            ic:'🩺', era:4, cat:'Health',  sk:'he', tr:['A','O'],  need:0.08, work:'clinic',     path:['healer','doctor','scientist'], desc:'Treats citizens at the city clinic and prevents urban outbreaks.' },
+  mechanic:    { id:'mechanic',    n:'Driver & Mechanic', ic:'🚗', era:4, cat:'Transit', sk:'c',  tr:['C','cu'], need:0.08, work:'road',       path:['teamster','mechanic'], desc:'Keeps civilian sedans, trucks, and civic emergency fleets running smoothly.' },
+  scientist:   { id:'scientist',   n:'Scientist',         ic:'🔬', era:5, cat:'Tech',    sk:'l',  tr:['O','cu'], need:0.10, work:'civic',      path:['scribe','scientist'], desc:'Pioneers clean power, civic engineering, and frontier science.' }
+};
+const CIV40_JOB_KEYS = Object.keys(CIV40_JOBS);
+function civ40Rank(xp){ return xp>=85?'Master':xp>=55?'Specialist':xp>=25?'Journeyman':'Apprentice'; }
+function civ40RegisterIcons(){ if(typeof JOBS==='object'&&JOBS){ for(const k of CIV40_JOB_KEYS) JOBS[k]=CIV40_JOBS[k].ic; } }
+
+const CIV40 = {
+  root:null, sig:'', tierIdx:-1, nodes:[], edges:[], buildings:[], plan:{ name:'Organic Footpaths', axisDeg:0, nearWater:false, districts:[] }, lampHalos:[], lampPools:[], winMeshes:[], pointLights:[], vehicles:[], landmarks:{}, tex:{},
+  panelOpen:false, panelTab:'settlement', btn:null, panel:null, forceNight:null, lastJobTick:0, lastUiTick:0,
+  stats:{ roads:0, blds:0, lamps:0, horses:0, cars:0, poles:0, wires:0 }, err:0
+};
+const c40Err=(k,e)=>{ CIV40.err++; if(CIV40.err<8) console.warn('civ40 '+k, e&&e.stack||e); };
+
+function civ40ComputeTierIdx(){
+  if(!S) return 0;
+  const era=Math.max(0,Math.min(5,S.era|0)), pop=(S.cit&&S.cit.length)||S.pop||0, settled=!!(S.camp&&S.camp.set);
+  if(era>=5) return 4;
+  if(era>=4) return 3;
+  if(era>=2) return 2;
+  if(era>=1 || (settled && pop>=10)) return 1;
+  return 0;
+}
+function civ40Tier(){ return CIV40_TIERS[civ40ComputeTierIdx()]; }
+
+function civ40GetTex(kind){
+  if(CIV40.tex[kind]) return CIV40.tex[kind];
+  const T=THREE, c=document.createElement('canvas'); c.width=256; c.height=256;
+  const g=c.getContext('2d');
+  let seed=kind.split('').reduce((a,b)=>a*31+b.charCodeAt(0),7)|0;
+  const rn=()=>{ seed=(Math.imul(seed,1664525)+1013904223)|0; return (seed>>>0)/4294967296; };
+  if(kind==='dirt'){
+    g.fillStyle='#7c6548'; g.fillRect(0,0,256,256);
+    for(let i=0;i<900;i++){ const x=rn()*256,y=rn()*256,r=1+rn()*3.5; g.fillStyle=rn()>.5?'rgba(102,82,56,.35)':'rgba(148,124,90,.28)'; g.beginPath(); g.arc(x,y,r,0,6.283); g.fill(); }
+    g.fillStyle='rgba(76,58,38,.28)'; g.fillRect(58,0,24,256); g.fillRect(174,0,24,256);
+  } else if(kind==='cobble'){
+    g.fillStyle='#5c5a54'; g.fillRect(0,0,256,256);
+    const rows=16, cols=8, rh=256/rows, cw=256/cols;
+    for(let r=0;r<rows;r++){ const off=(r%2)*(cw*0.5); for(let col=-1;col<=cols;col++){ const x=col*cw+off+1.5, y=r*rh+1.5, v=116+Math.floor(rn()*38), warm=Math.floor(rn()*14)-6; g.fillStyle='rgb('+(v+warm)+','+(v+Math.floor(warm*0.6))+','+(v-4)+')'; g.fillRect(x,y,cw-3,rh-3); } }
+    g.fillStyle='#9b968a'; g.fillRect(0,0,14,256); g.fillRect(242,0,14,256);
+    g.fillStyle='#4a4843'; g.fillRect(14,0,3,256); g.fillRect(239,0,3,256);
+  } else if(kind==='asphalt'){
+    g.fillStyle='#9b9fa4'; g.fillRect(0,0,256,256);
+    g.fillStyle='#7c8086'; g.fillRect(24,0,4,256); g.fillRect(228,0,4,256);
+    g.fillStyle='#2e3238'; g.fillRect(28,0,200,256);
+    for(let i=0;i<900;i++){ const x=28+rn()*200, y=rn()*256, v=36+Math.floor(rn()*28); g.fillStyle='rgba('+v+','+(v+2)+','+(v+5)+',.45)'; g.fillRect(x,y,2,2); }
+    g.fillStyle='rgba(232,236,240,.78)'; g.fillRect(34,0,4,256); g.fillRect(218,0,4,256);
+    g.fillStyle='rgba(244,198,64,.92)'; for(let y=8;y<256;y+=44) g.fillRect(124,y,8,24);
+    g.fillStyle='rgba(80,84,90,.4)'; for(let y=0;y<256;y+=32){ g.fillRect(0,y,24,1.5); g.fillRect(232,y,24,1.5); }
+  } else if(kind==='brick'){
+    g.fillStyle='#7e756c'; g.fillRect(0,0,256,256);
+    const rows=24, cols=8, rh=256/rows, cw=256/cols;
+    for(let r=0;r<rows;r++){ const off=(r%2)*(cw*0.5); for(let col=-1;col<=cols;col++){ const R=138+Math.floor(rn()*36), G=66+Math.floor(rn()*24), B=48+Math.floor(rn()*18); g.fillStyle='rgb('+R+','+G+','+B+')'; g.fillRect(col*cw+off+1.5,r*rh+1.5,cw-3,rh-2.5); } }
+  } else if(kind==='timber'){
+    g.fillStyle='#d8ceb8'; g.fillRect(0,0,256,256);
+    for(let i=0;i<500;i++){ g.fillStyle=rn()>.5?'rgba(180,168,142,.25)':'rgba(230,224,208,.25)'; g.fillRect(rn()*256,rn()*256,4,4); }
+    g.fillStyle='#4f3824'; g.fillRect(0,0,256,14); g.fillRect(0,120,256,14); g.fillRect(0,242,256,14); g.fillRect(0,0,14,256); g.fillRect(120,0,14,256); g.fillRect(242,0,14,256);
+    g.lineWidth=9; g.strokeStyle='#4f3824'; g.beginPath(); g.moveTo(12,12); g.lineTo(122,122); g.moveTo(244,12); g.lineTo(132,122); g.stroke();
+  } else if(kind==='glass'){
+    g.fillStyle='#3c4f63'; g.fillRect(0,0,256,256);
+    for(let r=0;r<12;r++) for(let col=0;col<8;col++){ const lit=rn(); g.fillStyle=lit>.72?'#6b8ba8':lit>.35?'#4d6b86':'#354b60'; g.fillRect(col*32+3,r*21+3,26,15); }
+  } else if(kind==='winNight'){
+    g.fillStyle='#090c12'; g.fillRect(0,0,256,256);
+    for(let r=0;r<10;r++) for(let col=0;col<6;col++){ if(rn()>0.36){ g.fillStyle=rn()>0.32?'#ffdf9a':'#bfe6ff'; g.fillRect(col*42+7,r*25+5,28,15); } }
+  } else if(kind==='glow'){
+    const gr=g.createRadialGradient(128,128,4,128,128,126);
+    gr.addColorStop(0,'rgba(255,244,210,1)'); gr.addColorStop(0.28,'rgba(255,216,138,0.68)'); gr.addColorStop(0.65,'rgba(255,180,90,0.18)'); gr.addColorStop(1,'rgba(255,160,60,0)');
+    g.fillStyle=gr; g.fillRect(0,0,256,256);
+  }
+  const tex=new T.CanvasTexture(c);
+  tex.wrapS=tex.wrapT=(kind==='glow'?T.ClampToEdgeWrapping:T.RepeatWrapping);
+  tex.colorSpace=T.SRGBColorSpace; tex.needsUpdate=true;
+  CIV40.tex[kind]=tex; return tex;
+}
+
+function civ40ValidLand(x,y){ if(!MAP||x<2||y<2||x>N-3||y>N-3)return false; const i=((y|0)*N+(x|0)); if(i<0||i>=MAP.T.length)return false; return MAP.T[i]!==1&&MAP.B[i]!==B_OCEAN&&MAP.B[i]!==B_LAKE; }
+function civ40IsWater(x,y){ if(!MAP||x<1||y<1||x>N-2||y>N-2)return true; const i=((y|0)*N+(x|0)); return MAP.T[i]===1||MAP.B[i]===B_OCEAN||MAP.B[i]===B_LAKE||MAP.B[i]===B_RIVER; }
+function civ40Slope(x,y){ const h0=r3Hg(x,y); return Math.max(Math.abs(r3Hg(x+0.8,y)-h0),Math.abs(r3Hg(x-0.8,y)-h0),Math.abs(r3Hg(x,y+0.8)-h0),Math.abs(r3Hg(x,y-0.8)-h0)); }
+function civ40NearExistingBld(x,y,pad){ if(!S||!S.bld)return false; for(const b of S.bld){ const sz=(typeof BLD!=='undefined'&&BLD[b.t])?BLD[b.t].sz:1.5; if(Math.hypot(x-(b.x+sz/2),y-(b.y+sz/2))<sz*0.7+pad)return true; } return false; }
+
+function civ40SegmentDry(ax,ay,bx,by,maxSlope){
+  const ms=maxSlope||1.35, steps=6;
+  for(let k=0;k<=steps;k++){
+    const t=k/steps, x=ax+(bx-ax)*t, y=ay+(by-ay)*t;
+    if(!civ40ValidLand(x,y)||civ40IsWater(x,y)||civ40Slope(x,y)>ms) return false;
+  }
+  return true;
+}
+
+function civ40FootprintDry(x,y,rad){
+  const pts=[[0,0],[rad,0],[-rad,0],[0,rad],[0,-rad],[rad*0.7,rad*0.7],[-rad*0.7,rad*0.7],[rad*0.7,-rad*0.7],[-rad*0.7,-rad*0.7]];
+  for(const [dx,dy] of pts){
+    if(!civ40ValidLand(x+dx,y+dy)||civ40IsWater(x+dx,y+dy)) return false;
+  }
+  return civ40Slope(x,y)<1.25;
+}
+
+function civ40SurveySite(cx,cy){
+  // Survey buildable dry land & shoreline around (cx,cy) to pick the most natural street orientation
+  let bestAng=0, bestScore=-1e9, nearWater=false;
+  for(let a=0;a<12;a++){
+    const ang=(a/12)*Math.PI, ux=Math.cos(ang), uy=Math.sin(ang), vx=-uy, vy=ux;
+    let score=0;
+    for(let iu=-3;iu<=3;iu++) for(let iv=-2;iv<=2;iv++){
+      const tx=cx+ux*iu*3.6+vx*iv*3.6, ty=cy+uy*iu*3.6+vy*iv*3.6;
+      if(civ40ValidLand(tx,ty)&&!civ40IsWater(tx,ty)){
+        score += (2.0 - Math.min(1.8, civ40Slope(tx,ty)));
+        if(iv===0) score += 0.65; // reward flat dry main street corridor
+      } else {
+        score -= (iv===0 ? 2.2 : 0.7);
+      }
+    }
+    if(score>bestScore){ bestScore=score; bestAng=ang; }
+  }
+  for(let a=0;a<16;a++){
+    const ang=(a/16)*Math.PI*2;
+    for(let d=3;d<=11;d+=2){
+      if(civ40IsWater(cx+Math.cos(ang)*d, cy+Math.sin(ang)*d)){ nearWater=true; break; }
+    }
+    if(nearWater) break;
+  }
+  return { ang:bestAng, ux:Math.cos(bestAng), uy:Math.sin(bestAng), vx:-Math.sin(bestAng), vy:Math.cos(bestAng), nearWater };
+}
+
+function civ40BuildRoadGraph(tier,cx,cy){
+  const nodes=[], edges=[];
+  const addNode=(x,y,meta)=>{ const id=nodes.length; nodes.push({id,x,y,adj:[],...(meta||{})}); return id; };
+  const addEdge=(a,b,kind)=>{
+    if(a===b||a<0||b<0) return -1;
+    if(edges.some(e=>(e.a===a&&e.b===b)||(e.a===b&&e.b===a))) return -1;
+    const na=nodes[a], nb=nodes[b], len=Math.hypot(nb.x-na.x,nb.y-na.y);
+    if(len<1.0) return -1;
+    if(!civ40SegmentDry(na.x,na.y,nb.x,nb.y,1.4)) return -1;
+    const eid=edges.length; edges.push({id:eid,a,b,len,kind:kind||'street'});
+    na.adj.push({to:b,eid}); nb.adj.push({to:a,eid});
+    return eid;
+  };
+
+  const site=civ40SurveySite(cx,cy);
+  const {ux,uy,vx,vy,nearWater}=site;
+  const axisDeg=Math.round(((site.ang*180/Math.PI)%180+180)%180);
+  let planName='', districts=[];
+
+  if(tier.idx===0){
+    // CAMP (Era 1): Organic curved footpaths from hearth to shelter clusters — NO star/spiderweb
+    planName = nearWater ? 'Lakeside Desire-Paths' : 'Organic Camp Footpaths';
+    districts = ['Central Hearth','Shelter Clearing'];
+    // Organic meandering footpath along the flat contour + 2 staggered branch paths to tents
+    const cId=addNode(cx,cy,{center:true});
+    const pA=[cx+ux*2.4+vx*0.45, cy+uy*2.4+vy*0.45], pA2=[cx+ux*4.8-vx*0.35, cy+uy*4.8-vy*0.35];
+    const pB=[cx-ux*2.3-vx*0.55, cy-uy*2.3-vy*0.55], pB2=[cx-ux*4.5+vx*0.30, cy-uy*4.5+vy*0.30];
+    let nA=-1, nB=-1;
+    if(civ40SegmentDry(cx,cy,pA[0],pA[1],1.35)){ nA=addNode(pA[0],pA[1],{}); addEdge(cId,nA,'trail'); if(civ40SegmentDry(pA[0],pA[1],pA2[0],pA2[1],1.35)){ const n=addNode(pA2[0],pA2[1],{}); addEdge(nA,n,'trail'); } }
+    if(civ40SegmentDry(cx,cy,pB[0],pB[1],1.35)){ nB=addNode(pB[0],pB[1],{}); addEdge(cId,nB,'trail'); if(civ40SegmentDry(pB[0],pB[1],pB2[0],pB2[1],1.35)){ const n=addNode(pB2[0],pB2[1],{}); addEdge(nB,n,'trail'); } }
+    // Staggered branch off nA and nB toward side tents
+    if(nA>=0){ const bx=nodes[nA].x+vx*2.5+ux*0.4, by=nodes[nA].y+vy*2.5+uy*0.4; if(civ40SegmentDry(nodes[nA].x,nodes[nA].y,bx,by,1.35)){ const n=addNode(bx,by,{}); addEdge(nA,n,'trail'); } }
+    if(nB>=0){ const bx=nodes[nB].x-vx*2.4-ux*0.3, by=nodes[nB].y-vy*2.4-uy*0.3; if(civ40SegmentDry(nodes[nB].x,nodes[nB].y,bx,by,1.35)){ const n=addNode(bx,by,{}); addEdge(nB,n,'trail'); } }
+  } else if(tier.idx===1){
+    // VILLAGE (Era 2): Gently curving Main Street following flat contour + organic side lanes
+    planName = nearWater ? 'Shoreline Main Street' : 'Curved Village High Street';
+    districts = ['Village Green','Cottage Row','Blacksmith Edge'];
+    const pitch=3.2, spine=[];
+    for(let iu=-2;iu<=2;iu++){
+      const curve = Math.sin(iu*0.75)*0.65; // gentle organic curve along main street
+      const tx=cx+ux*iu*pitch+vx*curve, ty=cy+uy*iu*pitch+vy*curve;
+      if(civ40ValidLand(tx,ty)&&!civ40IsWater(tx,ty)&&civ40Slope(tx,ty)<1.35){
+        spine.push({iu, id:addNode(tx,ty,{main:true,iu,iv:0})});
+      }
+    }
+    for(let i=1;i<spine.length;i++) addEdge(spine[i-1].id, spine[i].id, 'main');
+    // Add 3 short perpendicular side lanes branching off the main street
+    for(const sp of spine){
+      if(Math.abs(sp.iu)>1) continue;
+      for(const side of [1,-1]){
+        if(sp.iu===0&&side===-1) continue;
+        const sx=nodes[sp.id].x + vx*side*3.3 + ux*(sp.iu*0.25);
+        const sy=nodes[sp.id].y + vy*side*3.3 + uy*(sp.iu*0.25);
+        if(civ40SegmentDry(nodes[sp.id].x,nodes[sp.id].y,sx,sy,1.35)){
+          const lid=addNode(sx,sy,{lane:true}); addEdge(sp.id,lid,'lane');
+        }
+      }
+    }
+    // Connect adjacent lane ends if dry to form a natural village loop for horses
+    for(let i=0;i<nodes.length;i++) for(let j=i+1;j<nodes.length;j++){
+      if(!nodes[i].lane||!nodes[j].lane) continue;
+      const d=Math.hypot(nodes[i].x-nodes[j].x, nodes[i].y-nodes[j].y);
+      if(d>=2.6 && d<=4.4) addEdge(i,j,'lane');
+    }
+  } else {
+    // TOWN (Era 3-4), CITY (Era 5), METROPOLIS (Era 6): True Orthogonal Street Blocks aligned to terrain!
+    const isTown = tier.idx===2;
+    const isMetro = tier.idx===4;
+    planName = isTown ? (nearWater?'Waterfront Market Blocks':'Market Town Grid') : isMetro ? (nearWater?'Waterfront Metropolitan Grid':'Orthogonal Metropolis Grid') : (nearWater?'Riverside City Blocks':'Orthogonal City Grid');
+    districts = isTown ? ['Market Square','Townhouse Blocks','Workshop Quarter','Outer Watch'] : isMetro ? ['Downtown Skyscrapers','Civic Avenue','Residential Blocks','Power Grid'] : ['Downtown Core','Civic Avenue','Residential Blocks','Power Grid'];
+    const pitch = isTown ? 3.8 : 4.4;
+    const uSpan = isTown ? 2 : (isMetro ? 3 : 2);
+    const vSpan = isTown ? 1 : 2;
+    const grid = new Map();
+    const key=(iu,iv)=>iu+','+iv;
+    // Place grid intersections strictly on dry flat terrain
+    for(let iu=-uSpan;iu<=uSpan;iu++){
+      for(let iv=-vSpan;iv<=vSpan;iv++){
+        // Skip far outer corners in City/Metropolis for an organic urban skyline footprint
+        if(!isTown && Math.abs(iu)===uSpan && Math.abs(iv)===vSpan) continue;
+        const gx=cx + ux*iu*pitch + vx*iv*pitch;
+        const gy=cy + uy*iu*pitch + vy*iv*pitch;
+        if(civ40ValidLand(gx,gy) && !civ40IsWater(gx,gy) && civ40Slope(gx,gy)<1.32){
+          const id=addNode(gx,gy,{iu,iv,main:(iv===0||iu===0),center:(iu===0&&iv===0)});
+          grid.set(key(iu,iv), id);
+        }
+      }
+    }
+    // Connect orthogonal horizontal (u) and vertical (v) street segments strictly across dry land
+    for(let iu=-uSpan;iu<=uSpan;iu++){
+      for(let iv=-vSpan;iv<=vSpan;iv++){
+        const a=grid.get(key(iu,iv)); if(a===undefined) continue;
+        const right=grid.get(key(iu+1,iv));
+        const up=grid.get(key(iu,iv+1));
+        if(right!==undefined) addEdge(a, right, iv===0?'avenue':'street');
+        if(up!==undefined) addEdge(a, up, iu===0?'avenue':'street');
+      }
+    }
+  }
+
+  // Fallback: guarantee at least 2 connected segments near center if terrain is ultra-cramped
+  if(edges.length<2){
+    const c0=nodes.length?0:addNode(cx,cy,{center:true});
+    for(const [dx,dy] of [[ux*3.2,uy*3.2],[-ux*3.2,-uy*3.2],[vx*3.2,vy*3.2],[-vx*3.2,-vy*3.2]]){
+      const tx=clamp(cx+dx,3,N-4), ty=clamp(cy+dy,3,N-4);
+      if(civ40ValidLand(tx,ty)&&!civ40IsWater(tx,ty)){ const n=addNode(tx,ty,{}); addEdge(c0,n,'street'); }
+    }
+  }
+
+  CIV40.plan = { name:planName, axisDeg, nearWater, districts, ux, uy, vx, vy };
+  return { nodes, edges, site };
+}
+
+function civ40BuildRoadMesh(tier,nodes,edges){
+  const T=THREE, pos=[], nrm=[], uv=[], idx=[], halfW=tier.roadW*0.5; let vBase=0;
+  for(const e of edges){
+    const A=nodes[e.a], B=nodes[e.b], dx=B.x-A.x, dy=B.y-A.y, len=Math.hypot(dx,dy);
+    if(len<0.5)continue;
+    const nx=-dy/len, ny=dx/len, steps=Math.max(4,Math.ceil(len/0.45));
+    for(let s=0;s<=steps;s++){
+      const t=s/steps, x=A.x+dx*t, y=A.y+dy*t, lx=x+nx*halfW, ly=y+ny*halfW, rx=x-nx*halfW, ry=y-ny*halfW;
+      const lift=0.045;
+      pos.push(lx,r3Hg(lx,ly)+lift,ly, rx,r3Hg(rx,ry)+lift,ry);
+      nrm.push(0,1,0, 0,1,0);
+      uv.push(0,t*len*0.55, 1,t*len*0.55);
+      if(s<steps){ const i0=vBase+s*2, i1=i0+1, i2=i0+2, i3=i0+3; idx.push(i0,i2,i1, i1,i2,i3); }
+    }
+    vBase+=(steps+1)*2;
+  }
+  // Clean square intersection pads at every multi-way junction so orthogonal blocks join seamlessly
+  const ux=CIV40.plan.ux||1, uy=CIV40.plan.uy||0, vx=CIV40.plan.vx||0, vy=CIV40.plan.vy||1;
+  for(const nd of nodes){
+    if(nd.adj.length<2 && !nd.center) continue;
+    const hw = nd.center && tier.idx===2 ? halfW*1.45 : halfW*1.04;
+    const corners=[
+      [nd.x-ux*hw-vx*hw, nd.y-uy*hw-vy*hw],
+      [nd.x+ux*hw-vx*hw, nd.y+uy*hw-vy*hw],
+      [nd.x+ux*hw+vx*hw, nd.y+uy*hw+vy*hw],
+      [nd.x-ux*hw+vx*hw, nd.y-uy*hw+vy*hw]
+    ];
+    const ci=vBase;
+    for(const [px,py] of corners){ pos.push(px,r3Hg(px,py)+0.049,py); nrm.push(0,1,0); }
+    uv.push(0.25,0.25, 0.75,0.25, 0.75,0.75, 0.25,0.75);
+    idx.push(ci,ci+2,ci+1, ci,ci+3,ci+2);
+    vBase+=4;
+  }
+  const geo=new T.BufferGeometry();
+  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+  geo.setAttribute('normal',new T.Float32BufferAttribute(nrm,3));
+  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  geo.setIndex(idx); geo.computeVertexNormals();
+  const mat=new T.MeshStandardMaterial({ map:civ40GetTex(tier.roadKey), roughness:tier.roadKey==='asphalt'?0.78:0.92, metalness:0.04, polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-2 });
+  const mesh=new T.Mesh(geo,mat); mesh.receiveShadow=true; mesh.renderOrder=1; return mesh;
+}
+
+function civ40AddBox(grp,w,h,d,x,y,z,mat,cast){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+  m.position.set(x,y,z); if(cast)m.castShadow=true; m.receiveShadow=true; grp.add(m); return m;
+}
+
+function civ40MakeBuilding(kind,x,z,rotY,seed,tierIdx){
+  const T=THREE, g=new T.Group(); g.position.set(x,r3Hg(x,z),z); g.rotation.y=rotY;
+  const r=((Math.sin(seed*127.1)*43758.5453)%1+1)%1;
+  const stoneMat=new T.MeshStandardMaterial({color:0x8e897f,roughness:0.92});
+  const darkWood=new T.MeshStandardMaterial({color:0x4e3622,roughness:0.88});
+  const thatchMat=new T.MeshStandardMaterial({color:0xa88f59,roughness:0.95});
+  const slateRoof=new T.MeshStandardMaterial({color:0x3f4550,roughness:0.82});
+  const tileRoof=new T.MeshStandardMaterial({color:0x9b4b34,roughness:0.84});
+  const brickMat=new T.MeshStandardMaterial({map:civ40GetTex('brick'),emissive:new T.Color(0xffd27a),emissiveMap:civ40GetTex('winNight'),emissiveIntensity:0.0,roughness:0.85});
+  const timberMat=new T.MeshStandardMaterial({map:civ40GetTex('timber'),roughness:0.86});
+  const glassMat=new T.MeshStandardMaterial({map:civ40GetTex('glass'),emissive:new T.Color(0xffe09a),emissiveMap:civ40GetTex('winNight'),emissiveIntensity:0.0,roughness:0.28,metalness:0.55});
+  const concreteMat=new T.MeshStandardMaterial({color:0xb5b3ac,roughness:0.88});
+  const officeMat=new T.MeshStandardMaterial({color:0xc2beb6,emissive:new T.Color(0xffd685),emissiveMap:civ40GetTex('winNight'),emissiveIntensity:0.0,roughness:0.78});
+  const winMat=new T.MeshStandardMaterial({ color:0x1b2430, emissive:new T.Color(0xffd27a), emissiveMap:civ40GetTex('winNight'), emissiveIntensity:0.0, roughness:0.3, metalness:0.2 });
+  if(kind==='tent'){
+    const hideMat=new T.MeshStandardMaterial({color:r>.5?0x9c7b56:0x876744,roughness:0.95});
+    const cone=new T.Mesh(new T.ConeGeometry(0.46,0.68,6),hideMat); cone.position.y=0.34; cone.castShadow=true; cone.receiveShadow=true; g.add(cone);
+    for(let k=0;k<3;k++){ const p=new T.Mesh(new T.CylinderGeometry(0.018,0.022,0.86,5),darkWood); p.position.y=0.40; p.rotation.z=0.22; p.rotation.y=k*2.09; g.add(p); }
+  } else if(kind==='cottage'){
+    civ40AddBox(g,0.96,0.36,0.82,0,-0.10,0,stoneMat,false);
+    civ40AddBox(g,0.88,0.56,0.74,0,0.34,0,timberMat,true);
+    const roof=new T.Mesh(new T.ConeGeometry(0.74,0.44,4),thatchMat); roof.position.y=0.84; roof.rotation.y=Math.PI/4; roof.castShadow=true; g.add(roof);
+    civ40AddBox(g,0.18,0.30,0.04,0,0.21,0.37,darkWood,false);
+    CIV40.winMeshes.push(civ40AddBox(g,0.20,0.16,0.04,0.24,0.36,0.37,winMat,false));
+  } else if(kind==='smithy'){
+    civ40AddBox(g,1.18,0.38,0.96,0,-0.10,0,stoneMat,false);
+    civ40AddBox(g,1.06,0.62,0.84,0,0.37,0,stoneMat,true);
+    const roof=new T.Mesh(new T.BoxGeometry(1.16,0.16,0.94),slateRoof); roof.position.y=0.74; roof.rotation.z=0.14; roof.castShadow=true; g.add(roof);
+    civ40AddBox(g,0.28,1.15,0.28,-0.36,0.62,-0.22,stoneMat,true);
+    civ40AddBox(g,0.24,0.16,0.24,0.26,0.18,0.48,new T.MeshStandardMaterial({color:0xff6611,emissive:0xff5500,emissiveIntensity:1.6}),false);
+    civ40AddBox(g,0.18,0.16,0.10,-0.18,0.14,0.50,new T.MeshStandardMaterial({color:0x2d3036,metalness:0.75,roughness:0.35}),false);
+  } else if(kind==='townhouse'){
+    const h=0.95+r*0.35;
+    civ40AddBox(g,1.04,0.38,0.88,0,-0.10,0,stoneMat,false);
+    civ40AddBox(g,0.96,h,0.80,0,0.08+h/2,0,r>.45?timberMat:stoneMat,true);
+    const roof=new T.Mesh(new T.ConeGeometry(0.76,0.46,4),r>.5?tileRoof:slateRoof); roof.position.y=0.08+h+0.22; roof.rotation.y=Math.PI/4; roof.castShadow=true; g.add(roof);
+    civ40AddBox(g,0.16,0.36,0.16,0.28,0.08+h+0.28,-0.15,brickMat,false);
+    CIV40.winMeshes.push(civ40AddBox(g,0.72,h*0.62,0.82,0,0.14+h*0.52,0,winMat,false));
+  } else if(kind==='market'){
+    civ40AddBox(g,1.24,0.28,1.04,0,-0.08,0,stoneMat,false);
+    const awnMat=new T.MeshStandardMaterial({color:[0xa83226,0x265c8a,0xc78d24][Math.floor(r*3)],roughness:0.9});
+    for(const sx of [-0.34,0.34]){
+      civ40AddBox(g,0.48,0.24,0.68,sx,0.18,0,darkWood,true);
+      const top=civ40AddBox(g,0.56,0.08,0.78,sx,0.56,0,awnMat,true); top.rotation.z=sx<0?0.16:-0.16;
+      for(const pz of [-0.28,0.28]){ civ40AddBox(g,0.05,0.52,0.05,sx-0.22,0.30,pz,darkWood,false); civ40AddBox(g,0.05,0.52,0.05,sx+0.22,0.30,pz,darkWood,false); }
+    }
+  } else if(kind==='watchtower'){
+    civ40AddBox(g,0.84,0.40,0.84,0,-0.10,0,stoneMat,false);
+    civ40AddBox(g,0.66,1.48,0.66,0,0.82,0,stoneMat,true);
+    civ40AddBox(g,0.82,0.18,0.82,0,1.62,0,darkWood,true);
+    const roof=new T.Mesh(new T.ConeGeometry(0.62,0.42,4),slateRoof); roof.position.y=1.92; roof.rotation.y=Math.PI/4; roof.castShadow=true; g.add(roof);
+  } else if(kind==='firestation'){
+    const redBrick=new T.MeshStandardMaterial({map:civ40GetTex('brick'),color:0xd87a6e,roughness:0.82});
+    const bayMat=new T.MeshStandardMaterial({color:0xdce0e5,roughness:0.5});
+    civ40AddBox(g,1.46,0.42,1.12,0,-0.12,0,concreteMat,false);
+    civ40AddBox(g,1.38,0.96,1.02,0,0.56,0,redBrick,true);
+    civ40AddBox(g,1.44,0.10,1.08,0,1.08,0,concreteMat,false);
+    civ40AddBox(g,0.42,0.48,0.05,-0.32,0.32,0.51,bayMat,false);
+    civ40AddBox(g,0.42,0.48,0.05,0.32,0.32,0.51,bayMat,false);
+    civ40AddBox(g,0.42,1.68,0.42,-0.44,0.92,-0.24,redBrick,true);
+    civ40AddBox(g,0.14,0.14,0.14,-0.44,1.84,-0.24,new T.MeshStandardMaterial({color:0xff2a2a,emissive:0xff1e1e,emissiveIntensity:1.8}),false);
+    CIV40.winMeshes.push(civ40AddBox(g,1.12,0.24,1.04,0,0.80,0,winMat,false));
+  } else if(kind==='police'){
+    const precinctStone=new T.MeshStandardMaterial({color:0xc9c6bc,roughness:0.8});
+    const blueTrim=new T.MeshStandardMaterial({color:0x1e4c8f,roughness:0.5});
+    civ40AddBox(g,1.44,0.42,1.10,0,-0.12,0,concreteMat,false);
+    civ40AddBox(g,1.36,1.08,0.98,0,0.62,0,precinctStone,true);
+    civ40AddBox(g,1.42,0.14,1.04,0,1.20,0,blueTrim,true);
+    const blueLamp=new T.MeshStandardMaterial({color:0x3399ff,emissive:0x2288ff,emissiveIntensity:1.9});
+    civ40AddBox(g,0.10,0.16,0.10,-0.26,0.46,0.52,blueLamp,false);
+    civ40AddBox(g,0.10,0.16,0.10,0.26,0.46,0.52,blueLamp,false);
+    CIV40.winMeshes.push(civ40AddBox(g,1.14,0.58,1.00,0,0.72,0,winMat,false));
+  } else if(kind==='substation'){
+    const steelMat=new T.MeshStandardMaterial({color:0x606973,metalness:0.72,roughness:0.38});
+    const copperMat=new T.MeshStandardMaterial({color:0x9e6338,metalness:0.65,roughness:0.4});
+    civ40AddBox(g,1.46,0.36,1.24,0,-0.08,0,concreteMat,false);
+    civ40AddBox(g,0.38,0.52,0.34,-0.34,0.36,0,steelMat,true);
+    civ40AddBox(g,0.38,0.52,0.34,0.34,0.36,0,steelMat,true);
+    for(const sx of [-0.34,0.34]) for(const ox of [-0.08,0.08]){ const ins=new T.Mesh(new T.CylinderGeometry(0.03,0.04,0.28,6),copperMat); ins.position.set(sx+ox,0.74,0); g.add(ins); }
+    civ40AddBox(g,0.07,1.28,0.07,-0.56,0.74,-0.40,steelMat,true);
+    civ40AddBox(g,0.07,1.28,0.07,0.56,0.74,-0.40,steelMat,true);
+    civ40AddBox(g,1.22,0.08,0.08,0,1.32,-0.40,steelMat,false);
+    civ40AddBox(g,0.14,0.10,0.10,0,1.42,-0.40,new T.MeshStandardMaterial({color:0x66e8ff,emissive:0x33d4ff,emissiveIntensity:1.5}),false);
+  } else if(kind==='cityblock'){
+    const floors=2+Math.floor(r*3), h=0.68*floors;
+    civ40AddBox(g,1.24,0.42,1.06,0,-0.12,0,concreteMat,false);
+    CIV40.winMeshes.push(civ40AddBox(g,1.16,h,0.98,0,0.08+h/2,0,r>.42?brickMat:officeMat,true));
+    civ40AddBox(g,1.22,0.09,1.04,0,0.10+h,0,slateRoof,false);
+    civ40AddBox(g,0.34,0.18,0.28,0.20,0.20+h,-0.12,concreteMat,false);
+  } else if(kind==='skyscraper'){
+    const h=2.6+r*2.4;
+    civ40AddBox(g,1.36,0.46,1.36,0,-0.14,0,concreteMat,false);
+    CIV40.winMeshes.push(civ40AddBox(g,1.18,h,1.18,0,0.08+h/2,0,glassMat,true));
+    civ40AddBox(g,0.84,0.42,0.84,0,0.08+h+0.21,0,concreteMat,true);
+    const spire=new T.Mesh(new T.CylinderGeometry(0.015,0.035,0.75,6),concreteMat); spire.position.y=0.08+h+0.78; g.add(spire);
+    const tip=new T.Mesh(new T.SphereGeometry(0.05,6,6),new T.MeshBasicMaterial({color:0xff3838})); tip.position.y=0.08+h+1.16; g.add(tip);
+  }
+  return g;
+}
+
+function civ40MakeLamp(tier,x,z,roadAngle){
+  const T=THREE, g=new T.Group(); g.position.set(x,r3Hg(x,z),z); g.rotation.y=roadAngle;
+  const woodMat=new T.MeshStandardMaterial({color:0x523923,roughness:0.9});
+  const ironMat=new T.MeshStandardMaterial({color:0x2a2f36,metalness:0.7,roughness:0.4});
+  const steelMat=new T.MeshStandardMaterial({color:0x6d7682,metalness:0.78,roughness:0.32});
+  let bulbColor=0xffa638, bulbY=0.72, bulbX=0, glowScale=0.55;
+  if(tier.lightKey==='torch'){
+    const post=new T.Mesh(new T.CylinderGeometry(0.03,0.04,0.68,5),woodMat); post.position.y=0.34; g.add(post);
+    bulbY=0.72; bulbColor=0xff8826; glowScale=0.52;
+  } else if(tier.lightKey==='brazier'){
+    const post=new T.Mesh(new T.CylinderGeometry(0.06,0.09,0.52,6),ironMat); post.position.y=0.26; g.add(post);
+    const bowl=new T.Mesh(new T.CylinderGeometry(0.15,0.08,0.14,6),ironMat); bowl.position.y=0.56; g.add(bowl);
+    bulbY=0.68; bulbColor=0xff9830; glowScale=0.64;
+  } else if(tier.lightKey==='lamp'){
+    const post=new T.Mesh(new T.CylinderGeometry(0.032,0.055,1.18,6),ironMat); post.position.y=0.59; post.castShadow=true; g.add(post);
+    const cap=new T.Mesh(new T.ConeGeometry(0.14,0.14,4),ironMat); cap.position.y=1.28; g.add(cap);
+    bulbY=1.18; bulbColor=0xffca68; glowScale=0.78;
+  } else {
+    const post=new T.Mesh(new T.CylinderGeometry(0.035,0.058,1.76,6),steelMat); post.position.y=0.88; post.castShadow=true; g.add(post);
+    const arm=new T.Mesh(new T.BoxGeometry(0.46,0.04,0.04),steelMat); arm.position.set(0.22,1.74,0); g.add(arm);
+    bulbX=0.40; bulbY=1.70; bulbColor=tier.idx>=4?0xdcf0ff:0xfff0c4; glowScale=0.98;
+  }
+  const bulbMat=new T.MeshStandardMaterial({color:bulbColor,emissive:new T.Color(bulbColor),emissiveIntensity:0.8,roughness:0.2});
+  const bulb=new T.Mesh(new T.SphereGeometry(tier.lightKey==='electric'?0.075:0.065,7,6),bulbMat); bulb.position.set(bulbX,bulbY,0); g.add(bulb);
+  const halo=new T.Sprite(new T.SpriteMaterial({map:civ40GetTex('glow'),color:bulbColor,transparent:true,opacity:0.35,blending:T.AdditiveBlending,depthWrite:false}));
+  halo.position.set(bulbX,bulbY,0); halo.scale.set(glowScale,glowScale,1); g.add(halo);
+  CIV40.lampHalos.push({sprite:halo,bulbMat,baseScale:glowScale,flicker:tier.lightKey==='torch'||tier.lightKey==='brazier',phase:x*1.7+z*2.3});
+  const poolMat=new T.MeshBasicMaterial({map:civ40GetTex('glow'),color:bulbColor,transparent:true,opacity:0.0,blending:T.AdditiveBlending,depthWrite:false});
+  const pool=new T.Mesh(new T.PlaneGeometry(tier.lightKey==='electric'?2.2:1.4,tier.lightKey==='electric'?2.2:1.4),poolMat);
+  pool.rotation.x=-Math.PI/2; pool.position.set(bulbX*0.7,0.08,0); g.add(pool);
+  CIV40.lampPools.push(poolMat);
+  return g;
+}
+
+function civ40AddPowerPolesAndWires(root,nodes,edges){
+  const T=THREE, poleMat=new T.MeshStandardMaterial({color:0x543c26,roughness:0.9}), wireMat=new T.LineBasicMaterial({color:0x1b1e24,transparent:true,opacity:0.75});
+  let poles=0, wires=0;
+  const placedPoles=[];
+  for(const e of edges){
+    if(e.kind!=='avenue' && e.id%3!==0) continue;
+    const A=nodes[e.a], B=nodes[e.b], dx=B.x-A.x, dy=B.y-A.y, len=Math.hypot(dx,dy);
+    if(len<2.0) continue;
+    const nx=-dy/len, ny=dx/len, off=0.66;
+    // Place poles strictly inset from intersection corners along the sidewalk curb
+    const ax=A.x+dx*0.14+nx*off, az=A.y+dy*0.14+ny*off;
+    const bx=A.x+dx*0.86+nx*off, bz=A.y+dy*0.86+ny*off;
+    if(!civ40ValidLand(ax,az)||civ40IsWater(ax,az)||!civ40ValidLand(bx,bz)||civ40IsWater(bx,bz)) continue;
+    const addPole=(px,pz)=>{
+      const py=r3Hg(px,pz), grp=new T.Group(); grp.position.set(px,py,pz);
+      const p=new T.Mesh(new T.CylinderGeometry(0.032,0.045,1.88,5),poleMat); p.position.y=0.94; grp.add(p);
+      const bar=new T.Mesh(new T.BoxGeometry(0.38,0.04,0.04),poleMat); bar.position.y=1.74; bar.rotation.y=Math.atan2(dx,dy); grp.add(bar);
+      (CIV40.powerGroup||root).add(grp); poles++; placedPoles.push([px,pz]); return new T.Vector3(px,py+1.74,pz);
+    };
+    const p1=addPole(ax,az), p2=addPole(bx,bz), pts=[];
+    for(let k=0;k<=6;k++){ const t=k/6; pts.push(new T.Vector3(p1.x+(p2.x-p1.x)*t, p1.y+(p2.y-p1.y)*t-Math.sin(t*Math.PI)*0.16, p1.z+(p2.z-p1.z)*t)); }
+    (CIV40.powerGroup||root).add(new T.Line(new T.BufferGeometry().setFromPoints(pts),wireMat)); wires++;
+  }
+  CIV40.stats.poles=poles; CIV40.stats.wires=wires;
+}
+
+function civ40MakeHorse(withCart,coatCol){
+  const T=THREE, g=new T.Group(), coat=new T.MeshStandardMaterial({color:coatCol,roughness:0.86}), dark=new T.MeshStandardMaterial({color:0x2b1e14,roughness:0.9}), wood=new T.MeshStandardMaterial({color:0x7c5532,roughness:0.88});
+  civ40AddBox(g,0.16,0.16,0.36,0,0.24,0.08,coat,true);
+  const neck=civ40AddBox(g,0.09,0.18,0.10,0,0.34,0.24,coat,true); neck.rotation.x=0.35;
+  civ40AddBox(g,0.08,0.09,0.16,0,0.42,0.30,coat,false);
+  civ40AddBox(g,0.04,0.14,0.04,0,0.20,-0.12,dark,false);
+  const legs=[]; for(const [lx,lz] of [[-0.055,0.20],[0.055,0.20],[-0.055,-0.04],[0.055,-0.04]]) legs.push(civ40AddBox(g,0.04,0.18,0.04,lx,0.10,lz,dark,false));
+  const wheels=[];
+  if(withCart){
+    civ40AddBox(g,0.30,0.16,0.38,0,0.22,-0.34,wood,true);
+    civ40AddBox(g,0.22,0.12,0.24,0,0.34,-0.34,new T.MeshStandardMaterial({color:0xb89660,roughness:0.9}),false);
+    civ40AddBox(g,0.025,0.025,0.28,-0.09,0.20,-0.08,wood,false);
+    civ40AddBox(g,0.025,0.025,0.28,0.09,0.20,-0.08,wood,false);
+    for(const wx of [-0.17,0.17]){ const wh=new T.Mesh(new T.CylinderGeometry(0.11,0.11,0.03,10),dark); wh.rotation.z=Math.PI/2; wh.position.set(wx,0.11,-0.34); g.add(wh); wheels.push(wh); }
+  } else {
+    civ40AddBox(g,0.12,0.18,0.10,0,0.39,0.06,new T.MeshStandardMaterial({color:0x3f5d7a,roughness:0.85}),false);
+    const hd=new T.Mesh(new T.SphereGeometry(0.055,6,6),new T.MeshStandardMaterial({color:0xd8ab82,roughness:0.8})); hd.position.set(0,0.52,0.06); g.add(hd);
+  }
+  return {mesh:g,legs,wheels,kind:'horse',role:withCart?'cart':'rider'};
+}
+
+function civ40MakeCar(role,bodyCol){
+  const T=THREE, g=new T.Group(), isTruck=role==='fire'||role==='utility';
+  const bodyMat=new T.MeshStandardMaterial({color:bodyCol,roughness:0.35,metalness:0.45});
+  const glassMat=new T.MeshStandardMaterial({color:0x223242,roughness:0.15,metalness:0.8});
+  const wheelMat=new T.MeshStandardMaterial({color:0x1b1d20,roughness:0.85});
+  const whiteMat=new T.MeshStandardMaterial({color:0xeef2f5,roughness:0.4});
+  const L=isTruck?0.68:0.54, W=isTruck?0.30:0.27;
+  civ40AddBox(g,W,0.13,L,0,0.13,0,bodyMat,true);
+  if(role==='fire'){
+    civ40AddBox(g,W*0.92,0.16,0.22,0,0.26,0.18,bodyMat,true);
+    civ40AddBox(g,W*0.86,0.08,0.04,0,0.27,0.29,glassMat,false);
+    civ40AddBox(g,0.12,0.04,0.44,0,0.24,-0.10,new T.MeshStandardMaterial({color:0xcfd6de,metalness:0.8,roughness:0.25}),false);
+  } else if(role==='utility'){
+    civ40AddBox(g,W*0.92,0.15,0.22,0,0.25,0.16,whiteMat,true);
+    civ40AddBox(g,0.10,0.12,0.28,0,0.26,-0.14,bodyMat,false);
+  } else {
+    civ40AddBox(g,W*0.86,0.11,0.26,0,0.24,-0.02,role==='police'?whiteMat:bodyMat,true);
+    civ40AddBox(g,W*0.80,0.08,0.28,0,0.24,-0.02,glassMat,false);
+  }
+  for(const [wx,wz] of [[-W/2,L*0.30],[W/2,L*0.30],[-W/2,-L*0.30],[W/2,-L*0.30]]){ const wh=new T.Mesh(new T.CylinderGeometry(0.06,0.06,0.04,8),wheelMat); wh.rotation.z=Math.PI/2; wh.position.set(wx,0.06,wz); g.add(wh); }
+  const hlMat=new T.MeshStandardMaterial({color:0xfff6d4,emissive:0xfff0b0,emissiveIntensity:0.4});
+  const tlMat=new T.MeshStandardMaterial({color:0xcc2222,emissive:0xff1a1a,emissiveIntensity:0.6});
+  civ40AddBox(g,0.05,0.04,0.02,-W*0.32,0.14,L/2+0.005,hlMat,false);
+  civ40AddBox(g,0.05,0.04,0.02, W*0.32,0.14,L/2+0.005,hlMat,false);
+  civ40AddBox(g,0.05,0.035,0.02,-W*0.32,0.14,-L/2-0.005,tlMat,false);
+  civ40AddBox(g,0.05,0.035,0.02, W*0.32,0.14,-L/2-0.005,tlMat,false);
+  const beamMat=new T.MeshBasicMaterial({map:civ40GetTex('glow'),color:0xfff4c8,transparent:true,opacity:0.0,blending:T.AdditiveBlending,depthWrite:false});
+  const beam=new T.Mesh(new T.PlaneGeometry(0.55,1.35),beamMat); beam.rotation.x=-Math.PI/2; beam.position.set(0,0.07,L/2+0.68); g.add(beam);
+  let strobeA=null, strobeB=null;
+  if(role==='police'||role==='fire'||role==='utility'){
+    const c1=role==='utility'?0xffaa00:0xff2222, c2=role==='police'?0x2288ff:(role==='utility'?0xffcc22:0xffffff);
+    strobeA=new T.MeshStandardMaterial({color:c1,emissive:c1,emissiveIntensity:1.5});
+    strobeB=new T.MeshStandardMaterial({color:c2,emissive:c2,emissiveIntensity:1.5});
+    const ly=role==='police'?0.32:0.36, lz=role==='police'?-0.02:0.18;
+    civ40AddBox(g,0.07,0.04,0.05,-0.05,ly,lz,strobeA,false); civ40AddBox(g,0.07,0.04,0.05,0.05,ly,lz,strobeB,false);
+  }
+  return {mesh:g,kind:'car',role,hlMat,beamMat,strobeA,strobeB};
+}
+
+function civ40SpawnVehicles(root,tier,nodes,edges){
+  CIV40.vehicles=[]; CIV40.stats.horses=0; CIV40.stats.cars=0;
+  if(!edges.length)return;
+  const horseCount=tier.idx===1?4:tier.idx===2?8:0, carCount=tier.idx===3?10:tier.idx===4?15:0;
+  const coats=[0x6d472c,0x462d1c,0x8b6743,0x352c28,0xb8a894], carCols=[0x2c4b6e,0x7b2d2d,0x8e959c,0x2f5a3e,0xc8bfae,0x3a3f4a];
+  for(let i=0;i<horseCount;i++){
+    const e=edges[i%edges.length], v=civ40MakeHorse(tier.idx>=2&&(i%2===1), coats[i%coats.length]);
+    v.edgeId=e.id; v.from=e.a; v.to=e.b; v.t=(i*0.37)%1; v.speed=0.65+(i%3)*0.16; v.lane=0.14; v.phase=i*1.9;
+    root.add(v.mesh); CIV40.vehicles.push(v); CIV40.stats.horses++;
+  }
+  for(let i=0;i<carCount;i++){
+    const e=edges[i%edges.length]; let role='sedan', col=carCols[i%carCols.length];
+    if(i===0||i===6){role='police';col=0x19202b;} else if(i===1||i===9){role='fire';col=0xc22723;} else if(i===2||i===11){role='utility';col=0xe0a81c;}
+    const v=civ40MakeCar(role,col);
+    v.edgeId=e.id; v.from=e.a; v.to=e.b; v.t=(i*0.29)%1; v.speed=(role==='police'||role==='fire')?1.85:(1.35+(i%3)*0.22); v.lane=0.22; v.phase=i*2.1;
+    root.add(v.mesh); CIV40.vehicles.push(v); CIV40.stats.cars++;
+  }
+}
+
+function civ40DisposeGroup(grp){ if(!grp)return; grp.traverse(o=>{ if(o.geometry)o.geometry.dispose(); if(o.material){ const arr=Array.isArray(o.material)?o.material:[o.material]; for(const m of arr)m.dispose(); } }); }
+
+function civ40Rebuild(){
+  if(!R3S||!R3S.scene||!MAP||!S)return;
+  try{
+    if(CIV40.root){ R3S.scene.remove(CIV40.root); civ40DisposeGroup(CIV40.root); CIV40.root=null; }
+    CIV40.lampObjs=[]; CIV40.lampHalos=[]; CIV40.lampPools=[]; CIV40.winMeshes=[]; CIV40.pointLights=[]; CIV40.landmarks={}; CIV40.buildings=[];
+    CIV40.stats={roads:0,blds:0,lamps:0,horses:0,cars:0,poles:0,wires:0};
+    const tier=civ40Tier(); CIV40.tierIdx=tier.idx;
+    const root=new THREE.Group(); root.name='civ40_settlement'; CIV40.root=root;
+    const cx=clamp(VX,4,N-5), cy=clamp(VY,4,N-5);
+    const {nodes,edges}=civ40BuildRoadGraph(tier,cx,cy);
+    CIV40.nodes=nodes; CIV40.edges=edges; CIV40.stats.roads=edges.length;
+    CIV40.roadMesh=null; if(edges.length){ CIV40.roadMesh=civ40BuildRoadMesh(tier,nodes,edges); root.add(CIV40.roadMesh); }
+
+    // Place street lamps cleanly along sidewalk curbs
+    const lampPlaced=[];
+    for(const e of edges){
+      const A=nodes[e.a], B=nodes[e.b], dx=B.x-A.x, dy=B.y-A.y, len=Math.hypot(dx,dy);
+      if(len<1.5)continue;
+      const nx=-dy/len, ny=dx/len, count=Math.max(1,Math.min(3,Math.floor(len/(tier.idx>=3?2.3:3.0))));
+      for(let k=1;k<=count;k++){
+        const t=k/(count+1), side=(k%2===0?1:-1), off=tier.roadW*0.5+0.18, lx=A.x+dx*t+nx*off*side, lz=A.y+dy*t+ny*off*side;
+        if(!civ40ValidLand(lx,lz)||civ40IsWater(lx,lz)||lampPlaced.some(p=>Math.hypot(p[0]-lx,p[1]-lz)<1.5))continue;
+        lampPlaced.push([lx,lz]);
+        const lampO=civ40MakeLamp(tier,lx,lz,Math.atan2(-nx*side,-ny*side)+Math.PI/2); root.add(lampO); CIV40.lampObjs.push(lampO); CIV40.stats.lamps++;
+      }
+    }
+
+    const lightCol=tier.idx>=3?0xffe8b8:0xff9a38;
+    for(const [px,pz] of [[cx,cy],[cx+3.6,cy+2.2],[cx-3.4,cy-2.4]]){ const pl=new THREE.PointLight(lightCol,0,tier.idx>=3?16:10,1.6); pl.position.set(px,r3Hg(px,pz)+2.6,pz); root.add(pl); CIV40.pointLights.push(pl); }
+
+    // Strict lot placement helper: zero road overlap, zero building overlap, zero underwater lots
+    const BLD_RAD={tent:0.52,cottage:0.66,smithy:0.74,townhouse:0.70,market:0.76,watchtower:0.60,firestation:0.84,police:0.84,substation:0.84,cityblock:0.78,skyscraper:0.84};
+    const placed=[];
+    const distToRoads=(bx,bz)=>{
+      let best=1e9;
+      for(const e of edges){
+        const A=nodes[e.a],B=nodes[e.b],vx=B.x-A.x,vy=B.y-A.y,l2=vx*vx+vy*vy||1;
+        const t=clamp(((bx-A.x)*vx+(bz-A.y)*vy)/l2,0,1);
+        const d=Math.hypot(bx-(A.x+vx*t),bz-(A.y+vy*t));
+        if(d<best) best=d;
+      }
+      return best;
+    };
+    const tryPlace=(kind,bx,bz,rotY,seed,district,edgeId)=>{
+      const rad=BLD_RAD[kind]||0.72;
+      if(!civ40FootprintDry(bx,bz,rad)) return false;
+      if(Math.hypot(bx-cx,bz-cy)<(tier.idx===0?1.6:1.45)) return false;
+      if(civ40NearExistingBld(bx,bz,rad+0.2)) return false;
+      if(distToRoads(bx,bz) < tier.roadW*0.5 + rad + 0.10) return false;
+      if(placed.some(p=>Math.hypot(p.x-bx,p.z-bz) < rad + p.rad + 0.24)) return false;
+      const bmesh=civ40MakeBuilding(kind,bx,bz,rotY,seed,tier.idx); root.add(bmesh);
+      const rec={kind,x:bx,z:bz,rotY,rad,district:district||'District',edgeId,mesh:bmesh,seed};
+      placed.push(rec); CIV40.buildings.push(rec); CIV40.stats.blds++;
+      if(!CIV40.landmarks[kind]) CIV40.landmarks[kind]=[bx,bz];
+      return true;
+    };
+
+    // Generate candidate street-frontage lots sorted by distance to settlement center for intuitive NPC zoning
+    const lots=[];
+    for(const e of edges){
+      const A=nodes[e.a], B=nodes[e.b], dx=B.x-A.x, dy=B.y-A.y, len=Math.hypot(dx,dy);
+      if(len<1.5) continue;
+      const nx=-dy/len, ny=dx/len;
+      const slots = len>=3.6 ? [0.33, 0.67] : [0.5];
+      for(const t of slots){
+        for(const side of [1,-1]){
+          const off = tier.roadW*0.5 + (tier.idx>=3 ? 1.18 : 0.96);
+          const bx=A.x+dx*t+nx*off*side, bz=A.y+dy*t+ny*off*side;
+          const faceRot=Math.atan2(-nx*side,-ny*side);
+          const distC=Math.hypot(bx-cx,bz-cy);
+          lots.push({bx,bz,faceRot,distC,kind:e.kind,edgeId:e.id});
+        }
+      }
+    }
+    lots.sort((a,b)=>a.distC-b.distC);
+
+    // Zone lots intuitively by tier & district!
+    let seed=17;
+    if(tier.idx===0){
+      for(const L of lots){ if(placed.length>=5) break; tryPlace('tent',L.bx,L.bz,L.faceRot,seed++,'Shelter Clearing',L.edgeId); }
+    } else if(tier.idx===1){
+      // Blacksmith at outer edge, cottages along Main Street
+      for(let i=lots.length-1;i>=0;i--){ if(tryPlace('smithy',lots[i].bx,lots[i].bz,lots[i].faceRot,seed++,'Blacksmith Edge',lots[i].edgeId)) break; }
+      for(const L of lots){ if(placed.length>=7) break; tryPlace('cottage',L.bx,L.bz,L.faceRot,seed++,'Cottage Row',L.edgeId); }
+    } else if(tier.idx===2){
+      // Market near center, Watchtower & Smithy on outer approaches, Townhouses filling street blocks
+      for(const L of lots){ if(tryPlace('market',L.bx,L.bz,L.faceRot,seed++,'Market Square',L.edgeId)) break; }
+      for(let i=lots.length-1;i>=0;i--){ if(!CIV40.landmarks.watchtower && tryPlace('watchtower',lots[i].bx,lots[i].bz,lots[i].faceRot,seed++,'Outer Watch',lots[i].edgeId)) break; }
+      for(let i=lots.length-1;i>=0;i--){ if(!CIV40.landmarks.smithy && tryPlace('smithy',lots[i].bx,lots[i].bz,lots[i].faceRot,seed++,'Workshop Quarter',lots[i].edgeId)) break; }
+      for(const L of lots){ if(placed.length>=12) break; tryPlace('townhouse',L.bx,L.bz,L.faceRot,seed++,'Townhouse Blocks',L.edgeId); }
+    } else {
+      // CITY & METROPOLIS: Civic Avenue (Fire, Police, Substation on avenues), Downtown Core (Skyscrapers), Residential Blocks (Brick/Concrete)
+      const aveLots = lots.filter(L=>L.kind==='avenue').concat(lots.filter(L=>L.kind!=='avenue'));
+      for(const civicKind of ['firestation','police','substation']){
+        for(const L of aveLots){ if(tryPlace(civicKind,L.bx,L.bz,L.faceRot,seed++,'Civic Avenue',L.edgeId)) break; }
+      }
+      const skyTarget = tier.idx>=4 ? 5 : 0;
+      let skyCount=0;
+      for(const L of lots){
+        if(skyCount>=skyTarget) break;
+        if(tryPlace('skyscraper',L.bx,L.bz,L.faceRot,seed++,'Downtown Core',L.edgeId)) skyCount++;
+      }
+      const maxBlds = tier.idx>=4 ? 19 : 15;
+      for(const L of lots){
+        if(placed.length>=maxBlds) break;
+        tryPlace('cityblock',L.bx,L.bz,L.faceRot,seed++,'Residential Blocks',L.edgeId);
+      }
+    }
+
+    CIV40.powerGroup=new THREE.Group(); root.add(CIV40.powerGroup); if(tier.idx>=3) civ40AddPowerPolesAndWires(root,nodes,edges);
+    civ40SpawnVehicles(root,tier,nodes,edges);
+    R3S.scene.add(root);
+    CIV40.sig=tier.idx+':'+MAP.gx0+':'+MAP.gy0+':'+Math.round(VX)+':'+Math.round(VY);
+  }catch(e){ c40Err('rebuild',e); }
+}
+
+function civ40Step(dt){
+  if(!R3S||!R3S.scene||!MAP||!S)return;
+  const tierIdx=civ40ComputeTierIdx(), wantSig=tierIdx+':'+MAP.gx0+':'+MAP.gy0+':'+Math.round(VX)+':'+Math.round(VY);
+  if(!CIV40.root||CIV40.sig!==wantSig) civ40Rebuild();
+  if(!CIV40.root)return;
+  const day=CIV40.forceNight!==null?(1-CIV40.forceNight):(R3S.day==null?1:R3S.day), night=clamp(1-day,0,1), now=performance.now()*0.001;
+  for(const lh of CIV40.lampHalos){
+    const fl=lh.flicker?(0.88+0.12*Math.sin(now*9.5+lh.phase)):1.0;
+    lh.bulbMat.emissiveIntensity=(0.35+night*2.4)*fl;
+    lh.sprite.material.opacity=clamp((0.18+night*0.76)*fl,0,0.95);
+    const sc=lh.baseScale*(0.75+night*0.65)*fl; lh.sprite.scale.set(sc,sc,1);
+  }
+  for(const pm of CIV40.lampPools) pm.opacity=clamp(night*0.52,0,0.55);
+  for(const wm of CIV40.winMeshes) wm.material.emissiveIntensity=clamp(night*1.55,0,1.6);
+  for(let i=0;i<CIV40.pointLights.length;i++) CIV40.pointLights[i].intensity=night*(CIV40.tierIdx>=3?3.2:2.1);
+  const nodes=CIV40.nodes, stepDt=Math.min(dt||0.016,0.08);
+  for(const v of CIV40.vehicles){
+    const A=nodes[v.from], B=nodes[v.to]; if(!A||!B)continue;
+    const dx=B.x-A.x, dy=B.y-A.y, len=Math.hypot(dx,dy)||1;
+    v.t+=(v.speed*stepDt)/len;
+    if(v.t>=1){
+      v.t-=1; const arrived=v.to, prev=v.from, adj=nodes[arrived].adj, choices=adj.filter(a=>a.to!==prev);
+      const next=choices.length?choices[Math.floor((now*13+v.phase)%choices.length)]:adj[0];
+      if(next){ v.from=arrived; v.to=next.to; v.edgeId=next.eid; } else { v.from=arrived; v.to=prev; }
+    }
+    const na=nodes[v.from], nb=nodes[v.to]; if(!na||!nb)continue;
+    const ddx=nb.x-na.x, ddy=nb.y-na.y, dlen=Math.hypot(ddx,ddy)||1, rx=-ddy/dlen, ry=ddx/dlen;
+    const px=na.x+ddx*v.t+rx*v.lane, pz=na.y+ddy*v.t+ry*v.lane;
+    v.mesh.position.set(px, r3Hg(px,pz)+(civ40IsWater(px,pz)?0.14:0.048), pz);
+    v.mesh.rotation.y=Math.atan2(ddx,ddy);
+    if(v.kind==='horse'){
+      const trot=now*8.5+v.phase;
+      v.legs[0].rotation.x=Math.sin(trot)*0.45; v.legs[3].rotation.x=Math.sin(trot)*0.45;
+      v.legs[1].rotation.x=-Math.sin(trot)*0.45; v.legs[2].rotation.x=-Math.sin(trot)*0.45;
+      for(const wh of v.wheels) wh.rotation.x+=stepDt*4.5;
+    } else if(v.kind==='car'){
+      v.hlMat.emissiveIntensity=0.35+night*2.2; v.beamMat.opacity=clamp(night*0.58,0,0.62);
+      if(v.strobeA&&v.strobeB){ const blink=Math.floor(now*6+v.phase)%2===0; v.strobeA.emissiveIntensity=blink?2.8:0.2; v.strobeB.emissiveIntensity=blink?0.2:2.8; }
+    }
+  }
+}
+
+function civ40AvailableJobs(){ const era=S?Math.max(0,Math.min(5,S.era|0)):0; return CIV40_JOB_KEYS.filter(k=>CIV40_JOBS[k].era<=era); }
+function civ40JobCounts(){ const m={}; if(!S||!S.cit)return m; for(const c of S.cit) if(c.job) m[c.job]=(m[c.job]||0)+1; return m; }
+function civ40SocietyNeeds(){
+  const avail=civ40AvailableJobs(), adults=S&&S.cit?S.cit.filter(c=>c.age>=12&&c.age<=64).length:0, counts=civ40JobCounts(), era=S?(S.era|0):0;
+  const burning=S&&S.bld?S.bld.some(b=>b.fire>0):false, mustHave=[];
+  if(era>=1) mustHave.push('blacksmith','farmer','carpenter');
+  if(era>=2) mustHave.push('mason','merchant','guard');
+  if(era>=3) mustHave.push('firefighter','police','engineer');
+  if(era>=4) mustHave.push('electrician','doctor','mechanic');
+  if(era>=5) mustHave.push('scientist');
+  const needs={};
+  for(const k of avail){
+    const def=CIV40_JOBS[k], target=Math.max(mustHave.includes(k)?1:0,Math.round(adults*def.need)), cur=counts[k]||0;
+    let urgency=target>cur?(target-cur)/Math.max(1,target):-0.15;
+    if(mustHave.includes(k)&&cur===0) urgency+=1.45;
+    if(k==='firefighter'&&burning) urgency+=1.8;
+    if(k==='police'&&S&&S.raid) urgency+=1.2;
+    if((k==='electrician'||k==='police'||k==='firefighter'||(k==='blacksmith'&&era>=1))&&era>=1&&cur===0) urgency+=0.95;
+    needs[k]={target,cur,urgency};
+  }
+  return needs;
+}
+
+function civ40ChooseJobFor(c,force){
+  if(!c||!S)return;
+  if(c.age<12){ c.job='child'; return; }
+  if(c.age>64){ c.job='elder'; return; }
+  civ40RegisterIcons();
+  const avail=civ40AvailableJobs(), era=S.era|0, needs=civ40SocietyNeeds();
+  if(c.career&&CIV40_JOBS[c.career.job]&&!force){
+    const curDef=CIV40_JOBS[c.career.job], path=curDef.path||[], idx=path.indexOf(c.career.job);
+    const nextInPath=(idx>=0&&idx+1<path.length)?path[idx+1]:null;
+    if(nextInPath&&avail.includes(nextInPath)&&needs[nextInPath]&&needs[nextInPath].urgency>0.65&&Math.random()<0.45){
+      const oldName=curDef.n;
+      c.career.job=nextInPath; c.career.xp=Math.max(15,Math.floor((c.career.xp||10)*0.65)); c.career.rank=civ40Rank(c.career.xp);
+      c.career.reason='Graduated from '+oldName+' into '+CIV40_JOBS[nextInPath].n+' as the settlement entered a new era.';
+      c.job=nextInPath; return;
+    }
+    c.career.xp=Math.min(100,(c.career.xp||5)+2.5); c.career.rank=civ40Rank(c.career.xp); c.job=c.career.job;
+    const curNeed=needs[c.career.job];
+    if(curNeed&&curNeed.cur>1){ if(!avail.find(k=>needs[k]&&needs[k].cur===0&&needs[k].urgency>=1.2)) return; } else { return; }
+  }
+  let bestKey=avail[0], bestScore=-1e9, bestReason='', bestMentor=null;
+  for(const k of avail){
+    const def=CIV40_JOBS[k], skVal=(c.sk&&c.sk[def.sk])?c.sk[def.sk]:0.35;
+    let trVal=0.5; if(c.tr&&def.tr) trVal=def.tr.reduce((a,tk)=>a+(c.tr[tk]||0.5),0)/def.tr.length;
+    let score=skVal*1.15+trVal*0.95, mentorName=null;
+    if(S.cit){ for(const other of S.cit){ if(other.id===c.id||other.job!==k)continue; const isKin=c.kin&&c.kin[other.id], isFriend=c.rel&&c.rel[other.id]>0.25; if(isKin||isFriend){ score+=isKin?0.55:0.32; mentorName=other.n; break; } } }
+    const nd=needs[k]; score+=(nd?nd.urgency*1.35:0);
+    if(era>=3&&k==='forager') score-=0.9;
+    if(era>=4&&k==='toolmaker') score-=0.85;
+    if(era>=3&&k==='guard'&&avail.includes('police')) score-=0.5;
+    score+=(((c.id*37+k.charCodeAt(0)*13)%100)/350);
+    if(score>bestScore){
+      bestScore=score; bestKey=k; bestMentor=mentorName;
+      if(nd&&nd.cur===0&&nd.urgency>=1.0) bestReason='Stepped up to answer the settlement\'s need for a '+def.n+'.';
+      else if(mentorName) bestReason='Inspired by '+mentorName+' and strong aptitude for '+def.cat.toLowerCase()+' work.';
+      else if(skVal>=trVal) bestReason='Followed natural talent in '+def.cat.toLowerCase()+' to train as a '+def.n+'.';
+      else bestReason='Chosen freely by temperament and civic calling as a '+def.n+'.';
+    }
+  }
+  const def=CIV40_JOBS[bestKey]; c.job=bestKey;
+  c.career={ job:bestKey, xp:c.career?Math.min(100,(c.career.xp||8)+4):8+((c.id*7)%18), rank:'Apprentice', reason:bestReason, mentor:bestMentor, path:def.path||[bestKey] };
+  c.career.rank=civ40Rank(c.career.xp);
+}
+function civ40SyncAllJobs(force){ if(!S||!S.cit)return; civ40RegisterIcons(); for(const c of S.cit) civ40ChooseJobFor(c,!!force); }
+
+const CIV40_CSS=
+'#civ40Btn{position:fixed;z-index:14;left:10px;top:calc(40% + 56px);width:46px;height:46px;border-radius:14px;padding:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:1.5px solid rgba(70,224,255,.55);background:rgba(7,14,26,.86);color:#e8f7ff;box-shadow:0 4px 14px rgba(0,0,0,.45);cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-family:inherit}'+
+'#civ40Btn .ic{font-size:18px;line-height:1}#civ40Btn .lb{font-size:8px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#8ee8ff;line-height:1}'+
+'@media (min-width:700px) and (min-height:521px){#civ40Btn{left:12px;top:calc(50% + 172px)}}'+
+'@media (min-width:700px) and (max-height:520px){#civ40Btn{left:auto;right:64px;top:auto;bottom:64px}}'+
+'#civ40Panel{position:fixed;inset:0;z-index:63;display:none;align-items:center;justify-content:center;background:rgba(3,7,14,.66);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:12px}#civ40Panel.open{display:flex}'+
+'#civ40Panel .box{width:min(480px,100%);max-height:min(82dvh,680px);display:flex;flex-direction:column;border-radius:16px;border:1px solid rgba(70,224,255,.4);background:rgba(9,16,30,.96);color:#eaf6ff;box-shadow:0 18px 48px rgba(0,0,0,.6);overflow:hidden}'+
+'#civ40Panel .hd{display:flex;align-items:center;gap:10px;padding:12px 14px;background:linear-gradient(90deg,rgba(70,224,255,.16),rgba(47,214,181,.06));border-bottom:1px solid rgba(255,255,255,.09)}'+
+'#civ40Panel .hd .ti{font-size:17px;font-weight:800;color:#d6f7ff}#civ40Panel .hd .sub{font-size:11px;opacity:.82}'+
+'#civ40Panel .x{margin-left:auto;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;font-size:16px;cursor:pointer}'+
+'#civ40Panel .tabs{display:flex;gap:6px;padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.08)}'+
+'#civ40Panel .tabs button{flex:1;padding:7px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#cde8f7;font-size:12px;font-weight:700;cursor:pointer}'+
+'#civ40Panel .tabs button.on{background:rgba(70,224,255,.22);border-color:rgba(70,224,255,.7);color:#fff}'+
+'#civ40Panel .bd{padding:12px 14px;overflow-y:auto;font-size:12.5px;line-height:1.45}'+
+'#civ40Panel .tierBar{display:flex;gap:4px;margin:8px 0 12px}#civ40Panel .tierStep{flex:1;text-align:center;padding:6px 2px;border-radius:8px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);font-size:10px;opacity:.62}'+
+'#civ40Panel .tierStep.done{opacity:.9;border-color:rgba(47,214,181,.45);background:rgba(47,214,181,.12)}#civ40Panel .tierStep.cur{opacity:1;border-color:#46e0ff;background:rgba(70,224,255,.22);font-weight:800;color:#fff}'+
+'#civ40Panel .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}#civ40Panel .card{padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09)}'+
+'#civ40Panel .card b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#82e3ff;margin-bottom:3px}'+
+'#civ40Panel .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}#civ40Panel .chip{padding:3px 7px;border-radius:999px;background:rgba(70,224,255,.12);border:1px solid rgba(70,224,255,.28);font-size:11px}'+
+'#civ40Panel .jrow{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:10px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);margin-bottom:6px}'+
+'#civ40Panel .jrow .jic{font-size:18px;width:24px;text-align:center}#civ40Panel .jrow .jinfo{flex:1;min-width:0}#civ40Panel .jrow .jn{font-weight:700;font-size:12.5px}#civ40Panel .jrow .jd{font-size:11px;opacity:.78;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
+'#civ40Panel .jrow .jcnt{font-weight:800;font-size:12px;color:#9ff4d2;padding:2px 8px;border-radius:999px;background:rgba(47,214,181,.15)}'+
+'#civ40Panel .wlink{display:inline-block;margin:2px 4px 0 0;padding:2px 6px;border-radius:6px;background:rgba(255,255,255,.09);color:#cdeeff;font-size:10.5px;cursor:pointer;border:none}';
+
+function civ40EnsureUI(){
+  if(!document.getElementById('civ40Style')){ const st=document.createElement('style'); st.id='civ40Style'; st.textContent=CIV40_CSS; document.head.appendChild(st); }
+  if(!CIV40.btn){ const b=document.createElement('button'); b.id='civ40Btn'; b.title='Settlement & Workforce'; b.innerHTML='<span class="ic">🏕️</span><span class="lb">Camp</span>'; b.onclick=()=>civ40OpenPanel('settlement'); document.body.appendChild(b); CIV40.btn=b; }
+  if(!CIV40.panel){
+    const p=document.createElement('div'); p.id='civ40Panel';
+    p.innerHTML='<div class="box"><div class="hd"><div><div class="ti" id="c40Ti">Settlement</div><div class="sub" id="c40Sub"></div></div><button class="x" id="c40X">✕</button></div><div class="tabs"><button id="c40T1" class="on">🏘️ Settlement</button><button id="c40T2">⚒️ Workforce & Jobs</button></div><div class="bd" id="c40Bd"></div></div>';
+    p.onclick=ev=>{ if(ev.target===p) civ40ClosePanel(); };
+    document.body.appendChild(p);
+    p.querySelector('#c40X').onclick=civ40ClosePanel;
+    p.querySelector('#c40T1').onclick=()=>{ CIV40.panelTab='settlement'; civ40RenderPanel(); };
+    p.querySelector('#c40T2').onclick=()=>{ CIV40.panelTab='jobs'; civ40RenderPanel(); };
+    CIV40.panel=p;
+  }
+}
+function civ40OpenPanel(tab){ civ40EnsureUI(); if(tab)CIV40.panelTab=tab; CIV40.panelOpen=true; CIV40.panel.classList.add('open'); civ40SyncAllJobs(false); civ40RenderPanel(); }
+function civ40ClosePanel(){ CIV40.panelOpen=false; if(CIV40.panel)CIV40.panel.classList.remove('open'); }
+
+function civ40RenderPanel(){
+  if(!CIV40.panel||!S)return;
+  const tier=civ40Tier(), eraName=(typeof CIV!=='undefined'&&CIV[S.civ]&&CIV[S.civ].eras[S.era])||('Era '+(S.era+1));
+  CIV40.panel.querySelector('#c40T1').classList.toggle('on',CIV40.panelTab==='settlement');
+  CIV40.panel.querySelector('#c40T2').classList.toggle('on',CIV40.panelTab==='jobs');
+  CIV40.panel.querySelector('#c40Ti').textContent=tier.icon+' '+tier.name+' of '+(S.name||'Your People');
+  CIV40.panel.querySelector('#c40Sub').textContent=eraName+' · Pop '+(S.cit?S.cit.length:Math.floor(S.pop||0))+' · '+CIV40.stats.roads+' Roads · '+CIV40.stats.lamps+' Lights';
+  const bd=CIV40.panel.querySelector('#c40Bd');
+  if(CIV40.panelTab==='settlement'){
+    const steps=CIV40_TIERS.map(t=>'<div class="tierStep '+(t.idx<tier.idx?'done':(t.idx===tier.idx?'cur':''))+'">'+t.icon+'<br>'+t.name+'</div>').join('');
+    const trafficNote=CIV40.stats.cars>0?(CIV40.stats.cars+' cars & civic vehicles'):CIV40.stats.horses>0?(CIV40.stats.horses+' horses & carts'):'Pedestrians on dirt trails';
+    bd.innerHTML='<div class="tierBar">'+steps+'</div><div class="grid">'+
+      '<div class="card"><b>🛣️ Roads</b>'+esc(tier.road)+'<br><small style="opacity:.75">'+CIV40.stats.roads+' connected segments</small></div>'+
+      '<div class="card"><b>💡 Street Lighting</b>'+esc(tier.light)+'<br><small style="opacity:.75">'+CIV40.stats.lamps+' active fixtures</small></div>'+
+      '<div class="card"><b>🚗 Transport</b>'+esc(tier.transport)+'<br><small style="opacity:.75">'+esc(trafficNote)+'</small></div>'+
+      '<div class="card"><b>⚡ Power & Civic</b>'+(CIV40.stats.poles>0?(CIV40.stats.poles+' power poles · Grid online'):'Pre-electric era')+'<br><small style="opacity:.75">'+CIV40.stats.blds+' district structures</small></div></div>'+
+      (function(){const planners=(S.cit||[]).filter(c=>['engineer','mason','carpenter','scribe'].includes(c.job)).slice(0,3).map(c=>c.n+' ('+CIV40_JOBS[c.job].n+')');return '<div class="card" style="margin-bottom:8px"><b>🧭 NPC Urban Plan & Districts</b>'+esc(CIV40.plan.name||'Organic Layout')+'<div class="chips">'+(CIV40.plan.districts||[]).map(x=>'<span class="chip">'+esc(x)+'</span>').join('')+'</div>'+(planners.length?'<div style="margin-top:5px;font-size:11px;opacity:.82">Guided by: '+esc(planners.join(', '))+'</div>':'')+'</div>';})()+'<div class="card" style="margin-bottom:8px"><b>🏛️ Active District Landmarks</b><div class="chips">'+tier.civic.map(x=>'<span class="chip">'+esc(x)+'</span>').join('')+'</div></div>'+
+      '<div class="card"><b>📈 Next Milestone</b>'+esc(tier.nextHint)+'</div>';
+  } else {
+    const avail=civ40AvailableJobs(), counts=civ40JobCounts(), byJob={};
+    for(const c of (S.cit||[])){ if(!byJob[c.job])byJob[c.job]=[]; byJob[c.job].push(c); }
+    const rows=avail.slice().sort((a,b)=>(counts[b]||0)-(counts[a]||0)||CIV40_JOBS[b].era-CIV40_JOBS[a].era).map(k=>{
+      const d=CIV40_JOBS[k], list=byJob[k]||[];
+      const names=list.slice(0,4).map(c=>'<button class="wlink" data-cid="'+c.id+'">'+esc(c.n)+' ('+(c.career?c.career.rank[0]:'A')+')</button>').join('');
+      return '<div class="jrow"><div class="jic">'+d.ic+'</div><div class="jinfo"><div class="jn">'+esc(d.n)+' <small style="opacity:.65">· '+d.cat+'</small></div><div class="jd">'+esc(d.desc)+'</div>'+(names?'<div>'+names+'</div>':'')+'</div><div class="jcnt">'+list.length+'</div></div>';
+    }).join('');
+    const nextEraJobs=CIV40_JOB_KEYS.filter(k=>CIV40_JOBS[k].era===(S.era|0)+1).map(k=>CIV40_JOBS[k].ic+' '+CIV40_JOBS[k].n);
+    bd.innerHTML='<div class="card" style="margin-bottom:10px"><b>🧭 Self-Chosen Careers</b>Villagers choose their own professions from their skills, personality, mentors, and what society needs most. Tap any worker to inspect their career path.'+(nextEraJobs.length?'<div style="margin-top:5px;font-size:11px;color:#9ff4d2">Next era unlocks: '+nextEraJobs.join(' · ')+'</div>':'')+'</div>'+rows;
+    bd.querySelectorAll('.wlink').forEach(btn=>{ btn.onclick=()=>{ const c=typeof citById==='function'?citById(+btn.dataset.cid):null; if(c&&typeof openCit==='function'){ civ40ClosePanel(); openCit(c); } }; });
+  }
+}
+
+function civ40UpdateHud(){
+  civ40EnsureUI();
+  const tEl=document.getElementById('title');
+  const playing=!!(S&&S.cit&&document.getElementById('top')&&!(tEl&&tEl.classList.contains('on')));
+  const show=playing&&typeof VIEW!=='undefined'&&VIEW!=='meet';
+  CIV40.btn.style.display=show?'flex':'none';
+  if(show){ const tier=civ40Tier(); CIV40.btn.querySelector('.ic').textContent=tier.icon; CIV40.btn.querySelector('.lb').textContent=tier.name.slice(0,5); }
+}
+
+civ40RegisterIcons();
+if(typeof lifeJob==='function'){ const _origLifeJob=lifeJob; lifeJob=function(c){ try{ civ40ChooseJobFor(c,false); return; }catch(e){ c40Err('lifeJob',e); } return _origLifeJob.apply(this,arguments); }; }
+if(typeof lifeProfile==='function'){
+  const _origLifeProfile=lifeProfile;
+  lifeProfile=function(c){
+    let base=_origLifeProfile.apply(this,arguments);
+    try{
+      if(c&&c.age>=12&&c.age<=64){
+        if(!c.career||!CIV40_JOBS[c.career.job]) civ40ChooseJobFor(c,true);
+        const car=c.career, def=car&&CIV40_JOBS[car.job];
+        if(def){
+          const pathStr=(car.path||[def.id]).map(id=>CIV40_JOBS[id]?(CIV40_JOBS[id].ic+' '+CIV40_JOBS[id].n):id).join(' → ');
+          const xpBar=typeof bar5==='function'?bar5(Math.min(1,(car.xp||10)/100),'#46e0ff'):(Math.round(car.xp||10)+'%');
+          base='<div class="cps" id="civ40Career"><h5>Chosen Career</h5><p><b>'+def.ic+' '+esc(def.n)+'</b> · '+esc(car.rank)+' ('+Math.round(car.xp||10)+'% mastery)</p><div class="tr"><span>Mastery</span>'+xpBar+'</div><p><small><b>Why chosen:</b> '+esc(car.reason)+'</small></p><p><small><b>Career path:</b> '+esc(pathStr)+'</small></p></div>'+base;
+        }
+      }
+    }catch(e){ c40Err('lifeProfile',e); }
+    return base;
+  };
+}
+if(typeof r3dDraw==='function'){
+  const _origDraw=r3dDraw;
+  r3dDraw=function(dt){
+    const r=_origDraw.apply(this,arguments);
+    try{
+      if(R3D&&R3D.on&&VIEW==='local') civ40Step(dt);
+      const now=performance.now();
+      if(now-CIV40.lastUiTick>450){ CIV40.lastUiTick=now; civ40UpdateHud(); if(CIV40.panelOpen) civ40RenderPanel(); }
+      if(now-CIV40.lastJobTick>3500){ CIV40.lastJobTick=now; civ40SyncAllJobs(false); }
+    }catch(e){ c40Err('draw',e); }
+    return r;
+  };
+}
+if(typeof r3sTerrain==='function'){ const _origTer=r3sTerrain; r3sTerrain=function(){ const r=_origTer.apply(this,arguments); CIV40.sig=''; return r; }; }
+
+
+/* ===================== v40b: NPC-DISCOVERED CONSTRUCTION TOOLS, NPC BUILD CHOICES & HANDS-ON CONSTRUCTION =====================
+   Construction tools are discovered by villagers once the matching technology in S.kn is known (and era reached).
+   Nothing new is built until its tool exists. Builder NPCs choose the site (zone) and style, walk to the site with a
+   visible 3D tool, and raise the structure from staked foundation -> scaffolding -> finished building. */
+const CIV40_TOOLS=[
+ {id:'stone_mallet', n:'Stone Mallet & Flint Scraper', ic:'🪨', era:0, tech:['tools','shelter'], jobs:['toolmaker','firekeeper','builder'],
+  unlocks:'Hide tents, organic footpaths, wooden torches', toolN:'Stone Mallet', tool:'mallet'},
+ {id:'bronze_hammer', n:'Bronze Hammer & Hand Saw', ic:'🔨', era:1, tech:['bronze','copper'], jobs:['carpenter','blacksmith','toolmaker'],
+  unlocks:'Timber-and-thatch cottages, Blacksmith Forge, packed-earth Main Street, horse carts', toolN:'Bronze Hammer', tool:'hammer'},
+ {id:'iron_trowel', n:"Iron Hammer, Mason's Trowel & Plumb Line", ic:'🧱', era:2, tech:['iron','masonry'], jobs:['mason','blacksmith','carpenter'],
+  unlocks:'Cobblestone streets, wrought-iron lamps, Market Square, Watchtower, townhouses', toolN:"Mason's Trowel", tool:'trowel'},
+ {id:'steel_wrench', n:'Steel Wrench, Rivet Hammer & Steam Roller', ic:'🔧', era:3, tech:['steam','rail','engin'], jobs:['engineer','blacksmith','mason'],
+  unlocks:'Steam-rolled paved roads, multi-story brick blocks, Fire Station, Police Precinct', toolN:'Steel Wrench', tool:'wrench'},
+ {id:'power_drill', n:'Power Drill, Welding Torch & Line Kit', ic:'🪛', era:4, tech:['elec'], jobs:['electrician','engineer','mechanic'],
+  unlocks:'Asphalt avenues, electric street lights, Electrical Substation, power poles & wires, cars', toolN:'Power Drill', tool:'drill'},
+ {id:'crane_kit', n:'Hydraulic Tower Crane & Laser Level', ic:'🏗️', era:5, tech:['rocket','comp','space'], jobs:['engineer','scientist','electrician'],
+  unlocks:'Steel-and-glass skyscrapers, metropolitan expansion', toolN:'Laser Level', tool:'laser'}
+];
+const CIV40_KIND_TOOL={tent:'stone_mallet',cottage:'bronze_hammer',smithy:'bronze_hammer',townhouse:'iron_trowel',market:'iron_trowel',watchtower:'iron_trowel',
+  firestation:'steel_wrench',police:'steel_wrench',cityblock:'steel_wrench',substation:'power_drill',skyscraper:'crane_kit'};
+const CIV40_KIND_NAME={tent:'Hide Tent',cottage:'Timber Cottage',smithy:'Blacksmith Forge',townhouse:'Townhouse',market:'Market Stall',watchtower:'Watchtower',
+  firestation:'Fire Station',police:'Police Precinct',substation:'Electrical Substation',cityblock:'Brick Apartment Block',skyscraper:'Glass Skyscraper'};
+const CIV40_STYLES={
+ tent:['hide-covered pole tent','woven-branch lean-to shelter'],
+ cottage:['timber-and-thatch cottage','wattle-and-daub cottage'],
+ smithy:['open-fronted stone forge','timber-roofed smithy'],
+ townhouse:['half-timbered townhouse','dressed-stone townhouse'],
+ market:['striped cloth awning stall','timber-canopied stall'],
+ watchtower:['square stone watchtower','timber-topped watchtower'],
+ firestation:['red-brick fire station','stone-trimmed fire house'],
+ police:['granite precinct house','limestone precinct with blue lamps'],
+ substation:['open-air transformer yard','fenced steel-gantry substation'],
+ cityblock:['red-brick apartment block','concrete loft block','flat-roof commercial block'],
+ skyscraper:['glass curtain-wall tower','stepped steel-frame tower']
+};
+const CIV40_BUILDERS=['toolmaker','carpenter','blacksmith','mason','engineer','electrician','builder','mechanic','firekeeper'];
+CIV40.sites=[]; CIV40.workers=[]; CIV40.done=CIV40.done||{}; CIV40.instant=false; CIV40.toolSeen=null; CIV40.builtRoadTier=-1; CIV40.builtLampTier=-1; CIV40.builtPower=false;
+CIV40.roadSite=null; CIV40.lastBuildTick=0; CIV40.bannerEl=null; CIV40.worldKey='';
+
+function c40Known(id){ try{ return typeof K==='function' ? K(id) : !!(S.kn&&S.kn[id]&&!S.kn[id].lost); }catch(e){ return false; } }
+function c40TechName(ids){ return ids.map(id=>(typeof TECH!=='undefined'&&TECH[id])?TECH[id].n:id).join(' or '); }
+function c40ToolById(id){ return CIV40_TOOLS.find(t=>t.id===id); }
+function c40Tools(){ if(!S.civ40Tools) S.civ40Tools={}; return S.civ40Tools; }
+function c40HasTool(id){ return !!c40Tools()[id]; }
+function c40WorldKey(){ return (S.seed!=null?S.seed:'')+':'+(S.name||''); }
+
+function c40Banner(txt){
+  try{
+    if(!CIV40.bannerEl){ const d=document.createElement('div'); d.id='civ40Banner';
+      d.style.cssText='position:fixed;z-index:30;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 150px);max-width:min(340px,86vw);padding:8px 12px;border-radius:12px;background:rgba(9,16,30,.92);border:1px solid rgba(255,214,110,.7);color:#ffe9b0;font:600 12.5px system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.45);pointer-events:none;display:none;text-align:center';
+      document.body.appendChild(d); CIV40.bannerEl=d; }
+    const d=CIV40.bannerEl; d.textContent=txt; d.style.display='block'; clearTimeout(CIV40.bannerT); CIV40.bannerT=setTimeout(()=>{ d.style.display='none'; },5200);
+  }catch(e){}
+}
+
+function c40DiscoverTools(){
+  if(!S||!S.cit) return;
+  if(CIV40.worldKey!==c40WorldKey()){ CIV40.worldKey=c40WorldKey(); CIV40.done={}; CIV40.toolSeen=null; CIV40.builtRoadTier=-1; CIV40.builtLampTier=-1; CIV40.builtPower=false; CIV40.instant=false; }
+  const T=c40Tools(), era=S.era|0;
+  for(const t of CIV40_TOOLS){
+    if(T[t.id]) continue;
+    if(era<t.era) continue;
+    const tech=t.tech.find(k=>c40Known(k)); if(!tech) continue;
+    const pool=S.cit.filter(c=>c.age>=12&&c.age<=64);
+    const who=pool.filter(c=>t.jobs.includes(c.job)).sort((a,b)=>((b.sk&&b.sk.c)||0)-((a.sk&&a.sk.c)||0))[0] || pool[0];
+    const inspired=who&&who.insp>S.clock;
+    T[t.id]={by:who?who.id:0, byN:who?who.n:'the builders', tech, t:S.clock};
+    if(CIV40.toolSeen!==null){
+      const tn=(typeof TECH!=='undefined'&&TECH[tech])?TECH[tech].n:tech;
+      const msg=t.ic+' '+(who?who.n:'A builder')+' turned their knowledge of '+tn+' into the '+t.n+(inspired?' after a flash of inspiration':'')+'. Unlocked: '+t.unlocks+'.';
+      c40Banner(msg); try{ if(typeof chron==='function') chron(msg,1); }catch(e){}
+    }
+  }
+  if(CIV40.toolSeen===null) CIV40.toolSeen=1;
+}
+function c40BestTool(){ let best=null; for(const t of CIV40_TOOLS) if(c40HasTool(t.id)) best=t; return best; }
+function c40BuiltRoadTier(){ // highest road surface the builders have tools for
+  if(c40HasTool('power_drill')) return 4;
+  if(c40HasTool('steel_wrench')) return 3;
+  if(c40HasTool('iron_trowel')) return 2;
+  if(c40HasTool('bronze_hammer')) return 1;
+  if(c40HasTool('stone_mallet')) return 0;
+  return -1;
+}
+
+function c40Scaffold(site){
+  const T=THREE, g=new T.Group(); const r=site.rad, steel=site.tierIdx>=3;
+  g.position.set(site.x, r3Hg(site.x,site.z), site.z); g.rotation.y=site.rotY;
+  const pad=new T.Mesh(new T.BoxGeometry(r*2.1,0.08,r*2.1), new T.MeshStandardMaterial({color:0x8a7a60,roughness:0.95})); pad.position.y=0.04; pad.receiveShadow=true; g.add(pad);
+  const poleMat=new T.MeshStandardMaterial({color:steel?0x9aa3ad:0x9a7444,roughness:steel?0.4:0.9,metalness:steel?0.7:0});
+  const hgt=site.kind==='skyscraper'?3.2:site.kind==='cityblock'?2.0:1.3;
+  for(const [sx,sz] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
+    const p=new T.Mesh(new T.CylinderGeometry(0.025,0.03,hgt,5),poleMat); p.position.set(sx*r*1.05,hgt/2,sz*r*1.05); p.castShadow=true; g.add(p);
+    const stake=new T.Mesh(new T.BoxGeometry(0.06,0.16,0.06),new T.MeshStandardMaterial({color:0xd8c27a})); stake.position.set(sx*r*1.25,0.08,sz*r*1.25); g.add(stake);
+  }
+  const levels=site.kind==='skyscraper'?3:2;
+  for(let l=1;l<=levels;l++){
+    const y=hgt*l/(levels+0.3);
+    for(const s of [-1,1]){
+      const a=new T.Mesh(new T.BoxGeometry(r*2.1,0.035,0.035),poleMat); a.position.set(0,y,s*r*1.05); g.add(a);
+      const b=new T.Mesh(new T.BoxGeometry(0.035,0.035,r*2.1),poleMat); b.position.set(s*r*1.05,y,0); g.add(b);
+    }
+    const plank=new T.Mesh(new T.BoxGeometry(r*2.0,0.03,0.22),new T.MeshStandardMaterial({color:0xb08a55,roughness:0.9})); plank.position.set(0,y+0.03,r*1.05); g.add(plank);
+  }
+  const ladder=new T.Mesh(new T.BoxGeometry(0.16,hgt*0.9,0.03),poleMat); ladder.position.set(-r*0.4,hgt*0.45,r*1.12); ladder.rotation.x=-0.12; g.add(ladder);
+  return g;
+}
+
+function c40ToolMesh(kind){
+  const T=THREE, g=new T.Group();
+  const wood=new T.MeshStandardMaterial({color:0x7a5432,roughness:0.9});
+  const add=(geo,mat,x,y,z)=>{ const m=new T.Mesh(geo,mat); m.position.set(x,y,z); g.add(m); return m; };
+  if(kind==='mallet'){ add(new T.CylinderGeometry(0.012,0.014,0.22,5),wood,0,0.08,0); add(new T.CylinderGeometry(0.035,0.04,0.07,6),new T.MeshStandardMaterial({color:0x8d8a82,roughness:0.8}),0,0.2,0); }
+  else if(kind==='hammer'||kind==='wrench'){ const metal=new T.MeshStandardMaterial({color:kind==='hammer'?0xb07a3a:0xaab2bb,metalness:0.75,roughness:0.35}); add(new T.CylinderGeometry(0.012,0.014,0.22,5),wood,0,0.08,0); const hd=add(new T.BoxGeometry(kind==='wrench'?0.05:0.09,0.035,0.035),metal,0.01,0.2,0); }
+  else if(kind==='trowel'){ add(new T.CylinderGeometry(0.012,0.014,0.08,5),wood,0,0.03,0); const bl=add(new T.BoxGeometry(0.06,0.01,0.12),new T.MeshStandardMaterial({color:0xb8bcc2,metalness:0.8,roughness:0.3}),0,0.08,0.08); }
+  else if(kind==='weld'){ add(new T.BoxGeometry(0.035,0.035,0.16),new T.MeshStandardMaterial({color:0x2b2f36,roughness:0.5}),0,0.08,0.04); add(new T.CylinderGeometry(0.01,0.014,0.07,6),new T.MeshStandardMaterial({color:0xc9a24a,metalness:0.8,roughness:0.3}),0,0.08,0.15).rotation.x=Math.PI/2; add(new T.SphereGeometry(0.02,6,6),new T.MeshBasicMaterial({color:0xbfe8ff}),0,0.08,0.2); }
+  else if(kind==='drill'){ add(new T.BoxGeometry(0.05,0.07,0.12),new T.MeshStandardMaterial({color:0xd9a21b,roughness:0.5}),0,0.08,0); add(new T.BoxGeometry(0.04,0.08,0.04),new T.MeshStandardMaterial({color:0x222428}),0,0.01,0.02); const bit=add(new T.CylinderGeometry(0.006,0.006,0.1,5),new T.MeshStandardMaterial({color:0xc0c4ca,metalness:0.9,roughness:0.2}),0,0.09,0.1); bit.rotation.x=Math.PI/2; }
+  else if(kind==='laser'){ add(new T.BoxGeometry(0.08,0.06,0.06),new T.MeshStandardMaterial({color:0x2c6fd1,roughness:0.4}),0,0.08,0); add(new T.SphereGeometry(0.012,6,6),new T.MeshBasicMaterial({color:0xff3030}),0,0.08,0.035); }
+  else { add(new T.BoxGeometry(0.04,0.04,0.14),new T.MeshStandardMaterial({color:0x3a6fb0}),0,0.08,0); }
+  g.userData.sparks = kind==='drill' || kind==='laser' || kind==='weld';
+  return g;
+}
+
+function c40MakeWorker(site){
+  const T=THREE, g=new T.Group();
+  const shirt=new T.MeshStandardMaterial({color:[0x8a4b2f,0x3f5d7a,0x6b6f3a,0x7a3f5a][site.builderId%4]||0x8a4b2f,roughness:0.85});
+  const skin=new T.MeshStandardMaterial({color:0xd8ab82,roughness:0.8});
+  const pants=new T.MeshStandardMaterial({color:0x3b3128,roughness:0.9});
+  civ40AddBox(g,0.07,0.16,0.07,-0.045,0.08,0,pants,false); civ40AddBox(g,0.07,0.16,0.07,0.045,0.08,0,pants,false);
+  civ40AddBox(g,0.17,0.2,0.1,0,0.26,0,shirt,true);
+  const hd=new T.Mesh(new T.SphereGeometry(0.06,8,7),skin); hd.position.y=0.42; g.add(hd);
+  if(site.tierIdx>=3){ const hat=new T.Mesh(new T.SphereGeometry(0.065,8,6,0,Math.PI*2,0,Math.PI/2),new T.MeshStandardMaterial({color:0xf2c230})); hat.position.y=0.44; g.add(hat); }
+  const arm=new T.Group(); arm.position.set(0.1,0.34,0.02); g.add(arm);
+  civ40AddBox(arm,0.05,0.17,0.05,0,-0.08,0.02,shirt,false);
+  const tool=c40ToolMesh(site.tool); tool.position.set(0,-0.16,0.06); arm.add(tool);
+  let sparks=null;
+  if(tool.userData.sparks){ sparks=new T.Sprite(new T.SpriteMaterial({map:civ40GetTex('glow'),color:0xfff0a0,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false})); sparks.scale.set(0.22,0.22,1); sparks.position.set(0,-0.2,0.2); arm.add(sparks); }
+  g.scale.setScalar(2.3);
+  let sx=VX, sz=VY; { const dx=site.x-VX, dz=site.z-VY, d=Math.hypot(dx,dz)||1; const back=Math.min(d,3.2); sx=site.x-dx/d*back; sz=site.z-dz/d*back; if(d<0.5){ sx=site.x+2.2; sz=site.z+1.6; } }
+  g.position.set(sx,r3Hg(sx,sz),sz);
+  return {mesh:g,arm,sparks,site,x:sx,z:sz,arrived:false,phase:Math.random()*6.28};
+}
+
+function c40PickBuilder(site, used){
+  const tool=c40ToolById(site.toolId);
+  const adults=(S.cit||[]).filter(c=>c.age>=12&&c.age<=64);
+  const pref=adults.filter(c=>tool&&tool.jobs.includes(c.job));
+  const craft=adults.filter(c=>CIV40_BUILDERS.includes(c.job));
+  const pool=(pref.length?pref:craft.length?craft:adults);
+  if(!pool.length) return null;
+  // builder chooses: personality-weighted pick among candidates not already busy, else round robin
+  const free=pool.filter(c=>!used.has(c.id));
+  const list=free.length?free:pool;
+  list.sort((a,b)=>(((b.sk&&b.sk.b)||0)+((b.tr&&b.tr.C)||0))-(((a.sk&&a.sk.b)||0)+((a.tr&&a.tr.C)||0)));
+  return list[0];
+}
+
+function c40ZoneChoice(b, builder){
+  const cx=VX, cy=VY, d=Math.hypot(b.x-cx,b.z-cy);
+  let water=false; for(let a=0;a<12&&!water;a++){ const an=a/12*6.283; for(let r=0.8;r<=2.2;r+=0.7){ if(civ40IsWater(b.x+Math.cos(an)*r,b.z+Math.sin(an)*r)){ water=true; break; } } }
+  const tr=(builder&&builder.tr)||{};
+  if(water && (tr.O||0.5)>=0.35) return ['a lakeside lot','liked the open view over the water'];
+  if(/Civic/.test(b.district)) return ['a corner lot on the Civic Avenue','wanted clear road access for civic work'];
+  if(/Downtown/.test(b.district)) return ['a downtown frontage lot','wanted the tower close to the central boulevard'];
+  if(/Blacksmith|Workshop/.test(b.district)) return ['the workshop edge of the settlement','kept smoke and hammering away from the homes'];
+  if(/Outer/.test(b.district)) return ['the outer approach','wanted a lookout over the road into town'];
+  if(d<5) return ['a central frontage lot','wanted to be near the middle of the settlement'];
+  return ['a quiet outer block','preferred a calmer spot away from the busy centre'];
+}
+
+function c40StyleChoice(b, builder){
+  const styles=CIV40_STYLES[b.kind]||['standard'];
+  const sk=(builder&&builder.sk)||{}, tr=(builder&&builder.tr)||{};
+  const v=((sk.c||0.3)*0.6+(tr.O||0.5)*0.4+(b.seed%7)/20);
+  return styles[Math.floor(v*styles.length*1.7)%styles.length];
+}
+
+function c40SetupConstruction(){
+  if(!CIV40.root||!S) return;
+  const tier=civ40Tier();
+  // clear previous workers
+  for(const w of CIV40.workers){ if(w.mesh.parent) w.mesh.parent.remove(w.mesh); }
+  CIV40.workers=[]; CIV40.sites=[];
+  const prevRoad = CIV40.roadSite ? {progress:CIV40.roadSite.progress, target:CIV40.roadSite.target, builderId:CIV40.roadSite.builderId} : null;
+  CIV40.roadSite=null;
+  CIV40.prog=CIV40.prog||{};
+  c40DiscoverTools();
+  const used=new Set();
+  const starter = tier.idx===0 ? 2 : 0;
+  CIV40.buildings.forEach((b,i)=>{
+    const key=b.kind+'@'+b.x.toFixed(1)+','+b.z.toFixed(1);
+    const toolId=CIV40_KIND_TOOL[b.kind]||'stone_mallet';
+    const site={key,kind:b.kind,x:b.x,z:b.z,rotY:b.rotY,rad:b.rad,district:b.district,mesh:b.mesh,seed:b.seed||1,toolId,tierIdx:tier.idx,progress:0,state:'locked',scaffold:null,builderId:0};
+    const pv=CIV40.prog[key];
+    if(pv && pv.state==='building'){ site.resume=pv; }
+    if(CIV40.done[key] || CIV40.instant || i<starter){ site.state='done'; site.progress=1; CIV40.done[key]=1; }
+    CIV40.sites.push(site);
+  });
+  // infrastructure upgrades: roads/lamps/power are built by NPCs too
+  const want=c40BuiltRoadTier();
+  if(CIV40.instant){ CIV40.builtRoadTier=Math.max(CIV40.builtRoadTier,want); CIV40.builtLampTier=CIV40.builtRoadTier; CIV40.builtPower=c40HasTool('power_drill'); }
+  if(CIV40.builtRoadTier<0 && want>=0 && (tier.idx===0)){ CIV40.builtRoadTier=want; CIV40.builtLampTier=want; } // starting camp paths already trodden
+  // resume projects that were mid-build before the rebuild
+  for(const site of CIV40.sites){
+    const pv=site.resume; if(!pv || site.state==='done') continue;
+    const bb=(S.cit||[]).find(c=>c.id===pv.builderId);
+    site.state='building'; site.progress=pv.progress; site.builderId=pv.builderId; site.builderN=pv.builderN; site.zone=pv.zone; site.why=pv.why; site.style=pv.style; site.toolN=pv.toolN; site.tool=pv.tool;
+    used.add(pv.builderId);
+    site.scaffold=c40Scaffold(site); CIV40.root.add(site.scaffold);
+    const w=c40MakeWorker(site); CIV40.root.add(w.mesh); CIV40.workers.push(w);
+  }
+  if(prevRoad && prevRoad.target<=c40BuiltRoadTier() && prevRoad.target>CIV40.builtRoadTier){
+    const bb=(S.cit||[]).find(c=>c.id===prevRoad.builderId);
+    c40StartRoad(bb||null, prevRoad.target); CIV40.roadSite.progress=prevRoad.progress;
+  }
+  c40AssignBuilders(used);
+  c40ApplyVisuals();
+}
+
+function c40AssignBuilders(used){
+  used=used||new Set(CIV40.workers.map(w=>w.site.builderId));
+  const active=CIV40.sites.filter(s=>s.state==='building').length + (CIV40.roadSite?1:0);
+  let slots=3-active;
+  const roadPending=(()=>{ const wr=c40BuiltRoadTier(); return !CIV40.roadSite && wr>CIV40.builtRoadTier && CIV40.nodes.length>0; })();
+  if(roadPending && slots<=0 && active>=3){ /* wait for a slot */ }
+  if(roadPending){ const wr=c40BuiltRoadTier(); const bb=c40PickBuilder({toolId:'stone_mallet'},used); if(bb && slots>0){ c40StartRoad(bb, wr); used.add(bb.id); slots--; } else if(bb && CIV40.sites.filter(s=>s.state==='building').length){ /* no slot: defer */ } }
+  for(let guard=0; guard<8 && slots>0; guard++){
+    const cand=CIV40.sites.filter(s=>(s.state==='locked'||s.state==='planned')&&c40HasTool(s.toolId));
+    for(const s of CIV40.sites) if((s.state==='locked'||s.state==='planned')&&!c40HasTool(s.toolId)) s.state='locked';
+    const wantR=c40BuiltRoadTier();
+    const roadOpen=!CIV40.roadSite && wantR>CIV40.builtRoadTier && CIV40.nodes.length>0;
+    if(!cand.length && !roadOpen) break;
+    const probe=cand[0]||{toolId:'stone_mallet'};
+    const b=c40PickBuilder(probe,used); if(!b) break;
+    if(roadOpen && (!cand.length || c40PrefersRoads(b))){
+      c40StartRoad(b, wantR); used.add(b.id); slots--; continue;
+    }
+    let s=cand[0], best=-1e9;
+    for(const c of cand){ const sc=c40SiteScore(c,b); if(sc>best){ best=sc; s=c; } }
+    s.chosenFrom=cand.length;
+    used.add(b.id);
+    const tool=c40ToolById(s.toolId);
+    const zc=c40ZoneChoice(s,b);
+    s.builderId=b.id; s.builderN=b.n; s.builderJob=(CIV40_JOBS[b.job]||{n:b.job}).n;
+    s.zone=zc[0]; s.why=zc[1]; s.style=c40StyleChoice(s,b); s.toolN=tool.toolN; s.tool=tool.tool;
+    s.state='building'; s.progress=Math.max(s.progress,0.02);
+    b.civ40Build={tool:tool.ic+' '+tool.toolN, choice:'Chose '+zc[0]+' for a '+s.style+' ('+zc[1]+')', site:s.key};
+    s.scaffold=c40Scaffold(s); CIV40.root.add(s.scaffold);
+    const w=c40MakeWorker(s); CIV40.root.add(w.mesh); CIV40.workers.push(w);
+    slots--;
+  }
+}
+
+function c40PrefersRoads(b){
+  if(!b) return false;
+  const tr=b.tr||{}, sk=b.sk||{};
+  const roadJobs=['engineer','mason','carpenter','builder'];
+  return roadJobs.includes(b.job) && ((tr.C||0.5)+(sk.b||0.3))>0.9 && ((b.id||0)%2===0);
+}
+function c40SiteScore(c,b){
+  const tr=(b&&b.tr)||{};
+  let water=false; for(let a=0;a<12&&!water;a++){ const an=a/12*6.283; for(let r=0.8;r<=2.2;r+=0.7){ if(civ40IsWater(c.x+Math.cos(an)*r,c.z+Math.sin(an)*r)){ water=true; break; } } }
+  const d=Math.hypot(c.x-VX,c.z-VY);
+  let sc=0;
+  if(water) sc += ((tr.O||0.5)-0.3)*3;
+  sc += d<5 ? ((tr.E||0.5)-0.4)*2 : (0.6-(tr.E||0.5))*2;
+  if(/Civic/.test(c.district)) sc += (['engineer','electrician','mason'].includes(b.job)?1.2:0);
+  if(/Blacksmith|Workshop/.test(c.district)) sc += (b.job==='blacksmith'?1.5:0);
+  if(c.kind==='smithy' && b.job==='blacksmith') sc += 1;
+  sc += ((c.seed||1)*7 + (b.id||0)*13) % 10 / 25;
+  return sc;
+}
+function c40StartRoad(b, want){
+    const toolId=(CIV40_TOOLS.find(t=>Math.max(0,t.era)===Math.min(want,5))||CIV40_TOOLS[0]).id;
+    const tool=c40ToolById(toolId)||CIV40_TOOLS[0];
+    const n=CIV40.nodes[0];
+    const s={key:'roads',kind:'roads',x:n.x+0.9,z:n.y+0.9,rotY:0,rad:0.6,district:'Roadways',toolId,tierIdx:civ40Tier().idx,progress:0.02,state:'building',target:want};
+    if(b){ s.builderId=b.id; s.builderN=b.n; s.builderJob=(CIV40_JOBS[b.job]||{n:b.job}).n; }
+    s.zone='along the planned streets'; s.why='upgraded the road surface, lighting'+(want>=4?' and power lines':'')+' the settlement now needs';
+    s.style=want>=4?'asphalt avenues with markings':want===3?'steam-rolled paved streets':want===2?'cobblestone streets':'packed-earth lanes';
+    s.toolN=tool.toolN; s.tool=tool.tool;
+    if(b) b.civ40Build={tool:tool.ic+' '+tool.toolN, choice:'Chose to lay '+s.style+' '+s.zone, site:'roads'};
+    const sc=c40Scaffold(Object.assign({},s,{rad:0.9,kind:'roadwork'})); CIV40.root.add(sc); s.scaffold=sc;
+    const w=c40MakeWorker(s); CIV40.root.add(w.mesh); CIV40.workers.push(w);
+    CIV40.roadSite=s;
+}
+
+function c40ApplyVisuals(){
+  const tier=civ40Tier();
+  for(const s of CIV40.sites){
+    if(!s.mesh) continue;
+    if(s.state==='done'){ s.mesh.visible=true; s.mesh.scale.set(1,1,1); if(s.scaffold){ s.scaffold.visible=false; } }
+    else if(s.state==='building'){
+      const p=s.progress;
+      s.mesh.visible=p>0.18; const sy=clamp((p-0.18)/0.82,0.04,1); s.mesh.scale.set(1,sy,1);
+      if(s.scaffold) s.scaffold.visible=true;
+    } else { s.mesh.visible=false; if(s.scaffold) s.scaffold.visible=false; }
+  }
+  // roads: show the surface NPCs have actually built (never above what the era plan allows)
+  if(CIV40.roadMesh){
+    const bt=CIV40.builtRoadTier;
+    CIV40.roadMesh.visible = bt>=0 || tier.idx===0;
+    const key = bt>=4?'asphalt':bt>=2?'cobble':'dirt';
+    if(CIV40.roadMesh.material.map!==civ40GetTex(key)){ CIV40.roadMesh.material.map=civ40GetTex(key); CIV40.roadMesh.material.needsUpdate=true; }
+    const planW=tier.roadW, builtW = bt>=4?1.06:bt===3?0.92:bt===2?0.78:bt===1?0.56:0.38;
+    
+  }
+  const lt=Math.min(tier.idx, Math.max(0,CIV40.builtLampTier));
+  for(const l of (CIV40.lampObjs||[])) l.visible = CIV40.builtLampTier>=0 && !(tier.idx>=4 && CIV40.builtLampTier<4);
+  if(CIV40.powerGroup) CIV40.powerGroup.visible = !!CIV40.builtPower;
+  for(const v of CIV40.vehicles){
+    if(v.kind==='car') v.mesh.visible = !!CIV40.builtPower && c40HasTool('power_drill');
+    else v.mesh.visible = c40HasTool('bronze_hammer');
+  }
+}
+
+function c40ConstructionStep(dt){
+  if(!CIV40.root||!S) return;
+  c40DiscoverTools();
+  const wall=performance.now()*0.001;
+  const sdt=CIV40.lastWall?Math.min(wall-CIV40.lastWall,0.5):0.016; CIV40.lastWall=wall;
+  const rate=1/8.5; // ~8.5 s per project
+  const now=performance.now()*0.001;
+  for(const w of CIV40.workers){
+    const s=w.site;
+    const tx=s.x+ (s.kind==='roads'?0:s.rad+0.35), tz=s.z+(s.kind==='roads'?0:0.2);
+    if(!w.arrived){
+      const dx=tx-w.x, dz=tz-w.z, d=Math.hypot(dx,dz);
+      if(d<0.08){ w.arrived=true; }
+      else { const step=Math.min(d, 2.2*sdt); w.x+=dx/d*step; w.z+=dz/d*step; w.mesh.rotation.y=Math.atan2(dx,dz); w.mesh.position.y=r3Hg(w.x,w.z)+Math.abs(Math.sin(now*9+w.phase))*0.03; }
+      w.mesh.position.x=w.x; w.mesh.position.z=w.z;
+      if(!w.arrived) continue;
+      w.mesh.rotation.y=Math.atan2(s.x-w.x,s.z-w.z);
+    }
+    s.progress=Math.min(1,s.progress+rate*sdt);
+    const swing=Math.sin(now*11+w.phase);
+    w.arm.rotation.x=-0.9+swing*0.7;
+    if(w.sparks) w.sparks.material.opacity=swing>0.6?0.9:0.05;
+    if(s.progress>=1){
+      if(s.kind==='roads'){ CIV40.builtRoadTier=s.target; CIV40.builtLampTier=s.target; if(s.target>=4) CIV40.builtPower=true; CIV40.roadSite=null; if(s.scaffold){ CIV40.root.remove(s.scaffold); s.scaffold=null; } }
+      else { s.state='done'; CIV40.done[s.key]=1; if(s.scaffold){ CIV40.root.remove(s.scaffold); civ40DisposeGroup(s.scaffold); s.scaffold=null; } }
+      const c=(S.cit||[]).find(q=>q.id===s.builderId); if(c&&c.career) c.career.xp=Math.min(100,(c.career.xp||5)+3);
+      w.finished=true;
+    }
+  }
+  for(const w of CIV40.workers) if(w.finished){ CIV40.root.remove(w.mesh); civ40DisposeGroup(w.mesh); }
+  CIV40.workers=CIV40.workers.filter(w=>!w.finished);
+  c40AssignBuilders();
+  c40ApplyVisuals();
+  CIV40.prog=CIV40.prog||{};
+  for(const s of CIV40.sites){ if(s.state==='building') CIV40.prog[s.key]={state:'building',progress:s.progress,builderId:s.builderId,builderN:s.builderN,zone:s.zone,why:s.why,style:s.style,toolN:s.toolN,tool:s.tool}; else delete CIV40.prog[s.key]; }
+}
+
+function c40FinishAll(){
+  CIV40.instant=true;
+  for(const s of CIV40.sites){ if(!c40HasTool(s.toolId) && s.state!=='done') continue; s.state='done'; s.progress=1; CIV40.done[s.key]=1; if(s.scaffold){ CIV40.root.remove(s.scaffold); s.scaffold=null; } }
+  CIV40.instant=false;
+  const want=c40BuiltRoadTier(); CIV40.builtRoadTier=want; CIV40.builtLampTier=want; CIV40.builtPower=c40HasTool('power_drill');
+  CIV40.roadSite=null;
+  for(const w of CIV40.workers){ CIV40.root.remove(w.mesh); }
+  CIV40.workers=[];
+  c40ApplyVisuals();
+}
+
+function c40ToolsHTML(){
+  const T=c40Tools(), era=S.era|0;
+  const rows=CIV40_TOOLS.map(t=>{
+    const got=T[t.id];
+    const techOk=t.tech.some(k=>c40Known(k));
+    const status=got?('<span style="color:#9ff4d2">✅ Discovered'+(got.byN?' by '+esc(got.byN):'')+'</span>'):('<span style="opacity:.75">🔒 Locked · needs '+(era<t.era?'Era '+(t.era+1)+' and ':'')+esc(c40TechName(t.tech))+(techOk&&era<t.era?'':'')+'</span>');
+    return '<div class="jrow"><div class="jic">'+t.ic+'</div><div class="jinfo"><div class="jn">'+esc(t.n)+'</div><div class="jd">Unlocks: '+esc(t.unlocks)+'</div><div style="font-size:11px">'+status+'</div></div></div>';
+  }).join('');
+  const act=CIV40.sites.filter(s=>s.state==='building').concat(CIV40.roadSite?[CIV40.roadSite]:[]);
+  const waiting=CIV40.sites.filter(s=>s.state==='locked').length;
+  const actRows=act.length?act.map(s=>'<div class="jrow"><div class="jic">🏗️</div><div class="jinfo"><div class="jn">'+esc(s.builderN||'A builder')+' chose '+esc(s.zone||'a site')+' for a '+esc(s.kind==='roads'?s.style:(s.style||CIV40_KIND_NAME[s.kind]||s.kind))+'</div><div class="jd">Using '+esc(s.toolN||'tools')+' · '+Math.round(s.progress*100)+'%</div><div style="height:5px;border-radius:4px;background:rgba(255,255,255,.1);margin-top:3px"><i style="display:block;height:100%;border-radius:4px;background:#46e0ff;width:'+Math.round(s.progress*100)+'%"></i></div></div></div>').join(''):'<div class="card" style="opacity:.8">No active construction right now.</div>';
+  return '<div class="card" style="margin:8px 0"><b>🧰 Tools & Tech</b><div style="font-size:11px;opacity:.8;margin-bottom:6px">Villagers invent construction tools from the technologies they discover, then build with them.</div>'+rows+'</div>'+
+    '<div class="card" style="margin-bottom:8px"><b>🏗️ Active Construction</b>'+(waiting?'<div style="font-size:11px;opacity:.8;margin-bottom:4px">'+waiting+' planned structure'+(waiting>1?'s':'')+' waiting on tools, space or builders.</div>':'')+actRows+'</div>';
+}
+
+// hooks
+{ const _rb=civ40Rebuild; civ40Rebuild=function(){ const r=_rb.apply(this,arguments); try{ c40SetupConstruction(); }catch(e){ c40Err('construction setup',e); } return r; }; }
+{ const _st=civ40Step; civ40Step=function(dt){ const had=CIV40.root, sig=CIV40.sig; const r=_st.apply(this,arguments); try{ if(CIV40.root){ if(had!==CIV40.root){} c40ConstructionStep(dt); } }catch(e){ c40Err('construction step',e); } return r; }; }
+{ const _rp=civ40RenderPanel; civ40RenderPanel=function(){ const r=_rp.apply(this,arguments); try{ if(CIV40.panelTab==='settlement'&&CIV40.panel&&S){ CIV40.panel.querySelector('#c40Bd').insertAdjacentHTML('beforeend',c40ToolsHTML()); } }catch(e){ c40Err('tools ui',e); } return r; }; }
+if(typeof lifeProfile==='function'){
+  const _lp2=lifeProfile;
+  lifeProfile=function(c){
+    let base=_lp2.apply(this,arguments);
+    try{
+      if(c&&c.age>=12&&c.age<=64){
+        const tool=c40BestTool();
+        const isB=CIV40_BUILDERS.includes(c.job);
+        const active=CIV40.sites.find(s=>s.builderId===c.id&&s.state==='building') || (CIV40.roadSite&&CIV40.roadSite.builderId===c.id?CIV40.roadSite:null);
+        if(tool && (isB||c.civ40Build)){
+          const eq=active?(c40ToolById(active.toolId)||tool):tool;
+          const choice=active?('Now building: '+(active.kind==='roads'?active.style:(active.style||''))+' on '+active.zone+' — '+Math.round(active.progress*100)+'%'):(c.civ40Build?c.civ40Build.choice:'Ready to choose the next site when a project opens.');
+          const card='<div class="cps" id="civ40Tools"><h5>Build Tools</h5><p><b>Equipped Tool:</b> '+eq.ic+' '+esc(eq.toolN)+'</p><p><small><b>Build Choice:</b> '+esc(choice)+'</small></p></div>';
+          const i=base.indexOf('<div class="cps"><h5>Right now');
+          base = i>=0 ? base.slice(0,i)+card+base.slice(i) : base+card;
+        }
+      }
+    }catch(e){ c40Err('tools profile',e); }
+    return base;
+  };
+}
+
+window.__civ40 = {
+  CIV40, TIERS:CIV40_TIERS, JOBS:CIV40_JOBS,
+  tier:()=>civ40Tier(),
+  rebuild:()=>{ CIV40.sig=''; civ40Rebuild(); return CIV40.stats; },
+  syncJobs:(force)=>{ civ40SyncAllJobs(!!force); return civ40JobCounts(); },
+  jobCounts:()=>civ40JobCounts(),
+  needs:()=>civ40SocietyNeeds(),
+  availableJobs:()=>civ40AvailableJobs(),
+  openPanel:(tab)=>civ40OpenPanel(tab),
+  closePanel:()=>civ40ClosePanel(),
+  setForceNight:(v)=>{ CIV40.forceNight=v; },
+  audit:()=>({ plan:CIV40.plan, buildings:CIV40.buildings, roadAngles:CIV40.edges.map(e=>{const A=CIV40.nodes[e.a],B=CIV40.nodes[e.b];return Math.round(((Math.atan2(B.y-A.y,B.x-A.x)*180/Math.PI)%180+180)%180);}), overlaps:(()=>{let roadOv=0,bldOv=0,wet=0;const tier=civ40Tier();for(let i=0;i<CIV40.buildings.length;i++){const b=CIV40.buildings[i];if(civ40IsWater(b.x,b.z))wet++;for(const e of CIV40.edges){const A=CIV40.nodes[e.a],B=CIV40.nodes[e.b],vx=B.x-A.x,vy=B.y-A.y,l2=vx*vx+vy*vy||1,t=clamp(((b.x-A.x)*vx+(b.z-A.y)*vy)/l2,0,1);if(Math.hypot(b.x-(A.x+vx*t),b.z-(A.y+vy*t))<tier.roadW*0.5+b.rad-0.02)roadOv++;}for(let j=i+1;j<CIV40.buildings.length;j++){const o=CIV40.buildings[j];if(Math.hypot(b.x-o.x,b.z-o.z)<b.rad+o.rad-0.02)bldOv++;}}return{roadOv,bldOv,wet};})() }),
+  stats:()=>({ tier:civ40Tier().id, tierName:civ40Tier().name, ...CIV40.stats, winCount:CIV40.winMeshes.length, err:CIV40.err, night:CIV40.forceNight!==null?CIV40.forceNight:clamp(1-(R3S&&R3S.day!=null?R3S.day:1),0,1) })
+};
+Object.assign(window.__civ40,{
+  TOOLS:CIV40_TOOLS,
+  tools:()=>{ c40DiscoverTools(); const T=c40Tools(); const o={}; for(const t of CIV40_TOOLS) o[t.id]=T[t.id]?('discovered by '+T[t.id].byN):'locked'; return o; },
+  discover:()=>{ c40DiscoverTools(); c40AssignBuilders(); c40ApplyVisuals(); return window.__civ40.tools(); },
+  sites:()=>CIV40.sites.map(s=>({kind:s.kind,state:s.state,progress:+s.progress.toFixed(3),builder:s.builderN||null,zone:s.zone||null,why:s.why||null,style:s.style||null,tool:s.toolN||null,scaffold:!!(s.scaffold&&s.scaffold.visible)})).concat(CIV40.roadSite?[{kind:'roads',state:'building',progress:+CIV40.roadSite.progress.toFixed(3),builder:CIV40.roadSite.builderN||null,zone:CIV40.roadSite.zone,style:CIV40.roadSite.style,tool:CIV40.roadSite.toolN}]:[]),
+  workers:()=>CIV40.workers.map(w=>({builder:w.site.builderN,arrived:w.arrived,tool:w.site.tool,x:w.x,z:w.z})),
+  infra:()=>({builtRoadTier:CIV40.builtRoadTier,builtLampTier:CIV40.builtLampTier,builtPower:CIV40.builtPower,roadVisible:CIV40.roadMesh?CIV40.roadMesh.visible:null}),
+  finishBuilds:()=>{ c40FinishAll(); return CIV40.stats; },
+  setInstant:(v)=>{ CIV40.instant=!!v; },
+  resetTools:()=>{ S.civ40Tools={}; CIV40.done={}; CIV40.builtRoadTier=-1; CIV40.builtLampTier=-1; CIV40.builtPower=false; }
+});
 })();
 
 loadLegacy();showStart();requestAnimationFrame(frame);
