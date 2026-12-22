@@ -3598,8 +3598,12 @@ function lifeInit(resume){if(!S.lv9)return;if(!S.kn)S.kn={};if(!S.mat)S.mat={woo
   chron(`🌄 A band of ${S.cit.length} wanderers makes camp in ${lifePlace()}. They have no fire, no tools but their hands, and no word for the sky's maker.`,1)}
  LIFE.hunt=null;LIFE.dirty=true;LIFE.env=null;lifeEnv();document.body.classList.add('lv9')}
 function lifeHutsReset(n){const C=S.camp;C.huts=[];for(let i=0;i<n;i++)lifeAddHut()}
-function lifeAddHut(){const C=S.camp;for(let k=0;k<40;k++){const a=Math.random()*6.283,r=rnd(2.2,3.6),dx=Math.round(Math.cos(a)*r*2)/2,dy=Math.round(Math.sin(a)*r*2)/2,x=VX+dx,y=VY+dy;
-  if(!inMap(x|0,y|0)||!walkR(x|0,y|0)||OCC[(y|0)*N+(x|0)])continue;if(C.huts.some(h=>Math.hypot(h.dx-dx,h.dy-dy)<1.3))continue;C.huts.push({dx,dy,k:K('shelter')?'hut':'lean',rot:Math.random()<.5?0:1});return true}return false}
+function lifeAddHut(){const C=S.camp;let best=null,bs=1e9;for(let k=0;k<80;k++){const a=Math.random()*6.283,r=rnd(2.2,4.4),dx=Math.round(Math.cos(a)*r*2)/2,dy=Math.round(Math.sin(a)*r*2)/2,x=VX+dx,y=VY+dy;
+  if(!inMap(x|0,y|0)||!walkR(x|0,y|0)||OCC[(y|0)*N+(x|0)])continue;if(C.huts.some(h=>Math.hypot(h.dx-dx,h.dy-dy)<1.3))continue;
+  if(typeof pl42FootprintDry==='function'&&!pl42FootprintDry(x,y,.42,.42,1.05,.08,false))continue;
+  if(typeof pl42OverlapsRoad==='function'&&pl42OverlapsRoad(x,y,.48,.16))continue;
+  let sc=r;if(typeof pl42RoadMetrics==='function'){const rm=pl42RoadMetrics(x,y);if(rm.hasRoads)sc+=Math.abs(rm.dist-(rm.roadHalfW+0.95))*1.8}
+  if(sc<bs){bs=sc;best={dx,dy}}}if(best){C.huts.push({dx:best.dx,dy:best.dy,k:K('shelter')?'hut':'lean',rot:Math.random()<.5?0:1});return true}return false}
 /* ---- emergent civ path & moral code: computed from personalities and history, never picked ---- */
 function lifeTemper(first){const cs=S.cit.filter(c=>c.age>=14);if(!cs.length)return;const av=k=>cs.reduce((s,c)=>s+c.tr[k],0)/cs.length,h=S.lh,bel=cs.filter(isBel).length/cs.length,n=Math.max(1,S.cit.length);
  const cv={innov:av('cu')*10+av('O')*6+h.disc*.35,spart:(1-av('A'))*8+(1-av('fe'))*6+h.war*1.5+h.hunt*.08,faith:av('pi')*10+bel*12+h.faith*.5,trade:av('E')*9+av('am')*4+h.trade*1.2};
@@ -16323,25 +16327,25 @@ function r3bldDefs(){const G=R3G,P=r3part;
  def('home',(e,lv)=>r3house(e,lv,.78,.7));
  def('lab',(e,lv,E)=>{const ps=r3house(e,lv,.82,.72);ps.push(P(G.cyl(.08,.08,.5,8),E.s,[.25,.85,0]));return ps});
  def('workshop',(e,lv,E)=>{const ps=r3house(e,lv,.86,.74);ps.push(P(G.cyl(.07,.09,.7,8),'#6a5040',[-.28,.9,-.2]),P(G.box(.5,.04,.3),'#5a4a3a',[0,.04,.5]));return ps});
- def('market',(e,lv,E)=>{const ps=[P(G.box(.92,.06,.92),E.s,[0,.02,0])];const cs=['#b03a2e','#2e6ab0','#c8a030','#3a8a4a'];for(let i=0;i<4;i++){const x=(i%2)*.42-.21,z=Math.floor(i/2)*.42-.21;ps.push(P(G.box(.3,.18,.2),'#7a5a3a',[x,.12,z]),P(r3gable(.36,.12,.28),cs[i],[x,.34,z]));for(const sx of[-1,1])ps.push(P(G.cyl(.012,.012,.34,4),'#5a4030',[x+sx*.16,.17,z+.12]))}return ps});
- def('temple',(e,lv,E)=>{const ps=[];if(e===0){for(let i=0;i<8;i++){const a=i/8*6.28;ps.push(P(G.box(.1,.5+(i%3)*.08,.14),'#8f897c',[Math.cos(a)*.36,.25,Math.sin(a)*.36],[0,a,0]))}ps.push(P(G.box(.26,.12,.2),'#7d776c',[0,.06,0]));return ps}
+ def('market',(e,lv,E)=>{const ps=[P(G.box(.96,.52,.96),E.s,[0,-.22,0])];const cs=['#b03a2e','#2e6ab0','#c8a030','#3a8a4a'];for(let i=0;i<4;i++){const x=(i%2)*.42-.21,z=Math.floor(i/2)*.42-.21;ps.push(P(G.box(.3,.18,.2),'#7a5a3a',[x,.12,z]),P(r3gable(.36,.12,.28),cs[i],[x,.34,z]));for(const sx of[-1,1])ps.push(P(G.cyl(.012,.012,.34,4),'#5a4030',[x+sx*.16,.17,z+.12]))}return ps});
+ def('temple',(e,lv,E)=>{const ps=[P(G.box(.96,.48,.96),E.s,[0,-.22,0])];if(e===0){for(let i=0;i<8;i++){const a=i/8*6.28;ps.push(P(G.box(.1,.5+(i%3)*.08,.14),'#8f897c',[Math.cos(a)*.36,.25,Math.sin(a)*.36],[0,a,0]))}ps.push(P(G.box(.26,.12,.2),'#7d776c',[0,.06,0]));return ps}
   ps.push(P(G.box(.92,.16,.92),E.s,[0,.08,0]),P(G.box(.8,.1,.8),E.s,[0,.2,0]));for(let i=0;i<8;i++){const a=i/8*6.28+.39;ps.push(P(G.cyl(.04,.045,.6,8),'#e0d8c4',[Math.cos(a)*.34,.55,Math.sin(a)*.34]))}ps.push(P(G.box(.6,.45,.5),E.w,[0,.47,0]),P(r3gable(.86,.26,.86),E.r,[0,.86,0]));return ps});
- def('shrine',(e,lv,E)=>{if(e===0)return[P(G.ico(.22,1),'#8a8478',[0,.12,0],[0,0,0],[1,.7,1],true,[.4,1]),P(G.ico(.14,1),'#7a7468',[0,.33,0],[0,0,0],[1,.8,1],true,[.4,2]),P(G.ico(.08,1),'#9a9488',[0,.47,0],[0,0,0],[1,1,1],true,[.4,3])];
-  return[P(G.box(.6,.08,.6),E.s,[0,.04,0]),P(G.cyl(.04,.04,.6,8),'#a8322a',[-.2,.38,0]),P(G.cyl(.04,.04,.6,8),'#a8322a',[.2,.38,0]),P(G.box(.6,.06,.1),'#a8322a',[0,.66,0]),P(G.box(.5,.04,.08),'#2a2a2a',[0,.58,0]),P(G.box(.22,.22,.22),E.w,[0,.2,-.18])]});
+ def('shrine',(e,lv,E)=>{if(e===0)return[P(G.box(.64,.44,.64),'#7d776c',[0,-.22,0]),P(G.ico(.22,1),'#8a8478',[0,.12,0],[0,0,0],[1,.7,1],true,[.4,1]),P(G.ico(.14,1),'#7a7468',[0,.33,0],[0,0,0],[1,.8,1],true,[.4,2]),P(G.ico(.08,1),'#9a9488',[0,.47,0],[0,0,0],[1,1,1],true,[.4,3])];
+  return[P(G.box(.64,.48,.64),E.s,[0,-.20,0]),P(G.cyl(.04,.04,.6,8),'#a8322a',[-.2,.38,0]),P(G.cyl(.04,.04,.6,8),'#a8322a',[.2,.38,0]),P(G.box(.6,.06,.1),'#a8322a',[0,.66,0]),P(G.box(.5,.04,.08),'#2a2a2a',[0,.58,0]),P(G.box(.22,.22,.22),E.w,[0,.2,-.18])]});
  def('barracks',(e,lv,E)=>{const ps=r3house(e,lv,.9,.62);ps.push(P(G.cyl(.012,.012,.9,4),'#4a3a2a',[.38,.45,.3]),P(G.box(.22,.14,.01),'#b02020',[.49,.82,.3]));return ps});
- def('agoge',(e,lv,E)=>{const ps=[P(G.box(.94,.04,.94),'#a08a64',[0,.02,0])];for(let i=0;i<10;i++){const a=i/10*6.28;ps.push(P(G.cyl(.02,.02,.3,4),'#5a4030',[Math.cos(a)*.44,.15,Math.sin(a)*.44]))}ps.push(P(G.cyl(.12,.12,.03,12),'#e0d0b0',[.2,.3,-.2],[Math.PI/2,0,0]),P(G.cyl(.06,.06,.035,12),'#b03020',[.2,.3,-.19],[Math.PI/2,0,0]),P(G.box(.3,.3,.25),E.w,[-.25,.15,.2]));return ps});
- def('tower',(e,lv,E)=>{const h=1.3+lv*.25+(e>=3?.5:0),ps=[P(G.box(.6,.3,.6),E.s,[0,-.05,0]),P(e<=1?G.box(.52,h,.52):G.cyl(.3,.34,h,10),e<=1?'#6a5038':E.s,[0,h/2,0])];for(let i=0;i<8;i++){const a=i/8*6.28;ps.push(P(G.box(.1,.14,.1),E.s,[Math.cos(a)*.3,h+.07,Math.sin(a)*.3],[0,a,0]))}ps.push(P(G.box(.08,.14,.02),'#1a1410',[0,h*.7,.33]));if(e>=2)ps.push(P(G.cone(.36,.5,10),E.r,[0,h+.4,0]));return ps});
+ def('agoge',(e,lv,E)=>{const ps=[P(G.box(.96,.48,.96),'#86775c',[0,-.22,0])];for(let i=0;i<10;i++){const a=i/10*6.28;ps.push(P(G.cyl(.02,.02,.3,4),'#5a4030',[Math.cos(a)*.44,.15,Math.sin(a)*.44]))}ps.push(P(G.cyl(.12,.12,.03,12),'#e0d0b0',[.2,.3,-.2],[Math.PI/2,0,0]),P(G.cyl(.06,.06,.035,12),'#b03020',[.2,.3,-.19],[Math.PI/2,0,0]),P(G.box(.3,.3,.25),E.w,[-.25,.15,.2]));return ps});
+ def('tower',(e,lv,E)=>{const h=1.3+lv*.25+(e>=3?.5:0),ps=[P(G.box(.66,.56,.66),E.s,[0,-.22,0]),P(e<=1?G.box(.52,h,.52):G.cyl(.3,.34,h,10),e<=1?'#6a5038':E.s,[0,h/2,0])];for(let i=0;i<8;i++){const a=i/8*6.28;ps.push(P(G.box(.1,.14,.1),E.s,[Math.cos(a)*.3,h+.07,Math.sin(a)*.3],[0,a,0]))}ps.push(P(G.box(.08,.14,.02),'#1a1410',[0,h*.7,.33]));if(e>=2)ps.push(P(G.cone(.36,.5,10),E.r,[0,h+.4,0]));return ps});
  def('wall',(e,lv,E)=>{const h=.45+e*.08,ps=[P(G.box(1,h,.34),e<=1?'#7a5e40':E.s,[0,h/2,0])];if(e<=1){for(let i=0;i<6;i++)ps.push(P(G.cone(.07,.18,6),'#7a5e40',[-.42+i*.17,h+.08,0]))}else for(let i=0;i<4;i++)ps.push(P(G.box(.14,.1,.36),E.s,[-.375+i*.25,h+.05,0]));return ps});
  def('observatory',(e,lv,E)=>{const ps=r3house(Math.max(e,2),lv,.8,.8);ps.push(P(G.cyl(.3,.3,.3,14),E.s,[0,1.15,0]),P(G.sph(.3,14,8),'#d0d4d8',[0,1.3,0],[0,0,0],[1,.9,1]),P(G.cyl(.04,.06,.5,8),'#5a5c60',[.18,1.5,0],[0,0,-.8]));return ps});
- def('bank',(e,lv,E)=>{const ps=[P(G.box(.94,.14,.84),'#d8d2c2',[0,.07,0]),P(G.box(.8,.62,.6),'#e4ded0',[0,.45,-.08])];for(let i=0;i<5;i++)ps.push(P(G.cyl(.04,.045,.6,10),'#f2eee4',[-.34+i*.17,.44,.3]));ps.push(P(G.box(.9,.08,.74),'#d0c8b8',[0,.78,0]),P(r3gable(.9,.22,.7),'#cfc7b6',[0,.82,0],[0,Math.PI/2,0]));return ps});
+ def('bank',(e,lv,E)=>{const ps=[P(G.box(.98,.56,.88),'#9a9488',[0,-.20,0]),P(G.box(.94,.14,.84),'#d8d2c2',[0,.07,0]),P(G.box(.8,.62,.6),'#e4ded0',[0,.45,-.08])];for(let i=0;i<5;i++)ps.push(P(G.cyl(.04,.045,.6,10),'#f2eee4',[-.34+i*.17,.44,.3]));ps.push(P(G.box(.9,.08,.74),'#d0c8b8',[0,.78,0]),P(r3gable(.9,.22,.7),'#cfc7b6',[0,.82,0],[0,Math.PI/2,0]));return ps});
  def('harbor',(e,lv,E)=>{const ps=[];for(let i=0;i<6;i++)ps.push(P(G.cyl(.04,.04,.7,6),'#4a3a2a',[(i%2)*.6-.3,-.15,-.4+Math.floor(i/2)*.4]));ps.push(P(G.box(.8,.06,1.3),'#7a5a3a',[0,.1,.15]),P(G.box(.36,.3,.3),E.w,[-.2,.28,-.3]),P(r3gable(.4,.16,.34),E.r,[-.2,.43,-.3]),P(G.box(.5,.08,.18),'#6a4a2a',[.2,.0,.75]),P(G.cyl(.012,.012,.5,4),'#5a4030',[.2,.3,.75]));return ps});
- def('farm',(e,lv,E)=>{const ps=[P(G.box(1.84,.05,1.84),'#6a5030',[0,.0,0])];for(let i=0;i<9;i++)ps.push(P(G.box(1.7,.07,.1),'#7d9a3a',[0,.05,-.8+i*.2]));for(let i=0;i<12;i++){const a=i/12;ps.push(P(G.cyl(.015,.015,.22,4),'#5a4030',[-.9+(i<6?a*2*1.8:1.8),.1,i<6?-.92:-.92+(a-.5)*2*1.84]))}ps.push(P(G.box(.3,.26,.26),E.w,[.75,.13,.75]),P(r3gable(.34,.14,.3),E.r,[.75,.26,.75]));return ps});
- def('pasture',(e,lv,E)=>{const ps=[P(G.box(1.86,.02,1.86),'#6f8a3c',[0,0,0])];for(let s=0;s<4;s++){for(let i=0;i<7;i++){const t=-.9+i*.3,x=s<2?t:(s===2?-.92:.92),z=s<2?(s?-.92:.92):t;ps.push(P(G.cyl(.018,.018,.26,4),'#5a4030',[x,.13,z]))}ps.push(P(G.box(s<2?1.84:.02,.03,s<2?.02:1.84),'#6a4a30',[s===2?-.92:s===3?.92:0,.2,s===0?.92:s===1?-.92:0]))}ps.push(P(G.box(.4,.3,.3),E.w,[-.6,.15,-.6]),P(r3gable(.46,.18,.34),E.r,[-.6,.3,-.6]));return ps});
- def('arena',(e,lv,E)=>{const ps=[];for(let i=0;i<20;i++){const a=i/20*6.28;ps.push(P(G.box(.34,.5+(i%2)*.04,.22),E.s,[Math.cos(a)*.82,.25,Math.sin(a)*.66],[0,-a+Math.PI/2,0]))}ps.push(P(G.cyl(.7,.7,.04,20),'#c8b08a',[0,.02,0],[0,0,0],[1,1,.8]));return ps});
- def('cathedral',(e,lv,E)=>{const ps=[P(G.box(1.9,.2,1.9),E.s,[0,.0,0]),P(G.box(.8,.9,1.6),'#cfc6b2',[0,.5,0]),P(r3gable(.9,.5,1.66),E.r,[0,.95,0]),P(G.box(1.5,.7,.5),'#cfc6b2',[0,.4,.1]),P(r3gable(1.56,.4,.56),E.r,[0,.75,.1],[0,Math.PI/2,0]),P(G.box(.5,1.8,.5),'#d6cdb8',[0,.95,-.7]),P(G.cone(.36,.9,4),E.r,[0,2.3,-.7],[0,Math.PI/4,0])];for(let i=0;i<3;i++)ps.push(P(G.box(.02,.3,.12),'#4a6aa0',[.41,.5,-.4+i*.4]));return ps});
+ def('farm',(e,lv,E)=>{const ps=[P(G.box(1.88,.46,1.88),'#5e4a30',[0,-.21,0])];for(let i=0;i<9;i++)ps.push(P(G.box(1.7,.07,.1),'#7d9a3a',[0,.05,-.8+i*.2]));for(let i=0;i<12;i++){const a=i/12;ps.push(P(G.cyl(.015,.015,.22,4),'#5a4030',[-.9+(i<6?a*2*1.8:1.8),.1,i<6?-.92:-.92+(a-.5)*2*1.84]))}ps.push(P(G.box(.3,.26,.26),E.w,[.75,.13,.75]),P(r3gable(.34,.14,.3),E.r,[.75,.26,.75]));return ps});
+ def('pasture',(e,lv,E)=>{const ps=[P(G.box(1.88,.46,1.88),'#5d6e38',[0,-.22,0])];for(let s=0;s<4;s++){for(let i=0;i<7;i++){const t=-.9+i*.3,x=s<2?t:(s===2?-.92:.92),z=s<2?(s?-.92:.92):t;ps.push(P(G.cyl(.018,.018,.26,4),'#5a4030',[x,.13,z]))}ps.push(P(G.box(s<2?1.84:.02,.03,s<2?.02:1.84),'#6a4a30',[s===2?-.92:s===3?.92:0,.2,s===0?.92:s===1?-.92:0]))}ps.push(P(G.box(.4,.3,.3),E.w,[-.6,.15,-.6]),P(r3gable(.46,.18,.34),E.r,[-.6,.3,-.6]));return ps});
+ def('arena',(e,lv,E)=>{const ps=[P(G.cyl(.92,.95,.46,18),E.s,[0,-.22,0],[0,0,0],[1,1,.82])];for(let i=0;i<20;i++){const a=i/20*6.28;ps.push(P(G.box(.34,.5+(i%2)*.04,.22),E.s,[Math.cos(a)*.82,.25,Math.sin(a)*.66],[0,-a+Math.PI/2,0]))}ps.push(P(G.cyl(.7,.7,.04,20),'#c8b08a',[0,.02,0],[0,0,0],[1,1,.8]));return ps});
+ def('cathedral',(e,lv,E)=>{const ps=[P(G.box(1.94,.62,1.94),E.s,[0,-.22,0]),P(G.box(.8,.9,1.6),'#cfc6b2',[0,.5,0]),P(r3gable(.9,.5,1.66),E.r,[0,.95,0]),P(G.box(1.5,.7,.5),'#cfc6b2',[0,.4,.1]),P(r3gable(1.56,.4,.56),E.r,[0,.75,.1],[0,Math.PI/2,0]),P(G.box(.5,1.8,.5),'#d6cdb8',[0,.95,-.7]),P(G.cone(.36,.9,4),E.r,[0,2.3,-.7],[0,Math.PI/4,0])];for(let i=0;i<3;i++)ps.push(P(G.box(.02,.3,.12),'#4a6aa0',[.41,.5,-.4+i*.4]));return ps});
  r3mDef('hut',(v)=>r3fin(r3house(0,0,.84,.84)));
- r3mDef('lean',()=>{const G=R3G,P=r3part;return r3fin([P(G.box(.9,.04,.7),'#8a7450',[0,.36,0],[-.7,0,0]),P(G.cyl(.02,.02,.6,4),'#5a4030',[-.4,.28,-.2]),P(G.cyl(.02,.02,.6,4),'#5a4030',[.4,.28,-.2]),P(G.box(.9,.03,.06),'#5a4030',[0,.56,-.2])])});
- r3mDef('tent',(v)=>{const G=R3G,P=r3part;return r3fin([P(G.cone(.4,.75,9),'#a88a62',[0,.37,0],[0,0,0],[1,1,1],true,[.05,v]),P(G.cyl(.01,.01,.25,3),'#4a3020',[.05,.8,0]),P(G.box(.14,.26,.03),'#3a2618',[0,.13,.33],[-.4,0,0])])})}
+ r3mDef('lean',()=>{const G=R3G,P=r3part;return r3fin([P(G.box(.92,.36,.74),'#6c5f4e',[0,-.17,0]),P(G.box(.9,.04,.7),'#8a7450',[0,.36,0],[-.7,0,0]),P(G.cyl(.02,.02,.6,4),'#5a4030',[-.4,.28,-.2]),P(G.cyl(.02,.02,.6,4),'#5a4030',[.4,.28,-.2]),P(G.box(.9,.03,.06),'#5a4030',[0,.56,-.2])])});
+ r3mDef('tent',(v)=>{const G=R3G,P=r3part;return r3fin([P(G.cyl(.44,.48,.36,9),'#6c5f4e',[0,-.17,0]),P(G.cone(.4,.75,9),'#a88a62',[0,.37,0],[0,0,0],[1,1,1],true,[.05,v]),P(G.cyl(.01,.01,.25,3),'#4a3020',[.05,.8,0]),P(G.box(.14,.26,.03),'#3a2618',[0,.13,.33],[-.4,0,0])])})}
 /* ---- instanced pools, bucketed per model and per 32x32-tile quadrant so the camera frustum culls whole buckets ---- */
 class R3Pool{constructor(scene){this.sc=scene;this.m=new Map()}
  rebuild(items){const T=THREE,grp=new Map();for(const it of items){const k=it.m+'|'+it.v+'|'+((it.x>>5)+(it.y>>5)*8);let g=grp.get(k);if(!g){g=[];grp.set(k,g)}g.push(it)}
@@ -16392,11 +16396,13 @@ function r3sTerrain(){const T=THREE,n=N,R=R3D.q==='low'?1:2,G=n*R+1;R3S.R=R;R3S.
  if(R3S.ter){R3S.ter.geometry.dispose();R3S.ter.geometry=g}else{R3S.ter=new T.Mesh(g,R3S.mTer);R3S.ter.receiveShadow=true;R3S.scene.add(R3S.ter)}R3S.ter.castShadow=R3D.q==='high';
  const wg=new T.BufferGeometry();wg.setAttribute('position',new T.BufferAttribute(wpos,3));wg.setAttribute('wdep',new T.BufferAttribute(wd,1));wg.setIndex(widx);wg.computeBoundingSphere();
  if(R3S.wat){R3S.wat.geometry.dispose();R3S.wat.geometry=wg}else{R3S.wat=new T.Mesh(wg,r3sWaterMat());R3S.wat.renderOrder=2;R3S.scene.add(R3S.wat)}
- R3S.mapRef=MAP;R3S.fldRef=FLD;R3S.colT=0;R3S.sig=-1;r3sFarPlace();try{r3sFarTrees()}catch(e){console.warn('far trees',e)}}
+ R3S.mapRef=MAP;R3S.fldRef=FLD;R3S.colT=0;R3S.sig=-1;r3sFarPlace();try{r3sFarTrees()}catch(e){console.warn('far trees',e)}try{if(typeof pl42SanitizeBuildings==='function')pl42SanitizeBuildings()}catch(e){console.warn('pl42 sanitize',e)}}
 /* refresh vertex colours only (grass, snow, burns, trails) without touching geometry */
 function r3sRecolor(){if(!R3S.ter)return;const G=R3S.G,R=R3S.R,n=N,ca=R3S.ter.geometry.attributes.color,C=new THREE.Color(),C2=new THREE.Color();for(let j=0;j<G;j++)for(let i=0;i<G;i++){const x=i/R,y=j/R,k=j*G+i;C.setRGB(0,0,0);let cn=0;
   if(R===2&&(x%1||y%1)){r3sTileCol(clamp(Math.floor(y),0,n-1)*n+clamp(Math.floor(x),0,n-1),C2);C.add(C2);cn=1}else for(const[dx,dy]of[[0,0],[-1,0],[0,-1],[-1,-1]]){r3sTileCol(clamp(Math.round(y)+dy,0,n-1)*n+clamp(Math.round(x)+dx,0,n-1),C2);C.add(C2);cn++}C.multiplyScalar(1/cn);const w=R3S.wv[k],h=R3S.hv[k];if(w>-1e8&&w-h>0)C.lerp(r3c('#5a5a40'),clamp((w-h)*.8,0,.6));ca.setXYZ(k,C.r,C.g,C.b)}ca.needsUpdate=true}
 function r3H(x,y){const G=R3S.G,R=R3S.R;if(!R3S.hv)return 0;const fx=clamp(x*R,0,G-1.001),fy=clamp(y*R,0,G-1.001),i=Math.floor(fx),j=Math.floor(fy),u=fx-i,v=fy-j,k=j*G+i;const h=(a)=>Math.max(R3S.hv[a],R3S.wv[a]);return(h(k)*(1-u)+h(k+1)*u)*(1-v)+(h(k+G)*(1-u)+h(k+G+1)*u)*v}
+function r3TerrainH(x,y){const G=R3S.G,R=R3S.R;if(!R3S.hv)return 0;const fx=clamp(x*R,0,G-1.001),fy=clamp(y*R,0,G-1.001),i=Math.floor(fx),j=Math.floor(fy),u=fx-i,v=fy-j,k=j*G+i;return(R3S.hv[k]*(1-u)+R3S.hv[k+1]*u)*(1-v)+(R3S.hv[k+G]*(1-u)+R3S.hv[k+G+1]*u)*v}
+function r3WaterH(x,y){const G=R3S.G,R=R3S.R;if(!R3S.wv)return -1e9;const fx=clamp(x*R,0,G-1.001),fy=clamp(y*R,0,G-1.001),i=Math.floor(fx),j=Math.floor(fy),k=j*G+i;return Math.max(R3S.wv[k],R3S.wv[k+1],R3S.wv[k+G],R3S.wv[k+G+1])}
 function r3Hg(x,y){if(x<0||y<0||x>N||y>N)return R3S.farY;return r3H(x,y)}
 /* ---- water: animated normals, fresnel sky reflection, sun glitter, depth tint, shore foam ---- */
 function r3sWaterMat(){const T=THREE;const u=T.UniformsUtils.merge([T.UniformsLib.fog,{time:{value:0},sun:{value:new T.Vector3(0,1,0)},sunC:{value:new T.Color(1,1,1)},skyZ:{value:new T.Color(.3,.5,.8)},skyH:{value:new T.Color(.7,.8,.9)}}]);R3S.wU=u;
@@ -16430,11 +16436,11 @@ function r3sScan(){if(!MAP||!R3S.hv)return;const items=[],n=N,E=ECO;let sig=7;co
   else if(t===3||(E&&E.TS[i]>.04&&t!==1&&t!==2&&!OCC[i])){const ts=E?E.TS[i]:1;if(low&&ts<.25&&(x+y)%2)continue;const k=MAP.TK?MAP.TK[i]:treeKind(i);const kk=clamp(k|0,0,7);let nearOcc=0;for(let dy=-2;dy<=2&&!nearOcc;dy++)for(let dx=-2;dx<=2;dx++){const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<n&&Y<n&&OCC[Y*n+X]){nearOcc=1;break}}const s=TH[kk]*(.3+.7*Math.min(1,ts))*(.68+hash(y,x)*.62)*(nearOcc?.55:1);add('t'+kk,(x*3+y)%2,jx,jy,s,hash(x,y)*6.28,leaf(kk,i),s*(.82+hash(x+9,y+5)*.4))}
   else if(t===2)add(MAP.B[i]===B_MOUNT?'peak':'rock',MAP.B[i]===B_MOUNT?((MAP.TP[i]<.38||(E&&E.SNW[i]>.4))?2:0)+(x+y)%2:(x*5+y)%4,x+.5,y+.5,MAP.B[i]===B_MOUNT?1.25:1,hash(y,x)*6.28,r3c('#ffffff'),null,null,-.05);
   const rs=MAP.R[i];if(rs===1&&t!==3&&!OCC[i]&&!low)add('bush',E&&E.BB[i]>.35?1:0,jx,jy,1,hash(x,y)*6.28,r3c('#ffffff'));else if(rs===2&&t!==2&&t!==3&&!OCC[i])add('ore',(x+y)%2,x+.5,y+.5,1,hash(x,y)*6.28,r3c('#ffffff'))}
- const bld=(b,e,ownCol)=>{const D=BLD[b.t];if(!D)return;const sz=D.sz,cx=b.x+sz/2,cy=b.y+sz/2;let h=1e9;for(const[a,c]of[[b.x,b.y],[b.x+sz,b.y],[b.x,b.y+sz],[b.x+sz,b.y+sz],[cx,cy]])h=Math.min(h,r3Hg(a,c));const lv=clamp((b.lv||1)-1,0,3);const pr=b.prog==null?1:clamp(b.prog,0,1);
+ const bld=(b,e,ownCol)=>{const D=BLD[b.t];if(!D)return;const sz=D.sz,cx=b.x+sz/2,cy=b.y+sz/2;const h=(typeof pl42BuildingGroundY==='function')?pl42BuildingGroundY(cx,cy,sz*.42,sz*.42).y:r3Hg(cx,cy);const lv=clamp((b.lv||1)-1,0,3);const pr=b.prog==null?1:clamp(b.prog,0,1);
   let col=r3c('#ffffff').clone();if(b.ruin)col.multiplyScalar(.45);if(b.burn>0)col.lerp(r3c('#201812'),.55);if(pr<1)col.lerp(r3c('#c8b08a'),.35);
-  const ry=b.wd?Math.atan2(b.wd[0],b.wd[1]):(sz===1&&BLD[b.t]&&b.t==='home'?((hash(b.x,b.y)*4|0)*Math.PI/2):0);const sc=sz===2?1:1;items.push({m:'b_'+b.t,v:clamp(e,0,5)+lv*6,x:cx,y:cy,z:h,sx:sc,sy:sc*(b.ruin?.45:Math.max(.12,pr)),sz:sc,ry,c:col,ref:b});S_(cx*11+cy*17+lv+e*3+pr*5+(b.ruin?9:0)+(b.burn>0?4:0)+b.t.length+h*5)};
+  const ry=b.wd?Math.atan2(b.wd[0],b.wd[1]):(b.roadRot!=null?b.roadRot:(sz===1&&BLD[b.t]&&b.t==='home'?((hash(b.x,b.y)*4|0)*Math.PI/2):0));const sc=sz===2?1:1;items.push({m:'b_'+b.t,v:clamp(e,0,5)+lv*6,x:cx,y:cy,z:h,sx:sc,sy:sc*(b.ruin?.45:Math.max(.12,pr)),sz:sc,ry,c:col,ref:b});S_(cx*11+cy*17+lv+e*3+pr*5+(b.ruin?9:0)+(b.burn>0?4:0)+b.t.length+h*5)};
  for(const b of S.bld)bld(b,S.era);
- const hut=(x,y,k,rot,col)=>{add(k==='lean'?'lean':k==='tent'?'tent':k==='house'?'b_home':'hut',k==='house'?clamp(S.era,0,5):0,x,y,1,(rot?Math.PI/2:0)+hash(x*3|0,y*5|0)*.6,col||r3c('#ffffff'))};
+ const hut=(x,y,k,rot,col)=>{if(typeof pl42FootprintDry==='function'&&!pl42FootprintDry(x,y,.36,.36,1.15,.06,false))return;if(typeof pl42OverlapsRoad==='function'&&pl42OverlapsRoad(x,y,.42,.12))return;const z=(typeof pl42BuildingGroundY==='function')?pl42BuildingGroundY(x,y,.36,.36).y:r3Hg(x,y);items.push({m:k==='lean'?'lean':k==='tent'?'tent':k==='house'?'b_home':'hut',v:k==='house'?clamp(S.era,0,5):0,x,y,z,sx:1,sy:1,sz:1,ry:(rot?Math.PI/2:0)+hash(x*3|0,y*5|0)*.6,c:col||r3c('#ffffff')});S_(x*7+y*13+z*5)};
  if(S.lv9&&S.camp&&typeof townIn==='function'&&townIn()){for(const h of S.camp.huts||[]){const x=VX+h.dx,y=VY+h.dy;if(inMap(x|0,y|0))hut(x,y,h.k,h.rot)}}
  if(S.win){const list=[];for(const t of S.towns||[])if(t.id)list.push({t,own:1});if(!S.cv26)for(const t of S.tribes||[])list.push({t,own:0});
   for(const{t,own}of list){const lx=wdx(t.gx,S.win.gx),ly=t.gy-S.win.gy;if(lx<3||ly<3||lx>N-3||ly>N-3)continue;const nn=clamp(Math.round(2+Math.sqrt(t.pop)/2),3,9),sd=(t.id||1)*97+(own?5:11);
@@ -16630,7 +16636,7 @@ function r3dInput(){const Q=new Map();let pin=null,lastTap={t:0,x:0,y:0};
   if(VIEW!=='local'){e.stopImmediatePropagation();try{cv.setPointerCapture(e.pointerId)}catch(_){}try{ac()}catch(_){}}},true);
  cv.addEventListener('pointermove',e=>{if(!R3D.on)return;const q=Q.get(e.pointerId);const[x,y]=pos(e);if(!q){if(VIEW!=='local')e.stopImmediatePropagation();return}
   if(VIEW==='local'&&Q.size===1){const op=ptrs.get(e.pointerId);if(!q.mv&&op&&op.moved&&!q.hand)q.hand=true;if(q.hand){q.x=x;q.y=y;return}}
-  if(Q.size===1){if(!q.mv&&Math.hypot(x-q.sx,y-q.sy)>8){q.mv=true;const op=ptrs.get(e.pointerId);if(op)op.moved=true}if(q.mv){const dx=x-q.x,dy=y-q.y;if(q.b===2||q.b===1||e.ctrlKey||e.altKey)r3dOrbit(dx,dy);else r3dPan(dx,dy)}}
+  if(Q.size===1){const dragThr=e.pointerType==='touch'?14:11;if(!q.mv&&Math.hypot(x-q.sx,y-q.sy)>dragThr){q.mv=true;const op=ptrs.get(e.pointerId);if(op)op.moved=true}if(q.mv){const dx=x-q.x,dy=y-q.y;if(q.b===2||q.b===1||e.ctrlKey||e.altKey)r3dOrbit(dx,dy);else r3dPan(dx,dy)}}
   else if(Q.size===2&&pin){q.x=x;q.y=y;const a=[...Q.values()],d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),an=Math.atan2(a[1].y-a[0].y,a[1].x-a[0].x),cy=(a[0].y+a[1].y)/2;if(pin.d>0&&d>0)r3dZoom(-Math.log(d/pin.d)*.32);let da=an-pin.an;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;R3D.taz+=da;if(Math.abs(Math.log(d/Math.max(1,pin.d)))<.02)R3D.tiltOff=clamp(R3D.tiltOff-(cy-pin.cy)*.15,-16,14);pin.d=d;pin.an=an;pin.cy=cy}
   q.x=x;q.y=y;e.stopImmediatePropagation()},true);
  const up=(e,cancel)=>{if(!R3D.on){Q.delete(e.pointerId);return}const q=Q.get(e.pointerId);Q.delete(e.pointerId);if(Q.size<2)pin=null;if(!q){if(VIEW!=='local')e.stopImmediatePropagation();return}const[x,y]=pos(e);
@@ -21923,7 +21929,7 @@ function civ40GetTex(kind){
 }
 
 function civ40ValidLand(x,y){ if(!MAP||x<2||y<2||x>N-3||y>N-3)return false; const i=((y|0)*N+(x|0)); if(i<0||i>=MAP.T.length)return false; return MAP.T[i]!==1&&MAP.B[i]!==B_OCEAN&&MAP.B[i]!==B_LAKE; }
-function civ40IsWater(x,y){ if(!MAP||x<1||y<1||x>N-2||y>N-2)return true; const i=((y|0)*N+(x|0)); return MAP.T[i]===1||MAP.B[i]===B_OCEAN||MAP.B[i]===B_LAKE||MAP.B[i]===B_RIVER; }
+function civ40IsWater(x,y){ if(typeof pl42IsPointWater==='function') return pl42IsPointWater(x,y,0.08); if(!MAP||x<1||y<1||x>N-2||y>N-2)return true; const i=((y|0)*N+(x|0)); return MAP.T[i]===1||MAP.B[i]===B_OCEAN||MAP.B[i]===B_LAKE||MAP.B[i]===B_RIVER; }
 function civ40Slope(x,y){ const h0=r3Hg(x,y); return Math.max(Math.abs(r3Hg(x+0.8,y)-h0),Math.abs(r3Hg(x-0.8,y)-h0),Math.abs(r3Hg(x,y+0.8)-h0),Math.abs(r3Hg(x,y-0.8)-h0)); }
 function civ40NearExistingBld(x,y,pad){ if(!S||!S.bld)return false; for(const b of S.bld){ const sz=(typeof BLD!=='undefined'&&BLD[b.t])?BLD[b.t].sz:1.5; if(Math.hypot(x-(b.x+sz/2),y-(b.y+sz/2))<sz*0.7+pad)return true; } return false; }
 
@@ -21937,6 +21943,7 @@ function civ40SegmentDry(ax,ay,bx,by,maxSlope){
 }
 
 function civ40FootprintDry(x,y,rad){
+  if(typeof pl42FootprintDry==='function') return pl42FootprintDry(x,y,rad,rad,1.05,0.08,false);
   const pts=[[0,0],[rad,0],[-rad,0],[0,rad],[0,-rad],[rad*0.7,rad*0.7],[-rad*0.7,rad*0.7],[rad*0.7,-rad*0.7],[-rad*0.7,-rad*0.7]];
   for(const [dx,dy] of pts){
     if(!civ40ValidLand(x+dx,y+dy)||civ40IsWater(x+dx,y+dy)) return false;
@@ -21954,7 +21961,7 @@ function civ40SurveySite(cx,cy){
       const tx=cx+ux*iu*3.6+vx*iv*3.6, ty=cy+uy*iu*3.6+vy*iv*3.6;
       if(civ40ValidLand(tx,ty)&&!civ40IsWater(tx,ty)){
         score += (2.0 - Math.min(1.8, civ40Slope(tx,ty)));
-        if(iv===0) score += 0.65; // reward flat dry main street corridor
+        if(iv===0) score += (civ40NearExistingBld(tx,ty,0.35) ? -1.4 : 0.65); // reward flat dry main street corridor clear of buildings
       } else {
         score -= (iv===0 ? 2.2 : 0.7);
       }
@@ -21980,6 +21987,7 @@ function civ40BuildRoadGraph(tier,cx,cy){
     const na=nodes[a], nb=nodes[b], len=Math.hypot(nb.x-na.x,nb.y-na.y);
     if(len<1.0) return -1;
     if(!civ40SegmentDry(na.x,na.y,nb.x,nb.y,1.4)) return -1;
+    if(typeof pl42SegmentClearOfBld==='function' && !pl42SegmentClearOfBld(na.x,na.y,nb.x,nb.y,(tier&&tier.roadW?tier.roadW*0.5:0.32),0.10)) return -1;
     const eid=edges.length; edges.push({id:eid,a,b,len,kind:kind||'street'});
     na.adj.push({to:b,eid}); nb.adj.push({to:a,eid});
     return eid;
@@ -22132,7 +22140,15 @@ function civ40AddBox(grp,w,h,d,x,y,z,mat,cast){
 }
 
 function civ40MakeBuilding(kind,x,z,rotY,seed,tierIdx){
-  const T=THREE, g=new T.Group(); g.position.set(x,r3Hg(x,z),z); g.rotation.y=rotY;
+  const T=THREE, g=new T.Group();
+  const fpRad=(kind==='tent'?0.44:kind==='skyscraper'||kind==='firestation'||kind==='police'||kind==='substation'?0.72:0.58);
+  const gr=(typeof pl42BuildingGroundY==='function')?pl42BuildingGroundY(x,z,fpRad,fpRad):{y:r3Hg(x,z),drop:0};
+  g.position.set(x,gr.y,z); g.rotation.y=rotY;
+  // Grounded stone/earth foundation plinth extending downward on slopes so buildings never float or sink underground
+  const plinthH=Math.max(0.32, gr.drop+0.28);
+  const plinthW=fpRad*1.75, plinthD=fpRad*1.65;
+  const plinthMat=new T.MeshStandardMaterial({color:kind==='tent'?0x736654:0x7c766c,roughness:0.94});
+  civ40AddBox(g,plinthW,plinthH,plinthD,0,-plinthH*0.5+0.02,0,plinthMat,false);
   const r=((Math.sin(seed*127.1)*43758.5453)%1+1)%1;
   const stoneMat=new T.MeshStandardMaterial({color:0x8e897f,roughness:0.92});
   const darkWood=new T.MeshStandardMaterial({color:0x4e3622,roughness:0.88});
@@ -22413,6 +22429,11 @@ function civ40Rebuild(){
         const d=Math.hypot(bx-(A.x+vx*t),bz-(A.y+vy*t));
         if(d<best) best=d;
       }
+      for(const nd of nodes){
+        if(!nd.adj || !nd.adj.length) continue;
+        const d=Math.hypot(bx-nd.x,bz-nd.y);
+        if(d<best) best=d;
+      }
       return best;
     };
     const tryPlace=(kind,bx,bz,rotY,seed,district,edgeId)=>{
@@ -22420,10 +22441,12 @@ function civ40Rebuild(){
       if(!civ40FootprintDry(bx,bz,rad)) return false;
       if(Math.hypot(bx-cx,bz-cy)<(tier.idx===0?1.6:1.45)) return false;
       if(civ40NearExistingBld(bx,bz,rad+0.2)) return false;
-      if(distToRoads(bx,bz) < tier.roadW*0.5 + rad + 0.10) return false;
+      if(distToRoads(bx,bz) < tier.roadW*0.5 + rad + 0.16) return false;
       if(placed.some(p=>Math.hypot(p.x-bx,p.z-bz) < rad + p.rad + 0.24)) return false;
       const bmesh=civ40MakeBuilding(kind,bx,bz,rotY,seed,tier.idx); root.add(bmesh);
+      const bIdx=CIV40.buildings.length;
       const rec={kind,x:bx,z:bz,rotY,rad,district:district||'District',edgeId,mesh:bmesh,seed};
+      bmesh.userData.civ40BldIdx=bIdx; bmesh.traverse(ch=>{ if(ch.isMesh){ if(!ch.userData)ch.userData={}; ch.userData.civ40BldIdx=bIdx; } });
       placed.push(rec); CIV40.buildings.push(rec); CIV40.stats.blds++;
       if(!CIV40.landmarks[kind]) CIV40.landmarks[kind]=[bx,bz];
       return true;
@@ -22485,6 +22508,7 @@ function civ40Rebuild(){
     civ40SpawnVehicles(root,tier,nodes,edges);
     R3S.scene.add(root);
     CIV40.sig=tier.idx+':'+MAP.gx0+':'+MAP.gy0+':'+Math.round(VX)+':'+Math.round(VY);
+    if(typeof pl42SanitizeBuildings==='function') pl42SanitizeBuildings();
   }catch(e){ c40Err('rebuild',e); }
 }
 
@@ -23990,6 +24014,723 @@ window.__realm41={RL,TIERS:R41_TIERS,BLD:R41_BLD,ORDERS:R41_ORDERS,THEMES:R41_TH
  sceneInfo:()=>RL.scene?{theme:RL.themeKey,children:RL.scene.children.length,clouds:RL.clouds.length,plots:Object.keys(RL.plots).length,motes:!!RL.motes,sky:!!RL.sky}:null,
  grant:(p,d)=>{const R=RS();R.prayer+=p||0;R.devotion+=d||0;return {p:R.prayer,d:R.devotion}},
  buffs:()=>({angelPower:angelPower(),deployed:deployed().map(a=>({n:a.n,o:a.o,acts:a.acts,mission:a.mission})),rates:rates()})};
+})();
+
+/* ===================== v42: DRY-LAND GROUNDING, ROAD-ADJACENT VILLAGER PLACEMENT & 3D BUILDING PICKING ===================== */
+(function(){
+  const PL42_DRY_MARGIN = 0.08;
+  const PL42_MAX_SLOPE = 1.05;
+  const PL42_ROAD_PAD = 0.16;
+
+  function pl42Has3DHeight(){
+    return typeof R3S !== 'undefined' && R3S && R3S.hv && R3S.wv && R3S.G > 1 && R3S.mapRef === MAP;
+  }
+
+  function pl42TerrainH(x, y){
+    if(typeof r3TerrainH === 'function' && pl42Has3DHeight()) return r3TerrainH(x, y);
+    if(typeof r3Hg === 'function') return r3Hg(x, y);
+    return 0;
+  }
+
+  function pl42WaterH(x, y){
+    if(typeof r3WaterH === 'function' && pl42Has3DHeight()) return r3WaterH(x, y);
+    return -1e9;
+  }
+
+  function pl42IsWaterTile(ix, iy){
+    if(!MAP || ix < 0 || iy < 0 || ix >= N || iy >= N) return true;
+    const i = iy * N + ix;
+    if(MAP.T[i] === 1) return true;
+    const b = MAP.B[i];
+    if(b === B_OCEAN || b === B_LAKE || b === B_RIVER) return true;
+    if(pl42Has3DHeight() && R3S.ws && R3S.ws[i] > -1e8) return true;
+    return false;
+  }
+
+  function pl42IsPointWater(x, y, dryMargin){
+    const m = dryMargin == null ? PL42_DRY_MARGIN : dryMargin;
+    if(!MAP || x < 1.2 || y < 1.2 || x > N - 1.2 || y > N - 1.2) return true;
+    const ix = Math.floor(x), iy = Math.floor(y);
+    if(pl42IsWaterTile(ix, iy)) return true;
+    if(pl42Has3DHeight()){
+      const th = pl42TerrainH(x, y);
+      const wh = pl42WaterH(x, y);
+      if(wh > -1e8 && th <= wh + m) return true;
+    }
+    return false;
+  }
+
+  function pl42FootprintDry(cx, cy, halfW, halfD, maxSlope, dryMargin, isShore){
+    if(!MAP) return false;
+    const hw = Math.max(0.25, halfW || 0.5);
+    const hd = Math.max(0.25, halfD || hw);
+    const ms = maxSlope == null ? PL42_MAX_SLOPE : maxSlope;
+    const dm = dryMargin == null ? PL42_DRY_MARGIN : dryMargin;
+    const pts = [
+      [0, 0],
+      [hw, 0], [-hw, 0], [0, hd], [0, -hd],
+      [hw, hd], [-hw, hd], [hw, -hd], [-hw, -hd]
+    ];
+    let hMin = 1e9, hMax = -1e9;
+    const has3d = pl42Has3DHeight();
+    for(const [dx, dy] of pts){
+      const px = cx + dx, py = cy + dy;
+      if(pl42IsPointWater(px, py, isShore ? 0.02 : dm)) return false;
+      const ix = Math.floor(px), iy = Math.floor(py);
+      if(ix < 1 || iy < 1 || ix >= N - 1 || iy >= N - 1) return false;
+      const tt = MAP.T[iy * N + ix];
+      if(tt === 2) return false;
+      if(has3d){
+        const th = pl42TerrainH(px, py);
+        if(th < hMin) hMin = th;
+        if(th > hMax) hMax = th;
+      }
+    }
+    // Non-shore buildings keep an extra bank-safety ring clear of water so they never overhang a river/lake edge
+    if(!isShore){
+      const pad = 0.20;
+      const ring = [
+        [hw + pad, 0], [-(hw + pad), 0], [0, hd + pad], [0, -(hd + pad)],
+        [hw + pad * 0.7, hd + pad * 0.7], [-(hw + pad * 0.7), hd + pad * 0.7],
+        [hw + pad * 0.7, -(hd + pad * 0.7)], [-(hw + pad * 0.7), -(hd + pad * 0.7)]
+      ];
+      for(const [dx, dy] of ring){
+        if(pl42IsPointWater(cx + dx, cy + dy, dm * 0.5)) return false;
+      }
+    }
+    if(has3d && hMax - hMin > ms) return false;
+    return true;
+  }
+
+  function pl42BuildingGroundY(cx, cy, halfW, halfD){
+    const hw = Math.max(0.2, halfW || 0.45);
+    const hd = Math.max(0.2, halfD || hw);
+    const hCenter = pl42TerrainH(cx, cy);
+    if(!pl42Has3DHeight()){
+      return { y: hCenter, hCenter, hMin: hCenter, hMax: hCenter, drop: 0 };
+    }
+    const pts = [
+      [0, 0],
+      [hw, 0], [-hw, 0], [0, hd], [0, -hd],
+      [hw, hd], [-hw, hd], [hw, -hd], [-hw, -hd]
+    ];
+    let hMin = hCenter, hMax = hCenter;
+    for(const [dx, dy] of pts){
+      const h = pl42TerrainH(cx + dx, cy + dy);
+      if(h < hMin) hMin = h;
+      if(h > hMax) hMax = h;
+    }
+    // Seat building at or above the highest terrain point across its footprint so it NEVER sinks underground.
+    // Downhill side is supported by a grounded stone/earth foundation plinth of height (drop + 0.30).
+    const y = Math.max(hCenter, hMax - 0.015);
+    return { y, hCenter, hMin, hMax, drop: Math.max(0, y - hMin) };
+  }
+
+  function pl42GetC40(){
+    return (typeof window !== 'undefined' && window.__civ40 && window.__civ40.CIV40) ? window.__civ40.CIV40 : null;
+  }
+
+  function pl42RoadHalfW(){
+    if(typeof window !== 'undefined' && window.__civ40 && typeof window.__civ40.tier === 'function'){
+      const t = window.__civ40.tier();
+      if(t && t.roadW) return t.roadW * 0.5;
+    }
+    return 0.32;
+  }
+
+  function pl42RoadMetrics(cx, cy){
+    const C40 = pl42GetC40();
+    if(!C40 || !C40.edges || !C40.edges.length || !C40.nodes || !C40.nodes.length){
+      return { hasRoads: false, dist: 1e9, roadHalfW: 0.32, nearX: cx, nearY: cy, faceRot: 0 };
+    }
+    const nodes = C40.nodes, edges = C40.edges;
+    const roadHalfW = pl42RoadHalfW();
+    let best = 1e9, nearX = cx, nearY = cy;
+    for(const e of edges){
+      const A = nodes[e.a], B = nodes[e.b];
+      if(!A || !B) continue;
+      const vx = B.x - A.x, vy = B.y - A.y, l2 = vx * vx + vy * vy || 1;
+      const t = clamp(((cx - A.x) * vx + (cy - A.y) * vy) / l2, 0, 1);
+      const px = A.x + vx * t, py = A.y + vy * t;
+      const d = Math.hypot(cx - px, cy - py);
+      if(d < best){ best = d; nearX = px; nearY = py; }
+    }
+    // Also check connected road intersection nodes explicitly (ignore orphaned nodes with no edges)
+    for(const nd of nodes){
+      if(!nd.adj || !nd.adj.length) continue;
+      const d = Math.hypot(cx - nd.x, cy - nd.y);
+      if(d < best){ best = d; nearX = nd.x; nearY = nd.y; }
+    }
+    const faceRot = Math.atan2(nearX - cx, nearY - cy);
+    return { hasRoads: true, dist: best, roadHalfW, nearX, nearY, faceRot };
+  }
+
+  function pl42OverlapsRoad(cx, cy, rad, pad){
+    const rm = pl42RoadMetrics(cx, cy);
+    if(!rm.hasRoads) return false;
+    const p = pad == null ? PL42_ROAD_PAD : pad;
+    return rm.dist < rm.roadHalfW + (rad || 0.5) + p;
+  }
+
+  function pl42OverlapsCiv40Bld(cx, cy, rad, pad){
+    const C40 = pl42GetC40();
+    if(!C40 || !C40.buildings || !C40.buildings.length) return false;
+    const p = pad == null ? 0.18 : pad;
+    for(const b of C40.buildings){
+      if(Math.hypot(cx - b.x, cy - b.z) < (rad || 0.5) + (b.rad || 0.65) + p) return true;
+    }
+    return false;
+  }
+
+  function pl42SegmentClearOfBld(ax, ay, bx, by, roadHalfW, pad){
+    if(!S || !S.bld || !S.bld.length) return true;
+    const rw = roadHalfW || pl42RoadHalfW();
+    const p = pad == null ? 0.14 : pad;
+    const vx = bx - ax, vy = by - ay, l2 = vx * vx + vy * vy || 1;
+    for(const b of S.bld){
+      const sz = (typeof BLD !== 'undefined' && BLD[b.t]) ? BLD[b.t].sz : 1;
+      const cx = b.x + sz * 0.5, cy = b.y + sz * 0.5;
+      const t = clamp(((cx - ax) * vx + (cy - ay) * vy) / l2, 0, 1);
+      const d = Math.hypot(cx - (ax + vx * t), cy - (ay + vy * t));
+      if(d < rw + sz * 0.55 + p) return false;
+    }
+    return true;
+  }
+
+  // Wrap canBuild so ALL buildings (player, villagers, starter, upgrades) obey dry-land + road-clearance guarantees
+  if(typeof canBuild === 'function'){
+    const _cb42 = canBuild;
+    canBuild = function(type, x, y){
+      if(!_cb42(type, x, y)) return false;
+      const df = (typeof BLD !== 'undefined' && BLD[type]) ? BLD[type] : { sz: 1 };
+      const s = df.sz || 1;
+      const cx = x + s * 0.5, cy = y + s * 0.5;
+      if(!pl42FootprintDry(cx, cy, s * 0.46, s * 0.46, PL42_MAX_SLOPE, PL42_DRY_MARGIN, !!df.shore)) return false;
+      if(type !== 'wall' && pl42OverlapsRoad(cx, cy, s * 0.56, PL42_ROAD_PAD)) return false;
+      if(pl42OverlapsCiv40Bld(cx, cy, s * 0.50, 0.18)) return false;
+      return true;
+    };
+  }
+
+  // Villager site-selection AI: choose dry plots NEXT TO roads (never ON roads), keeping NPC self-choice intact
+  if(typeof findSpot === 'function'){
+    const _fs42 = findSpot;
+    const FARM_TYPES = new Set(['farm', 'pasture']);
+    findSpot = function(type){
+      const df = (typeof BLD !== 'undefined' && BLD[type]) ? BLD[type] : { sz: 1 };
+      const sz = df.sz || 1;
+      const isFarm = FARM_TYPES.has(type);
+      const priv = typeof u15Priv === 'function' ? u15Priv() : 0.5;
+      let g = type === 'wall' ? 0 : (isFarm ? 1.3 : 1.0 + 1.6 * priv);
+      const cx0 = typeof VX !== 'undefined' ? VX : N / 2;
+      const cy0 = typeof VY !== 'undefined' ? VY : N / 2;
+      const _c40 = pl42GetC40(); const hasRoads = !!(_c40 && _c40.edges && _c40.edges.length > 0);
+      const roadHalfW = pl42RoadHalfW();
+      const idealRoadDist = roadHalfW + sz * 0.56 + 0.55;
+      const rd = isFarm ? 7.2 + Math.sqrt((S && S.bld ? S.bld.filter(b => FARM_TYPES.has(b.t)).length : 0)) * 1.3
+                        : 4.5 + Math.sqrt(S && S.bld ? S.bld.length : 0) * 1.1;
+
+      const scorePass = (gap) => {
+        let best = null, bs = 1e9;
+        for(let y = 1; y < N - sz - 1; y++){
+          for(let x = 1; x < N - sz - 1; x++){
+            if(!canBuild(type, x, y)) continue;
+            if(typeof u15Gap === 'function' && S && S.lv9 && !u15Gap(type, x, y, gap)) continue;
+            const bx = x + sz * 0.5, by = y + sz * 0.5;
+            const dCenter = Math.hypot(bx - cx0, by - cy0);
+            if(dCenter > 22) continue;
+            let sc = Math.abs(dCenter - rd) * 0.75 + hash(x * 3, y * 5) * 1.6;
+            if(hasRoads && type !== 'wall'){
+              const rm = pl42RoadMetrics(bx, by);
+              const roadErr = Math.abs(rm.dist - idealRoadDist);
+              if(rm.dist <= idealRoadDist + 1.6){
+                // Strong villager preference for building neatly alongside a road
+                sc -= (isFarm ? 2.4 : 6.5) - roadErr * (isFarm ? 1.1 : 2.6);
+              } else {
+                sc += Math.min(isFarm ? 2.0 : 5.5, (rm.dist - (idealRoadDist + 1.6)) * (isFarm ? 0.35 : 0.85));
+              }
+            }
+            // Prefer gentle, flat terrain
+            if(pl42Has3DHeight()){
+              const gr = pl42BuildingGroundY(bx, by, sz * 0.45, sz * 0.45);
+              sc += gr.drop * 1.8;
+            }
+            if(sc < bs){ bs = sc; best = [x, y]; }
+          }
+        }
+        return best;
+      };
+
+      let best = scorePass(g);
+      if(!best && g > 0.5) best = scorePass(0.4);
+      if(!best){
+        // Relax u15Gap if village is crowded, still strictly obeying dry-land & zero-road-overlap via canBuild
+        let bs = 1e9;
+        for(let y = 1; y < N - sz - 1; y++){
+          for(let x = 1; x < N - sz - 1; x++){
+            if(!canBuild(type, x, y)) continue;
+            const bx = x + sz * 0.5, by = y + sz * 0.5;
+            const dCenter = Math.hypot(bx - cx0, by - cy0);
+            if(dCenter > 26) continue;
+            let sc = dCenter;
+            if(hasRoads){
+              const rm = pl42RoadMetrics(bx, by);
+              sc += Math.abs(rm.dist - idealRoadDist) * 1.2;
+            }
+            if(sc < bs){ bs = sc; best = [x, y]; }
+          }
+        }
+      }
+      return best;
+    };
+  }
+
+  // Record road-facing orientation when a building is placed next to a road
+  if(typeof placeBuilding === 'function'){
+    const _pb42 = placeBuilding;
+    placeBuilding = function(type, x, y, free, instant){
+      const b = _pb42(type, x, y, free, instant);
+      if(b && typeof BLD !== 'undefined' && BLD[b.t]){
+        const sz = BLD[b.t].sz || 1;
+        const rm = pl42RoadMetrics(b.x + sz * 0.5, b.y + sz * 0.5);
+        if(rm.hasRoads && rm.dist < rm.roadHalfW + sz * 0.6 + 2.8){
+          b.roadRot = rm.faceRot;
+        }
+      }
+      return b;
+    };
+  }
+
+  // Sanitize any pre-existing buildings or camp huts once 3D terrain & roads exist (relocates wet/road-overlapping ones)
+  function pl42SanitizeBuildings(){
+    if(!S || !MAP) return 0;
+    let moved = 0;
+    if(Array.isArray(S.bld)){
+      for(const b of S.bld){
+        const df = (typeof BLD !== 'undefined' && BLD[b.t]) ? BLD[b.t] : { sz: 1 };
+        const s = df.sz || 1;
+        const cx = b.x + s * 0.5, cy = b.y + s * 0.5;
+        const dry = pl42FootprintDry(cx, cy, s * 0.46, s * 0.46, PL42_MAX_SLOPE, PL42_DRY_MARGIN, !!df.shore);
+        const onRoad = b.t !== 'wall' && pl42OverlapsRoad(cx, cy, s * 0.56, PL42_ROAD_PAD);
+        if(!dry || onRoad){
+          const oldX = b.x, oldY = b.y;
+          // Temporarily vacate OCC for this building so findSpot can pick a clean nearby plot
+          if(typeof OCC !== 'undefined'){
+            for(let i = 0; i < s; i++) for(let j = 0; j < s; j++){
+              if(inMap(oldX + i, oldY + j) && OCC[(oldY + j) * N + oldX + i] === b) OCC[(oldY + j) * N + oldX + i] = null;
+            }
+          }
+          const sp = typeof findSpot === 'function' ? findSpot(b.t) : null;
+          if(sp){
+            b.x = sp[0]; b.y = sp[1];
+            const rm = pl42RoadMetrics(b.x + s * 0.5, b.y + s * 0.5);
+            if(rm.hasRoads && rm.dist < rm.roadHalfW + s * 0.6 + 2.8) b.roadRot = rm.faceRot;
+            moved++;
+          } else {
+            b.x = oldX; b.y = oldY;
+          }
+          if(typeof rebuildOcc === 'function') rebuildOcc();
+        }
+      }
+    }
+    if(S.camp && Array.isArray(S.camp.huts)){
+      for(let i = S.camp.huts.length - 1; i >= 0; i--){
+        const h = S.camp.huts[i];
+        const hx = VX + h.dx, hy = VY + h.dy;
+        if(!pl42FootprintDry(hx, hy, 0.40, 0.40, PL42_MAX_SLOPE, PL42_DRY_MARGIN, false) || pl42OverlapsRoad(hx, hy, 0.48, PL42_ROAD_PAD)){
+          // Relocate camp hut to a dry, road-free spot near camp
+          let found = false;
+          for(let k = 0; k < 60; k++){
+            const a = (k / 60) * Math.PI * 2 + (i * 0.7);
+            const r = 2.2 + (k % 5) * 0.65;
+            const dx = Math.round(Math.cos(a) * r * 2) / 2;
+            const dy = Math.round(Math.sin(a) * r * 2) / 2;
+            const nx = VX + dx, ny = VY + dy;
+            if(!inMap(nx | 0, ny | 0) || OCC[(ny | 0) * N + (nx | 0)]) continue;
+            if(!pl42FootprintDry(nx, ny, 0.40, 0.40, PL42_MAX_SLOPE, PL42_DRY_MARGIN, false)) continue;
+            if(pl42OverlapsRoad(nx, ny, 0.48, PL42_ROAD_PAD)) continue;
+            if(S.camp.huts.some((o, j) => j !== i && Math.hypot(o.dx - dx, o.dy - dy) < 1.3)) continue;
+            h.dx = dx; h.dy = dy; found = true; moved++; break;
+          }
+          if(!found){ S.camp.huts.splice(i, 1); moved++; }
+        }
+      }
+    }
+    if(moved > 0 && typeof R3S !== 'undefined' && R3S) R3S.sig = -1;
+    return moved;
+  }
+
+  /* ===================== 3D BUILDING PICKING (S.bld + CIV40.buildings) ===================== */
+  const _box3 = new THREE.Box3();
+  const _hitPt = new THREE.Vector3();
+  const _projV = new THREE.Vector3();
+
+  function pl42BldWorldHeight(b){
+    const t = b.t;
+    if(t === 'farm' || t === 'pasture') return 0.55;
+    if(t === 'wall') return 0.95;
+    if(t === 'tower') return 2.2 + (b.lv || 1) * 0.25;
+    if(t === 'cathedral') return 2.9;
+    if(t === 'temple' || t === 'observatory' || t === 'bank') return 1.85;
+    if(t === 'arena') return 1.1;
+    return 1.45 + ((S && S.era >= 3) ? 0.35 : 0) + ((b.lv || 1) - 1) * 0.15;
+  }
+
+  function pl42SldBox(b, outBox, padOverride){
+    const sz = (typeof BLD !== 'undefined' && BLD[b.t]) ? BLD[b.t].sz : 1;
+    const cx = b.x + sz * 0.5, cy = b.y + sz * 0.5;
+    const gr = pl42BuildingGroundY(cx, cy, sz * 0.42, sz * 0.42);
+    const coarse = typeof ins15Coarse === 'function' ? ins15Coarse() : false;
+    const pad = padOverride != null ? padOverride : (coarse ? 0.18 : 0.10);
+    const h = pl42BldWorldHeight(b);
+    outBox.min.set(b.x - pad, gr.y - 0.12, b.y - pad);
+    outBox.max.set(b.x + sz + pad, gr.y + h + 0.10, b.y + sz + pad);
+    return outBox;
+  }
+
+  function pl42Civ40Box(rec, outBox, padOverride){
+    const coarse = typeof ins15Coarse === 'function' ? ins15Coarse() : false;
+    const pad = padOverride != null ? padOverride : (coarse ? 0.16 : 0.08);
+    if(rec && rec.mesh && rec.mesh.visible){
+      rec.mesh.updateMatrixWorld(true);
+      outBox.setFromObject(rec.mesh);
+      if(!outBox.isEmpty()){
+        outBox.expandByScalar(pad);
+        return outBox;
+      }
+    }
+    const r = (rec && rec.rad ? rec.rad : 0.7) + pad;
+    const y0 = pl42TerrainH(rec.x, rec.z);
+    outBox.min.set(rec.x - r, y0 - 0.12, rec.z - r);
+    outBox.max.set(rec.x + r, y0 + 1.6, rec.z + r);
+    return outBox;
+  }
+
+  function pl42ProjectBox2D(box){
+    if(!R3S || !R3S.cam || !CW || !CH) return null;
+    let minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9, anyInFront = false;
+    const xs = [box.min.x, box.max.x], ys = [box.min.y, box.max.y], zs = [box.min.z, box.max.z];
+    for(let ix = 0; ix < 2; ix++) for(let iy = 0; iy < 2; iy++) for(let iz = 0; iz < 2; iz++){
+      _projV.set(xs[ix], ys[iy], zs[iz]).project(R3S.cam);
+      if(_projV.z > 1 || _projV.z < -1) continue;
+      anyInFront = true;
+      const sx = (_projV.x + 1) * 0.5 * CW;
+      const sy = (1 - _projV.y) * 0.5 * CH;
+      if(sx < minX) minX = sx;
+      if(sx > maxX) maxX = sx;
+      if(sy < minY) minY = sy;
+      if(sy > maxY) maxY = sy;
+    }
+    if(!anyInFront) return null;
+    return { minX, minY, maxX, maxY, cx: (minX + maxX) * 0.5, cy: (minY + maxY) * 0.5 };
+  }
+
+  function pl42PickBuilding(sx, sy, opts){
+    if(!R3D || !R3D.on || VIEW !== 'local' || !R3S || !R3S.cam) return null;
+    const onlySbld = !!(opts && opts.onlySbld);
+    const ray = r3dRay(sx, sy);
+    const camPos = R3S.cam.position;
+    let bestMeshHit = null;
+
+    const considerMesh = (kind, ref, dist) => {
+      if(!bestMeshHit || dist < bestMeshHit.dist){
+        bestMeshHit = { kind, ref, dist, exact: true };
+      }
+    };
+
+    // 1. Direct mesh raycast against R3S.pool b_* instanced meshes (ignores trees, grass, angels, particles)
+    if(R3S.pool && R3S.pool.m){
+      const o = r3dPickObj(sx, sy, k => k.startsWith('b_'));
+      if(o && o.it && o.it.ref && S && S.bld && S.bld.includes(o.it.ref)){
+        considerMesh('bld', o.it.ref, o.d);
+      }
+    }
+
+    // 2. Direct mesh raycast against visible CIV40.buildings (skipping lamps, halos, wires, scaffolds)
+    const C40 = pl42GetC40();
+    if(!onlySbld && C40 && Array.isArray(C40.buildings)){
+      const cMeshes = [];
+      for(let bi = 0; bi < C40.buildings.length; bi++){
+        const rec = C40.buildings[bi];
+        if(!rec || !rec.mesh || !rec.mesh.visible) continue;
+        rec.mesh.updateMatrixWorld(true);
+        rec.mesh.traverse(ch => {
+          if(ch.isMesh && ch.visible){
+            if(!ch.userData) ch.userData = {};
+            ch.userData.civ40BldIdx = bi;
+            cMeshes.push(ch);
+          }
+        });
+      }
+      if(cMeshes.length){
+        const hits = R3RC.intersectObjects(cMeshes, false);
+        if(hits.length){
+          const bi = hits[0].object.userData && hits[0].object.userData.civ40BldIdx;
+          const rec = (bi != null) ? C40.buildings[bi] : null;
+          if(rec) considerMesh('civ40', rec, hits[0].distance);
+        }
+      }
+    }
+
+    // Direct 3D mesh hits always win over padded Box3 fallbacks so a nearby building's
+    // empty-air bounding box never steals a click from an actual building mesh.
+    if(bestMeshHit) return bestMeshHit;
+
+    // 3. Generous 3D Box3 ray intersection fallback for S.bld and visible CIV40.buildings
+    // (catches grazes on eaves, open stalls, low farms/pastures, and thumb taps)
+    let bestBoxHit = null;
+    const considerBox = (kind, ref, dist) => {
+      if(!bestBoxHit || dist < bestBoxHit.dist){
+        bestBoxHit = { kind, ref, dist, exact: true };
+      }
+    };
+    if(S && Array.isArray(S.bld)){
+      for(const b of S.bld){
+        pl42SldBox(b, _box3);
+        if(ray.intersectBox(_box3, _hitPt)){
+          const d = camPos.distanceTo(_hitPt);
+          considerBox('bld', b, d);
+        }
+      }
+    }
+    if(!onlySbld && C40 && Array.isArray(C40.buildings)){
+      for(const rec of C40.buildings){
+        if(!rec || !rec.mesh || !rec.mesh.visible) continue;
+        pl42Civ40Box(rec, _box3);
+        if(ray.intersectBox(_box3, _hitPt)){
+          const d = camPos.distanceTo(_hitPt);
+          considerBox('civ40', rec, d);
+        }
+      }
+    }
+
+    if(bestBoxHit) return bestBoxHit;
+
+    // 4. Comfortable screen-space nearest-building fallback (catches roof-edge grazes & thumb taps)
+    const coarse = typeof ins15Coarse === 'function' ? ins15Coarse() : false;
+    const padPx = coarse ? 18 : 12;
+    const maxCenterDist = coarse ? 34 : 22;
+    let bestScreen = null;
+
+    const testScreen = (kind, ref, box) => {
+      const rect = pl42ProjectBox2D(box);
+      if(!rect) return;
+      const inRect = sx >= rect.minX - padPx && sx <= rect.maxX + padPx && sy >= rect.minY - padPx && sy <= rect.maxY + padPx;
+      const dScreen = Math.hypot(sx - rect.cx, sy - rect.cy);
+      if(!inRect && dScreen > maxCenterDist) return;
+      const c3 = box.getCenter(_hitPt);
+      const camD = camPos.distanceTo(c3);
+      // Score primarily by screen distance to center, tie-broken by camera depth
+      const score = dScreen + camD * 0.08;
+      if(!bestScreen || score < bestScreen.score){
+        bestScreen = { kind, ref, dist: camD, exact: false, score };
+      }
+    };
+
+    if(S && Array.isArray(S.bld)){
+      for(const b of S.bld){
+        pl42SldBox(b, _box3);
+        testScreen('bld', b, _box3);
+      }
+    }
+    if(!onlySbld && C40 && Array.isArray(C40.buildings)){
+      for(const rec of C40.buildings){
+        if(!rec || !rec.mesh || !rec.mesh.visible) continue;
+        pl42Civ40Box(rec, _box3);
+        testScreen('civ40', rec, _box3);
+      }
+    }
+    return bestScreen;
+  }
+
+  // Upgrade hitBuilding in 3D mode to use our 3D Box3 + mesh + screen fallback picker
+  if(typeof hitBuilding === 'function'){
+    const _hb42 = hitBuilding;
+    hitBuilding = function(sx, sy){
+      if(R3D && R3D.on && VIEW === 'local' && R3S && R3S.cam){
+        const hit = pl42PickBuilding(sx, sy, { onlySbld: true });
+        if(hit && hit.kind === 'bld') return hit.ref;
+        return null;
+      }
+      return _hb42(sx, sy);
+    };
+  }
+
+  // Inspector builder for CIV40 settlement buildings so clicking ANY settlement building opens #insp15
+  const CIV40_ICONS = {
+    tent: '⛺', cottage: '🏡', smithy: '⚒️', townhouse: '🏘️', market: '🏪',
+    watchtower: '🗼', firestation: '🚒', police: '🚓', substation: '⚡',
+    cityblock: '🏢', skyscraper: '🏙️'
+  };
+
+  function pl42BuildCiv40Inspect(rec){
+    if(!rec) return null;
+    const KIND_NAMES = { tent:'Hide Tent', cottage:'Timber Cottage', smithy:'Blacksmith Forge', townhouse:'Townhouse', market:'Market Stall', watchtower:'Watchtower', firestation:'Fire Station', police:'Police Precinct', substation:'Power Substation', cityblock:'City Block', skyscraper:'Skyscraper' };
+    const nm = KIND_NAMES[rec.kind] || rec.kind;
+    const ic = CIV40_ICONS[rec.kind] || '🏛️';
+    const tier = (window.__civ40 && typeof window.__civ40.tier === 'function') ? window.__civ40.tier() : { name: 'Settlement' };
+    const C40 = pl42GetC40();
+    const site = (C40 && C40.sites) ? C40.sites.find(s => s.b === rec) : null;
+    const styleName = site && site.style ? site.style : null;
+    const builder = site && site.builderId != null && typeof citById === 'function' ? citById(site.builderId) : null;
+    const rm = pl42RoadMetrics(rec.x, rec.z);
+    const roadNote = rm.hasRoads ? ('Alongside road (' + Math.max(0.1, (rm.dist - rm.roadHalfW)).toFixed(1) + ' tiles from curb)') : 'Settlement lot';
+    let html = '';
+    if(typeof ins15R === 'function'){
+      html += ins15R('District', rec.district || tier.name);
+      html += ins15R('Era Tier', tier.name);
+      if(styleName) html += ins15R('Architecture', styleName);
+      if(builder) html += ins15R('Built by', typeof citLink === 'function' ? citLink(builder.id, builder.n) : esc(builder.n));
+      if(site) html += ins15R('Status', site.state === 'done' ? 'Completed' : (site.state === 'building' ? ('Under construction · ' + Math.round((site.progress || 0) * 100) + '%') : 'Planned lot'));
+      html += ins15R('Street Access', roadNote);
+      html += ins15R('Location', 'tile ' + rec.x.toFixed(1) + ', ' + rec.z.toFixed(1));
+    }
+    return {
+      ic,
+      title: nm,
+      sub: (rec.district || tier.name) + ' · Settlement Building',
+      html,
+      pos: [rec.x, rec.z, 0.9]
+    };
+  }
+
+  // Wrap ins15Build to support 'civ40' settlement buildings
+  if(typeof ins15Build === 'function'){
+    const _ib42 = ins15Build;
+    ins15Build = function(h){
+      if(h && h.kind === 'civ40') return pl42BuildCiv40Inspect(h.ref);
+      return _ib42(h);
+    };
+  }
+
+  // Wrap ins15Pick so clicking buildings in 3D is effortless and never stolen by grass/deposits/background decor
+  if(typeof ins15Pick === 'function'){
+    const _ip42 = ins15Pick;
+    ins15Pick = function(sx, sy){
+      if(R3D && R3D.on && VIEW === 'local' && R3S && R3S.cam){
+        const bHit = pl42PickBuilding(sx, sy);
+        if(bHit && bHit.exact){
+          // Only let a person right under the cursor (tight 12px) who is physically closer to the camera win
+          let bp = null, bd = 12;
+          const camPos = R3S.cam.position;
+          for(const p of PPL){
+            if(p.hidden) continue;
+            const c = CIDX.get(p.cid), hm = c ? u15HtCm(c) / 100 : 1.7;
+            const q = t2s(p.x, p.y, hm * U15.VPM * 0.5);
+            const d = Math.hypot(q[0] - sx, q[1] - sy);
+            if(d < bd){
+              const py = pl42TerrainH(p.x, p.y) + 0.5;
+              const pCamD = Math.hypot(camPos.x - p.x, camPos.y - py, camPos.z - p.y);
+              if(pCamD < bHit.dist - 0.3){ bd = d; bp = p; }
+            }
+          }
+          if(bp) return { kind: 'person', ref: bp };
+          return { kind: bHit.kind, ref: bHit.ref };
+        }
+        // Let standard picker run for people/animals/small objects; if it falls through to plant/tile, use our screen-space building fallback!
+        const res = _ip42(sx, sy);
+        if(bHit && (!res || res.kind === 'tile' || res.kind === 'tree' || res.kind === 'bush' || res.kind === 'dep')){
+          return { kind: bHit.kind, ref: bHit.ref };
+        }
+        return res;
+      }
+      return _ip42(sx, sy);
+    };
+  }
+
+  // Also set selId when inspecting an S.bld so the 3D golden outline ring renders on the selected building!
+  if(typeof ins15Show === 'function'){
+    const _is42 = ins15Show;
+    ins15Show = function(h, place){
+      _is42(h, place);
+      if(h && h.kind === 'bld' && h.ref && h.ref.id != null){
+        selId = h.ref.id;
+      }
+    };
+  }
+
+  // Audit & debug helper for automated tests
+  function pl42Audit(){
+    const sbld = [], civBlds = [];
+    const waterIssues = [], undergroundIssues = [], roadIssues = [];
+    const roadHalfW = pl42RoadHalfW();
+
+    if(S && Array.isArray(S.bld)){
+      for(const b of S.bld){
+        const df = (typeof BLD !== 'undefined' && BLD[b.t]) ? BLD[b.t] : { sz: 1 };
+        const s = df.sz || 1;
+        const cx = b.x + s * 0.5, cy = b.y + s * 0.5;
+        const gr = pl42BuildingGroundY(cx, cy, s * 0.42, s * 0.42);
+        const wh = pl42WaterH(cx, cy);
+        const inWater = !pl42FootprintDry(cx, cy, s * 0.46, s * 0.46, 2.5, 0.02, !!df.shore);
+        const underground = gr.y < gr.hCenter - 0.04 || gr.y < gr.hMax - 0.05;
+        const rm = pl42RoadMetrics(cx, cy);
+        const onRoad = b.t !== 'wall' && rm.hasRoads && rm.dist < rm.roadHalfW + s * 0.50;
+        const rec = { id: b.id, t: b.t, x: cx, y: cy, sz: s, baseY: gr.y, hCenter: gr.hCenter, hMin: gr.hMin, hMax: gr.hMax, wh, inWater, underground, roadDist: rm.dist, roadHalfW: rm.roadHalfW, onRoad };
+        sbld.push(rec);
+        if(inWater) waterIssues.push({ src: 'S.bld', ...rec });
+        if(underground) undergroundIssues.push({ src: 'S.bld', ...rec });
+        if(onRoad) roadIssues.push({ src: 'S.bld', ...rec });
+      }
+    }
+
+    const C40 = pl42GetC40();
+    if(C40 && Array.isArray(C40.buildings)){
+      for(const b of C40.buildings){
+        const rad = b.rad || 0.65;
+        const gr = pl42BuildingGroundY(b.x, b.z, rad * 0.75, rad * 0.75);
+        const actualY = b.mesh ? b.mesh.position.y : gr.y;
+        const wh = pl42WaterH(b.x, b.z);
+        const inWater = !pl42FootprintDry(b.x, b.z, rad, rad, 2.5, 0.02, false);
+        const underground = actualY < gr.hCenter - 0.04 || actualY < gr.hMax - 0.05;
+        const rm = pl42RoadMetrics(b.x, b.z);
+        const onRoad = rm.hasRoads && rm.dist < rm.roadHalfW + rad + 0.02;
+        const rec = { kind: b.kind, x: b.x, y: b.z, rad, baseY: actualY, hCenter: gr.hCenter, hMin: gr.hMin, hMax: gr.hMax, wh, inWater, underground, roadDist: rm.dist, roadHalfW: rm.roadHalfW, onRoad };
+        civBlds.push(rec);
+        if(inWater) waterIssues.push({ src: 'CIV40', ...rec });
+        if(underground) undergroundIssues.push({ src: 'CIV40', ...rec });
+        if(onRoad) roadIssues.push({ src: 'CIV40', ...rec });
+      }
+    }
+
+    return {
+      sbldCount: sbld.length,
+      civBldCount: civBlds.length,
+      roadCount: (C40 && C40.edges) ? C40.edges.length : 0,
+      roadHalfW,
+      waterIssues,
+      undergroundIssues,
+      roadIssues,
+      sbld,
+      civBlds
+    };
+  }
+
+  window.pl42TerrainH = pl42TerrainH;
+  window.pl42WaterH = pl42WaterH;
+  window.pl42IsPointWater = pl42IsPointWater;
+  window.pl42FootprintDry = pl42FootprintDry;
+  window.pl42BuildingGroundY = pl42BuildingGroundY;
+  window.pl42RoadMetrics = pl42RoadMetrics;
+  window.pl42OverlapsRoad = pl42OverlapsRoad;
+  window.pl42OverlapsCiv40Bld = pl42OverlapsCiv40Bld;
+  window.pl42SegmentClearOfBld = pl42SegmentClearOfBld;
+  window.pl42SanitizeBuildings = pl42SanitizeBuildings;
+  window.pl42PickBuilding = pl42PickBuilding;
+  window.__place42 = {
+    audit: pl42Audit,
+    pick: pl42PickBuilding,
+    sanitize: pl42SanitizeBuildings,
+    isWater: pl42IsPointWater,
+    footprintDry: pl42FootprintDry,
+    groundY: pl42BuildingGroundY,
+    roadMetrics: pl42RoadMetrics,
+    projectBox: (b) => {
+      if(b && b.t) return pl42ProjectBox2D(pl42SldBox(b, _box3));
+      if(b && b.mesh) return pl42ProjectBox2D(pl42Civ40Box(b, _box3));
+      return null;
+    }
+  };
 })();
 
 loadLegacy();showStart();requestAnimationFrame(frame);
