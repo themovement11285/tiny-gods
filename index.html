@@ -394,7 +394,7 @@ function placeBuilding(type,x,y,free,instant){
  const df=BLD[type],cost=free?0:bCost(type);
  if(!free&&S.res<cost)return null;if(!canBuild(type,x,y))return null;
  S.res-=cost;
- const b={id:S.nid++,t:type,x,y,lv:1,prog:instant?1:0,bt:df.bt,hp:1,burn:0,bless:0,ruin:false,rb:0,upg:null,paid:cost,wd:null};
+ const b={id:S.nid++,t:type,x,y,lv:1,prog:instant?1:0,bt:df.bt,hp:1,burn:0,bless:0,ruin:false,rb:0,upg:null,paid:cost,wd:null};if(type==='arena'&&typeof a43InitBldArena==='function')try{a43InitBldArena(b)}catch(e){}
  if(df.shore){for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]])if(tAt(x+dx,y+dy)===1){b.wd=[dx,dy];break}}
  S.bld.push(b);rebuildOcc();if(typeof ecoClearTiles==='function')ecoClearTiles(b);if(!instant)S.stats.ups++;return b}
 function bAt(x,y){return inMap(Math.floor(x),Math.floor(y))?OCC[Math.floor(y)*N+Math.floor(x)]:null}
@@ -444,7 +444,7 @@ function damageB(b,hp,burn){if(b.ruin)return;b.hp-=hp;if(burn)b.burn=Math.max(b.
 function ruinB(b){b.hp=0;b.ruin=true;b.rb=0;b.burn=0;b.upg=null;if(!off){const[cx,cy]=bCenter(b);burst(cx,cy,18,'#555');fl('💥 '+BLD[b.t].n+' destroyed','#ff8095',cx,cy);glog('💥 Your '+BLD[b.t].n+' was destroyed. People will rebuild it.')}}
 function bldTick(dt,off){
  for(const b of S.bld){
-  if(b.prog<1){b.prog=Math.min(1,b.prog+dt/b.bt);if(b.prog>=1&&!off){const[cx,cy]=bCenter(b);fl('✅ '+BLD[b.t].n+' ready','#9fffc0',cx,cy);burst(cx,cy,14,'#ffe27a');snd('coin');glog('🏗️ '+BLD[b.t].n+' completed.')}continue}
+  if(b.prog<1){if(typeof a43BldNeedsWorkers==='function'&&a43BldNeedsWorkers(b))continue;b.prog=Math.min(1,b.prog+dt/b.bt);if(b.prog>=1&&!off){const[cx,cy]=bCenter(b);fl('✅ '+BLD[b.t].n+' ready','#9fffc0',cx,cy);burst(cx,cy,14,'#ffe27a');snd('coin');glog('🏗️ '+BLD[b.t].n+' completed.')}continue}
   b.bless=Math.max(0,b.bless-dt);
   if(b.ruin){if(S.pop>=3){b.rb+=dt/(b.bt*1.6);if(b.rb>=1){b.ruin=false;b.hp=.6;b.rb=0;if(!off){const[cx,cy]=bCenter(b);fl('🔨 Rebuilt','#9fffc0',cx,cy);glog('🔨 Your people rebuilt the '+BLD[b.t].n+'.')}}}continue}
   if(b.upg!=null){b.upg+=dt/(b.bt*(1+b.lv*.4));if(b.upg>=1){b.lv++;b.upg=null;if(!off){const[cx,cy]=bCenter(b);fl('⬆ '+BLD[b.t].n+' Lv'+b.lv,'#9fe0ff',cx,cy);snd('coin');glog('⬆ '+BLD[b.t].n+' upgraded to level '+b.lv+'.')}}}
@@ -8102,9 +8102,9 @@ function r22Art(C){const art=S.cit.filter(c=>c.age>=12&&(r22C(c).tal>.45||r22C(c
  if(mp||Math.random()<.3)r22Chron(`🖌️ ${m}`,mp?1:0);r22Log('art',m,'🖌️');r22XP('pleasure',mp?8:3,mp?'A masterpiece: '+m:'Art: '+m,mp?'art22:mp':'art22');r22XP('love',k==='carve'?1.5:.5,'A gift of art','art22:l');r22XP('tech',.8,'Skilled hands improved','art22:t');return true}
 /* ---- 4. BLOOD SPORTS ---- */
 function r22Str(c){const r=r22C(c);return(c.g==='m'?1:.8)*(c.age<46?1:c.age<56?.8:.55)*(1+(c.sk.h||0)*.8)*(.85+.3*(1-c.tr.fe))*(1+Math.min(.4,r.rep*.05))*(.75+.5*Math.random())*(c.nd?.7+.3*(c.nd.h||1):1)}
-function r22Ring(){const R=r22S();if(!R.ring&&R.fights>=4&&S.cit.length>=8){const sp=r22PickSpot();R.ring={t:S.clock,lv:1,dx:sp[0],dy:sp[1]};const m='The people marked out a fighting ring of stones beside the camp, about 9 m across, with a bank of earth for the crowd.';r22Chron('🏟️ '+m,1);r22Log('ring',m,'🏟️');r22XP('war',8,'A fighting ring was built','ring');r22XP('pleasure',6,'A place for games and spectacle','ring')}
- if(R.ring&&R.ring.lv===1&&K('masonry')&&R.fights>=12&&S.cit.length>=16){R.ring.lv=2;R.ring.t2=S.clock;const m='The fighting ring was rebuilt in stone: a true arena 24 m across, with tiers of seats for the whole people.';r22Chron('🏟️ '+m,2);r22Log('ring',m,'🏟️');r22XP('war',15,'A stone arena rose','arena');r22XP('pleasure',12,'A stone arena for spectacles','arena')}}
-const r22Arena=()=>!!(S.r22&&S.r22.ring)||(S.bld||[]).some(b=>b.t==='arena'&&!b.ruin&&b.prog>=1);
+function r22Ring(){const R=r22S();if(!R.ring&&R.fights>=4&&S.cit.length>=8){const bld=typeof a43PickBuilder==='function'?a43PickBuilder():null;const spObj=typeof a43PickRingSpot==='function'?a43PickRingSpot(1,bld):null;const sp=spObj?[spObj.dx,spObj.dy]:r22PickSpot();const tl=typeof a43SelectTool==='function'?a43SelectTool(1):{id:'stone_mallet',tool:'mallet',ic:'🪨',n:'Stone Mallet'};const st=typeof a43SelectStyle==='function'?a43SelectStyle(1,bld,false):'Stone-Curbed Fighting Ring';R.ring={t:S.clock,lv:1,targetLv:1,prog:0,state:'building',dx:sp[0],dy:sp[1],builderId:bld?bld.id:0,builderN:bld?bld.n:'Village Builders',toolId:tl.id,toolKind:tl.tool,toolIc:tl.ic,toolN:tl.n,style:st,zone:spObj?spObj.zone:'an open dry lot',why:spObj?spObj.why:'level ground clear of roads'};const m=(bld?bld.n+' and the builders':'The people')+' staked out a construction site for a fighting ring ('+st+') using '+tl.n+'.';r22Chron('🏗️ '+m,1);r22Log('ring',m,'🏗️');r22XP('war',4,'A fighting ring site was laid out','ring');r22XP('pleasure',3,'A site for games and spectacle','ring')}
+ if(R.ring&&R.ring.lv===1&&R.ring.state==='done'&&K('masonry')&&R.fights>=12&&S.cit.length>=16){const bld=typeof a43PickBuilder==='function'?a43PickBuilder():null;const tl=typeof a43SelectTool==='function'?a43SelectTool(2):{id:'iron_trowel',tool:'trowel',ic:'🧱',n:"Iron Hammer & Mason's Trowel"};const st=typeof a43SelectStyle==='function'?a43SelectStyle(2,bld,false):'Tiered Ashlar Stone Arena';R.ring.targetLv=2;R.ring.prog=0;R.ring.state='building';if(typeof a43SanitizeRing==='function')a43SanitizeRing();R.ring.t2=S.clock;R.ring.builderId=bld?bld.id:R.ring.builderId;R.ring.builderN=bld?bld.n:R.ring.builderN;R.ring.toolId=tl.id;R.ring.toolKind=tl.tool;R.ring.toolIc=tl.ic;R.ring.toolN=tl.n;R.ring.style=st;const m=(bld?bld.n+' and the masons':'The masons')+' began rebuilding the fighting ring into a '+st+' using '+tl.n+'.';r22Chron('🏗️ '+m,2);r22Log('ring',m,'🏗️');r22XP('war',8,'A stone arena began rising','arena');r22XP('pleasure',6,'A stone arena under construction','arena')}}
+const r22Arena=()=>!!(S.r22&&S.r22.ring&&(S.r22.ring.state==='done'||(S.r22.ring.prog==null&&S.r22.ring.state!=='building')||S.r22.ring.prog>=1))||(S.bld||[]).some(b=>b.t==='arena'&&!b.ruin&&b.prog>=1);
 function r22Games(C){if(phase()!=='day')return false;const ys=S.cit.filter(c=>c.age>=14&&c.age<45&&!(typeof bdBusy==='function'&&bdBusy(c)));if(ys.length<2)return false;const a=pick(ys),b=pick(ys.filter(x=>x!==a));if(!b)return false;const R=r22S();R.fights++;
  const kind=pick(['wrestled','raced','threw stones at a mark with','ran the long course against']);const w=r22Str(a)>r22Str(b)?a:b,l=w===a?b:a;r22C(w).rep+=.2;r22C(w).wins++;for(const c of S.cit)if(Math.random()<.5)c.mood=clamp((c.mood||50)+2,0,100);
  const m=`${a.n} ${kind} ${b.n} while the camp cheered; ${w.n} won.`;if(Math.random()<.2)r22Chron('🤼 '+m,0);r22Log('games',m,'🤼');r22XP('pleasure',1.8,'Games and contests','games');r22XP('war',1.5,'Young fighters tested their strength','games:w');r22XP('peace',1,'A friendly contest','games:p');r22Ring();return true}
@@ -8247,7 +8247,7 @@ function r22PickSpot(){let best=null,bs=1e9;const huts=(S.camp&&S.camp.huts)||[]
 const r22Spot=()=>{const R=S.r22&&S.r22.ring;return R&&R.dx!=null?[R.dx,R.dy]:R22_RNG};
 function r22ClearAt(x,y,r){try{let ch=0;for(let ty=Math.floor(y-r);ty<=Math.ceil(y+r);ty++)for(let tx=Math.floor(x-r);tx<=Math.ceil(x+r);tx++){if(!inMap(tx,ty)||Math.hypot(tx+.5-x,ty+.5-y)>r)continue;const i=ty*N+tx;if(MAP.T[i]===3){MAP.T[i]=MAP.B[i]===B_DESERT||MAP.B[i]===B_BEACH?4:0;ch=1}if(ECO&&ECO.TS&&ECO.TS[i]>0){ECO.TS[i]=0;ch=1}}return ch}catch(e){return 0}}
 function r22AltOn(){return !!(S&&S.r22&&S.r22.altar)}
-function r22RingR(){const R=S.r22;return R&&R.ring?(R.ring.lv>=2?4:1.5):0}
+function r22RingR(){const R=S.r22;if(!R||!R.ring)return 0;const lv=Math.max(R.ring.lv||1,R.ring.targetLv||1);return typeof a43RingRadius==='function'?a43RingRadius(lv):(lv>=2?2.1:1.35)}
 function r22DrawAltar(x,y){const a=P(x,y,0),toon=ART==='toon',g=ctx;g.fillStyle='rgba(20,14,10,.35)';g.beginPath();g.ellipse(a[0],a[1]+1,15,6,0,0,6.3);g.fill();
  fillPolyD([[a[0]-13,a[1]-6],[a[0],a[1]-11],[a[0]+13,a[1]-6],[a[0],a[1]-1]],toon?'#b9b0a2':'#7d776e');fillPolyD([[a[0]-13,a[1]-6],[a[0],a[1]-1],[a[0],a[1]+3],[a[0]-13,a[1]-2]],toon?'#8c8478':'#5d5851');fillPolyD([[a[0],a[1]-1],[a[0]+13,a[1]-6],[a[0]+13,a[1]-2],[a[0],a[1]+3]],toon?'#a1998c':'#6a655d');
  const R=S.r22,fresh=R.altar&&S.clock-(R.last.asac||R.last.hsac||-1e9)<90;for(const[ox,oy]of[[-15,-2],[15,-2]]){line([a[0]+ox,a[1]+oy],[a[0]+ox,a[1]+oy-12],toon?'#6b4a2a':'#4d3a28',1.3);if(fresh||NIGHT>.3)flame(a[0]+ox,a[1]+oy-12,.25,1)}
@@ -8271,7 +8271,7 @@ function r22DrawRing(x,y,part){const R=S.r22,lv=R.ring.lv||1,rad=r22RingR(),toon
 
 if(typeof lifeObjs==='function'){const _lo22=lifeObjs;lifeObjs=function(objs,vis){_lo22.apply(this,arguments);try{if(!S.lv9||!S.camp||!S.r22||!townIn())return;if(r22AltOn()){const x=VX+R22_ALT[0],y=VY+R22_ALT[1];objs.push({k:x+y+.2,f:()=>r22DrawAltar(x,y)})}
   if(r22AltOn()&&!S.r22.altar.clr){S.r22.altar.clr=1;r22ClearAt(VX+R22_ALT[0],VY+R22_ALT[1],.9)}
-  if(S.r22.ring){const sp=r22Spot(),x=VX+sp[0],y=VY+sp[1],rr=r22RingR();if(S.r22.ring.clr!==rr){S.r22.ring.clr=rr;r22ClearAt(x,y,rr+.8)}objs.push({k:x+y-2*rr-1.2,f:()=>r22DrawRing(x,y,'far')});objs.push({k:x+y+2*rr+1.2,f:()=>r22DrawRing(x,y,'near')})}}catch(e){}}}
+  if(S.r22.ring){const sp=r22Spot(),x=VX+sp[0],y=VY+sp[1],rr=r22RingR();if(S.r22.ring.clr!==rr){S.r22.ring.clr=rr;r22ClearAt(x,y,rr+.8)}if(!(typeof R3D!=='undefined'&&R3D&&R3D.on)){objs.push({k:x+y-2*rr-1.2,f:()=>r22DrawRing(x,y,'far')});objs.push({k:x+y+2*rr+1.2,f:()=>r22DrawRing(x,y,'near')})}}}catch(e){}}}
 if(typeof ins15Pick==='function'){const _ip22=ins15Pick;ins15Pick=function(sx,sy){const r=_ip22.apply(this,arguments);try{if(!S||!S.lv9||!S.r22||!townIn())return r;if(r&&['person','anim','hut','bld'].includes(r.kind))return r;const z=cam.z,tol=ins15Coarse()?32:16;let best=null,bd=1e9;
   const tst=(kind,x,y,zm,rad)=>{const q=t2s(x,y,zm*U15.VPM),d=Math.hypot(q[0]-sx,q[1]-sy);if(d<rad+tol*.4&&d<bd){bd=d;best={kind,ref:null}}};
   if(r22AltOn())tst('altar22',VX+R22_ALT[0],VY+R22_ALT[1],.3,16*z);if(S.r22.ring){const rr=r22RingR(),sp=r22Spot();tst('ring22',VX+sp[0],VY+sp[1],0,(rr*20+6)*z)}
@@ -16341,7 +16341,7 @@ function r3bldDefs(){const G=R3G,P=r3part;
  def('harbor',(e,lv,E)=>{const ps=[];for(let i=0;i<6;i++)ps.push(P(G.cyl(.04,.04,.7,6),'#4a3a2a',[(i%2)*.6-.3,-.15,-.4+Math.floor(i/2)*.4]));ps.push(P(G.box(.8,.06,1.3),'#7a5a3a',[0,.1,.15]),P(G.box(.36,.3,.3),E.w,[-.2,.28,-.3]),P(r3gable(.4,.16,.34),E.r,[-.2,.43,-.3]),P(G.box(.5,.08,.18),'#6a4a2a',[.2,.0,.75]),P(G.cyl(.012,.012,.5,4),'#5a4030',[.2,.3,.75]));return ps});
  def('farm',(e,lv,E)=>{const ps=[P(G.box(1.88,.46,1.88),'#5e4a30',[0,-.21,0])];for(let i=0;i<9;i++)ps.push(P(G.box(1.7,.07,.1),'#7d9a3a',[0,.05,-.8+i*.2]));for(let i=0;i<12;i++){const a=i/12;ps.push(P(G.cyl(.015,.015,.22,4),'#5a4030',[-.9+(i<6?a*2*1.8:1.8),.1,i<6?-.92:-.92+(a-.5)*2*1.84]))}ps.push(P(G.box(.3,.26,.26),E.w,[.75,.13,.75]),P(r3gable(.34,.14,.3),E.r,[.75,.26,.75]));return ps});
  def('pasture',(e,lv,E)=>{const ps=[P(G.box(1.88,.46,1.88),'#5d6e38',[0,-.22,0])];for(let s=0;s<4;s++){for(let i=0;i<7;i++){const t=-.9+i*.3,x=s<2?t:(s===2?-.92:.92),z=s<2?(s?-.92:.92):t;ps.push(P(G.cyl(.018,.018,.26,4),'#5a4030',[x,.13,z]))}ps.push(P(G.box(s<2?1.84:.02,.03,s<2?.02:1.84),'#6a4a30',[s===2?-.92:s===3?.92:0,.2,s===0?.92:s===1?-.92:0]))}ps.push(P(G.box(.4,.3,.3),E.w,[-.6,.15,-.6]),P(r3gable(.46,.18,.34),E.r,[-.6,.3,-.6]));return ps});
- def('arena',(e,lv,E)=>{const ps=[P(G.cyl(.92,.95,.46,18),E.s,[0,-.22,0],[0,0,0],[1,1,.82])];for(let i=0;i<20;i++){const a=i/20*6.28;ps.push(P(G.box(.34,.5+(i%2)*.04,.22),E.s,[Math.cos(a)*.82,.25,Math.sin(a)*.66],[0,-a+Math.PI/2,0]))}ps.push(P(G.cyl(.7,.7,.04,20),'#c8b08a',[0,.02,0],[0,0,0],[1,1,.8]));return ps});
+ def('arena',(e,lv,E)=>{const st=e>=4?'#9b9e9c':E.s,stD=e>=4?'#6f7372':'#8a7e68',sd='#cbb082',tm='#6d4f32';const ps=[P(G.cyl(.96,1.04,1.4,24),stD,[0,-.68,0],[0,0,0],[1,1,.88]),P(G.cyl(.64,.64,.05,24),sd,[0,.03,0],[0,0,0],[1,1,.88]),P(G.cyl(.32,.32,.056,20),'#bfa06e',[0,.032,0],[0,0,0],[1,1,.88])];const H=.68+lv*.08;for(let i=0;i<24;i++){const a=i/24*6.2832,nx=Math.cos(a),nz=Math.sin(a)*.88,ry=-a+Math.PI/2,gate=(i===0||i===12);if(gate){ps.push(P(G.box(.26,H*.36,.16),'#261c14',[nx*.68,H*.18,nz*.68],[0,ry,0]),P(G.box(.34,.10,.24),st,[nx*.72,H*.44,nz*.72],[0,ry,0]))}else{ps.push(P(G.box(.24,H*.42,.12),stD,[nx*.66,H*.21,nz*.66],[0,ry,0]),P(G.box(.26,H*.62,.20),st,[nx*.78,H*.31,nz*.78],[0,ry,0]))}ps.push(P(G.box(.28,H,.18),i%2?stD:st,[nx*.92,H*.5,nz*.92],[0,ry,0]),P(G.box(.09,H*1.06,.24),stD,[nx*.96,H*.53,nz*.96],[0,ry,0]),P(G.box(.30,.07,.24),st,[nx*.92,H+.035,nz*.92],[0,ry,0]))}for(const i of[3,9,15,21]){const a=i/24*6.2832,bx=Math.cos(a)*.94,bz=Math.sin(a)*.88*.94;ps.push(P(G.cyl(.015,.02,.55,5),tm,[bx,H+.28,bz]),P(G.box(.20,.12,.02),i%6===3?'#a92d26':'#d6a63e',[bx+.10,H+.46,bz]))}return ps});
  def('cathedral',(e,lv,E)=>{const ps=[P(G.box(1.94,.62,1.94),E.s,[0,-.22,0]),P(G.box(.8,.9,1.6),'#cfc6b2',[0,.5,0]),P(r3gable(.9,.5,1.66),E.r,[0,.95,0]),P(G.box(1.5,.7,.5),'#cfc6b2',[0,.4,.1]),P(r3gable(1.56,.4,.56),E.r,[0,.75,.1],[0,Math.PI/2,0]),P(G.box(.5,1.8,.5),'#d6cdb8',[0,.95,-.7]),P(G.cone(.36,.9,4),E.r,[0,2.3,-.7],[0,Math.PI/4,0])];for(let i=0;i<3;i++)ps.push(P(G.box(.02,.3,.12),'#4a6aa0',[.41,.5,-.4+i*.4]));return ps});
  r3mDef('hut',(v)=>r3fin(r3house(0,0,.84,.84)));
  r3mDef('lean',()=>{const G=R3G,P=r3part;return r3fin([P(G.box(.92,.36,.74),'#6c5f4e',[0,-.17,0]),P(G.box(.9,.04,.7),'#8a7450',[0,.36,0],[-.7,0,0]),P(G.cyl(.02,.02,.6,4),'#5a4030',[-.4,.28,-.2]),P(G.cyl(.02,.02,.6,4),'#5a4030',[.4,.28,-.2]),P(G.box(.9,.03,.06),'#5a4030',[0,.56,-.2])])});
@@ -16436,7 +16436,7 @@ function r3sScan(){if(!MAP||!R3S.hv)return;const items=[],n=N,E=ECO;let sig=7;co
   else if(t===3||(E&&E.TS[i]>.04&&t!==1&&t!==2&&!OCC[i])){const ts=E?E.TS[i]:1;if(low&&ts<.25&&(x+y)%2)continue;const k=MAP.TK?MAP.TK[i]:treeKind(i);const kk=clamp(k|0,0,7);let nearOcc=0;for(let dy=-2;dy<=2&&!nearOcc;dy++)for(let dx=-2;dx<=2;dx++){const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<n&&Y<n&&OCC[Y*n+X]){nearOcc=1;break}}const s=TH[kk]*(.3+.7*Math.min(1,ts))*(.68+hash(y,x)*.62)*(nearOcc?.55:1);add('t'+kk,(x*3+y)%2,jx,jy,s,hash(x,y)*6.28,leaf(kk,i),s*(.82+hash(x+9,y+5)*.4))}
   else if(t===2)add(MAP.B[i]===B_MOUNT?'peak':'rock',MAP.B[i]===B_MOUNT?((MAP.TP[i]<.38||(E&&E.SNW[i]>.4))?2:0)+(x+y)%2:(x*5+y)%4,x+.5,y+.5,MAP.B[i]===B_MOUNT?1.25:1,hash(y,x)*6.28,r3c('#ffffff'),null,null,-.05);
   const rs=MAP.R[i];if(rs===1&&t!==3&&!OCC[i]&&!low)add('bush',E&&E.BB[i]>.35?1:0,jx,jy,1,hash(x,y)*6.28,r3c('#ffffff'));else if(rs===2&&t!==2&&t!==3&&!OCC[i])add('ore',(x+y)%2,x+.5,y+.5,1,hash(x,y)*6.28,r3c('#ffffff'))}
- const bld=(b,e,ownCol)=>{const D=BLD[b.t];if(!D)return;const sz=D.sz,cx=b.x+sz/2,cy=b.y+sz/2;const h=(typeof pl42BuildingGroundY==='function')?pl42BuildingGroundY(cx,cy,sz*.42,sz*.42).y:r3Hg(cx,cy);const lv=clamp((b.lv||1)-1,0,3);const pr=b.prog==null?1:clamp(b.prog,0,1);
+ const bld=(b,e,ownCol)=>{const D=BLD[b.t];if(!D)return;if(typeof a43HandlesUnfinishedArena==='function'&&a43HandlesUnfinishedArena(b))return;const sz=D.sz,cx=b.x+sz/2,cy=b.y+sz/2;const h=(typeof pl42BuildingGroundY==='function')?pl42BuildingGroundY(cx,cy,sz*.42,sz*.42).y:r3Hg(cx,cy);const lv=clamp((b.lv||1)-1,0,3);const pr=b.prog==null?1:clamp(b.prog,0,1);
   let col=r3c('#ffffff').clone();if(b.ruin)col.multiplyScalar(.45);if(b.burn>0)col.lerp(r3c('#201812'),.55);if(pr<1)col.lerp(r3c('#c8b08a'),.35);
   const ry=b.wd?Math.atan2(b.wd[0],b.wd[1]):(b.roadRot!=null?b.roadRot:(sz===1&&BLD[b.t]&&b.t==='home'?((hash(b.x,b.y)*4|0)*Math.PI/2):0));const sc=sz===2?1:1;items.push({m:'b_'+b.t,v:clamp(e,0,5)+lv*6,x:cx,y:cy,z:h,sx:sc,sy:sc*(b.ruin?.45:Math.max(.12,pr)),sz:sc,ry,c:col,ref:b});S_(cx*11+cy*17+lv+e*3+pr*5+(b.ruin?9:0)+(b.burn>0?4:0)+b.t.length+h*5)};
  for(const b of S.bld)bld(b,S.era);
@@ -17079,7 +17079,7 @@ function r30bMat(){const T=THREE,m=new T.MeshStandardMaterial({vertexColors:true
  m.customProgramCacheKey=()=>'r30bld';return m}
 function r30bDefs(){const G=R3G,P=r3part;
  /* construction scaffold: poles, ledgers and planks around a footprint of sz tiles, unit height ~1 */
- r3mDef('b_site',(v)=>{const sz=v%2?2:1,h=v>=2?1.2:.9,w=sz*.92,ps=[P(G.box(w,.06,w),'#9a8a70',[0,.03,0])];const n=sz*3+1;
+ r3mDef('b_site',(v)=>{const sz=v%2?2:1,h=v>=2?1.2:.9,w=sz*.92,ps=[P(G.box(w,.56,w),'#9a8a70',[0,-.25,0])];const n=sz*3+1;
   for(let i=0;i<n;i++){const t=-w/2+i*w/(n-1);for(const[x,z]of[[t,-w/2-.05],[t,w/2+.05],[-w/2-.05,t],[w/2+.05,t]])ps.push(P(G.cyl(.012,.014,h,4),'#6a4a2a',[x,h/2,z]))}
   for(let l=1;l<=3;l++){const y=h*l/3.2;for(const[x,z,a]of[[0,-w/2-.05,0],[0,w/2+.05,0],[-w/2-.05,0,1],[w/2+.05,0,1]]){ps.push(P(G.box(a?.02:w+.12,.02,a?w+.12:.02),'#7a5a3a',[x,y,z]));ps.push(P(G.box(a?.09:w+.1,.012,a?w+.1:.09),'#8a7450',[x*(1.04),y+.016,z*(1.04)]))}}
   ps.push(P(G.box(.02,h*.9,.02),'#7a5a3a',[-w/2-.05,h*.45,-w/2-.05],[0,0,.3]));return r3fin(ps)},'bld');
@@ -17112,7 +17112,7 @@ function r30ScanExtra(add,items,S_){r30bInit();R30B.items=items;const low=R3D.q=
  /* construction & ruins */
  const extra=[];for(const it of items){const b=it.ref;if(!b||!it.m.startsWith('b_')||!BLD[b.t])continue;const sz=BLD[b.t].sz||1;
   if(b.ruin){it.m='b_ruin';it.v=clamp(it.v%6,0,5)+(sz>1?6:0);it.sy=it.sx;continue}
-  const pr=b.prog==null?1:clamp(b.prog,0,1);if(pr<1&&!/^(farm|pasture|wall|arena|agoge|harbor)$/.test(b.t)){it.sy=it.sx*Math.max(.05,pr*pr);extra.push({m:'b_site',v:(sz>1?1:0)+(BLD[b.t].sz>1||b.t==='tower'||b.t==='temple'?2:0),x:it.x,y:it.y,z:it.z,sx:1,sy:.4+.6*Math.min(1,pr*1.6),sz:1,ry:it.ry,c:r3c('#ffffff'),ref:b});S_(pr*7+b.x)}}
+  const pr=b.prog==null?1:clamp(b.prog,0,1);if(pr<1&&!/^(farm|pasture|wall|agoge|harbor)$/.test(b.t)){it.sy=it.sx*Math.max(.05,pr*pr);extra.push({m:'b_site',v:(sz>1?1:0)+(BLD[b.t].sz>1||b.t==='tower'||b.t==='temple'?2:0),x:it.x,y:it.y,z:it.z,sx:1,sy:.4+.6*Math.min(1,pr*1.6),sz:1,ry:it.ry,c:r3c('#ffffff'),ref:b});S_(pr*7+b.x)}}
  for(const e of extra)items.push(e);
  /* pens */
  if(S.dm27&&S.dm27.pens){for(const p of S.dm27.pens){if(p.k==='none'||!F27_PEN[p.k])continue;r30PenItems(add,p,low);S_(p.x*3+p.y*7+p.w+p.k.length)}}
@@ -24208,6 +24208,7 @@ window.__realm41={RL,TIERS:R41_TIERS,BLD:R41_BLD,ORDERS:R41_ORDERS,THEMES:R41_TH
       if(!pl42FootprintDry(cx, cy, s * 0.46, s * 0.46, PL42_MAX_SLOPE, PL42_DRY_MARGIN, !!df.shore)) return false;
       if(type !== 'wall' && pl42OverlapsRoad(cx, cy, s * 0.56, PL42_ROAD_PAD)) return false;
       if(pl42OverlapsCiv40Bld(cx, cy, s * 0.50, 0.18)) return false;
+      if(typeof window.a43OverlapsRing === 'function' && window.a43OverlapsRing(cx, cy, s * 0.52, 0.22)) return false;
       return true;
     };
   }
@@ -24472,6 +24473,12 @@ window.__realm41={RL,TIERS:R41_TIERS,BLD:R41_BLD,ORDERS:R41_ORDERS,THEMES:R41_TH
       }
     }
 
+    // 2b. Direct mesh raycast against 3D fighting arenas (ring22 & unfinished S.bld arena sites)
+    if(typeof window.a43PickDirect === 'function'){
+      const ah = window.a43PickDirect(sx, sy, onlySbld);
+      if(ah) considerMesh(ah.kind, ah.ref, ah.dist);
+    }
+
     // Direct 3D mesh hits always win over padded Box3 fallbacks so a nearby building's
     // empty-air bounding box never steals a click from an actual building mesh.
     if(bestMeshHit) return bestMeshHit;
@@ -24500,6 +24507,15 @@ window.__realm41={RL,TIERS:R41_TIERS,BLD:R41_BLD,ORDERS:R41_ORDERS,THEMES:R41_TH
         if(ray.intersectBox(_box3, _hitPt)){
           const d = camPos.distanceTo(_hitPt);
           considerBox('civ40', rec, d);
+        }
+      }
+    }
+
+    if(typeof window.a43PickBoxes === 'function'){
+      for(const ab of window.a43PickBoxes(onlySbld)){
+        _box3.copy(ab.box).expandByScalar(0.10);
+        if(ray.intersectBox(_box3, _hitPt)){
+          considerBox(ab.kind, ab.ref, camPos.distanceTo(_hitPt));
         }
       }
     }
@@ -24538,6 +24554,11 @@ window.__realm41={RL,TIERS:R41_TIERS,BLD:R41_BLD,ORDERS:R41_ORDERS,THEMES:R41_TH
         if(!rec || !rec.mesh || !rec.mesh.visible) continue;
         pl42Civ40Box(rec, _box3);
         testScreen('civ40', rec, _box3);
+      }
+    }
+    if(typeof window.a43PickBoxes === 'function'){
+      for(const ab of window.a43PickBoxes(onlySbld)){
+        testScreen(ab.kind, ab.ref, ab.box);
       }
     }
     return bestScreen;
@@ -24729,6 +24750,1022 @@ window.__realm41={RL,TIERS:R41_TIERS,BLD:R41_BLD,ORDERS:R41_ORDERS,THEMES:R41_TH
       if(b && b.t) return pl42ProjectBox2D(pl42SldBox(b, _box3));
       if(b && b.mesh) return pl42ProjectBox2D(pl42Civ40Box(b, _box3));
       return null;
+    }
+  };
+})();
+
+/* ===================== v43: FIGHTING ARENAS (CONSTRUCTION, GROUNDING, 3D MODELS, PICKING, BOUTS) =====================
+   Fixes both fighting arena systems:
+   1. S.r22.ring (Fighting Ring lv1 / Stone Arena lv2 from chunk_rites22.js)
+   2. S.bld arena buildings (BLD.arena)
+   Guarantees:
+   - Arenas MUST be built over time by NPC builders using era-appropriate tools; they never pop in complete.
+   - NPCs choose where and how to build them (dry land, off roads, road-adjacent preference, era/trait style).
+   - Deep grounded foundation plinths keep every arena seated cleanly on sloped terrain (never floating, underground, or in water).
+   - Realistic Age of Empires 3 style 3D meshes (no flat 2D polygon overlay in 3D mode).
+   - Direct 3D mesh raycast picking opens each arena's own inspector (never stolen by neighboring buildings' padded boxes).
+   - Fights/bouts happen inside the arena once construction finishes. */
+(function(){
+  'use strict';
+
+  const A43 = {
+    root: null,
+    sceneRef: null,
+    ringGroup: null,
+    ringSig: '',
+    ringBox: new THREE.Box3(),
+    bldSites: new Map(),   // b.id -> { group, sig, box, b }
+    workers: [],           // { mesh, arm, sparks, targetKind, targetId, x, z, angle, phase, arrived, builderId, toolKind }
+    fighters: [],          // active visual bout fighters inside a finished arena
+    pickables: [],         // { kind, ref, group, box }
+    boutTimer: 0,
+    selRingMesh: null,
+    selectedRing: false,
+    tickAcc: 0
+  };
+
+  const A43_TOOLS = [
+    { id: 'stone_mallet',  tool: 'mallet', ic: '🪨', n: 'Stone Mallet & Digging Stick',     era: 0 },
+    { id: 'bronze_hammer', tool: 'hammer', ic: '🔨', n: 'Bronze Hammer & Hand Saw',          era: 1 },
+    { id: 'iron_trowel',   tool: 'trowel', ic: '🧱', n: "Iron Hammer & Mason's Trowel",      era: 2 },
+    { id: 'power_drill',   tool: 'drill',  ic: '🔩', n: 'Power Drill & Steel Riveter',       era: 4 }
+  ];
+
+  function a43Era(){
+    return (typeof S !== 'undefined' && S && S.era != null) ? S.era : 0;
+  }
+
+  function a43SelectTool(forLv){
+    const e = a43Era();
+    const hasKn = (id) => typeof K === 'function' ? K(id) : !!(S && S.kn && S.kn[id] && !S.kn[id].lost);
+    let pick = A43_TOOLS[0];
+    if(e >= 4 || hasKn('elec') || hasKn('steam')) pick = A43_TOOLS[3];
+    else if(e >= 2 || forLv >= 2 || hasKn('masonry') || hasKn('iron')) pick = A43_TOOLS[2];
+    else if(e >= 1 || hasKn('bronze') || hasKn('copper')) pick = A43_TOOLS[1];
+    // Sync with S.civ40Tools if available
+    try {
+      if(S && S.civ40Tools && !S.civ40Tools[pick.id]){
+        S.civ40Tools[pick.id] = { at: S.clock || 0, by: 'Builders' };
+      }
+    } catch(e2){}
+    return pick;
+  }
+
+  function a43SelectStyle(lv, builder, isBld){
+    const e = a43Era();
+    const tr = (builder && builder.tr) || {};
+    const open = tr.O != null ? tr.O : 0.5;
+    if(isBld){
+      if(e >= 4) return open > 0.5 ? 'Reinforced Steel-Frame Stadium' : 'Concrete & Timber Civic Arena';
+      if(e >= 2) return open > 0.5 ? 'Tiered Ashlar Colosseum' : 'Dressed-Stone Fighting Amphitheater';
+      return open > 0.5 ? 'Timber-Palisade Combat Ring' : 'Earth-Banked Timber Arena';
+    }
+    if(lv >= 2){
+      return open > 0.5 ? 'Tiered Ashlar Stone Arena' : 'Fortified Masonry Colosseum';
+    }
+    return open > 0.5 ? 'Stone-Curbed Fighting Ring' : 'Timber-Railed Earth Pit';
+  }
+
+  function a43PickBuilder(usedIds){
+    if(!S || !Array.isArray(S.cit)) return null;
+    const adults = S.cit.filter(c => c && !c.dead && c.age >= 14 && c.age <= 65 && !(usedIds && usedIds.has(c.id)));
+    if(!adults.length) return null;
+    adults.sort((a, b) => {
+      const sa = ((a.sk && a.sk.b) || 0) * 1.4 + ((a.tr && a.tr.C) || 0.5) * 0.6 + (/mason|builder|carpenter|engineer|toolmaker/.test(a.job || '') ? 0.8 : 0);
+      const sb = ((b.sk && b.sk.b) || 0) * 1.4 + ((b.tr && b.tr.C) || 0.5) * 0.6 + (/mason|builder|carpenter|engineer|toolmaker/.test(b.job || '') ? 0.8 : 0);
+      return sb - sa;
+    });
+    return adults[0];
+  }
+
+  function a43RingRadius(lv){
+    return lv >= 2 ? 2.1 : 1.35;
+  }
+
+  function a43TerrainH(x, y){
+    if(typeof pl42TerrainH === 'function') return pl42TerrainH(x, y);
+    if(typeof r3Hg === 'function') return r3Hg(x, y);
+    return 0;
+  }
+
+  function a43GroundY(cx, cy, rad){
+    if(typeof pl42BuildingGroundY === 'function'){
+      return pl42BuildingGroundY(cx, cy, rad * 0.85, rad * 0.85);
+    }
+    const h = a43TerrainH(cx, cy);
+    return { y: h, hCenter: h, hMin: h, hMax: h, drop: 0 };
+  }
+
+  function a43SpotValid(cx, cy, rad){
+    if(typeof inMap === 'function' && !inMap(cx | 0, cy | 0)) return false;
+    if(cx < 3 || cy < 3 || (typeof N !== 'undefined' && (cx > N - 3 || cy > N - 3))) return false;
+    if(typeof pl42FootprintDry === 'function'){
+      if(!pl42FootprintDry(cx, cy, rad * 0.92, rad * 0.92, 1.15, 0.08, false)) return false;
+    }
+    if(typeof pl42OverlapsRoad === 'function'){
+      if(pl42OverlapsRoad(cx, cy, rad + 0.14, 0.18)) return false;
+    }
+    if(typeof pl42OverlapsCiv40Bld === 'function'){
+      if(pl42OverlapsCiv40Bld(cx, cy, rad, 0.24)) return false;
+    }
+    if(S && Array.isArray(S.bld)){
+      for(const b of S.bld){
+        const sz = (typeof BLD !== 'undefined' && BLD[b.t]) ? BLD[b.t].sz : 1;
+        const bx = b.x + sz * 0.5, by = b.y + sz * 0.5;
+        if(Math.hypot(cx - bx, cy - by) < rad + sz * 0.62 + 0.25) return false;
+      }
+    }
+    if(S && S.camp && Array.isArray(S.camp.huts)){
+      for(const h of S.camp.huts){
+        if(Math.hypot(cx - (VX + h.dx), cy - (VY + h.dy)) < rad + 0.85) return false;
+      }
+    }
+    if(typeof R22_ALT !== 'undefined'){
+      if(Math.hypot(cx - (VX + R22_ALT[0]), cy - (VY + R22_ALT[1])) < rad + 1.2) return false;
+    }
+    return true;
+  }
+
+  // NPC site-selection AI for the Fighting Ring / Stone Arena:
+  // Dry land, off roads, prefers road-adjacent open ground with builder personality weighting
+  function a43PickRingSpot(lv, builder){
+    const rad = a43RingRadius(Math.max(2, lv || 1));
+    const tr = (builder && builder.tr) || {};
+    const preferClose = (tr.fe || 0.4) > 0.55;
+    let best = null, bestScore = 1e9;
+    const dists = [4.2, 5.2, 6.2, 7.2, 8.4, 9.6, 11.0, 12.5, 14.0];
+    for(let a = 0; a < 36; a++){
+      const ang = a / 36 * Math.PI * 2;
+      for(const d of dists){
+        const cx = VX + Math.cos(ang) * d;
+        const cy = VY + Math.sin(ang) * d;
+        if(!a43SpotValid(cx, cy, rad)) continue;
+        const gr = a43GroundY(cx, cy, rad);
+        let score = (gr.hMax - gr.hMin) * 8.0 + d * (preferClose ? 0.55 : 0.25);
+        let zone = 'an open clearing beside the settlement';
+        let why = 'level dry ground with room for spectators';
+        if(typeof pl42RoadMetrics === 'function'){
+          const rm = pl42RoadMetrics(cx, cy);
+          if(rm && rm.hasRoads){
+            const target = rm.roadHalfW + rad + 0.55;
+            const err = Math.abs(rm.dist - target);
+            score += err * 1.4;
+            if(rm.dist >= rm.roadHalfW + rad + 0.14 && rm.dist <= target + 2.2){
+              score -= 2.5;
+              zone = 'a dry lot beside the road';
+              why = 'easy road access for crowds while keeping the roadway clear';
+            }
+          }
+        }
+        // Mildly prefer fewer trees
+        if(typeof MAP !== 'undefined' && MAP && MAP.T){
+          const i = (cy | 0) * N + (cx | 0);
+          if(MAP.T[i] === 3) score += 1.2;
+        }
+        // Slight personality jitter so NPCs genuinely choose
+        score += (((builder && builder.id) || 1) * 13 + a * 7) % 11 * 0.04;
+        if(score < bestScore){
+          bestScore = score;
+          best = {
+            dx: +(cx - VX).toFixed(2),
+            dy: +(cy - VY).toFixed(2),
+            zone,
+            why
+          };
+        }
+      }
+    }
+    return best;
+  }
+
+  function a43EnsureRingMeta(ring){
+    if(!ring) return;
+    if(ring.prog == null){
+      // Legacy save compatibility: existing rings without prog were already complete
+      ring.prog = ring.state === 'building' ? 0 : 1;
+    }
+    if(!ring.state){
+      ring.state = ring.prog >= 1 ? 'done' : 'building';
+    }
+    if(!ring.targetLv) ring.targetLv = ring.lv || 1;
+    if(!ring.toolId){
+      const tl = a43SelectTool(ring.targetLv);
+      ring.toolId = tl.id; ring.toolN = tl.n; ring.toolIc = tl.ic; ring.toolKind = tl.tool;
+    }
+    if(!ring.builderN){
+      const b = a43PickBuilder();
+      ring.builderId = b ? b.id : 0;
+      ring.builderN = b ? b.n : 'Village Builders';
+    }
+    if(!ring.style){
+      const b = (S && S.cit) ? S.cit.find(c => c.id === ring.builderId) : null;
+      ring.style = a43SelectStyle(ring.targetLv, b, false);
+    }
+    if(!ring.zone) ring.zone = 'a dry lot beside the road';
+    if(!ring.why) ring.why = 'level ground clear of roads and water';
+  }
+
+  function a43InitBldArena(b){
+    if(!b || b.t !== 'arena') return;
+    const builder = a43PickBuilder();
+    const tl = a43SelectTool(2);
+    const sz = (typeof BLD !== 'undefined' && BLD.arena) ? BLD.arena.sz : 2;
+    const cx = b.x + sz * 0.5, cy = b.y + sz * 0.5;
+    let zone = 'a dry civic plot';
+    let why = 'level dry ground clear of roadways';
+    if(typeof pl42RoadMetrics === 'function'){
+      const rm = pl42RoadMetrics(cx, cy);
+      if(rm && rm.hasRoads && rm.dist <= rm.roadHalfW + sz * 0.5 + 2.8){
+        zone = 'a road-side civic plot';
+        why = 'direct access from the street without blocking traffic';
+      }
+    }
+    b.arenaMeta = {
+      builderId: builder ? builder.id : 0,
+      builderN: builder ? builder.n : 'Master Mason',
+      toolId: tl.id,
+      toolN: tl.n,
+      toolIc: tl.ic,
+      toolKind: tl.tool,
+      style: a43SelectStyle(2, builder, true),
+      zone,
+      why,
+      bouts: 0
+    };
+  }
+
+  function a43SanitizeRing(){
+    if(!S || !S.r22 || !S.r22.ring) return;
+    const ring = S.r22.ring;
+    a43EnsureRingMeta(ring);
+    const rad = a43RingRadius(Math.max(ring.lv || 1, ring.targetLv || 1));
+    const cx = VX + (ring.dx || 0), cy = VY + (ring.dy || 0);
+    if(!a43SpotValid(cx, cy, rad)){
+      const builder = (S.cit || []).find(c => c.id === ring.builderId) || a43PickBuilder();
+      const sp = a43PickRingSpot(Math.max(ring.lv || 1, ring.targetLv || 1), builder);
+      if(sp){
+        ring.dx = sp.dx;
+        ring.dy = sp.dy;
+        ring.zone = sp.zone;
+        ring.why = sp.why;
+        ring.clr = 0;
+        A43.ringSig = '';
+      }
+    }
+  }
+
+  /* ===================== 3D MESH BUILDERS ===================== */
+  function a43EnsureRoot(){
+    if(typeof R3S === 'undefined' || !R3S || !R3S.scene) return false;
+    if(A43.sceneRef !== R3S.scene){
+      A43.sceneRef = R3S.scene;
+      A43.root = new THREE.Group();
+      A43.root.name = 'arena43_root';
+      R3S.scene.add(A43.root);
+      A43.ringGroup = null;
+      A43.ringSig = '';
+      A43.bldSites.clear();
+      A43.workers = [];
+      A43.fighters = [];
+      A43.selRingMesh = null;
+    }
+    return !!A43.root;
+  }
+
+  function a43AddMesh(parent, geo, color, x, y, z, rx, ry, rz, sx, sy, sz, rough, metal){
+    const mat = new THREE.MeshStandardMaterial({
+      color,
+      roughness: rough != null ? rough : 0.88,
+      metalness: metal != null ? metal : 0.04
+    });
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x || 0, y || 0, z || 0);
+    if(rx || ry || rz) m.rotation.set(rx || 0, ry || 0, rz || 0);
+    if(sx != null) m.scale.set(sx, sy != null ? sy : sx, sz != null ? sz : sx);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    parent.add(m);
+    return m;
+  }
+
+  function a43BuildScaffold(parent, rad, hgt, prog){
+    const wood = 0x7c5b36;
+    const plank = 0xb5905c;
+    const nPosts = Math.max(8, Math.round(rad * 6));
+    const rOut = rad * 1.04;
+    const postH = Math.max(0.55, hgt * (0.45 + 0.55 * prog));
+    for(let i = 0; i < nPosts; i++){
+      const a = i / nPosts * Math.PI * 2;
+      const px = Math.cos(a) * rOut, pz = Math.sin(a) * rOut * 0.88;
+      a43AddMesh(parent, new THREE.CylinderGeometry(0.022, 0.026, postH, 5), wood, px, postH * 0.5, pz);
+    }
+    const tiers = prog > 0.45 ? 2 : 1;
+    for(let t = 1; t <= tiers; t++){
+      const y = postH * (t / (tiers + 0.45));
+      for(let i = 0; i < nPosts; i++){
+        const a0 = i / nPosts * Math.PI * 2;
+        const a1 = (i + 1) / nPosts * Math.PI * 2;
+        const x0 = Math.cos(a0) * rOut, z0 = Math.sin(a0) * rOut * 0.88;
+        const x1 = Math.cos(a1) * rOut, z1 = Math.sin(a1) * rOut * 0.88;
+        const len = Math.hypot(x1 - x0, z1 - z0);
+        const midX = (x0 + x1) * 0.5, midZ = (z0 + z1) * 0.5;
+        const ang = Math.atan2(x1 - x0, z1 - z0);
+        a43AddMesh(parent, new THREE.BoxGeometry(0.03, 0.03, len), wood, midX, y, midZ, 0, ang, 0);
+        if(i % 2 === 0){
+          a43AddMesh(parent, new THREE.BoxGeometry(0.16, 0.022, len * 0.94), plank, midX, y + 0.024, midZ, 0, ang, 0);
+        }
+      }
+    }
+    // Ladder leaning against one side
+    const lx = rOut * 0.98, lz = 0.25;
+    a43AddMesh(parent, new THREE.BoxGeometry(0.03, postH * 1.05, 0.03), wood, lx, postH * 0.5, lz - 0.09, 0, 0, 0.16);
+    a43AddMesh(parent, new THREE.BoxGeometry(0.03, postH * 1.05, 0.03), wood, lx, postH * 0.5, lz + 0.09, 0, 0, 0.16);
+    for(let r = 0; r < 5; r++){
+      a43AddMesh(parent, new THREE.BoxGeometry(0.022, 0.022, 0.18), plank, lx - 0.02 * r, 0.14 + r * (postH * 0.18), lz);
+    }
+  }
+
+  // Build realistic 3D Fighting Ring (lv1) or Stone Arena (lv2) — supports both construction & completed states
+  function a43BuildArenaGroup(opts){
+    const { cx, cy, rad, lv, prog, isBld, era } = opts;
+    const g = new THREE.Group();
+    const gr = a43GroundY(cx, cy, rad);
+    g.position.set(cx, gr.y, cy);
+
+    // 1. Deep grounded foundation plinth so sloped sites NEVER float or sink underground
+    const plinthDepth = Math.max(0.55, gr.drop + 0.42);
+    const baseCol = (lv >= 2 || isBld) ? (era >= 4 ? 0x7c7d7a : 0x8f8574) : 0x7c6e58;
+    a43AddMesh(g, new THREE.CylinderGeometry(rad * 1.03, rad * 1.10, plinthDepth, 28), baseCol, 0, -plinthDepth * 0.5 + 0.03, 0, 0, 0, 0, 1, 1, 0.88, 0.94);
+
+    // 2. Level packed-sand fighting floor
+    const sandCol = 0xcbb082;
+    const pitR = rad * (lv >= 2 || isBld ? 0.62 : 0.72);
+    a43AddMesh(g, new THREE.CylinderGeometry(pitR, pitR, 0.05, 24), sandCol, 0, 0.028, 0, 0, 0, 0, 1, 1, 0.88, 0.96);
+    // Center fighting circle chalk/earth ring
+    a43AddMesh(g, new THREE.CylinderGeometry(pitR * 0.48, pitR * 0.48, 0.056, 20), 0xbfa06e, 0, 0.03, 0, 0, 0, 0, 1, 1, 0.88, 0.96);
+
+    const p = clamp(prog, 0, 1);
+    const stone = (era >= 4) ? 0x9b9e9c : 0xc5b89e;
+    const stoneDk = (era >= 4) ? 0x6f7372 : 0x9a8d75;
+    const timber = 0x6d4f32;
+    const bannerRed = 0xa92d26;
+    const bannerGold = 0xd6a63e;
+
+    if(lv >= 2 || isBld){
+      // === STONE ARENA / COLOSSEUM ===
+      const segs = 24;
+      const wallH = (isBld ? 0.68 : 0.86) * (0.18 + 0.82 * p);
+      // Inner podium wall & 2 stepped seating tiers
+      for(let i = 0; i < segs; i++){
+        const a = i / segs * Math.PI * 2;
+        const isGate = (i === 0 || i === 12);
+        const nx = Math.cos(a), nz = Math.sin(a) * 0.88;
+        const rotY = -a + Math.PI * 0.5;
+        const segW = (2 * Math.PI * rad) / segs * 1.06;
+
+        // Inner podium wall
+        if(!isGate){
+          a43AddMesh(g, new THREE.BoxGeometry(segW * 0.68, wallH * 0.42, 0.12), stoneDk, nx * rad * 0.66, wallH * 0.21, nz * rad * 0.66, 0, rotY, 0);
+        } else {
+          // Arched fighter gate: dark recess + stone lintel above
+          a43AddMesh(g, new THREE.BoxGeometry(segW * 0.62, wallH * 0.34, 0.16), 0x261c14, nx * rad * 0.68, wallH * 0.17, nz * rad * 0.68, 0, rotY, 0);
+          if(p > 0.35){
+            a43AddMesh(g, new THREE.BoxGeometry(segW * 0.80, 0.10, 0.24), stone, nx * rad * 0.72, wallH * 0.44, nz * rad * 0.72, 0, rotY, 0);
+          }
+        }
+
+        // Lower seating tier (appears as p > 0.2)
+        if(p > 0.18){
+          const t1H = wallH * 0.56 * Math.min(1, (p - 0.18) / 0.42);
+          if(!isGate){
+            a43AddMesh(g, new THREE.BoxGeometry(segW * 0.84, t1H, 0.24), stone, nx * rad * 0.78, t1H * 0.5, nz * rad * 0.78, 0, rotY, 0);
+          }
+        }
+
+        // Upper seating tier + outer colonnade wall (appears as p > 0.45)
+        if(p > 0.42){
+          const t2f = Math.min(1, (p - 0.42) / 0.52);
+          const t2H = wallH * 0.96 * t2f;
+          a43AddMesh(g, new THREE.BoxGeometry(segW * 0.96, t2H, 0.20), i % 2 === 0 ? stone : stoneDk, nx * rad * 0.94, t2H * 0.5, nz * rad * 0.94, 0, rotY, 0);
+          // Outer pilaster buttress
+          a43AddMesh(g, new THREE.BoxGeometry(0.11, t2H * 1.06, 0.26), stoneDk, nx * rad * 0.98, t2H * 0.53, nz * rad * 0.98, 0, rotY, 0);
+        }
+
+        // Top cornice & battlements when nearly done
+        if(p >= 0.88){
+          a43AddMesh(g, new THREE.BoxGeometry(segW * 1.02, 0.08, 0.28), stone, nx * rad * 0.94, wallH + 0.03, nz * rad * 0.94, 0, rotY, 0);
+        }
+      }
+
+      // Corner banners / standards when complete
+      if(p >= 0.98){
+        for(const i of [3, 9, 15, 21]){
+          const a = i / segs * Math.PI * 2;
+          const bx = Math.cos(a) * rad * 0.95, bz = Math.sin(a) * rad * 0.88 * 0.95;
+          a43AddMesh(g, new THREE.CylinderGeometry(0.016, 0.02, 0.62, 5), timber, bx, wallH + 0.30, bz);
+          a43AddMesh(g, new THREE.BoxGeometry(0.22, 0.14, 0.02), i % 6 === 3 ? bannerRed : bannerGold, bx + 0.11, wallH + 0.50, bz);
+        }
+      }
+      if(p < 0.999){
+        a43BuildScaffold(g, rad, isBld ? 0.78 : 0.95, p);
+      }
+    } else {
+      // === FIGHTING RING (LV 1) — Earth bank, stone ring curb, timber spectator fence, gates & torches ===
+      const segs = 18;
+      const bankH = 0.24 * (0.25 + 0.75 * p);
+      for(let i = 0; i < segs; i++){
+        const a = i / segs * Math.PI * 2;
+        const isGate = (i === 0 || i === 9);
+        const nx = Math.cos(a), nz = Math.sin(a) * 0.88;
+        const rotY = -a + Math.PI * 0.5;
+        const segW = (2 * Math.PI * rad) / segs * 1.05;
+
+        // Low earthen spectator berm around the outside
+        if(!isGate){
+          a43AddMesh(g, new THREE.BoxGeometry(segW * 0.95, bankH, 0.30), 0x87765a, nx * rad * 0.86, bankH * 0.5, nz * rad * 0.86, 0, rotY, 0, 1, 1, 1, 0.95);
+        }
+        // Ring of dressed fieldstones bordering the sand pit
+        if(p > 0.15 && !isGate){
+          a43AddMesh(g, new THREE.DodecahedronGeometry(0.11, 0), i % 2 ? 0x8e8a80 : 0x7a766d, nx * rad * 0.72, 0.07, nz * rad * 0.72, 0, a, 0, 1.15, 0.65, 1.0);
+        }
+        // Timber posts & rails (palisade ring)
+        if(p > 0.35 && !isGate){
+          const postH = 0.36 * Math.min(1, (p - 0.30) / 0.55);
+          a43AddMesh(g, new THREE.CylinderGeometry(0.026, 0.032, postH, 5), timber, nx * rad * 0.95, bankH + postH * 0.5 - 0.04, nz * rad * 0.95);
+          if(p > 0.6){
+            a43AddMesh(g, new THREE.BoxGeometry(segW * 0.98, 0.035, 0.035), 0x87633c, nx * rad * 0.95, bankH + postH * 0.72 - 0.04, nz * rad * 0.95, 0, rotY, 0);
+          }
+        }
+        // Gate posts at East/West entrances
+        if(isGate && p > 0.45){
+          const gx = nx * rad * 0.90, gz = nz * rad * 0.90;
+          const tx = -Math.sin(a) * 0.24, tz = Math.cos(a) * 0.24;
+          a43AddMesh(g, new THREE.CylinderGeometry(0.035, 0.04, 0.55, 5), timber, gx + tx, 0.27, gz + tz);
+          a43AddMesh(g, new THREE.CylinderGeometry(0.035, 0.04, 0.55, 5), timber, gx - tx, 0.27, gz - tz);
+          if(p >= 0.9){
+            a43AddMesh(g, new THREE.BoxGeometry(0.56, 0.06, 0.07), timber, gx, 0.54, gz, 0, rotY, 0);
+          }
+        }
+      }
+      // 4 perimeter torch braziers when finished
+      if(p >= 0.98){
+        for(const i of [2, 7, 11, 16]){
+          const a = i / segs * Math.PI * 2;
+          const tx = Math.cos(a) * rad * 0.76, tz = Math.sin(a) * rad * 0.88 * 0.76;
+          a43AddMesh(g, new THREE.CylinderGeometry(0.02, 0.026, 0.42, 5), timber, tx, 0.21, tz);
+          const flm = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.11, 6), new THREE.MeshBasicMaterial({ color: 0xff9b30 }));
+          flm.position.set(tx, 0.46, tz);
+          g.add(flm);
+        }
+      }
+      if(p < 0.999){
+        a43BuildScaffold(g, rad, 0.58, p);
+      }
+    }
+
+    g.updateMatrixWorld(true);
+    return { group: g, gr };
+  }
+
+  /* ===================== 3D BUILDER WORKERS ===================== */
+  function a43ToolMesh(kind){
+    const g = new THREE.Group();
+    const wood = new THREE.MeshStandardMaterial({ color: 0x7a5432, roughness: 0.9 });
+    const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
+    if(kind === 'mallet'){
+      add(new THREE.CylinderGeometry(0.012, 0.014, 0.22, 5), wood, 0, 0.08, 0);
+      add(new THREE.CylinderGeometry(0.036, 0.042, 0.075, 6), new THREE.MeshStandardMaterial({ color: 0x8d8a82, roughness: 0.8 }), 0, 0.20, 0);
+    } else if(kind === 'hammer'){
+      const br = new THREE.MeshStandardMaterial({ color: 0xb87e3a, metalness: 0.7, roughness: 0.35 });
+      add(new THREE.CylinderGeometry(0.012, 0.014, 0.22, 5), wood, 0, 0.08, 0);
+      add(new THREE.BoxGeometry(0.095, 0.036, 0.036), br, 0.01, 0.20, 0);
+    } else if(kind === 'trowel'){
+      add(new THREE.CylinderGeometry(0.012, 0.014, 0.09, 5), wood, 0, 0.03, 0);
+      add(new THREE.BoxGeometry(0.065, 0.012, 0.13), new THREE.MeshStandardMaterial({ color: 0xbac0c8, metalness: 0.8, roughness: 0.3 }), 0, 0.08, 0.08);
+    } else {
+      add(new THREE.BoxGeometry(0.05, 0.07, 0.12), new THREE.MeshStandardMaterial({ color: 0xd9a21b, roughness: 0.5 }), 0, 0.08, 0);
+      const bit = add(new THREE.CylinderGeometry(0.007, 0.007, 0.11, 5), new THREE.MeshStandardMaterial({ color: 0xc5cad0, metalness: 0.9, roughness: 0.2 }), 0, 0.09, 0.10);
+      bit.rotation.x = Math.PI / 2;
+    }
+    return g;
+  }
+
+  function a43MakeWorker(siteKey, cx, cy, rad, builderId, toolKind, slotIdx){
+    const g = new THREE.Group();
+    const shirtCol = [0x8c4e32, 0x3e5c78, 0x6b6f38, 0x7b4258][(builderId + slotIdx) % 4];
+    const shirt = new THREE.MeshStandardMaterial({ color: shirtCol, roughness: 0.85 });
+    const skin = new THREE.MeshStandardMaterial({ color: 0xd8ab82, roughness: 0.8 });
+    const pants = new THREE.MeshStandardMaterial({ color: 0x3b3128, roughness: 0.9 });
+    const addB = (w, h, d, x, y, z, mat) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m; };
+    addB(0.07, 0.16, 0.07, -0.045, 0.08, 0, pants);
+    addB(0.07, 0.16, 0.07,  0.045, 0.08, 0, pants);
+    addB(0.17, 0.20, 0.10,  0,     0.26, 0, shirt);
+    const hd = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 7), skin); hd.position.y = 0.42; hd.castShadow = true; g.add(hd);
+    if(a43Era() >= 3){
+      const hat = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xf2c230 }));
+      hat.position.y = 0.44; g.add(hat);
+    }
+    const arm = new THREE.Group(); arm.position.set(0.10, 0.34, 0.02); g.add(arm);
+    const armM = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.17, 0.05), shirt); armM.position.set(0, -0.08, 0.02); arm.add(armM);
+    const tool = a43ToolMesh(toolKind); tool.position.set(0, -0.16, 0.06); arm.add(tool);
+    g.scale.setScalar(2.25);
+
+    const ang = slotIdx * 2.1 + 0.5;
+    const tx = cx + Math.cos(ang) * (rad + 0.28);
+    const tz = cy + Math.sin(ang) * (rad * 0.88 + 0.28);
+    const sx = cx + Math.cos(ang) * (rad + 1.8);
+    const sz = cy + Math.sin(ang) * (rad * 0.88 + 1.8);
+    g.position.set(sx, a43TerrainH(sx, sz), sz);
+    A43.root.add(g);
+    return { siteKey, mesh: g, arm, cx, cy, rad, tx, tz, x: sx, z: sz, angle: ang, phase: slotIdx * 1.7, arrived: false, builderId, toolKind };
+  }
+
+  function a43ClearWorkersFor(siteKey){
+    for(let i = A43.workers.length - 1; i >= 0; i--){
+      if(A43.workers[i].siteKey === siteKey){
+        if(A43.workers[i].mesh.parent) A43.workers[i].mesh.parent.remove(A43.workers[i].mesh);
+        A43.workers.splice(i, 1);
+      }
+    }
+  }
+
+  function a43EnsureWorkersFor(siteKey, cx, cy, rad, toolKind){
+    const existing = A43.workers.filter(w => w.siteKey === siteKey);
+    const adults = (S && Array.isArray(S.cit)) ? S.cit.filter(c => c && !c.dead && c.age >= 14 && c.age <= 65) : [];
+    const want = Math.min(2, adults.length);
+    if(want === 0){
+      if(existing.length) a43ClearWorkersFor(siteKey);
+      return 0;
+    }
+    if(existing.length < want && A43.root){
+      const used = new Set(A43.workers.map(w => w.builderId));
+      for(let k = existing.length; k < want; k++){
+        const b = a43PickBuilder(used) || adults[k % adults.length];
+        if(b) used.add(b.id);
+        A43.workers.push(a43MakeWorker(siteKey, cx, cy, rad, b ? b.id : k + 1, toolKind, k));
+      }
+    }
+    return A43.workers.filter(w => w.siteKey === siteKey).length;
+  }
+
+  /* ===================== SYNC 3D ARENA MESHES & SIMULATION ===================== */
+  function a43SyncVisuals(){
+    if(!a43EnsureRoot() || !S) return;
+    const inTown = (typeof townIn !== 'function') || townIn();
+    A43.root.visible = !!(typeof R3D !== 'undefined' && R3D && R3D.on && typeof VIEW !== 'undefined' && VIEW === 'local' && inTown);
+    if(!A43.root.visible) return;
+
+    A43.pickables = [];
+
+    // 1. S.r22.ring (Fighting Ring / Stone Arena)
+    const ring = (S.r22 && S.r22.ring) ? S.r22.ring : null;
+    if(ring){
+      a43EnsureRingMeta(ring);
+      const cx = VX + (ring.dx || 0), cy = VY + (ring.dy || 0);
+      const lv = ring.state === 'building' ? (ring.targetLv || ring.lv || 1) : (ring.lv || 1);
+      const rad = a43RingRadius(lv);
+      const prStep = ring.prog >= 1 ? 100 : Math.floor(clamp(ring.prog, 0, 0.99) * 20);
+      const sig = cx.toFixed(2) + ',' + cy.toFixed(2) + ',' + lv + ',' + prStep + ',' + a43Era();
+      if(sig !== A43.ringSig){
+        if(A43.ringGroup && A43.ringGroup.parent) A43.ringGroup.parent.remove(A43.ringGroup);
+        const built = a43BuildArenaGroup({ cx, cy, rad, lv, prog: ring.prog, isBld: false, era: a43Era() });
+        A43.ringGroup = built.group;
+        A43.ringGroup.userData = { kind: 'ring22', ref: ring };
+        A43.root.add(A43.ringGroup);
+        A43.ringBox.setFromObject(A43.ringGroup);
+        A43.ringSig = sig;
+      }
+      if(A43.ringGroup){
+        A43.pickables.push({ kind: 'ring22', ref: ring, group: A43.ringGroup, box: A43.ringBox });
+      }
+      if(ring.state === 'building' && ring.prog < 1){
+        a43EnsureWorkersFor('ring22', cx, cy, rad, ring.toolKind || 'mallet');
+      } else {
+        a43ClearWorkersFor('ring22');
+      }
+    } else {
+      if(A43.ringGroup && A43.ringGroup.parent){ A43.ringGroup.parent.remove(A43.ringGroup); A43.ringGroup = null; A43.ringSig = ''; }
+      a43ClearWorkersFor('ring22');
+    }
+
+    // 2. S.bld arena construction sites (while prog < 1)
+    const activeBldIds = new Set();
+    if(Array.isArray(S.bld)){
+      for(const b of S.bld){
+        if(b.t !== 'arena' || b.ruin || b.prog >= 1) continue;
+        activeBldIds.add(b.id);
+        if(!b.arenaMeta) a43InitBldArena(b);
+        const sz = (typeof BLD !== 'undefined' && BLD.arena) ? BLD.arena.sz : 2;
+        const cx = b.x + sz * 0.5, cy = b.y + sz * 0.5;
+        const rad = sz * 0.48;
+        const prStep = Math.floor(clamp(b.prog, 0, 0.99) * 20);
+        const sig = b.id + ',' + cx.toFixed(2) + ',' + cy.toFixed(2) + ',' + prStep + ',' + a43Era();
+        let rec = A43.bldSites.get(b.id);
+        if(!rec || rec.sig !== sig){
+          if(rec && rec.group && rec.group.parent) rec.group.parent.remove(rec.group);
+          const built = a43BuildArenaGroup({ cx, cy, rad, lv: 2, prog: b.prog, isBld: true, era: a43Era() });
+          built.group.userData = { kind: 'bld', ref: b };
+          A43.root.add(built.group);
+          const box = new THREE.Box3().setFromObject(built.group);
+          rec = { group: built.group, sig, box, b };
+          A43.bldSites.set(b.id, rec);
+        }
+        A43.pickables.push({ kind: 'bld', ref: b, group: rec.group, box: rec.box });
+        a43EnsureWorkersFor('bld:' + b.id, cx, cy, rad, (b.arenaMeta && b.arenaMeta.toolKind) || 'trowel');
+      }
+    }
+    for(const [id, rec] of A43.bldSites){
+      if(!activeBldIds.has(id)){
+        if(rec.group && rec.group.parent) rec.group.parent.remove(rec.group);
+        A43.bldSites.delete(id);
+        a43ClearWorkersFor('bld:' + id);
+      }
+    }
+
+    // 3. Selection highlight ring when ring22 is inspected
+    const inspOpen = (typeof INS !== 'undefined' && INS && INS.kind === 'ring22');
+    if(inspOpen && ring){
+      const cx = VX + (ring.dx || 0), cy = VY + (ring.dy || 0);
+      const rad = a43RingRadius(ring.lv || 1);
+      const gr = a43GroundY(cx, cy, rad);
+      if(!A43.selRingMesh){
+        const geo = new THREE.RingGeometry(rad * 1.06, rad * 1.14, 36);
+        geo.rotateX(-Math.PI / 2);
+        A43.selRingMesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xffd54a, side: THREE.DoubleSide, transparent: true, opacity: 0.85 }));
+        A43.root.add(A43.selRingMesh);
+      }
+      A43.selRingMesh.visible = true;
+      A43.selRingMesh.position.set(cx, gr.y + 0.08, cy);
+      A43.selRingMesh.scale.set(1, 1, 0.88);
+    } else if(A43.selRingMesh){
+      A43.selRingMesh.visible = false;
+    }
+  }
+
+  function a43TickWorkers(dt){
+    const speed = 2.0;
+    const now = performance.now() * 0.001;
+    for(const w of A43.workers){
+      const dx = w.tx - w.x, dz = w.tz - w.z, dist = Math.hypot(dx, dz);
+      if(!w.arrived){
+        if(dist <= speed * dt + 0.08){
+          w.x = w.tx; w.z = w.tz; w.arrived = true;
+        } else {
+          w.x += (dx / dist) * speed * dt;
+          w.z += (dz / dist) * speed * dt;
+        }
+        w.mesh.rotation.y = Math.atan2(dx, dz);
+      } else {
+        // Slowly patrol along the arena rim while hammering/building
+        w.angle += dt * 0.22;
+        w.x = w.cx + Math.cos(w.angle) * (w.rad + 0.26);
+        w.z = w.cy + Math.sin(w.angle) * (w.rad * 0.88 + 0.26);
+        w.mesh.rotation.y = Math.atan2(w.cx - w.x, w.cy - w.z);
+      }
+      w.mesh.position.set(w.x, a43TerrainH(w.x, w.z), w.z);
+      w.arm.rotation.x = w.arrived ? (-0.95 + Math.sin(now * 9.0 + w.phase) * 0.65) : (Math.sin(now * 5.0 + w.phase) * 0.25);
+    }
+  }
+
+  function a43AdvanceConstruction(dt, off){
+    if(!S) return;
+    const adults = Array.isArray(S.cit) ? S.cit.filter(c => c && !c.dead && c.age >= 14 && c.age <= 65) : [];
+    if(!adults.length) return; // NEVER advance arena construction without NPC builders!
+
+    const wheelMul = (typeof K === 'function' && K('wheel')) ? 1.35 : 1.0;
+    const engMul = (typeof K === 'function' && K('engin')) ? 1.25 : 1.0;
+
+    // 1. S.r22.ring construction
+    const ring = (S.r22 && S.r22.ring) ? S.r22.ring : null;
+    if(ring && ring.state === 'building' && ring.prog < 1){
+      a43EnsureRingMeta(ring);
+      const workers = A43.workers.filter(w => w.siteKey === 'ring22');
+      const activeCount = off ? Math.min(2, adults.length) : workers.filter(w => w.arrived).length;
+      if(activeCount > 0){
+        const bt = (ring.targetLv >= 2) ? 18 : 12;
+        ring.prog = Math.min(1, ring.prog + (dt / bt) * (0.65 + 0.35 * activeCount) * wheelMul * engMul);
+        if(ring.prog >= 1){
+          ring.prog = 1;
+          ring.state = 'done';
+          ring.lv = ring.targetLv || ring.lv || 1;
+          ring.doneAt = S.clock || 0;
+          A43.ringSig = '';
+          const cx = VX + (ring.dx || 0), cy = VY + (ring.dy || 0);
+          if(!off && typeof fl === 'function') fl(ring.lv >= 2 ? '🏟️ Stone Arena complete!' : '🏟️ Fighting Ring complete!', '#9fffc0', cx, cy);
+          if(!off && typeof burst === 'function') burst(cx, cy, 16, '#ffe27a');
+          if(typeof r22Chron === 'function'){
+            const msg = ring.lv >= 2
+              ? (ring.builderN + ' and the masons completed the ' + ring.style + ' using ' + ring.toolN + '.')
+              : (ring.builderN + ' and the builders completed the ' + ring.style + ' using ' + ring.toolN + '.');
+            r22Chron('🏟️ ' + msg, ring.lv >= 2 ? 2 : 1);
+            if(typeof r22Log === 'function') r22Log('ring', msg, '🏟️');
+          }
+        }
+      }
+    }
+
+    // 2. S.bld arena construction
+    if(Array.isArray(S.bld)){
+      for(const b of S.bld){
+        if(b.t !== 'arena' || b.ruin || b.prog >= 1) continue;
+        if(!b.arenaMeta) a43InitBldArena(b);
+        const workers = A43.workers.filter(w => w.siteKey === 'bld:' + b.id);
+        const activeCount = off ? Math.min(2, adults.length) : workers.filter(w => w.arrived).length;
+        if(activeCount > 0){
+          const bt = b.bt || 14;
+          b.prog = Math.min(1, b.prog + (dt / bt) * (0.65 + 0.35 * activeCount) * wheelMul * engMul);
+          if(b.prog >= 1){
+            b.prog = 1;
+            if(typeof R3S !== 'undefined' && R3S) R3S.sig = -1;
+            if(!off){
+              const [cx, cy] = (typeof bCenter === 'function') ? bCenter(b) : [b.x + 1, b.y + 1];
+              if(typeof fl === 'function') fl('✅ Arena complete!', '#9fffc0', cx, cy);
+              if(typeof burst === 'function') burst(cx, cy, 16, '#ffe27a');
+              if(typeof snd === 'function') snd('coin');
+              if(typeof glog === 'function') glog('🏟️ ' + (b.arenaMeta ? b.arenaMeta.builderN : 'Your builders') + ' completed the Arena.');
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // Place two fighters inside a finished arena when a bout is held
+  function a43GetFinishedArenaCenter(){
+    if(S && Array.isArray(S.bld)){
+      const ab = S.bld.find(b => b.t === 'arena' && !b.ruin && b.prog >= 1);
+      if(ab){
+        const sz = (typeof BLD !== 'undefined' && BLD.arena) ? BLD.arena.sz : 2;
+        return { kind: 'bld', ref: ab, x: ab.x + sz * 0.5, y: ab.y + sz * 0.5, rad: sz * 0.45 };
+      }
+    }
+    if(S && S.r22 && S.r22.ring && (S.r22.ring.state === 'done' || S.r22.ring.prog >= 1)){
+      const r = S.r22.ring;
+      return { kind: 'ring22', ref: r, x: VX + (r.dx || 0), y: VY + (r.dy || 0), rad: a43RingRadius(r.lv || 1) };
+    }
+    return null;
+  }
+
+  function a43StageBout(c1, c2){
+    const ar = a43GetFinishedArenaCenter();
+    if(!ar) return false;
+    if(ar.kind === 'bld' && ar.ref.arenaMeta) ar.ref.arenaMeta.bouts = (ar.ref.arenaMeta.bouts || 0) + 1;
+    // Move corresponding PPL actors into the arena sand pit if present
+    if(typeof PPL !== 'undefined' && Array.isArray(PPL)){
+      const p1 = c1 ? PPL.find(p => p.cid === c1.id) : null;
+      const p2 = c2 ? PPL.find(p => p.cid === c2.id) : null;
+      if(p1){ p1.x = ar.x - 0.35; p1.y = ar.y; p1.path = null; p1.wait = 4; }
+      if(p2){ p2.x = ar.x + 0.35; p2.y = ar.y; p2.path = null; p2.wait = 4; }
+    }
+    return true;
+  }
+
+  /* ===================== 3D DIRECT MESH RAYCAST PICKING ===================== */
+  function a43PickDirect(sx, sy, onlySbld){
+    if(!A43.root || !A43.root.visible || !A43.pickables.length) return null;
+    if(typeof r3dRay !== 'function' || typeof R3RC === 'undefined') return null;
+    r3dRay(sx, sy);
+    let best = null;
+    for(const item of A43.pickables){
+      if(onlySbld && item.kind !== 'bld') continue;
+      if(!item.group || !item.group.visible) continue;
+      const meshes = [];
+      item.group.traverse(ch => { if(ch.isMesh && ch.visible) meshes.push(ch); });
+      if(!meshes.length) continue;
+      const hits = R3RC.intersectObjects(meshes, false);
+      if(hits.length && (!best || hits[0].distance < best.dist)){
+        best = { kind: item.kind, ref: item.ref, dist: hits[0].distance, exact: true };
+      }
+    }
+    return best;
+  }
+
+  function a43PickBoxes(onlySbld){
+    const out = [];
+    if(!A43.root || !A43.root.visible) return out;
+    for(const item of A43.pickables){
+      if(onlySbld && item.kind !== 'bld') continue;
+      if(item.box && !item.box.isEmpty()){
+        out.push({ kind: item.kind, ref: item.ref, box: item.box });
+      }
+    }
+    return out;
+  }
+
+  /* ===================== HOOKS INTO GAME LOOP & INSPECTOR ===================== */
+  if(typeof tick === 'function'){
+    const _tick43 = tick;
+    tick = function(dt, off){
+      const r = _tick43.apply(this, arguments);
+      try {
+        a43SyncVisuals();
+        if(!off) a43TickWorkers(dt);
+        a43AdvanceConstruction(dt, !!off);
+      } catch(e){}
+      return r;
+    };
+  }
+
+  if(typeof r3sUpdate === 'function'){
+    const _r3su43 = r3sUpdate;
+    r3sUpdate = function(){
+      const r = _r3su43.apply(this, arguments);
+      try {
+        a43SyncVisuals();
+        a43TickWorkers(1 / 60);
+      } catch(e){}
+      return r;
+    };
+  }
+
+  if(typeof pl42SanitizeBuildings === 'function'){
+    const _san43 = pl42SanitizeBuildings;
+    pl42SanitizeBuildings = function(){
+      const r = _san43.apply(this, arguments);
+      try { a43SanitizeRing(); } catch(e){}
+      return r;
+    };
+  }
+
+  // Enrich inspector cards for both ring22 and S.bld arena
+  if(typeof ins15Build === 'function'){
+    const _ib43 = ins15Build;
+    ins15Build = function(h){
+      try {
+        if(h && h.kind === 'ring22' && S && S.r22 && S.r22.ring){
+          const R = S.r22, ring = R.ring;
+          a43EnsureRingMeta(ring);
+          const lv = ring.state === 'building' ? (ring.targetLv || ring.lv || 1) : (ring.lv || 1);
+          const building = ring.state === 'building' && ring.prog < 1;
+          const pct = Math.round(clamp(ring.prog || 0, 0, 1) * 100);
+          const ch = typeof citById === 'function' ? citById(R.champ) : null;
+          const L = (R.log || []).filter(l => /games|duel|glad|ring/.test(l.k)).slice(0, 3);
+          const row = typeof ins15R === 'function' ? ins15R : (k, v) => '<div><b>' + k + ':</b> ' + v + '</div>';
+          const escFn = typeof esc === 'function' ? esc : (s => String(s));
+          return {
+            ic: '🏟️',
+            title: lv >= 2 ? 'Stone Arena' : 'Fighting Ring',
+            sub: building ? ('Under construction (' + pct + '%) · ' + escFn(ring.style)) : escFn(ring.style),
+            html:
+              row('Status', building ? ('🏗️ Under construction (' + pct + '%)') : '✅ Complete & active') +
+              row('Built by', escFn(ring.builderN) + ' · ' + (ring.toolIc || '🔨') + ' ' + escFn(ring.toolN)) +
+              row('Site choice', 'Chose ' + escFn(ring.zone) + ' (' + escFn(ring.why) + ')') +
+              row('Size', lv >= 2 ? 'about 24 m across, tiered stone seats' : 'about 9 m across, stone-curbed fighting ring') +
+              row('Bouts held', '' + (R.fights || 0)) +
+              row('Champion', ch ? (typeof citLink === 'function' ? citLink(ch.id, ch.n) : escFn(ch.n)) : 'none yet') +
+              (L.length ? row('Recent', L.map(l => escFn((l.tx || '').slice(0, 90))).join('<br>')) : '') +
+              '<div class="god">👁️ ' + (building ? 'Builders are shaping the arena with their own tools.' : 'The crowd roars for its heroes; you hear it too.') + '</div>',
+            pos: [VX + (ring.dx || 0), VY + (ring.dy || 0), 0.4]
+          };
+        }
+        if(h && h.kind === 'bld' && h.ref && h.ref.t === 'arena'){
+          const b = h.ref;
+          if(!b.arenaMeta) a43InitBldArena(b);
+          const card = _ib43(h);
+          if(card && b.arenaMeta){
+            const m = b.arenaMeta;
+            const row = typeof ins15R === 'function' ? ins15R : (k, v) => '<div><b>' + k + ':</b> ' + v + '</div>';
+            const escFn = typeof esc === 'function' ? esc : (s => String(s));
+            const pct = Math.round(clamp(b.prog || 0, 0, 1) * 100);
+            const extra =
+              row('Construction', b.prog < 1 ? ('🏗️ Building (' + pct + '%)') : '✅ Complete') +
+              row('Style & Builder', escFn(m.style) + ' · ' + escFn(m.builderN)) +
+              row('Tool', (m.toolIc || '🧱') + ' ' + escFn(m.toolN)) +
+              row('Site choice', 'Chose ' + escFn(m.zone) + ' (' + escFn(m.why) + ')') +
+              row('Bouts held', '' + ((S.r22 && S.r22.fights) || m.bouts || 0));
+            card.html = extra + (card.html || '');
+          }
+          return card;
+        }
+      } catch(e){ console.warn('arena43 ins', e); }
+      return _ib43.apply(this, arguments);
+    };
+  }
+
+  // Hook r22Gladiator so bouts actually stage fighters in the finished arena
+  if(typeof r22Gladiator === 'function'){
+    const _gl43 = r22Gladiator;
+    r22Gladiator = function(){
+      const res = _gl43.apply(this, arguments);
+      if(res && S && Array.isArray(S.cit) && S.cit.length >= 2){
+        const adults = S.cit.filter(c => c.age >= 18 && !c.dead);
+        if(adults.length >= 2) a43StageBout(adults[0], adults[1]);
+      }
+      return res;
+    };
+  }
+
+  /* ===================== AUDIT & PUBLIC API ===================== */
+  function a43Audit(){
+    const arenas = [];
+    const ring = (S && S.r22 && S.r22.ring) ? S.r22.ring : null;
+    if(ring){
+      a43EnsureRingMeta(ring);
+      const cx = VX + (ring.dx || 0), cy = VY + (ring.dy || 0);
+      const lv = ring.state === 'building' ? (ring.targetLv || ring.lv || 1) : (ring.lv || 1);
+      const rad = a43RingRadius(lv);
+      const gr = a43GroundY(cx, cy, rad);
+      const inWater = (typeof pl42FootprintDry === 'function') ? !pl42FootprintDry(cx, cy, rad * 0.9, rad * 0.9, 2.5, 0.02, false) : false;
+      const rm = (typeof pl42RoadMetrics === 'function') ? pl42RoadMetrics(cx, cy) : { hasRoads: false, dist: 99, roadHalfW: 0.3 };
+      const onRoad = rm.hasRoads && rm.dist < rm.roadHalfW + rad + 0.02;
+      const actualY = A43.ringGroup ? A43.ringGroup.position.y : gr.y;
+      const floating = Math.abs(actualY - gr.y) > 0.08;
+      const underground = actualY < gr.hCenter - 0.04 || actualY < gr.hMax - 0.05;
+      arenas.push({
+        kind: 'ring22', lv, targetLv: ring.targetLv, state: ring.state, prog: ring.prog,
+        x: cx, y: cy, rad, baseY: actualY, grY: gr.y, hCenter: gr.hCenter, hMin: gr.hMin, hMax: gr.hMax,
+        inWater, onRoad, floating, underground,
+        workers: A43.workers.filter(w => w.siteKey === 'ring22').length,
+        has3DMesh: !!A43.ringGroup,
+        toolN: ring.toolN, builderN: ring.builderN, style: ring.style
+      });
+    }
+    if(S && Array.isArray(S.bld)){
+      for(const b of S.bld){
+        if(b.t !== 'arena') continue;
+        const sz = (typeof BLD !== 'undefined' && BLD.arena) ? BLD.arena.sz : 2;
+        const cx = b.x + sz * 0.5, cy = b.y + sz * 0.5;
+        const rad = sz * 0.46;
+        const gr = a43GroundY(cx, cy, rad);
+        const inWater = (typeof pl42FootprintDry === 'function') ? !pl42FootprintDry(cx, cy, rad, rad, 2.5, 0.02, false) : false;
+        const rm = (typeof pl42RoadMetrics === 'function') ? pl42RoadMetrics(cx, cy) : { hasRoads: false, dist: 99, roadHalfW: 0.3 };
+        const onRoad = rm.hasRoads && rm.dist < rm.roadHalfW + sz * 0.50;
+        const siteRec = A43.bldSites.get(b.id);
+        const actualY = siteRec ? siteRec.group.position.y : gr.y;
+        const floating = Math.abs(actualY - gr.y) > 0.08;
+        const underground = actualY < gr.hCenter - 0.04 || actualY < gr.hMax - 0.05;
+        arenas.push({
+          kind: 'bld', id: b.id, prog: b.prog, state: b.prog >= 1 ? 'done' : 'building',
+          x: cx, y: cy, rad, baseY: actualY, grY: gr.y, hCenter: gr.hCenter, hMin: gr.hMin, hMax: gr.hMax,
+          inWater, onRoad, floating, underground,
+          workers: A43.workers.filter(w => w.siteKey === 'bld:' + b.id).length,
+          has3DMesh: b.prog >= 1 ? true : !!siteRec,
+          toolN: b.arenaMeta ? b.arenaMeta.toolN : '', builderN: b.arenaMeta ? b.arenaMeta.builderN : '', style: b.arenaMeta ? b.arenaMeta.style : ''
+        });
+      }
+    }
+    return { arenas, totalWorkers: A43.workers.length, r22ArenaActive: typeof r22Arena === 'function' ? r22Arena() : false };
+  }
+
+  function a43ProjectBox(box){
+    if(!box || box.isEmpty() || typeof R3S === 'undefined' || !R3S || !R3S.cam || !CW || !CH) return null;
+    const v = new THREE.Vector3();
+    let minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9, any = false;
+    const xs = [box.min.x, box.max.x], ys = [box.min.y, box.max.y], zs = [box.min.z, box.max.z];
+    for(let ix = 0; ix < 2; ix++) for(let iy = 0; iy < 2; iy++) for(let iz = 0; iz < 2; iz++){
+      v.set(xs[ix], ys[iy], zs[iz]).project(R3S.cam);
+      if(v.z > 1 || v.z < -1) continue;
+      any = true;
+      const sx = (v.x + 1) * 0.5 * CW, sy = (1 - v.y) * 0.5 * CH;
+      if(sx < minX) minX = sx; if(sx > maxX) maxX = sx;
+      if(sy < minY) minY = sy; if(sy > maxY) maxY = sy;
+    }
+    if(!any) return null;
+    return { minX, minY, maxX, maxY, cx: (minX + maxX) * 0.5, cy: (minY + maxY) * 0.5 };
+  }
+
+  window.a43PickRingSpot = a43PickRingSpot;
+  window.a43SanitizeRing = a43SanitizeRing;
+  window.a43OverlapsRing = function(cx, cy, rad, pad){
+    if(!S || !S.r22 || !S.r22.ring) return false;
+    const rx = VX + (S.r22.ring.dx || 0), ry = VY + (S.r22.ring.dy || 0);
+    const rr = a43RingRadius(Math.max(S.r22.ring.lv || 1, S.r22.ring.targetLv || 1));
+    return Math.hypot(cx - rx, cy - ry) < rr + (rad || 0.5) + (pad == null ? 0.25 : pad);
+  };
+  window.a43SelectTool = a43SelectTool;
+  window.a43SelectStyle = a43SelectStyle;
+  window.a43PickBuilder = a43PickBuilder;
+  window.a43InitBldArena = a43InitBldArena;
+  window.a43RingRadius = a43RingRadius;
+  window.a43HandlesUnfinishedArena = (b) => !!(b && b.t === 'arena' && !b.ruin && b.prog < 1);
+  window.a43BldNeedsWorkers = (b) => !!(b && b.t === 'arena' && !b.ruin && b.prog < 1);
+  window.a43PickDirect = a43PickDirect;
+  window.a43PickBoxes = a43PickBoxes;
+  window.a43StageBout = a43StageBout;
+
+  window.__arena43 = {
+    A43,
+    audit: a43Audit,
+    sync: a43SyncVisuals,
+    sanitize: a43SanitizeRing,
+    pickRingSpot: a43PickRingSpot,
+    projectRing: () => A43.ringGroup ? a43ProjectBox(A43.ringBox) : null,
+    projectBldArena: (id) => {
+      const rec = A43.bldSites.get(id);
+      if(rec) return a43ProjectBox(rec.box);
+      const b = S && S.bld && S.bld.find(q => q.id === id);
+      if(b && window.__place42 && window.__place42.projectBox) return window.__place42.projectBox(b);
+      return null;
+    },
+    stepBuilders: (secs, stepDt) => {
+      const dt = stepDt || 0.25;
+      const steps = Math.max(1, Math.ceil(secs / dt));
+      for(let i = 0; i < steps; i++){
+        a43SyncVisuals();
+        a43TickWorkers(dt);
+        a43AdvanceConstruction(dt, false);
+      }
+      a43SyncVisuals();
     }
   };
 })();
