@@ -7482,20 +7482,139 @@ async function b20cloud(P,onDelta){const u=brainCloudUrl();if(!u)throw new Error
   BRS.cloud.lat=Math.round(performance.now()-t0);BRS.cloud.ok=true;if(fin.budget)BRS.cloud.budget=fin.budget;return fin}
  finally{clearTimeout(to)}}
 /* on-phone engine: WebLLM (WebGPU) or transformers.js (WASM). Lazy-loaded from a CDN only when the player turns it on. */
-const B20_MODELS=[['Qwen2.5-0.5B-Instruct-q4f16_1-MLC','Qwen2.5 0.5B (fast, ~300 MB)','onnx-community/Qwen2.5-0.5B-Instruct'],['Llama-3.2-1B-Instruct-q4f16_1-MLC','Llama 3.2 1B (~700 MB)','onnx-community/Llama-3.2-1B-Instruct'],['Qwen2.5-1.5B-Instruct-q4f16_1-MLC','Qwen2.5 1.5B (best, ~1 GB)','onnx-community/Qwen2.5-1.5B-Instruct']];
-const L20={eng:null,pipe:null,busy:false};
-async function b20localLoad(){if(BRS.local.state==='loading'||BRS.local.state==='ready')return;BRS.local.state='loading';BRS.local.prog=0;BRS.local.err='';brainStatUI();
- const mdl=B20_MODELS.find(m=>m[0]===BCFG.model)||B20_MODELS[0];
- try{if(window.__brainLocalMock){await new Promise(r=>setTimeout(r,50));BRS.local.prog=1;BRS.local.state='ready';BRS.local.kind='mock';brainStatUI();return}
-  if(navigator.gpu){const m=await import('https://esm.run/@mlc-ai/web-llm');L20.eng=await m.CreateMLCEngine(mdl[0],{initProgressCallback:p=>{BRS.local.prog=p.progress||0;BRS.local.ptx=p.text||'';brainStatUI()}});BRS.local.kind='webgpu'}
-  else{const T=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3');L20.pipe=await T.pipeline('text-generation',mdl[2],{dtype:'q4',device:'wasm',progress_callback:p=>{if(p.progress!=null){BRS.local.prog=p.progress/100;brainStatUI()}}});BRS.local.kind='wasm'}
-  BRS.local.state='ready';BRS.local.prog=1}catch(e){BRS.local.state='error';BRS.local.err=String(e&&e.message||e).slice(0,120);console.warn('brain local',e)}brainStatUI()}
+const B20_MODELS=[
+ ['Qwen2.5-0.5B-Instruct-q4f16_1-MLC','Qwen2.5 0.5B (fast, ~300 MB)','onnx-community/Qwen2.5-0.5B-Instruct','Qwen2.5-0.5B-Instruct-q4f32_1-MLC',1],
+ ['Llama-3.2-1B-Instruct-q4f16_1-MLC','Llama 3.2 1B (~700 MB)','onnx-community/Llama-3.2-1B-Instruct-ONNX','Llama-3.2-1B-Instruct-q4f32_1-MLC',1],
+ ['Qwen2.5-1.5B-Instruct-q4f16_1-MLC','Qwen2.5 1.5B (best, ~1.2 GB, WebGPU)','onnx-community/Qwen2.5-1.5B-Instruct','Qwen2.5-1.5B-Instruct-q4f32_1-MLC',0]
+];
+const L20={eng:null,pipe:null,busy:false,loadedId:'',loadingId:'',seq:0,promise:null,gpu:null,pendingBegin:false};
+function b20mdl(id){return B20_MODELS.find(m=>m[0]===(id||BCFG.model))||B20_MODELS[0]}
+function b20hasSavedDl(id){return!!(BCFG.dl&&BCFG.dl[id||BCFG.model])}
+function b20isReadyFor(id){const mid=(id||BCFG.model);return BRS.local.state==='ready'&&L20.loadedId===mid&&!!(window.__brainLocalMock||L20.eng||L20.pipe)}
+function b20needsLocal(){return BCFG.engine==='local'||(BCFG.engine==='auto'&&!!BCFG.local)}
+async function b20probeGpu(){
+ if(L20.gpu&&!window.__brainForceGpuProbe)return L20.gpu;
+ const res={ok:false,f16:false,reason:'no-webgpu'};
+ try{
+  if(typeof navigator!=='undefined'&&navigator.gpu&&typeof navigator.gpu.requestAdapter==='function'){
+   const ad=await navigator.gpu.requestAdapter();
+   if(ad){res.ok=true;res.f16=!!(ad.features&&ad.features.has('shader-f16'));res.reason=res.f16?'webgpu-f16':'webgpu-f32'}
+   else res.reason='no-adapter';
+  }
+ }catch(e){res.reason='probe-err'}
+ L20.gpu=res;return res}
+function b20errText(e,mdl){
+ const raw=String(e&&e.message||e||'Download failed');
+ if(/^\s*\d+\s*$/.test(raw)||/Aborted\(|out of memory|OOM|allocation failed|memory access out of bounds/i.test(raw))
+  return (mdl?mdl[1].split(' (')[0]:'This model')+' exceeded browser WASM memory. Refresh the page to free memory, or try Qwen2.5 0.5B / Built-in mind.';
+ if(/QuotaExceeded|storage|ENOSPC/i.test(raw))return 'Not enough browser storage space to cache this model.';
+ if(/Failed to fetch|NetworkError|Load failed|ERR_INTERNET/i.test(raw))return 'Network error while downloading model files. Check your connection and retry.';
+ if(/compatible GPU|shader-f16|WebGPU/i.test(raw))return raw.slice(0,140);
+ return raw.slice(0,140)}
+async function b20importTransformers(){
+ try{const T=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3/+esm');if(T&&typeof T.pipeline==='function')return T}catch(e){}
+ const T=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3');
+ if(!T||typeof T.pipeline!=='function')throw new Error('Could not load transformers.js library');
+ return T}
+async function b20disposeLocal(){const e=L20.eng,p=L20.pipe;L20.eng=null;L20.pipe=null;L20.loadedId='';try{if(e&&typeof e.unload==='function')await e.unload()}catch(_){}try{if(p&&typeof p.dispose==='function')await p.dispose()}catch(_){}}
+function b20clearFailToast(){try{const t=$('toast');if(!t)return;[...t.children].forEach(c=>{if(/AI download failed/i.test(c.textContent||''))c.remove()})}catch(e){}}
+function b20localReset(){b20clearFailToast();L20.seq++;b20disposeLocal();L20.loadingId='';L20.promise=null;BRS.local.state='off';BRS.local.prog=0;BRS.local.err='';BRS.local.ptx='';BRS.local.slow=0}
+async function b20localLoad(opt){
+ opt=opt||{};
+ const mdl=b20mdl(opt.model||BCFG.model);
+ if(!opt.force&&b20isReadyFor(mdl[0])){brainStatUI();return true}
+ if(!opt.force&&BRS.local.state==='loading'&&L20.loadingId===mdl[0]&&L20.promise)return L20.promise;
+ const seq=++L20.seq;
+ L20.loadingId=mdl[0];
+ b20clearFailToast();
+ BRS.local.state='loading';BRS.local.prog=0;BRS.local.err='';BRS.local.slow=0;
+ BRS.local.ptx=b20hasSavedDl(mdl[0])?'Loading cached model…':'Checking device capabilities…';
+ brainStatUI();
+ const run=(async()=>{
+  try{
+   await b20disposeLocal();
+   if(seq!==L20.seq)return false;
+   if(window.__brainLocalMock){
+    if(window.__brainLocalMockFail){await new Promise(r=>setTimeout(r,60));throw new Error(String(window.__brainLocalMockFail))}
+    const steps=window.__brainLocalMockSteps||3;
+    for(let i=1;i<=steps;i++){
+     if(seq!==L20.seq)return false;
+     BRS.local.prog=i/(steps+1);BRS.local.ptx='Downloading '+mdl[1].split(' (')[0]+' ('+Math.round(BRS.local.prog*100)+'%)';
+     brainStatUI();await new Promise(r=>setTimeout(r,window.__brainLocalMockDelay||30));
+    }
+    if(seq!==L20.seq)return false;
+    L20.loadedId=mdl[0];BRS.local.prog=1;BRS.local.state='ready';BRS.local.kind='mock';BRS.local.ptx='';
+    BCFG.dl=BCFG.dl||{};BCFG.dl[mdl[0]]={kind:'mock',at:Date.now()};brainSave();
+    brainStatUI();return true;
+   }
+   const gpu=await b20probeGpu();
+   if(seq!==L20.seq)return false;
+   let webgpuErr=null;
+   if(gpu.ok){
+    const webId=gpu.f16?mdl[0]:mdl[3];
+    BRS.local.ptx='Loading WebGPU runtime ('+(gpu.f16?'f16':'f32')+')…';brainStatUI();
+    try{
+     const m=await import('https://esm.run/@mlc-ai/web-llm');
+     if(seq!==L20.seq)return false;
+     const eng=await m.CreateMLCEngine(webId,{initProgressCallback:p=>{if(seq!==L20.seq)return;BRS.local.prog=p.progress||0;BRS.local.ptx=p.text||'';brainStatUI()}});
+     if(seq!==L20.seq)return false;
+     L20.eng=eng;L20.loadedId=mdl[0];BRS.local.kind='webgpu';BRS.local.state='ready';BRS.local.prog=1;BRS.local.ptx='';
+     BCFG.dl=BCFG.dl||{};BCFG.dl[mdl[0]]={kind:'webgpu',at:Date.now()};brainSave();
+     brainStatUI();return true;
+    }catch(e){
+     webgpuErr=e;console.warn('brain webgpu fallback',e);
+     if(!mdl[4])throw new Error('WebGPU failed on this device and '+mdl[1].split(' (')[0]+' is too large for WASM memory. Choose Qwen2.5 0.5B or Llama 3.2 1B.');
+    }
+   }
+   if(seq!==L20.seq)return false;
+   if(!mdl[4]){
+    throw new Error(mdl[1].split(' (')[0]+' needs WebGPU (too large for WASM memory on this browser). Choose Qwen2.5 0.5B or Llama 3.2 1B.');
+   }
+   BRS.local.ptx=webgpuErr?'WebGPU unavailable — switching to WASM…':(b20hasSavedDl(mdl[0])?'Loading cached WASM model…':'Loading WASM AI runtime…');
+   brainStatUI();
+   const T=await b20importTransformers();
+   if(seq!==L20.seq)return false;
+   if(T.env&&typeof caches==='undefined')T.env.useBrowserCache=false;
+   const files={};
+   const pipe=await T.pipeline('text-generation',mdl[2],{dtype:'q4f16',device:'wasm',progress_callback:p=>{
+    if(seq!==L20.seq||!p)return;
+    if(p.file&&typeof p.total==='number'&&p.total>0){
+     files[p.file]={l:p.loaded||0,t:p.total};
+     let tl=0,tt=0;for(const k in files){tl+=files[k].l;tt+=files[k].t}
+     if(tt>0)BRS.local.prog=Math.min(.99,tl/tt);
+     BRS.local.ptx=(p.status==='done'?'Loaded ':'Downloading ')+p.file.split('/').pop()+' ('+Math.round(BRS.local.prog*100)+'%)';
+    }else if(p.progress!=null){
+     BRS.local.prog=Math.min(.99,p.progress/100);
+     if(p.file)BRS.local.ptx='Downloading '+p.file.split('/').pop()+' ('+Math.round(p.progress)+'%)';
+    }else if(p.status==='ready'){
+     BRS.local.ptx='Initializing model…';
+    }
+    brainStatUI();
+   }});
+   if(seq!==L20.seq)return false;
+   L20.pipe=pipe;L20.loadedId=mdl[0];BRS.local.kind='wasm';BRS.local.state='ready';BRS.local.prog=1;BRS.local.ptx='';
+   BCFG.dl=BCFG.dl||{};BCFG.dl[mdl[0]]={kind:'wasm',at:Date.now()};brainSave();
+   brainStatUI();return true;
+  }catch(e){
+   if(seq!==L20.seq)return false;
+   BRS.local.state='error';BRS.local.err=b20errText(e,mdl);BRS.local.ptx='';
+   console.warn('brain local',e);brainStatUI();return false;
+  }finally{
+   if(seq===L20.seq){L20.loadingId='';L20.promise=null}
+  }
+ })();
+ L20.promise=run;
+ return run}
 async function b20local(P,onDelta){const msgs=brainMessages(P);const t0=performance.now();let out='';
- if(window.__brainLocalMock)out=await window.__brainLocalMock(msgs,P);
- else if(L20.eng){if(onDelta){const ch=await L20.eng.chat.completions.create({messages:msgs,max_tokens:90,temperature:.85,stream:true});for await(const d of ch){out+=(d.choices[0].delta&&d.choices[0].delta.content)||'';onDelta(out.replace(/^\s*\[[a-z]+\]\s*/i,''))}}else{const r=await L20.eng.chat.completions.create({messages:msgs,max_tokens:90,temperature:.85});out=r.choices[0].message.content}}
- else if(L20.pipe){const r=await L20.pipe(msgs,{max_new_tokens:80,temperature:.8,do_sample:true});const g=r[0].generated_text;out=Array.isArray(g)?g[g.length-1].content:String(g)}
- else throw new Error('local not loaded');
- const dt=performance.now()-t0;BRS.local.ms=Math.round(dt);if(dt>15000)BRS.local.slow=(BRS.local.slow||0)+1;return{text:out}}
+ if(L20.busy&&!window.__brainLocalMock)throw new Error('local busy');
+ L20.busy=true;
+ try{
+  if(window.__brainLocalMock)out=await window.__brainLocalMock(msgs,P);
+  else if(L20.eng){if(onDelta){const ch=await L20.eng.chat.completions.create({messages:msgs,max_tokens:90,temperature:.85,stream:true});for await(const d of ch){out+=(d.choices[0].delta&&d.choices[0].delta.content)||'';onDelta(out.replace(/^\s*\[[a-z]+\]\s*/i,''))}}else{const r=await L20.eng.chat.completions.create({messages:msgs,max_tokens:90,temperature:.85});out=r.choices[0].message.content}}
+  else if(L20.pipe){const p=P&&P.persona;const wMsgs=p?[{role:'system',content:'You are '+p.name+', a '+(p.age||20)+'-year-old '+(p.job||'villager')+' of the '+((P.world&&P.world.tribe)||'tribe')+' speaking to your god. Reply in 1 short, in-character sentence. Never mention AI or modern things.'},{role:'user',content:(P&&P.playerText)||'Speak to me.'}]:msgs;const r=await L20.pipe(wMsgs,{max_new_tokens:28,temperature:.8,do_sample:true});const g=r[0].generated_text;out=Array.isArray(g)?g[g.length-1].content:String(g)}
+  else throw new Error('local not loaded');
+ }finally{L20.busy=false}
+ const dt=performance.now()-t0;BRS.local.ms=Math.round(dt);const lim=BRS.local.kind==='wasm'?120000:25000;if(dt>lim)BRS.local.slow=(BRS.local.slow||0)+1;return{text:out}}
 async function b20direct(P){const m=brainMessages(P);const r=await llmAsk(m[0].content,m[1].content,140);if(!r)throw new Error('direct failed');return{text:r}}
 const BENG={
  cloud:{id:'cloud',nm:'Cloud AI',paid:1,ready:()=>!!brainCloudUrl()&&(BRS.cloud.ok!==false||Date.now()-BRS.cloud.t>60000)&&b20capOk(),run:b20cloud},
@@ -7530,7 +7649,7 @@ function b20narrB(kind,x){const c=x.c;if(!c)return'';const cm=S.chosen&&S.chosen
 const B20_NGAP={thought:20000,prayer:25000,dream:60000,miracle:6000,myth:60000,debate:30000};
 function b20narr(kind,x,cb){const now=Date.now();if(BRS.narrT[kind]&&now-BRS.narrT[kind]<(B20_NGAP[kind]||20000)&&!x.force)return null;BRS.narrT[kind]=now;
  const base=b20narrB(kind,x);const eng=BCFG.narr?brainOrder()[0]:BENG.builtin;
- if(eng.id!=='builtin'&&x.c&&(BRS.narrN<30||!eng.paid)){BRS.narrN++;const P=brainCtx(x.c,kind,{task:{event:x.event,topic:x.topic}});
+ if(eng.id!=='builtin'&&x.c&&!(eng.id==='local'&&L20.busy)&&(BRS.narrN<30||!eng.paid)){BRS.narrN++;const P=brainCtx(x.c,kind,{task:{event:x.event,topic:x.topic}});
   eng.run(P).then(r=>{const f=brainFilter(r&&r.text,P);if(f&&cb)cb(f.text,eng.id)}).catch(()=>{});}
  if(cb&&base)cb(base,'builtin');return base}
 function b20say(c,tx){if(!c||!tx)return;c.th=tx;c.thT=S.clock}
@@ -7593,25 +7712,337 @@ if(typeof meetOpen==='function'){const _mo20=meetOpen;meetOpen=function(c){const
 if(typeof citHTML==='function'){const _ch20=citHTML;citHTML=function(c){let h=_ch20.apply(this,arguments);try{const ch=S.chosen;if(ch&&ch.id===c.id&&ch.cm&&(ch.cm.hist||[]).length){const cm=ch.cm,esc=t=>String(t).replace(/[<>&]/g,m=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[m]));const last=cm.hist[cm.hist.length-1];
   const pr=(cm.prom||[]).slice(-4).map(p=>`<div>${p.st==='kept'?'✅':p.st==='broken'?'❌':'⏳'} You promised ${esc(p.d)}</div>`).join('');
   h+=`<div class="b20h" style="margin-top:8px;padding:8px;border-radius:10px;background:#0002"><b>⛰️ Talks with you</b> <small>(${cm.hist.length} visit${cm.hist.length>1?'s':''} remembered)</small>${pr?'<div style="font-size:11px;margin:4px 0">'+pr+'</div>':''}<div style="font-size:11.5px;line-height:1.35;max-height:180px;overflow:auto">${last.log.slice(-10).map(([w,t])=>`<div style="margin:2px 0;${w==='g'?'text-align:right;opacity:.85':''}">${w==='g'?'You: ':'<b>'+esc(c.n)+':</b> '}${esc(t)}</div>`).join('')}</div>${cm.sum&&cm.sum.length?'<div style="font-size:10.5px;opacity:.75;margin-top:3px">'+esc(cm.sum[cm.sum.length-1])+'</div>':''}</div>`}}catch(e){}return h}}
-/* ---------- Settings > AI ---------- */
-function brainStatUI(){const el=$('brStat');if(el){const a=brainOrder()[0];const u=brainCloudUrl();const lc=BRS.local;
-  el.innerHTML=`Now using: <b>${a.nm}</b><br>Cloud: ${u?(BRS.cloud.ok===true?'🟢 connected'+(BRS.cloud.model?' ('+BRS.cloud.model+')':''):BRS.cloud.ok===false?'🔴 unreachable — using fallback':'⚪ not checked yet'):'not set up (coming at full release)'}${BRS.cloud.budget?`<br>Monthly AI budget: ${Math.round(BRS.cloud.budget.used||0)} / ${Math.round(BRS.cloud.budget.cap||0)} ${BRS.cloud.budget.unit||'replies'}`:''}<br>On-phone: ${!BCFG.local?'off':lc.state==='ready'?'🟢 ready ('+(lc.kind||'')+(lc.ms?', '+(lc.ms/1000).toFixed(1)+' s/reply':'')+')':lc.state==='loading'?'⏳ downloading… '+Math.round((lc.prog||0)*100)+'%':lc.state==='error'?'🔴 '+lc.err+' — using built-in':'off'}${!navigator.gpu?' · no WebGPU here (slower WASM mode)':''}`}
- const pb=$('brProg');if(pb)pb.innerHTML=BRS.local.state==='loading'?`<div style="height:6px;border-radius:3px;background:#0003;overflow:hidden;margin:4px 0"><i style="display:block;height:100%;width:${Math.round((BRS.local.prog||0)*100)}%;background:#7dffb0"></i></div><small>${(BRS.local.ptx||'').slice(0,80)}</small>`:'';b20engTag()}
-function brainUIInit(){const host=$('w14gsx');if(!host||$('brainCard'))return!!$('brainCard');const d=document.createElement('div');d.className='card';d.id='brainCard';
- d.innerHTML=`<h4>🧠 AI minds</h4><div class="llmn">Every citizen thinks and talks with a built-in mind that runs offline on this device. You can add a free on-phone AI model; cloud AI will plug in here later.</div>
- <label class="llmr">Engine <select id="brEng" class="llmi" style="width:auto;margin-left:6px"><option value="auto">Auto (best available)</option><option value="cloud">Cloud AI</option><option value="local">On-phone AI</option><option value="builtin">Built-in only</option></select></label>
- <label class="llmr"><input type="checkbox" id="brLocal"> On-phone AI (free, one-time download)</label><select id="brModel" class="llmi">${B20_MODELS.map(m=>`<option value="${m[0]}">${m[1]}</option>`).join('')}</select><div id="brProg"></div>
- <label class="llmr"><input type="checkbox" id="brNarr"> Use AI for prayers, dreams &amp; thoughts</label><label class="llmr"><input type="checkbox" id="brSugg"> Suggested replies at the Sacred Place</label>
- <div id="brStat" class="llmn"></div><label class="llmr"><input type="checkbox" id="brAdv"> Advanced (developer)</label>
- <div id="brAdvBox" style="display:none"><input id="brUrl" class="llmi" placeholder="Cloud brain URL, e.g. https://tiny-gods-brain.you.workers.dev" autocomplete="off"><button class="btn gray" id="brTest" style="min-height:34px;padding:5px">Test connection</button><div class="llmn">Direct API (dev only, uses your own key):</div><div id="brDevBox"></div></div>`;
+/* ---------- Settings > AI & Main Menu AI ---------- */
+function b20modelOptsHtml(){
+ return B20_MODELS.map(m=>{
+  const tag=b20isReadyFor(m[0])?' ✓ ready':b20hasSavedDl(m[0])?' ✓ cached':'';
+  return '<option value="'+m[0]+'">'+m[1]+tag+'</option>';
+ }).join('')}
+function b20gpuNote(){
+ if(L20.gpu)return L20.gpu.ok?(L20.gpu.f16?' · WebGPU ready':' · WebGPU ready (f32)'):' · no WebGPU here (WASM mode)';
+ return !navigator.gpu?' · no WebGPU here (WASM mode)':'';
+}
+function b20localStatusHtml(){
+ const lc=BRS.local;
+ if(!b20needsLocal()&&!BCFG.local)return 'off';
+ if(b20isReadyFor(BCFG.model))return '🟢 ready ('+(lc.kind||'')+(lc.ms?', '+(lc.ms/1000).toFixed(1)+' s/reply':'')+')';
+ if(lc.state==='loading')return '⏳ '+(lc.ptx||('downloading… '+Math.round((lc.prog||0)*100)+'%'));
+ if(lc.state==='error')return '🔴 '+lc.err;
+ if(b20hasSavedDl(BCFG.model))return '📦 downloaded (cached) — ready to load';
+ return 'not downloaded yet';
+}
+function brainSyncUI(){
+ const opts=b20modelOptsHtml();
+ for(const id of ['brModel','stAiModel']){const el=$(id);if(el){el.innerHTML=opts;el.value=BCFG.model}}
+ if($('brEng'))$('brEng').value=BCFG.engine;
+ if($('brLocal'))$('brLocal').checked=!!BCFG.local;
+ if($('stAiEng'))$('stAiEng').value=BCFG.engine;
+ if($('stAiLocal'))$('stAiLocal').checked=!!BCFG.local;
+}
+function brainStartStatUI(){
+ const card=$('stAiCard');if(!card)return;
+ try{b44renderReco()}catch(e){console.warn('reco',e)}
+ const lc=BRS.local,need=b20needsLocal(),ready=b20isReadyFor(BCFG.model);
+ const lr=$('stAiLocalRow'),mr=$('stAiModelRow'),dlBtn=$('stAiDlBtn'),pb=$('stAiProg'),st=$('stAiStat'),bb=$('beginBtn');
+ if(lr)lr.style.display=(BCFG.engine==='builtin'||BCFG.engine==='cloud')?'none':'';
+ if(mr)mr.style.display=need?'':'none';
+ if(dlBtn){
+  dlBtn.style.display=need&&!ready?'':'none';
+  dlBtn.disabled=lc.state==='loading';
+  dlBtn.textContent=lc.state==='loading'?'⏳ Downloading… '+Math.round((lc.prog||0)*100)+'%':lc.state==='error'?'🔄 Retry download':b20hasSavedDl(BCFG.model)?'📦 Load cached model':'⬇ Download model';
+ }
+ if(pb)pb.innerHTML=(need&&lc.state==='loading')?'<div style="height:6px;border-radius:3px;background:#0004;overflow:hidden;margin:6px 0 2px"><i style="display:block;height:100%;width:'+Math.round((lc.prog||0)*100)+'%;background:#7dffb0;transition:width .2s"></i></div><small style="opacity:.8">'+(lc.ptx||'').slice(0,90)+'</small>':'';
+ if(st){
+  if(BCFG.engine==='builtin')st.innerHTML='Using: <b>Built-in mind</b> (instant, offline, no download).';
+  else if(BCFG.engine==='cloud'){const u=brainCloudUrl();st.innerHTML='Using: <b>Cloud AI</b>'+(u?' ('+u+')':' — not configured yet (falls back to built-in).')}
+  else if(!need)st.innerHTML='Using: <b>Built-in mind</b> (instant, offline). Tap a model above to use a downloaded AI.';
+  else if(ready)st.innerHTML='<span style="color:#7dffb0">🟢 '+b20mdl()[1].split(' (')[0]+' ready ('+(lc.kind||'local')+')</span> — world creation will use this AI.';
+  else if(lc.state==='loading')st.innerHTML='⏳ Downloading '+b20mdl()[1].split(' (')[0]+'… '+Math.round((lc.prog||0)*100)+'%'+(L20.pendingBegin?' — world will start once ready.':'');
+  else if(lc.state==='error')st.innerHTML='<span style="color:#ff8a80">🔴 Download failed: '+lc.err+'</span><br><small>Retry the download or pick another AI before creating your world.</small>';
+  else if(b20hasSavedDl(BCFG.model))st.innerHTML='📦 '+b20mdl()[1].split(' (')[0]+' is cached on this device. Tap <b>Begin Creation</b> to load it.';
+  else st.innerHTML='Will download <b>'+b20mdl()[1]+'</b> before creating your world.';
+ }
+ if(bb&&L20.pendingBegin){
+  bb.disabled=true;
+  bb.textContent=lc.state==='loading'?'⏳ Downloading AI… '+Math.round((lc.prog||0)*100)+'%':'⏳ Preparing AI…';
+ }
+}
+function brainStatUI(){
+ const el=$('brStat');
+ if(el){
+  const a=brainOrder()[0],u=brainCloudUrl(),lc=BRS.local;
+  const retryBtn=(BCFG.local&&lc.state==='error')?' <button type="button" class="btn gray" id="brRetry" style="min-height:28px;padding:3px 8px;font-size:11px;display:inline-block;width:auto;margin-left:4px">🔄 Retry</button>':'';
+  el.innerHTML='Now using: <b>'+a.nm+'</b><br>Cloud: '+(u?(BRS.cloud.ok===true?'🟢 connected'+(BRS.cloud.model?' ('+BRS.cloud.model+')':''):BRS.cloud.ok===false?'🔴 unreachable — using fallback':'⚪ not checked yet'):'not set up (coming at full release)')+(BRS.cloud.budget?'<br>Monthly AI budget: '+Math.round(BRS.cloud.budget.used||0)+' / '+Math.round(BRS.cloud.budget.cap||0)+' '+(BRS.cloud.budget.unit||'replies'):'')+'<br>On-phone: '+b20localStatusHtml()+retryBtn+b20gpuNote();
+  const rb=$('brRetry');if(rb)rb.onclick=()=>{b20localLoad({force:true})};
+ }
+ const pb=$('brProg');
+ if(pb)pb.innerHTML=BRS.local.state==='loading'?'<div style="height:6px;border-radius:3px;background:#0003;overflow:hidden;margin:4px 0"><i style="display:block;height:100%;width:'+Math.round((BRS.local.prog||0)*100)+'%;background:#7dffb0"></i></div><small>'+(BRS.local.ptx||'').slice(0,90)+'</small>':'';
+ brainSyncUI();
+ brainStartStatUI();
+ b20engTag()}
+function b20onModelChange(newVal,autoLoad){
+ if(BCFG.model===newVal&&b20isReadyFor(newVal)){brainStatUI();return}
+ BCFG.model=newVal;brainSave();
+ if(L20.loadedId!==newVal){b20localReset()}
+ brainStatUI();
+ if(autoLoad&&BCFG.local)b20localLoad();
+}
+/* ---------- v44-reco: device capability check + AI recommendation for the main menu ---------- */
+const B44_INFO={
+ builtin:{nm:'Built-in mind',sub:'Always works, offline, no download'},
+ q05:{nm:'Qwen2.5 0.5B',sub:'Fast · ~300 MB download'},
+ l1b:{nm:'Llama 3.2 1B',sub:'Smarter · ~700 MB download'},
+ q15:{nm:'Qwen2.5 1.5B',sub:'Smartest · ~1.2 GB, needs graphics support'}
+};
+/* Rough memory a model needs while it runs (weights + working memory), in GB. File sizes: Qwen 0.5B q4f16 ~0.48 GB,
+   Llama 1B q4f16 ~1.09 GB, Qwen 1.5B q4f16 ~1.22 GB, Qwen 1.5B q4f32 ~1.79 GB. */
+const B44_NEED={
+ q05:{gpu:.9,wasm:1.0,dl:.5},
+ l1b:{gpu:1.7,wasm:1.9,dl:1.1},
+ q15:{f16:2.0,f32:2.7,dl:1.25}
+};
+const B44_RANK={good:0,ok:1,slow:2,risk:3,no:4};
+const B44={dev:null,reco:null,promise:null,userPicked:false};
+function b44wasm(){try{return typeof WebAssembly==='object'&&typeof WebAssembly.instantiate==='function'&&WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0]))}catch(e){return false}}
+function b44platform(){
+ const ua=navigator.userAgent||'';let plat='';try{plat=(navigator.userAgentData&&navigator.userAgentData.platform)||''}catch(e){}
+ const tp=navigator.maxTouchPoints||0,touch=tp>0||('ontouchstart' in window);
+ const coarse=(()=>{try{return matchMedia('(pointer:coarse)').matches}catch(e){return false}})();
+ const P={kind:'desktop',os:'',osVer:'',browser:'',touch};
+ let m;
+ if(/iPhone|iPod/.test(ua)){P.kind='iphone'}
+ else if(/iPad/.test(ua)||((/Macintosh|Mac OS X/.test(ua)||plat==='macOS')&&tp>1)){P.kind='ipad'}
+ else if(/Android/.test(ua)||plat==='Android'){P.kind=(/Mobile/.test(ua)||coarse)?'android':'android-tablet'}
+ else if(touch&&coarse&&Math.min(screen.width,screen.height)<=820){P.kind='mobile-other'}
+ if(P.kind==='iphone'||P.kind==='ipad'){P.os='iOS';m=ua.match(/OS (\d+)[_.](\d+)/);if(m)P.osVer=m[1]+'.'+m[2]}
+ else if(P.kind.indexOf('android')===0){P.os='Android';m=ua.match(/Android (\d+(?:\.\d+)?)/);if(m)P.osVer=m[1]}
+ else{P.os=plat||(/Windows/.test(ua)?'Windows':/Mac OS X/.test(ua)?'macOS':/CrOS/.test(ua)?'ChromeOS':/Linux/.test(ua)?'Linux':'')}
+ if(/SamsungBrowser\//.test(ua))P.browser='Samsung Internet';
+ else if(/EdgA?\//.test(ua))P.browser='Edge';
+ else if(/Firefox\/|FxiOS\//.test(ua))P.browser='Firefox';
+ else if(/OPR\/|OPT\//.test(ua))P.browser='Opera';
+ else if(/Chrome\/|CriOS\//.test(ua))P.browser=/HeadlessChrome/.test(ua)?'Chrome (headless)':'Chrome';
+ else if(/Safari\//.test(ua)&&/Version\//.test(ua))P.browser='Safari';
+ return P}
+async function b44detect(force){
+ if(B44.promise&&!force)return B44.promise;
+ B44.promise=(async()=>{
+  const D=b44platform();
+  D.wasm=b44wasm();
+  D.cores=navigator.hardwareConcurrency||null;
+  D.mem=('deviceMemory' in navigator&&navigator.deviceMemory>0)?+navigator.deviceMemory:null;
+  D.storageFree=null;D.quota=null;
+  try{if(navigator.storage&&navigator.storage.estimate){const e=await Promise.race([navigator.storage.estimate(),new Promise(r=>setTimeout(()=>r(null),1500))]);if(e&&e.quota>0){D.quota=e.quota;D.storageFree=Math.max(0,e.quota-(e.usage||0))}}}catch(e){}
+  let gpu;
+  try{gpu=await Promise.race([b20probeGpu(),new Promise(r=>setTimeout(()=>r(null),4000))])}catch(e){gpu=null}
+  if(!gpu)gpu={ok:false,f16:false,reason:'timeout'};
+  D.webgpu=!!gpu.ok;D.f16=!!gpu.f16;D.gpuReason=gpu.reason;
+  try{D.saveData=!!(navigator.connection&&navigator.connection.saveData)}catch(e){D.saveData=false}
+  D.mobile=D.kind!=='desktop';
+  /* memory budget: deviceMemory is the device RAM rounded down to a power of two (max 8), and a browser tab
+     can only use part of it. Where it isn't reported (iPhone/iPad Safari), use a cautious guess. */
+  let bud,src;
+  if(D.mem!=null){bud=D.mem*(D.mobile?.35:.45);src='reported'}
+  else if(D.kind==='iphone'||D.kind==='ipad'){bud=1.4;src='guess'}
+  else if(D.mobile){bud=1.2;src='guess'}
+  else{bud=1.6;src='guess'}
+  if(D.cores&&D.cores<=2)bud=Math.min(bud,.8);
+  D.budget=Math.round(bud*100)/100;D.budgetSrc=src;
+  D.weakCpu=!!(D.cores&&D.cores<=4);
+  B44.dev=D;B44.reco=b44recommend(D);return D})();
+ return B44.promise}
+function b44recommend(D){
+ const M={};const gpu=D.webgpu,f16=D.f16,bud=D.budget;
+ M.builtin={k:'good',tag:'Always works'};
+ const store=(need)=>D.storageFree!=null&&D.storageFree<need*1e9*1.3;
+ // Qwen 0.5B
+ if(!gpu&&!D.wasm)M.q05={k:'no',tag:"Won't run here"};
+ else if(store(B44_NEED.q05.dl))M.q05={k:'risk',tag:'Not enough storage'};
+ else if(bud<(gpu?B44_NEED.q05.gpu:B44_NEED.q05.wasm))M.q05={k:'risk',tag:'May run out of memory'};
+ else if(!gpu)M.q05={k:'slow',tag:'Works, slower'};
+ else M.q05={k:'good',tag:'Should work well'};
+ // Llama 3.2 1B
+ if(!gpu&&!D.wasm)M.l1b={k:'no',tag:"Won't run here"};
+ else if(store(B44_NEED.l1b.dl))M.l1b={k:'risk',tag:'Not enough storage'};
+ else if(bud<(gpu?B44_NEED.l1b.gpu:B44_NEED.l1b.wasm))M.l1b={k:'risk',tag:'May run out of memory'};
+ else if(!gpu)M.l1b={k:'slow',tag:'Works, slower'};
+ else if(D.weakCpu)M.l1b={k:'ok',tag:'Should work, slower'};
+ else M.l1b={k:'good',tag:'Should work well'};
+ // Qwen 2.5 1.5B (WebGPU only)
+ if(!gpu)M.q15={k:'no',tag:'Needs WebGPU'};
+ else if(store(f16?B44_NEED.q15.dl:1.8))M.q15={k:'risk',tag:'Not enough storage'};
+ else if(bud<(f16?B44_NEED.q15.f16:B44_NEED.q15.f32))M.q15={k:'risk',tag:'May run out of memory'};
+ else if(!f16)M.q15={k:'ok',tag:'Bigger download here'};
+ else if(D.weakCpu)M.q15={k:'ok',tag:'Should work, slower'};
+ else M.q15={k:'good',tag:'Should work well'};
+ // pick: best quality whose mark is good/ok; phones never get the 1.5B as the recommendation unless memory is clearly plentiful
+ let pick='builtin';
+ const fine=k=>M[k].k==='good'||M[k].k==='ok';
+ const phoneOk15=!D.mobile; // phones: never recommend the 1.5B (memory headroom on phones is uncertain)
+ if(fine('q15')&&f16&&phoneOk15&&bud>=2.6)pick='q15';
+ else if(fine('l1b')&&gpu)pick='l1b';
+ else if(M.q05.k==='good'||M.q05.k==='ok'||M.q05.k==='slow')pick='q05';
+ else if(!gpu&&M.l1b.k==='slow'&&D.weakCpu===false&&bud>=2.2)pick='l1b';
+ // wording only (after the pick is made): if the 1.5B looks fine but isn't recommended, say why on its tag
+ if(pick!=='q15'&&(M.q15.k==='good'||M.q15.k==='ok')){
+  if(D.mobile)M.q15={k:'slow',tag:(D.kind==='ipad'||D.kind==='android-tablet')?'May be tight on a tablet':'May be tight on a phone'};
+  else if(f16)M.q15={k:'slow',tag:'May be tight on this device'};
+  else M.q15={k:'ok',tag:'Works, bigger download'};
+ }
+ const memTxt=D.mem!=null?('about '+D.mem+' GB of memory'):'memory not reported';
+ let why;
+ if(pick==='q15')why='WebGPU works here and there is plenty of memory, so the smartest model should run well.';
+ else if(pick==='l1b'&&!gpu)why='No working WebGPU here, but this device has enough memory for Llama 3.2 1B even on the main processor. Qwen2.5 1.5B needs WebGPU.';
+ else if(pick==='l1b'&&M.q15.tag==='Not enough storage')why='WebGPU works here with enough memory for it. There isn\'t enough free browser storage for Qwen2.5 1.5B.';
+ else if(pick==='l1b'&&!f16)why='WebGPU works here with enough memory for it. Without full graphics support (shader-f16), Qwen2.5 1.5B needs a bigger download and more memory.';
+ else if(pick==='l1b')why='WebGPU works here with enough memory for it. Qwen2.5 1.5B needs more memory than this device can safely spare.';
+ else if(pick==='q05'&&!gpu)why='No working WebGPU here, so AI runs on the main processor, which is slower. The smallest model is the one most likely to run smoothly.';
+ else if(pick==='q05')why='WebGPU works, but with '+memTxt+' the larger models may run out of memory.';
+ else if(M.q05.tag==='Not enough storage')why='There isn\'t enough free browser storage for a downloaded model, so the built-in mind is the safe choice.';
+ else if(!D.wasm&&!gpu)why='This browser can\'t run downloaded AI models, so the built-in mind is the safe choice.';
+ else why='With '+memTxt+', downloaded models may run out of memory or make the game slow. The built-in mind always works.';
+ return{pick,why,marks:M}}
+function b44gb(b){return b>=1e9?(b/1e9).toFixed(1)+' GB':Math.round(b/1e6)+' MB'}
+function b44devLine(D){
+ let who;
+ if(D.kind==='iphone')who='iPhone';else if(D.kind==='ipad')who='iPad';else if(D.kind==='android')who='Android phone';else if(D.kind==='android-tablet')who='Android tablet';else if(D.kind==='mobile-other')who='Phone or tablet';else who='Computer'+(D.os?' ('+D.os+')':'');
+ if((D.kind==='iphone'||D.kind==='ipad')&&D.osVer)who+=' · iOS '+D.osVer;
+ if(D.kind.indexOf('android')===0&&D.osVer)who+=' · Android '+D.osVer;
+ if(D.browser)who+=' · '+D.browser;
+ const bits=[who];
+ bits.push(D.webgpu?(D.f16?'WebGPU available':'WebGPU available (basic)'):'no WebGPU');
+ if(D.mem!=null)bits.push('~'+D.mem+' GB memory');
+ if(D.cores)bits.push(D.cores+' CPU cores');
+ if(D.storageFree!=null)bits.push(b44gb(D.storageFree)+' storage free');
+ if(!D.wasm)bits.push('no WebAssembly');
+ return bits.join(' · ')}
+function b44curKey(){
+ if(BCFG.engine==='builtin')return'builtin';
+ if(BCFG.engine==='cloud')return'cloud';
+ if(!b20needsLocal())return'builtin';
+ const i=B20_MODELS.findIndex(m=>m[0]===BCFG.model);return['q05','l1b','q15'][i<0?0:i]}
+function b44savedChoice(){try{const o=JSON.parse(localStorage.getItem(BRAIN_KEY)||'null');return !!(o&&(o.pick||o.engine&&o.engine!=='auto'||o.local))}catch(e){return false}}
+function b44pick(k,user){
+ b20clearFailToast();
+ if(user){B44.userPicked=true;BCFG.pick=1}
+ if(k==='builtin'){BCFG.engine='builtin';BCFG.local=0}
+ else if(k==='cloud'){BCFG.engine='cloud';BCFG.local=0}
+ else{const id=B20_MODELS[{q05:0,l1b:1,q15:2}[k]][0];BCFG.engine='local';BCFG.local=1;if(BCFG.model!==id){BCFG.model=id;if(L20.loadedId!==id)b20localReset()}}
+ brainSave();brainStatUI()}
+function b44renderReco(){
+ const box=$('stAiReco');if(!box)return;
+ const D=B44.dev,Rc=B44.reco,cur=b44curKey();
+ if(!D||!Rc){box.innerHTML='<div class="stai-det">Checking what this device can run…</div>'}
+ else{
+  const pre=D.kind==='desktop'?'This device: ':'';
+  box.innerHTML='<div class="stai-det">'+pre+b44esc(b44devLine(D))+'</div>'+
+   '<div class="stai-rec"><b>★ Recommended: '+B44_INFO[Rc.pick].nm+'</b><span>'+b44esc(Rc.why)+'</span></div>'}
+ const list=$('stAiOpts');if(!list)return;
+ let h='';
+ for(const k of ['builtin','q05','l1b','q15']){
+  const mk=Rc?Rc.marks[k]:null;const cls=mk?mk.k:'';
+  const rec=Rc&&Rc.pick===k;
+  h+='<button type="button" class="stai-opt'+(cur===k?' on':'')+(rec?' rec':'')+'" data-k="'+k+'" aria-pressed="'+(cur===k)+'">'+
+   '<span class="stai-nm"><b>'+B44_INFO[k].nm+'</b>'+(rec?'<em>★ Recommended</em>':'')+'<small>'+B44_INFO[k].sub+'</small></span>'+
+   (mk?'<span class="stai-tag '+cls+'">'+mk.tag+'</span>':'')+'</button>'}
+ if(cur==='cloud'||BCFG.engine==='auto'&&brainCloudUrl())h+='<div class="stai-cloud">☁ Cloud AI is selected'+(brainCloudUrl()?'':' (not set up yet, so the built-in mind is used)')+'.</div>';
+ if(list.__h!==h){list.__h=h;list.innerHTML=h;list.querySelectorAll('.stai-opt').forEach(b=>{b.onclick=()=>b44pick(b.dataset.k,true)})}
+}
+function b44esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function b44MenuCheck(){
+ // Recommendation only: the player's AI choice is never changed automatically, so Begin Creation keeps its
+ // previous behaviour (Built-in mind by default, no download unless the player picks one).
+ b44detect().then(()=>{brainStatUI()}).catch(()=>{})}
+function brainStartUIInit(){
+ const stIn=document.querySelector('#start .in'),bb=$('beginBtn');
+ if(!stIn||!bb||$('stAiCard'))return!!$('stAiCard');
+ if(!$('stAiCss')){
+  const st=document.createElement('style');st.id='stAiCss';
+  st.textContent='#start{padding:10px 14px 18px}#start h1{margin:2px 0 0;font-size:28px}#start .sub{margin-bottom:6px;font-size:12px}#start h3{margin:8px 0 4px;font-size:13px}#start #nameIn{padding:9px 11px;font-size:15px}#start .lvnote{padding:8px 10px;font-size:12px;line-height:1.35}#start .g23q{flex-wrap:nowrap!important;margin:4px 0 2px!important}#start .g23q small{display:none}#start .g23q .opt{width:auto;flex:1;min-height:38px;margin-bottom:0;text-align:center;padding:6px 8px!important}#start .g23q .opt b{font-size:13px}#stAiCard{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:8px 10px;margin-top:4px;text-align:left}#stAiCard .llmr{margin:3px 0;font-size:12.5px}#stAiCard .llmi{margin:3px 0;font-size:12.5px}#stAiCard .llmn{margin-top:4px;font-size:11.5px;line-height:1.3}.stai-row{display:flex;gap:6px;margin-top:4px}#start h1{font-size:26px}#start .sub{margin-bottom:3px}#start h3{margin:5px 0 3px}#start .lvnote{padding:6px 9px;font-size:11.5px;line-height:1.3}#stAiCard{padding:6px 8px}#stAiReco{font-size:11px;line-height:1.3;margin:0 0 4px}.stai-det{opacity:.85}#stAiReco .stai-rec{margin-top:2px;padding:3px 7px;border-radius:8px;background:rgba(255,213,74,.12);border:1px solid rgba(255,213,74,.35)}#stAiReco .stai-rec b{color:#ffd54a;display:block;font-size:12px}#stAiReco .stai-rec span{display:block;opacity:.9}#stAiOpts{display:flex;flex-direction:column;gap:3px;margin:3px 0 2px}.stai-opt{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;text-align:left;background:#171b46;color:inherit;border:2px solid transparent;border-radius:9px;padding:3px 8px;min-height:34px;font:inherit;cursor:pointer}.stai-opt.on{border-color:#ffd54a;background:#262c75}.stai-nm{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:6px;min-width:0}.stai-nm b{font-size:12.5px}.stai-nm small{font-size:10.5px;opacity:.72}.stai-nm em{font-style:normal;font-size:10px;font-weight:700;color:#1a1400;background:#ffd54a;border-radius:6px;padding:0 5px}.stai-tag{flex:none;font-size:10px;border-radius:6px;padding:1px 5px;background:#ffffff14;white-space:nowrap}.stai-tag.good{color:#7dffb0}.stai-tag.ok{color:#bfe8ff}.stai-tag.slow{color:#ffd180}.stai-tag.risk{color:#ffb199}.stai-tag.no{color:#ff8a80}.stai-cloud{font-size:11px;opacity:.85;margin-top:2px}#stAiCard .stai-row .btn{min-height:30px!important;padding:4px 10px!important}#start #beginBtn{margin-top:8px!important;min-height:44px}#start #contBtn{margin-top:6px!important}#stAiCard.stai-fail{animation:staiFail 1.2s ease 2}@keyframes staiFail{50%{box-shadow:0 0 0 3px #ff8a80}}';
+  document.head.appendChild(st);
+ }
+ const h3=document.createElement('h3');h3.textContent='5 · Citizen AI';
+ const d=document.createElement('div');d.id='stAiCard';
+ d.innerHTML='<div id="stAiReco"></div><div id="stAiOpts" role="radiogroup" aria-label="Citizen AI"></div>'+
+  '<div class="stai-row" id="stAiModelRow"><button type="button" class="btn gray" id="stAiDlBtn" style="min-height:34px;padding:6px 10px;font-size:12px">⬇ Download model</button></div>'+
+  '<div id="stAiProg"></div><div id="stAiStat" class="llmn"></div>';
+ const lg=document.createElement('div');lg.id='stAiLegacy';lg.hidden=true;lg.innerHTML='<label class="llmr">Engine <select id="stAiEng" class="llmi"><option value="auto">Auto (best available)</option><option value="local">On-phone AI (download)</option><option value="builtin">Built-in mind (offline)</option><option value="cloud">Cloud AI</option></select></label><label class="llmr" id="stAiLocalRow"><input type="checkbox" id="stAiLocal"> On-phone AI</label><select id="stAiModel" class="llmi">'+b20modelOptsHtml()+'</select>';d.appendChild(lg);
+ stIn.insertBefore(h3,bb);stIn.insertBefore(d,bb);
+ const E=$('stAiEng'),Lc=$('stAiLocal'),M=$('stAiModel'),D=$('stAiDlBtn');
+ E.value=BCFG.engine;Lc.checked=!!BCFG.local;M.value=BCFG.model;
+ E.onchange=()=>{
+  b20clearFailToast();BCFG.pick=1;B44.userPicked=true;
+  BCFG.engine=E.value;
+  if(E.value==='local'){BCFG.local=1}
+  else if(E.value==='builtin'||E.value==='cloud'){BCFG.local=0}
+  brainSave();brainStatUI();
+ };
+ Lc.onchange=()=>{
+  b20clearFailToast();BCFG.pick=1;B44.userPicked=true;
+  BCFG.local=Lc.checked?1:0;
+  if(Lc.checked&&BCFG.engine==='builtin')BCFG.engine='auto';
+  brainSave();brainStatUI();
+ };
+ M.onchange=()=>{BCFG.pick=1;B44.userPicked=true;b20onModelChange(M.value,false)};
+ D.onclick=()=>{
+  BCFG.local=1;if(BCFG.engine==='builtin')BCFG.engine='local';brainSave();
+  b20localLoad({force:BRS.local.state==='error'});
+ };
+ // Gate world creation: download must complete before world creation proceeds
+ if(!bb.__b20Wrapped){
+  bb.__b20Wrapped=true;
+  bb.addEventListener('click',async function(ev){
+   if(bb.__b20Bypass){bb.__b20Bypass=false;return}
+   if(L20.pendingBegin){ev.stopImmediatePropagation();ev.preventDefault();return}
+   if(b20needsLocal()&&!b20isReadyFor(BCFG.model)){
+    ev.stopImmediatePropagation();ev.preventDefault();
+    BCFG.local=1;brainSave();
+    L20.pendingBegin=true;
+    const oldTxt=bb.textContent;
+    brainStartStatUI();
+    const ok=await b20localLoad({force:BRS.local.state==='error'});
+    L20.pendingBegin=false;
+    bb.disabled=false;
+    bb.textContent=oldTxt||'✨ Begin Creation';
+    brainStatUI();
+    if(!ok||!b20isReadyFor(BCFG.model)){
+     try{const stOn=$('start')&&!$('start').classList.contains('hidden');if(stOn){const c=$('stAiCard');if(c){c.classList.remove('stai-fail');void c.offsetWidth;c.classList.add('stai-fail');try{c.scrollIntoView({block:'nearest'})}catch(_){}}}else toast('⚠️ AI download failed — retry or choose another AI')}catch(e){}
+     return;
+    }
+    bb.__b20Bypass=true;
+    bb.click();
+   }
+  },true);
+ }
+ if(typeof showStart==='function'&&!showStart.__b20Wrapped){
+  const _ss=showStart;
+  showStart=function(){const r=_ss.apply(this,arguments);brainStartUIInit();brainStatUI();return r};
+  showStart.__b20Wrapped=true;
+ }
+ brainStartStatUI();return true}
+function brainUIInit(){
+ brainStartUIInit();
+ const host=$('w14gsx');if(!host||$('brainCard'))return!!$('brainCard');const d=document.createElement('div');d.className='card';d.id='brainCard';
+ d.innerHTML='<h4>🧠 AI minds</h4><div class="llmn">Every citizen thinks and talks with a built-in mind that runs offline on this device. You can add a free on-phone AI model; cloud AI will plug in here later.</div>'+
+ '<label class="llmr">Engine <select id="brEng" class="llmi" style="width:auto;margin-left:6px"><option value="auto">Auto (best available)</option><option value="cloud">Cloud AI</option><option value="local">On-phone AI</option><option value="builtin">Built-in only</option></select></label>'+
+ '<label class="llmr"><input type="checkbox" id="brLocal"> On-phone AI (free, one-time download)</label><select id="brModel" class="llmi">'+b20modelOptsHtml()+'</select><div id="brProg"></div>'+
+ '<label class="llmr"><input type="checkbox" id="brNarr"> Use AI for prayers, dreams &amp; thoughts</label><label class="llmr"><input type="checkbox" id="brSugg"> Suggested replies at the Sacred Place</label>'+
+ '<div id="brStat" class="llmn"></div><label class="llmr"><input type="checkbox" id="brAdv"> Advanced (developer)</label>'+
+ '<div id="brAdvBox" style="display:none"><input id="brUrl" class="llmi" placeholder="Cloud brain URL, e.g. https://tiny-gods-brain.you.workers.dev" autocomplete="off"><button class="btn gray" id="brTest" style="min-height:34px;padding:5px">Test connection</button><div class="llmn">Direct API (dev only, uses your own key):</div><div id="brDevBox"></div></div>';
  const old=host.querySelector('#llmOn');const oc=old&&old.closest('.card');if(oc)host.insertBefore(d,oc);else host.appendChild(d);if(oc){$('brDevBox').appendChild(oc);oc.style.margin='4px 0'}
  const E=$('brEng'),Lc=$('brLocal'),M=$('brModel'),N=$('brNarr'),Sg=$('brSugg'),A=$('brAdv'),U=$('brUrl');E.value=BCFG.engine;Lc.checked=!!BCFG.local;M.value=BCFG.model;N.checked=!!BCFG.narr;Sg.checked=!!BCFG.sugg;A.checked=!!BCFG.adv;U.value=BCFG.cloud||'';$('brAdvBox').style.display=BCFG.adv?'':'none';
- E.onchange=()=>{BCFG.engine=E.value;brainSave();brainStatUI()};N.onchange=()=>{BCFG.narr=N.checked?1:0;brainSave()};Sg.onchange=()=>{BCFG.sugg=Sg.checked?1:0;brainSave()};A.onchange=()=>{BCFG.adv=A.checked?1:0;brainSave();$('brAdvBox').style.display=BCFG.adv?'':'none'};
- M.onchange=()=>{BCFG.model=M.value;brainSave();if(BRS.local.state==='ready'){BRS.local.state='off';L20.eng=null;L20.pipe=null;if(BCFG.local)b20localLoad()}};
+ E.onchange=()=>{BCFG.engine=E.value;if(E.value==='local')BCFG.local=1;brainSave();brainStatUI();if(E.value==='local'&&!b20isReadyFor(BCFG.model))b20localLoad()};
+ N.onchange=()=>{BCFG.narr=N.checked?1:0;brainSave()};Sg.onchange=()=>{BCFG.sugg=Sg.checked?1:0;brainSave()};A.onchange=()=>{BCFG.adv=A.checked?1:0;brainSave();$('brAdvBox').style.display=BCFG.adv?'':'none'};
+ M.onchange=()=>{b20onModelChange(M.value,true)};
  U.onchange=()=>{BCFG.cloud=U.value.trim();brainSave();BRS.cloud.ok=null;b20health(true)};$('brTest').onclick=()=>{BCFG.cloud=U.value.trim();brainSave();b20health(true)};
- Lc.onchange=()=>{if(Lc.checked){const m=B20_MODELS.find(x=>x[0]===BCFG.model)||B20_MODELS[0];const ok=window.__brainNoConfirm||confirm(`Download the on-phone AI (${m[1]})? It is stored in this browser's cache and works offline afterwards. Best on Wi-Fi.`);if(!ok){Lc.checked=false;return}BCFG.local=1;brainSave();b20localLoad()}else{BCFG.local=0;brainSave()}brainStatUI()};
+ Lc.onchange=()=>{if(Lc.checked){const m=b20mdl();const ok=window.__brainNoConfirm||b20hasSavedDl(m[0])||confirm('Download the on-phone AI ('+m[1]+')? It is stored in this browser\'s cache and works offline afterwards. Best on Wi-Fi.');if(!ok){Lc.checked=false;return}BCFG.local=1;brainSave();b20localLoad()}else{BCFG.local=0;brainSave()}brainStatUI()};
  brainStatUI();if(brainCloudUrl())b20health();return true}
-(function b20boot(){let n=0;const t=setInterval(()=>{if(brainUIInit()||++n>40)clearInterval(t)},500);if(BCFG.local)setTimeout(()=>{if(BCFG.local)b20localLoad()},4000)})();
+(function b20boot(){
+ b20probeGpu().then(()=>{brainStatUI();brainStartStatUI()}).catch(()=>{});
+ brainStartUIInit();b44MenuCheck();
+ let n=0;const t=setInterval(()=>{if(brainUIInit()||++n>40)clearInterval(t)},500);
+ if(BCFG.local)setTimeout(()=>{const onStart=$('start')&&!$('start').classList.contains('hidden');if(BCFG.local&&(!onStart||b20hasSavedDl(BCFG.model)))b20localLoad()},4000);
+})();
 
 /* ===================== v21-classes: 8 god classes, devotion XP from worship, skill trees ===================== */
 const GC_WEAP=['spear','bow','woodspear','firespear','throwspear','atlatl','bolas','tstick','sling','poison','copper','nativecu','bronze','iron','gunpow','rocket','huntdog'];
