@@ -11506,10 +11506,10 @@ function cbRzHeal(a,P,tk){const kf=cbKf(P),dt=3*tk;for(let i=a.wd.length-1;i>=0;
 /* ---- one attack: the move, the defence (shield block, weapon parry, footwork, sprawl), where it lands, how hard, what it does ---- */
 function cbReg(M,A,st){const W=Object.assign({},M.reg||CB_RREG);const sk=cbP(A.x).v[CB_I[st]];if(sk>50){const k=1+(sk-50)/60;for(const r of['head','neck','chest'])if(W[r])W[r]*=k}let r=cbPW(W);if(M.reg&&/L$/.test(r)&&Math.random()<.4)r=r.slice(0,-1)+'R';return r}
 function cbLearn(B,F,st,amt,O){if(!F||!F.x||F.x.pseudo)return;const K=CBK[B.kind];const m={spar:1,play:.6,match:1,brawl:.8,duel:1.4,glad:1.4,war:1.2,beast:1.2,target:1}[B.kind]||1;let t=null;if(B.tch&&B.tch.s===F.x)t=B.tch.t;else if(O&&O.x&&!O.x.pseudo&&O.x.cb&&O.x.cb.v[CB_I[st]]>cbP(F.x).v[CB_I[st]]+8&&K.prac)t=O.x;cbGain(F.x,st,amt*m,t);F.used=F.used||{};F.used[st]=1}
-function cbSwing(B,A,D,mk){const M=CBM[mk],Wid=M.rng?A.ws:A.w,W=CBW[Wid]||CBW.fists,st=M.st==='*'?W.st:M.st,K=CBK[B.kind];CB.stat.ex++;
+function cbSwing(B,A,D,mk){if(B.c49go){const go=B.c49go;B.c49go=null;return go()}const M=CBM[mk],Wid=M.rng?A.ws:A.w,W=CBW[Wid]||CBW.fists,st=M.st==='*'?W.st:M.st,K=CBK[B.kind];CB.stat.ex++;
  const out={mk,st,hit:false,def:null,reg:null,e:0,kind:null,inj:[]};const fin=B.fin&&B.fin.A===A&&B.n>=B.fin.n;
  const aE=cbEff(A,st,mk)+(M.acc||0)*100;
- if(M.enter){const ok=Math.random()<clamp(.45+(aE-cbEff(D,'grap'))/120,.15,.85);if(ok){A.cl=D.cl=1}out.def=ok?'clinch':'dodge';out.hit=ok;cbLearn(B,A,'grap',.6,D);cbLearn(B,D,'grap',.5,A);return out}
+ if(M.enter){const ok=Math.random()<clamp(.45+(aE-cbEff(D,'grap'))/120,.15,.85);out.def=ok?'clinch':'dodge';out.hit=ok;const go=()=>{if(ok){A.cl=D.cl=1}cbLearn(B,A,'grap',.6,D);cbLearn(B,D,'grap',.5,A);return out};if(B.c49plan){out.go=go;return out}return go()}
  let best='dodge',dE=cbEff(D,'strike')*.5+D.ph.a*18;
  if(M.rng){dE=D.ph.a*8+(D.sh?cbEff(D,'shield')*.7+15:0);best=D.sh?'block':'dodge'}
  else if(!D.down){if(D.sh){const v=cbEff(D,'shield')+14;if(v>dE){dE=v;best='block'}}const DW=CBW[D.w];if(DW&&DW.st!=='strike'&&DW.st!=='grap'&&!DW.proj){const v=cbEff(D,DW.st)*.85+(DW.r>W.r?6:0);if(v>dE){dE=v;best='parry'}}if(st==='grap'){const v=cbEff(D,'grap')+D.ph.s*10;if(v>=dE){dE=v;best='sprawl'}}}
@@ -11517,9 +11517,9 @@ function cbSwing(B,A,D,mk){const M=CBM[mk],Wid=M.rng?A.ws:A.w,W=CBW[Wid]||CBW.fi
  let ph;if(M.rng){const d=Math.max(2,B.dist||10),rg=W.rg||20;ph=clamp((.15+aE/120)*(1-d/(rg*1.3))+(D.down?.15:0),.03,.92)*(1-clamp((dE-8)/220,0,.5));if(A.ph31w!=null){ph*=A.ph31w;A.ph31w=null}}
  else ph=clamp(.5+(aE-dE)/100+(D.down?.22:0)-A.fat*.12+D.fat*.1+(D.ko?.5:0),.07,.95);
  if(B.noDmg)ph=fin?1:Math.min(ph,.12);if(B.force)ph=1;
- cbLearn(B,A,st,1,D);
- if(Math.random()>ph){out.def=best;cbLearn(B,D,best==='block'?'shield':best==='parry'?CBW[D.w].st:best==='sprawl'?'grap':'strike',.7,A);A.fat=Math.min(1,A.fat+.02);return out}
- out.hit=true;A.hits++;D.taken++;A.fat=Math.min(1,A.fat+.03);const reg=fin&&B.fin.reg?B.fin.reg:cbReg(M,A,st);out.reg=reg;
+ const plan49=B.c49plan;if(!plan49)cbLearn(B,A,st,1,D);
+ if(Math.random()>ph){out.def=best;const go=()=>{if(plan49)cbLearn(B,A,st,1,D);const df=out.def||best;cbLearn(B,D,df==='block'?'shield':df==='parry'?(CBW[D.w]||CBW.fists).st:df==='sprawl'?'grap':'strike',.7,A);A.fat=Math.min(1,A.fat+.02);return out};if(plan49){out.go=go;return out}return go()}
+ out.hit=true;const reg=fin&&B.fin.reg?B.fin.reg:cbReg(M,A,st);out.reg=reg;const go=()=>{if(plan49)cbLearn(B,A,st,1,D);A.hits++;D.taken++;A.fat=Math.min(1,A.fat+.03);
  const sk=cbP(A.x).v[CB_I[st]];let e;
  if(M.rng)e=W.pw*rnd(.75,1.15)*(st==='throw'?(.6+.45*A.ph.s):1)*(st==='sling'?(.7+.3*A.ph.c):1)*(.85+sk/600);
  else e=(M.f||1)*W.pw*(.55+.45*A.ph.s)*(.6+sk/250)*Math.sqrt(Math.max(.25,W.m||.5)/1.2+.4)*rnd(.75,1.2)*(A.chg?1.2:1);
@@ -11528,7 +11528,7 @@ function cbSwing(B,A,D,mk){const M=CBM[mk],Wid=M.rng?A.ws:A.w,W=CBW[Wid]||CBW.fi
  const AR=CBA[D.arm]||CBA.none;if(AR.cov.includes(reg)&&AR.f[kind])e*=AR.f[kind];
  out.e=e;out.kind=kind;if(K.prac&&e>.08)B.pts[B.f.indexOf(A)]++;
  if(B.noDmg){D.will-=.12;if(fin){D.down=1;if(B.fin.dead)D.dead=1}return out}
- cbHurt(B,A,D,out,W,M,Wid);return out}
+ cbHurt(B,A,D,out,W,M,Wid);return out};if(plan49){out.go=go;return out}return go()}
 function cbHurt(B,A,D,o,W,M,Wid){const x=D.x,K=CBK[B.kind],who=cbWho(A,Wid,M);let inj=[];
  if(o.kind==='grap'){
   if(M.td){D.down=1;D.gr=A.gr=1;A.cl=D.cl=0;inj=cbBlunt(x,o.reg==='neck'?'chest':o.reg,o.e*.42*(B.kind==='war'?1.3:1),who,1);B.pts[B.f.indexOf(A)]++}
@@ -29343,6 +29343,7 @@ C.grips=function(st,u,quats){const c=st.cur;
  const fist=b=>ss((2*Math.acos(cl(Math.abs(quats[b].w),0,1))/D2R-20)/60);
  u.uGrip.value.set(c.gL,c.gR,fist(22),c.gD?0:fist(25));u.uDraw.value=c.gD;};
 C.K={begin(rig,q){RG=rig;LQ=q;fk(0);return C.K;},fk,setW,swing,ik,handQ,at,setCurl,basisQ,rot};
+C.X={equip,weaponGeo,arrowGeo,simpleGeo,mesh,setLine,MELEE,MOVES,PAR,MIR};
 C.reset=function(st){st.key='';st.downT=-1;st.mirror=false;st.live=false;st.downHold=st.wasDown=false;st.bl=1;};
 })();
 
@@ -29458,7 +29459,8 @@ function combatInfo(r, st, now){
 
 function orient(r, st){
   const src = hdToYaw(r.hd), dt = st.dt;
-  if((st.cb === 2 || st.cb === 3) && r.Q && (r.Q.clip || '').indexOf('cb:') === 0){
+  if(L.cb49 && st.cb && L.cb49(r, st)){ st.own = false; }
+  else if((st.cb === 2 || st.cb === 3) && r.Q && (r.Q.clip || '').indexOf('cb:') === 0){
     // Engaged fighters keep the combat solver's own facing toward their opponent.
     if(!r.simple) st.yaw = src;
     else if(st.faceYaw != null) st.yaw += wrap(st.faceYaw - st.yaw) * (1 - Math.exp(-dt*10));
@@ -30546,7 +30548,7 @@ function renderStyle3Person(r){
 
   const A = window.__s3Anim;
   let cbDone = false;
-  slot.sk.cbDown = false;
+  slot.sk.cbDown = false; slot.sk.noGround = false;
   slot.mat.userData.s3u.uGrip.value.set(0, 0, 0, 0); slot.mat.userData.s3u.uDraw.value = 0;
   if(A && A.ready && S3._walkPhase == null){
     const bMap = S3._personBlends || (S3._personBlends = new Map());
@@ -30582,7 +30584,7 @@ function renderStyle3Person(r){
         if(CB47.step(cst, A, bst, r, clip, now, slot.sk.quat, slot.sk.hipOff, cid)){
           CB47.pose(cst, rig, slot.sk.quat, pr);
           CB47.grips(cst, slot.mat.userData.s3u, slot.sk.quat);
-          slot.sk.cbDown = !!cst.cur.down || cst.cur.k === 'fall';
+          slot.sk.cbDown = !!cst.cur.down || cst.cur.k === 'fall'; slot.sk.noGround = !!cst.cur.ng49;
           cbDone = cst;
         }
       }catch(e){ s3Err('combat47', e); }
@@ -31140,6 +31142,7 @@ function renderStyle3Demigods(){
         rig.shield.quaternion.setFromRotationMatrix(_atM);
         rig.shield.position.copy(_tmpV).addScaledVector(_shN,rig.shield.userData.depthOffset||0.045);
       }
+      if(window.__hb49) window.__hb49.demi(rig, fighting, now, S3._hbApi || (S3._hbApi = { eval(r){ evalSkeleton(r.mod, r.sk, r.mat.userData.s3u.uBoneMats.value); } }));
       // Spring-damper cape anchored to the upper back, below the neck.
       if(rig.cape.userData && rig.cape.userData.springCape && A){
         const r=rig.mod.restPos;
@@ -32296,7 +32299,7 @@ const MK_MODELS={"bld_tent":"7ZRndNXV1u5/D00EpLcAofeOFKXlvwMhFEGKSBFI6CAdgnTSQCS
       outMats[i].multiplyMatrices(worldM[i], _mB);
       if(skin._missing.has(i)&&p>=0)outMats[i].copy(outMats[p]);
     }
-    if(sk.useQuat && outMats.length>=21){
+    if(sk.useQuat && outMats.length>=21 && !sk.noGround){
       const ground=Math.min(worldM[17].elements[13]-pos[17*3+1],
                             worldM[20].elements[13]-pos[20*3+1],
                             worldM[16].elements[13]-0.035,
@@ -32815,6 +32818,7 @@ const MK_MODELS={"bld_tent":"7ZRndNXV1u5/D00EpLcAofeOFKXlvwMhFEGKSBFI6CAdgnTSQCS
     }
   }
 
+  MK.cb49Pick = (r, era) => { const o = pickOutfitForCitizen(r, era); return o && MK.skins[o] ? o : null; };
   // Canonical (T-pose) combat rig for outfit skeletons.
   function mkCombatRig(id, skin){
     if(skin._cbRig) return skin._cbRig;
@@ -32887,7 +32891,7 @@ const MK_MODELS={"bld_tent":"7ZRndNXV1u5/D00EpLcAofeOFKXlvwMhFEGKSBFI6CAdgnTSQCS
             else if(v > 0.12 || clip === 'walk' || clip === 'run' || (r.p && r.p.mv)) mode = (clip === 'run' ? 'run' : 'walk');
             if(lo) mode = LC.mode(r, mode, clip);
             const A = window.__s3Anim;
-            let cbDone = false; slot.rig.sk.cbDown = false;
+            let cbDone = false; slot.rig.sk.cbDown = false; slot.rig.sk.noGround = false;
             const cid = (r.c && r.c.id != null) ? r.c.id : (lo ? lo.seed : i);
             if(A && A.ready){
               const bMap = MK._outfitBlends || (MK._outfitBlends = new Map());
@@ -32909,7 +32913,7 @@ const MK_MODELS={"bld_tent":"7ZRndNXV1u5/D00EpLcAofeOFKXlvwMhFEGKSBFI6CAdgnTSQCS
                 const CB47 = window.__cb47, sk = slot.rig.sk, cst = bst.cb || (bst.cb = CB47.create());
                 const cr = mkCombatRig(oid, slot.rig.skin), pr = slot.rig.props || (slot.rig.props = CB47.makeProps(slot.rig.grp));
                 if(CB47.step(cst, A, bst, r, clip, now, sk.quat, sk.hipOff, cid)){
-                  CB47.pose(cst, cr, sk.quat, pr); sk.cbDown = !!cst.cur.down || cst.cur.k === 'fall'; cbDone = cst;
+                  CB47.pose(cst, cr, sk.quat, pr); sk.cbDown = !!cst.cur.down || cst.cur.k === 'fall'; sk.noGround = !!cst.cur.ng49; cbDone = cst;
                 }
               }
               if(!cbDone){
@@ -33842,6 +33846,1714 @@ if(typeof r3dDraw==='function'){ const _d=r3dDraw; r3dDraw=function(dt){
     const mul=typeof spdMul==='function'?cl(spdMul(),.25,3):1; C.tick(Math.max(0,d)*mul*C.speed); } }catch(e){ err('tick',e); }
   return _d.apply(this,arguments); }; }
 C.create=createSite; C.destroy=destroy; C.toW=toW;
+})();
+
+/* ===================== v49: CONTACT-DRIVEN COMBAT =====================
+   Every on-screen exchange between two rendered fighters is choreographed around one physical contact:
+   the outcome is rolled up front, the attacker closes to the reach of that move and weapon, the striking
+   surface is driven onto a real vertex of the defender's mesh (or shield / blade), and damage, hit-stop,
+   sparks and the reaction all fire on that frame. Fights nobody is rendering keep the v28 timeline. */
+(function(){
+'use strict';
+const C=window.__cb47,LOCO=window.__loco48;
+if(typeof THREE==='undefined'||!C||!C.X||!LOCO||typeof cbVStep!=='function')return;
+const T=THREE,K=C.K,X=C.X,PAR=X.PAR,MIR=X.MIR;
+const G=window.__cb49={err:0,lastErr:'',stat:{ex:0,contact:0,fallback:0,shots:0},log:null};
+const err=(w,e)=>{G.err++;G.lastErr=w+': '+(e&&e.stack||e);if(G.err<5)console.warn('cb49 '+G.lastErr);};
+const V=(x,y,z)=>new T.Vector3(x||0,y||0,z||0),Q=()=>new T.Quaternion();
+const UP=V(0,1,0),FWD=V(0,0,1),XA=V(1,0,0);
+const cl=(x,a,b)=>x<a?a:x>b?b:x,ss=x=>{x=cl(x,0,1);return x*x*(3-2*x);},s5=x=>{x=cl(x,0,1);return x*x*x*(x*(x*6-15)+10);};
+const wrap=LOCO.wrap,lerp=(a,b,t)=>a+(b-a)*t;
+const QS=()=>Array.from({length:27},Q);
+const AN=()=>window.__s3Anim;
+let frame=0;
+const HB=()=>{const h=window.__hb49;return h&&!h.off?h:null;};let FR=null;
+
+/* ---------- filtered clip sampling ---------- */
+const BANK={};
+function bank(name){
+ if(BANK[name])return BANK[name];
+ const c=AN().clips[name],n=c.nFrames,d=c.data,inv=1/32767,h=c.nb*3;
+ let f=[];
+ for(let i=0;i<n;i++){const o=i*c.stride,a=new Float32Array(110);
+  for(let b=0;b<27;b++){let x=d[o+b*3]*inv,y=d[o+b*3+1]*inv,z=d[o+b*3+2]*inv,w=Math.sqrt(Math.max(0,1-x*x-y*y-z*z));
+   if(i){const p=f[i-1];if(x*p[b*4]+y*p[b*4+1]+z*p[b*4+2]+w*p[b*4+3]<0){x=-x;y=-y;z=-z;w=-w;}}
+   a[b*4]=x;a[b*4+1]=y;a[b*4+2]=z;a[b*4+3]=w;}
+  a[108]=d[o+h]*.0001*.24;a[109]=d[o+h+1]*.0001*.48;f.push(a);}
+ // one light binomial pass takes the edge off 15-18 fps key spikes
+ if(name.indexOf('cb_')===0&&n>5){const g=f.map((a,i)=>{const o=new Float32Array(110);
+   const im=c.once?Math.max(0,i-1):(i+n-1)%n,ip=c.once?Math.min(n-1,i+1):(i+1)%n,A=f[im],B=f[ip];
+   for(let b=0;b<21;b++){const k=b*4;const sa=(a[k]*A[k]+a[k+1]*A[k+1]+a[k+2]*A[k+2]+a[k+3]*A[k+3])<0?-.2:.2,sb=(a[k]*B[k]+a[k+1]*B[k+1]+a[k+2]*B[k+2]+a[k+3]*B[k+3])<0?-.2:.2;
+    let l=0;for(let j=0;j<4;j++){o[k+j]=a[k+j]*.6+A[k+j]*sa+B[k+j]*sb;l+=o[k+j]*o[k+j];}l=1/Math.sqrt(l||1);for(let j=0;j<4;j++)o[k+j]*=l;}
+   for(let k=84;k<108;k++)o[k]=a[k];o[108]=a[108]*.6+(A[108]+B[108])*.2;o[109]=a[109]*.6+(A[109]+B[109])*.2;return o;});f=g;}
+ return BANK[name]={f,n,dur:c.dur,once:c.once};
+}
+const _q1=Q(),_q2=Q(),_q3=Q(),_v1=V(),_v2=V(),_v3=V(),_v4=V(),_m4=new T.Matrix4();
+function samp(name,t,out,hip,mir){
+ const c=bank(name);let x,i0,i1;
+ if(c.once){x=cl(t/c.dur,0,1)*(c.n-1);i0=Math.min(c.n-2,Math.floor(x));i1=i0+1;x-=i0;}
+ else{x=(((t%c.dur)+c.dur)%c.dur)/c.dur*c.n;i0=Math.floor(x)%c.n;i1=(i0+1)%c.n;x-=Math.floor(x);}
+ const a=c.f[i0],b=c.f[i1];
+ for(let i=0;i<27;i++){const k=(mir?MIR[i]:i)*4;_q1.set(a[k],a[k+1],a[k+2],a[k+3]);_q2.set(b[k],b[k+1],b[k+2],b[k+3]);out[i].copy(_q1).slerp(_q2,x);if(mir){out[i].y=-out[i].y;out[i].z=-out[i].z;}}
+ hip[0]=lerp(a[108],b[108],x)*(mir?-1:1);hip[1]=lerp(a[109],b[109],x);hip[2]=0;
+}
+function mix(out,src,w,list){if(w<=0)return;if(list){for(const i of list)out[i].slerp(src[i],w);}else for(let i=0;i<27;i++)out[i].slerp(src[i],w);}
+
+/* ---------- mesh surfaces ---------- */
+const DIRS=[];for(let i=0;i<26;i++){const y=1-2*(i+.5)/26,r=Math.sqrt(1-y*y),a=i*2.39996;DIRS.push([Math.cos(a)*r,y,Math.sin(a)*r]);}
+function surface(rig,obj){
+ if(rig.surf)return rig.surf;
+ const per=Array.from({length:21},()=>[]);
+ const S3=window.__s3,mod=rig.exact&&S3.models[rig.id];
+ const add=(g,conv)=>{const A=g.attributes,p=A.position.array,s=A.aSkn.array,gr=A.aGrip&&A.aGrip.array,fi=A.aFist&&A.aFist.array;
+  for(let i=0;i<p.length/3;i++){let b0=Math.round(s[i*3]),b1=Math.round(s[i*3+1]),w=s[i*3+2],x=p[i*3],y=p[i*3+1],z=p[i*3+2];
+   if(gr&&gr[i*4+3]>.5){b0=b1=gr[i*4+3]<1.5?10:14;w=1;x+=fi[i*3];y+=fi[i*3+1];z+=fi[i*3+2];}
+   let o0=null,o1=null;
+   if(conv.miss&&b0===5&&conv.miss.has(6)&&y>conv.neckY){const o=conv(5,x,y,z);per[6].push({b:5,o,b1:5,o1:o,w:1,d:6});continue;}
+   if(b0>20||b1>20){if(conv.curl){if(b1>20&&(b0>20||w<.5))continue;b0=b1=b0>20?b1:b0;w=1;o0=o1=conv(b0,x,y,z);}else{const f=b0>20?b0:b1;b0=b1=f<24?10:14;w=1;}}
+   const dom=w>=.5?b0:b1;if(dom<1)continue;
+   if(!o0){o0=conv(b0,x,y,z);o1=w<.98&&b1!==b0?conv(b1,x,y,z):o0;}
+   per[dom].push({b:b0,o:o0,b1:w<.98?b1:b0,o1,w:w<.98?w:1,d:dom});}};
+ if(mod)add(mod.geo,(b,x,y,z)=>V(x,y,z).sub(rig.R[b]));
+ else{let skin=null;for(const sl of (window.__mk&&__mk.outfitPool)||[])if(sl.rig&&sl.rig.skin._cbRig===rig){skin=sl.rig.skin;break;}
+  if(!skin)skin=window.__mk&&__mk.skins[rig.id];
+  if(skin){const bp=skin.bindPos,inv=skin._corr.map(q=>q.clone());
+   const conv=(b,x,y,z)=>V(x-bp[b*3],y-bp[b*3+1],z-bp[b*3+2]).applyQuaternion(inv[b]);
+   conv.curl=1;
+   conv.miss=skin._missing;conv.neckY=bp[16]+.04;
+   for(const part of skin.parts)add(part.geo,conv);}}
+ const out=per.map((L,b)=>{if(!L.length)return [];
+  const pos=e=>(e.b===b?e.o:e.o1);
+  // hull samples in up to three slices along the limb
+  const c=V();for(const e of L)c.add(pos(e));c.multiplyScalar(1/L.length);
+  const child={1:2,2:3,3:4,4:5,8:9,9:10,12:13,13:14,15:16,16:17,18:19,19:20}[b];
+  const ax=child?V().subVectors(rig.R[child],rig.R[b]).normalize():V(0,1,0);
+  let lo=1e9,hi=-1e9;for(const e of L){e.t=pos(e).dot(ax);lo=Math.min(lo,e.t);hi=Math.max(hi,e.t);}
+  const ns=child&&(hi-lo)>.16*rig.s?3:1,pick=new Set();
+  for(let k=0;k<ns;k++){const sl=L.filter(e=>Math.min(ns-1,Math.floor((e.t-lo)/(hi-lo+1e-6)*ns))===k);if(!sl.length)continue;
+   for(const d of DIRS){let bv=-1e9,be=null;for(const e of sl){const q=pos(e),v=q.x*d[0]+q.y*d[1]+q.z*d[2];if(v>bv){bv=v;be=e;}}pick.add(be);}}
+  const r=[...pick];r.c=c;return r;});
+ // fallbacks for bones without geometry
+ for(let b=1;b<21;b++)if(!out[b].length){out[b]=null;const r=DIRS.filter((_,i)=>i%3==0).map(d=>{const o=V(d[0],d[1],d[2]).multiplyScalar(.05*rig.s);return{b,o,b1:b,o1:o,w:1,d:b};});r.c=V();r.fake=1;out[b]=r;}
+ return rig.surf=out;
+}
+function sp(e,P,W,o){o.copy(e.o).applyQuaternion(W[e.b]).add(P[e.b]);if(e.w<1){_v4.copy(e.o1).applyQuaternion(W[e.b1]).add(P[e.b1]);o.lerp(_v4,1-e.w);}return o;}
+
+/* ---------- transforms ---------- */
+function toW(bd,v,o){const c=Math.cos(bd.yaw),s=Math.sin(bd.yaw),x=v.x*bd.sx,y=v.y*bd.sy,z=v.z*bd.sx;return o.set(bd.x+x*c+z*s,bd.y+y,bd.z-x*s+z*c);}
+function toL(bd,v,o){const c=Math.cos(bd.yaw),s=Math.sin(bd.yaw),x=v.x-bd.x,z=v.z-bd.z;return o.set((x*c-z*s)/bd.sx,(v.y-bd.y)/bd.sy,(x*s+z*c)/bd.sx);}
+function dW(bd,v,o){const c=Math.cos(bd.yaw),s=Math.sin(bd.yaw),x=v.x,z=v.z;return o.set(x*c+z*s,v.y,-x*s+z*c).normalize();}
+function dL(bd,v,o){const c=Math.cos(bd.yaw),s=Math.sin(bd.yaw),x=v.x,z=v.z;return o.set(x*c-z*s,v.y,x*s+z*c).normalize();}
+
+/* ---------- kinematics ---------- */
+let RG=null,LQ=null,P=null,W=null,S1=1;
+function bind(rig,q){RG=rig;LQ=q;P=rig.P;W=rig.W;S1=rig.s;K.begin(rig,q);}
+const _r1=Q(),_r2=Q(),_ra=V(),_rb=V(),_rc=V(),_rd=V(),_re=V();
+function turn(b,ax,ay,az,ang){if(Math.abs(ang)<1e-5)return;_r1.setFromAxisAngle(_ra.set(ax,ay,az),ang);_r2.copy(W[b]).premultiply(_r1);K.setW(b,_r2);}
+// basis with +Y along a and +X as close as possible to x
+function yx(a,x,out){_rb.copy(a).normalize();_rc.copy(x).addScaledVector(_rb,-x.dot(_rb));if(_rc.lengthSq()<1e-6)_rc.set(1,0,0).addScaledVector(_rb,-_rb.x);_rc.normalize();_rd.crossVectors(_rc,_rb);return out.setFromRotationMatrix(_m4.makeBasis(_rc,_rb,_rd));}
+function wq2h(h,wq,out){return out.copy(wq).multiply(h.qi);}
+function grip(h,o){return o.copy(h.off).applyQuaternion(W[h.b]).add(P[h.b]);}
+const _ik=V(),_ik2=V(),_ikq=Q(),_sv=[Q(),Q(),Q()];
+function limb(u,tgt,hq,pole,w){
+ if(w<=.001)return;
+ for(let i=0;i<3;i++)_sv[i].copy(LQ[u+i]);
+ K.ik(u,tgt,pole);if(hq)K.setW(u+2,hq);
+ if(w<.999){for(let i=0;i<3;i++)LQ[u+i].copy(_sv[i].slerp(LQ[u+i],w));K.fk(u);}
+}
+function hold(u,g,hq,pole,w){const h=u===8?RG.L:RG.Rh;_ik.copy(h.off).applyQuaternion(hq);_ik2.subVectors(g,_ik);limb(u,_ik2,hq,pole,w);}
+function len(u){return RG.R[u].distanceTo(RG.R[u+1])+RG.R[u+1].distanceTo(RG.R[u+2]);}
+function shiftBody(x,y,z){for(let i=1;i<21;i++){P[i].x+=x;P[i].y+=y;P[i].z+=z;}}
+
+/* weapon striking geometry in weapon metres: [x,y] edge contact, tip y, radius */
+function wgeo(w,h){const gy=Math.max(.065,h.y1+.008);
+ switch(w){
+  case 'sword':return{cx:.0235,cy:gy+.022+.73*.62,tip:gy+.022+.73,px:.012,py:gy+.022+.73*.45};
+  case 'knife':return{cx:.0188,cy:gy+.022+.2*.6,tip:gy+.022+.2,px:.01,py:gy+.022+.12};
+  case 'axe':return{cx:.16,cy:.54,tip:.635,tx:.15,px:.03,py:.45};
+  case 'club':return{cx:.041,cy:.5,tip:.595,px:.035,py:.42};
+  case 'mace':return{cx:.064,cy:.54,tip:.604,px:.03,py:.42};
+  case 'spear':return{cx:.02,cy:1.3,tip:1.41,px:.015,py:.6};
+ }return null;}
+function shieldOf(rig,P_,W_,o){const L=rig.L,s=rig.s;o.g.copy(L.off).applyQuaternion(W_[10]).add(P_[10]);
+ o.n.copy(L.P).applyQuaternion(W_[10]);o.y.subVectors(P_[10],P_[9]).normalize();o.y.addScaledVector(o.n,-o.y.dot(o.n)).normalize();
+ o.c.copy(o.g).addScaledVector(o.y,-.055*s).addScaledVector(o.n,(rig.ext+.030)*s);return o;}
+const mkSh=()=>({g:V(),n:V(),y:V(),c:V()});
+
+/* ---------- moves ----------
+ limb: L/R arm, LL/RL leg.  kind decides the path.  clip [name, contact fraction, weight, mirror]
+ tw windup, ts strike, tr recovery (s).  reach: fraction of limb length used. */
+const MV={
+ jab:{k:'punch',u:8,clip:['cb_jab',.3,.8],tw:.14,ts:.17,tr:.34,ext:.9},
+ cross:{k:'punch',u:12,clip:['cb_cross',.3,.8],tw:.16,ts:.19,tr:.38,ext:.9},
+ hook:{k:'hook',u:12,clip:['cb_cross',.3,.7],tw:.2,ts:.22,tr:.4,ext:.78},
+ upper:{k:'upper',u:12,clip:['cb_cross',.3,.7],tw:.2,ts:.21,tr:.4,ext:.74},
+ elbow:{k:'elbow',u:12,clip:['cb_cross',.3,.7],tw:.24,ts:.24,tr:.38,ext:1},
+ fkick:{k:'kick',u:18,clip:['cb_kick',.42,.9],tw:.2,ts:.2,tr:.45,ext:.93},
+ rkick:{k:'rkick',u:18,clip:['cb_kick',.42,.7],tw:.22,ts:.22,tr:.48,ext:.9},
+ lkick:{k:'lkick',u:18,clip:['cb_kick',.40,.6],tw:.16,ts:.2,tr:.4,ext:.9},
+ trip:{k:'lkick',u:18,clip:['cb_kick',.40,.6],tw:.18,ts:.22,tr:.45,ext:.88},
+ knee:{k:'knee',u:18,clip:['cb_kick',.32,.6],tw:.14,ts:.18,tr:.36,ext:1},
+ clinch:{k:'grab',u:12,clip:['cb_cross',.3,.5],tw:.12,ts:.25,tr:.35,ext:.85},
+ shoot:{k:'shoot',u:12,clip:['cb_smash',.27,.8],tw:.16,ts:.28,tr:.5,ext:.85},
+ hthrow:{k:'grab',u:12,clip:['cb_cross',.3,.7],tw:.2,ts:.3,tr:.5,ext:.8},
+ gpound:{k:'ground',u:12,clip:['cb_smash',.27,.9],tw:.18,ts:.18,tr:.36,ext:.9},
+ choke:{k:'ground2',u:12,clip:['cb_smash',.27,.9],tw:.2,ts:.4,tr:.7,ext:.85},
+ lock:{k:'ground2',u:12,clip:['cb_smash',.27,.9],tw:.2,ts:.4,tr:.6,ext:.85},
+ over:{k:'over',u:12,clip:['cb_chop',.2,.55],tw:.28,ts:.22,tr:.45,ext:.82},
+ side:{k:'cut',u:12,clip:['cb_slash_a',.55,.4],tw:.26,ts:.22,tr:.45,ext:.82},
+ slash:{k:'cut',u:12,clip:['cb_cross',.3,.6],tw:.2,ts:.2,tr:.36,ext:.85},
+ lowcut:{k:'lowcut',u:12,clip:['cb_slash_a',.55,.35],tw:.24,ts:.22,tr:.45,ext:.85},
+ thrust:{k:'thrust',u:12,clip:['cb_cross',.3,.8],tw:.2,ts:.2,tr:.4,ext:.88},
+ stab:{k:'thrust',u:12,clip:['cb_cross',.3,.7],tw:.18,ts:.19,tr:.36,ext:.88},
+ butt:{k:'butt',u:12,clip:['cb_cross',.3,.6],tw:.2,ts:.2,tr:.4,ext:.8},
+ bash:{k:'bash',u:8,clip:['cb_shield_bash',.25,.8],tw:.16,ts:.2,tr:.4,ext:.85},
+};
+const isW=w=>!!X.MELEE[w]&&w!=='jav';
+const REG={head:[6],neck:[5,6],chest:[3,4],abdo:[2,3],pelvis:[1,2],armL:[8,9],armR:[12,13],handL:[9,10],handR:[13,14],legL:[15],legR:[18],footL:[16],footR:[19]};
+
+/* ---------- target selection on the defender ---------- */
+const _a=V(),_b=V(),_c=V(),_d=V();
+function regionBones(ex){const k=ex.m.k,r=ex.reg||'chest';
+ if(ex.down)return /head|neck/.test(r)?[6]:/arm|hand/.test(r)?[r.slice(-1)==='L'?9:13]:/leg|foot/.test(r)?[r.slice(-1)==='L'?16:19]:[3,4];
+ if(k==='lkick')return [ex.legB||15];
+ if(k==='grab')return [3,4];
+ if(k==='shoot')return [1,2];
+ if(k==='kick'||k==='knee'||k==='rkick')return r==='pelvis'?[1,2]:r==='chest'&&k!=='knee'?[3]:[2,3];
+ if(k==='lowcut')return [ex.legB||15];
+ if(k==='bash')return [3,4];
+ if(/leg|foot/.test(r))return k==='thrust'?[1,2]:[ex.legB||15];
+ if(/arm|hand/.test(r))return [r.slice(-1)==='L'?8:12];
+ if(r==='neck')return [5];
+ if(r==='head')return [6];
+ if(r==='pelvis')return (k==='thrust')?[1,2]:[2];
+ if(r==='abdo')return [2];
+ return [3,4];}
+// outward direction (world) the strike arrives from
+function arrive(ex,A,D,o){o.set(A.x-D.x,0,A.z-D.z).normalize();
+ const k=ex.m?ex.m.k:'rng',sg=ex.u===8||ex.u===15?1:-1; // attacker-left in world
+ const Lx=-o.z,Lz=o.x;
+ let lat=0,up=0;
+ if(k==='hook'||k==='elbow')lat=.75;else if(k==='cut'||k==='lowcut')lat=.7;else if(k==='rkick'||k==='lkick')lat=.6;
+ else if(k==='over')up=.55;else if(k==='upper')up=-.45;else if(k==='knee')up=-.3;
+ if(ex.mode==='shield'){lat*=.4;up*=.5;}
+ if(ex.down){up=2.2;}
+ o.x+=Lx*sg*lat;o.z+=Lz*sg*lat;o.y=up;return o.normalize();}
+function pickSample(D,bones,out,bias){
+ const sf=D.rig.surf,c=V();let n=0;const pts=[];
+ for(const b of bones)for(const e of sf[b]){const p=toW(D,sp(e,D.P,D.W,_a),V());pts.push([e,p]);c.add(p);n++;}
+ c.multiplyScalar(1/n);if(bias)c.y+=bias/3;
+ let best=null,bv=-1e9;
+ for(const [e,p] of pts){_b.subVectors(p,c);const f=_b.dot(out);_b.addScaledVector(out,-f);const v=f-1.6*_b.length()-(bias?Math.abs(p.y-c.y)*.8:0);if(v>bv){bv=v;best=e;}}
+ return best;}
+/* world-space contact point on the defender */
+function targetW(ex,D,o){
+ if(ex.mode==='shield'&&HB()&&ex.m&&ex.m.k==='bash'){const sh=D.sh;_a.copy(sh.c).addScaledVector(sh.n,.077*D.rig.s);return toW(D,_a,o);}
+ if(ex.mode==='shield'){const sh=D.sh;_a.copy(sh.c).addScaledVector(sh.n,.012*D.rig.s).addScaledVector(sh.y,.11*D.rig.s);return toW(D,_a,o);}
+ if(ex.mode==='blade'){const g=D.wg;_a.set(0,g.py*D.rig.s,0).applyQuaternion(D.wq).add(D.wgP);return toW(D,_a,o);}
+ return toW(D,sp(ex.smp,D.P,D.W,_a),o);}
+
+/* ---------- strike configuration at contact (attacker model space) ---------- */
+function support(list,q,dir,o){let bv=-1e9;for(const e of list){const p=e.o;_c.copy(p).applyQuaternion(q);const v=_c.dot(dir);if(v>bv){bv=v;o.copy(_c);}}return o;}
+function hull(b){const L=RG.surf[b];if(L.rigid)return L.rigid;L.rigid=L.filter(e=>e.b===b&&e.w>.8);if(L.rigid.length<4)L.rigid=L.map(e=>({o:e.b===b?e.o:e.o1}));return L.rigid;}
+function jointHull(b){ // samples near joint b, in b's frame
+ const L=RG.surf[b];if(L.jh)return L.jh;const all=hull(b).slice().sort((x,y)=>x.o.length()-y.o.length());L.jh=all.slice(0,Math.max(4,all.length/3|0));return L.jh;}
+const mkCfg=()=>({u:12,p:V(),q:Q(),dir:V(),pole:V(),mid:false,wp:V(),wq:Q(),cp:V(),ctl:V()});
+/* S: contact point, dir: travel direction. Fills cfg with the end-effector pose that touches S. */
+function solve(ex,S,dir,cfg){
+ const m=ex.m,k=m.k,u=ex.u,sg=u===8||u===15?1:-1,s=S1,h=u===8?RG.L:RG.Rh,sh=P[u];
+ cfg.u=u;cfg.mid=false;cfg.dir.copy(dir);
+ const to=_d.subVectors(S,sh).normalize().clone();
+ const F=V(),A=V();
+ if(k==='over'||k==='cut'||k==='lowcut'||k==='thrust'||k==='butt'){
+  const g=wgeo(ex.w,h);let cx,cy;
+  if(k==='thrust'){A.copy(to);if(ex.w==='spear')A.set(to.x,to.y*.9,to.z).normalize();F.set(.75,-.65,0);if(Math.abs(A.y)>.8)F.set(1,0,.3);
+   cx=(g.tx||0);cy=g.tip;if(ex.w==='axe'){cx=.15;cy=.635;}}
+  else if(k==='butt'){A.copy(to).negate();F.set(.3,-1,0);cx=0;cy=-.75;}
+  else{
+   // blade leans across the line of the cut; edge leads
+   const side=V(-sg,0,0);
+   if(ex.mode==='shield'){A.copy(to).addScaledVector(UP,k==='over'?.5:.15).addScaledVector(side,k==='over'?0:.1).normalize();F.copy(dir);}
+   else if(k==='over'){A.copy(to).addScaledVector(UP,ex.down?-.1:.18).normalize();F.copy(dir);}
+   else{A.copy(to).addScaledVector(side,-.28).addScaledVector(UP,k==='lowcut'?-.05:.12).normalize();F.copy(dir);}
+   cx=g.cx;cy=g.cy;
+   if(ex.mode==='shield'&&ex.w==='sword'){cx=.012;cy=g.tip-.08;}}
+  const hb=HB();if(hb){const cc={x:cx,y:cy};hb.aim(ex,k,S,dir,to,A,F,g,cc);cx=cc.x;cy=cc.y;}
+  yx(A,F,cfg.wq);wq2h(h,cfg.wq,cfg.q);
+  cfg.cp.set(cx*s,cy*s,0);
+  cfg.wp.copy(cfg.cp).applyQuaternion(cfg.wq);cfg.wp.subVectors(S,cfg.wp);
+  cfg.p.copy(h.off).applyQuaternion(cfg.q);cfg.p.subVectors(cfg.wp,cfg.p);
+  cfg.pole.set(-.6,-1,-.3);
+  if(hb){hb.seat(ex,k,cfg,S,dir);if(FR&&!FR.ideal)ex.hbGoal=(ex.hbGoal||V()).copy(cfg.wp);}
+  return cfg;}
+ if(k==='bash'){
+  const N=V(0,0,1);F.set(-1,.15,0);A.crossVectors(N,F).normalize().multiplyScalar(h.sign);
+  K.handQ(h,F,A,cfg.q);
+  // forearm runs along F; face point near the boss side
+  cfg.p.copy(h.off).applyQuaternion(cfg.q).addScaledVector(N,(RG.ext+.030+.012)*s).addScaledVector(F,(-.055-.11)*s);
+  cfg.p.subVectors(S,cfg.p);cfg.pole.set(1,-.15,0);cfg.dir.set(0,0,1);return cfg;}
+ if(k==='elbow'||k==='knee'){
+  cfg.mid=true;
+  const rest=V().subVectors(RG.R[u+1],RG.R[u]).normalize();
+  cfg.q.setFromUnitVectors(rest,to);
+  support(jointHull(u+1),cfg.q,dir,cfg.p);cfg.p.subVectors(S,cfg.p);
+  return cfg;}
+ if(u>=15){
+  // foot orientation
+  if(k==='kick'){cfg.q.setFromAxisAngle(XA,-1.15);}
+  else{cfg.q.setFromAxisAngle(UP,sg*.5);_q3.setFromAxisAngle(FWD,sg*(k==='rkick'?1.0:.5));cfg.q.premultiply(_q3);}
+  support(hull(u+2),cfg.q,dir,cfg.p);cfg.p.subVectors(S,cfg.p);
+  if(k==='kick'||k==='lkick')cfg.pole.set(sg*.15,1,.2);else cfg.pole.set(sg,.5,.2);
+  return cfg;}
+ // fist
+ if(k==='hook'){F.copy(dir).lerp(to,.45).normalize();A.set(0,-1,0);cfg.pole.set(sg,.35,-.2);}
+ else if(k==='upper'){F.set(0,1,.45).normalize();A.set(sg,0,-.2);cfg.pole.set(sg*.2,-1,.1);}
+ else if(k==='ground'){F.copy(dir).lerp(to,.5).normalize();A.set(0,0,1);cfg.pole.set(sg,.2,-.5);}
+ else if(k==='grab'||k==='shoot'||k==='ground2'){F.copy(to);A.set(0,1,.2);if(ex.down)A.set(0,0,1);cfg.pole.set(sg,-.8,-.1);}
+ else{F.copy(to);A.set(-sg,-.25,0);cfg.pole.set(sg*.7,-1,0);}
+ K.handQ(h,F,A,cfg.q);
+ support(hull(u+2),cfg.q,dir,cfg.p);cfg.p.subVectors(S,cfg.p);
+ return cfg;}
+function reachOf(ex){const u=ex.u,l1=RG.R[u].distanceTo(RG.R[u+1]);return (ex.m.k==='elbow'||ex.m.k==='knee')?l1*.97:len(u)*ex.m.ext;}
+
+/* ---------- exchange timeline ---------- */
+const live=F=>F&&F.b49&&frame-F.b49.f<=3;
+const managed=B=>B&&B.f&&B.f.length===2&&!G.off;
+function weaponOf(F,B,k){let w=F.w||'fists',sh=F.sh;
+ const rm={bow:1,throw:1,sling:1,gun:1};
+ if(F.ws&&B.ph==='close'&&B.dist>6&&(F.ws==='bow'||F.ws==='gun'||F.ws==='sling'||(F.shots||0)<(B.kind==='war'?3:2)))w=F.ws;
+ if(F.x49&&F.x49.rng&&F.x49.A===F)w=F.ws;
+ if(rm[k])w=F.ws||w;
+ if(w===F.ws&&w!==F.w&&(w==='bow'||w==='gun'))sh=null;return [w,sh];}
+const RNG={bow:{pre:1.15,post:.55,sp:30},throw:{pre:.72,post:.65,sp:17},sling:{pre:.85,post:.65,sp:22},gun:{pre:.9,post:.7,sp:90}};
+
+function plan(B,A,D,mk){B.c49plan=1;try{return cbSwing(B,A,D,mk);}finally{B.c49plan=0;}}
+const _start=cbStart;
+cbStart=function(B,A,D,mk){
+ if(!D||!managed(B)||!live(A)||!live(D)||!A.ent||!D.ent)return _start.apply(this,arguments);
+ try{begin(B,A,D,mk);}catch(e){err('begin',e);B.x49=null;A.x49=D.x49=null;_start.apply(this,arguments);}
+};
+function begin(B,A,D,mk){
+ const M=CBM[mk],now=A17.simT,a=A.b49,d=D.b49;
+ if(M.rng&&A.ws){ // wind decides before the roll
+  const n0=A17.fx.length;cbShoot(A.ent,D.ent,A.ws,.3,A);A17.fx.length=Math.min(A17.fx.length,n0);}
+ const o=plan(B,A,D,mk);
+ const ex={B,A,D,mk,M,o,reg:o.reg,t:0,done:false,stop:0,down:!!D.down,w:A.w,rng:!!M.rng,n:(A.n49=(A.n49||0)+1)};
+ const tempo=cl(1.08-(A.ph.a||.6)*.15+(A.fat||0)*.15,.92,1.15);
+ const dSh=d.shield,dW=d.armed;
+ if(o.hit)ex.mode='body';
+ else if(o.def==='block')ex.mode=dSh?'shield':(dW&&!ex.rng)?'blade':ex.rng?'miss':'guard';
+ else if(o.def==='parry')ex.mode=ex.rng?(dSh?'shield':'miss'):dW?'blade':dSh?'shield':'guard';
+ else ex.mode='miss';
+ if(ex.down&&ex.mode!=='body')ex.mode='miss';
+ ex.side=(ex.n%2)?1:-1;
+ if(ex.rng){
+  const R=RNG[M.an];ex.ws=A.ws;ex.tc=R.pre;ex.tr=R.post;ex.sp=R.sp;
+  if(ex.mode==='body'){const r=o.reg||'chest';const bones=/leg|foot/.test(r)?[r.slice(-1)==='L'?15:18]:/arm|hand/.test(r)?[r.slice(-1)==='L'?8:12]:r==='head'||r==='neck'?[6]:r==='abdo'?[2]:r==='pelvis'?[1]:[3,4];
+   ex.smp=pickSample(d,bones,arrive(ex,a,d,V()));}
+ } else {
+  let m=MV[M.an]||MV.cross;ex.m=m;ex.u=m.u;
+  if(ex.down&&m.k!=='ground'&&m.k!=='ground2'&&!isW(A.w)){m=ex.m=MV.gpound;ex.u=12;}
+  if(m.k==='hook'&&ex.n%2===0)ex.u=8;
+  if(m.k==='lkick'&&M.an==='lkick'&&ex.n%2===0)ex.u=15;
+  if(m.k==='rkick')ex.u=15;
+  if(!isW(A.w)&&/over|cut|thrust|butt/.test(m.k))ex.m=m=MV.cross;
+  if(m.k==='bash'&&!a.shield){ex.m=m=MV.cross;ex.u=12;}
+  // lead leg of the defender is the nearer one
+  ex.legB=d.P[16].z>=d.P[19].z?15:18;
+  if(ex.mode==='blade'&&(m.k==='bash'))ex.mode=dSh?'shield':'guard';
+  const out=arrive(ex,a,d,V());ex.out=out;
+  if(ex.mode==='guard'){let gb=[9,13].filter(b=>!d.rig.surf[b].fake);if(!gb.length)gb=[8,10,12,14].filter(b=>!d.rig.surf[b].fake);ex.smp=pickSample(d,gb.length?gb:[9,13],out);}
+  else if(ex.mode==='body'||ex.mode==='miss'){const bones=regionBones(ex);
+   if(HB()&&dSh&&!ex.down&&/over|cut|thrust|butt/.test(m.k)){const rt=G.K.dW(d,V(-1,0,0),V());out.addScaledVector(rt,m.k==='cut'||m.k==='lowcut'?.5:.6).normalize();}ex.smp=pickSample(d,bones,out,bones[0]===6&&!ex.down?(m.k==='upper'?-.06:m.k==='over'?.03:-.03):0);
+   if(m.k==='grab'||m.k==='shoot'||m.k==='ground2'){const o2=out.clone();const lx=-out.z,lz=out.x;o2.x+=lx*.9;o2.z+=lz*.9;ex.smp2=pickSample(d,bones,o2.normalize());}}
+  ex.tw=m.tw*1.2*tempo;ex.ts=m.ts*1.3*tempo;ex.tr=m.tr*1.1*tempo;
+  if(ex.mode==='shield'||ex.mode==='blade'||ex.mode==='guard'||ex.mode==='miss')ex.tw=Math.max(ex.tw,.26);
+  // ideal separation from the real reach of this move
+  const dist=Math.hypot(D.ent.x-A.ent.x,D.ent.y-A.ent.y)*3;
+  ex.ideal=idealDist(ex,a,d);ex.d0=dist;
+  const lunge=cl(.16+.12*(ex.ideal), .18,.34);
+  const need=dist-ex.ideal;
+  ex.ta=need>lunge+.12?cl((need-lunge)/2.2,.2,4):need<-.25?cl(-need/1.8,.15,1.5):0;
+  ex.dA=ex.ta?(need>0?ex.ideal+lunge:ex.ideal+.05):dist;
+  ex.tc=ex.ta+ex.tw+ex.ts;
+ }
+ ex.total=ex.tc+ex.tr;
+ ex.ax=A.ent.x;ex.az=A.ent.y;
+ B.x49=ex;A.x49=D.x49=ex;G.stat.ex++;
+ A.an={k:M.an,t0:now,d:ex.total,mk,x49:ex};
+ B.pend={A,D,mk,at:now+ex.tc,x49:ex};
+}
+/* Separation (m) at which this strike meets the target with a natural extension. */
+function idealDist(ex,a,d){
+ const save=[RG,LQ];
+ bind(a.rig,a.q);
+ const S=V();
+ if(ex.mode==='shield'||ex.mode==='blade'||ex.mode==='guard'){guardPoint(ex,d,S);}else targetW(ex,d,S);
+ // express S in an attacker frame that faces the defender
+ const yaw=Math.atan2(d.x-a.x,d.z-a.z),fr={x:a.x,y:a.y,z:a.z,yaw,sx:a.sx,sy:a.sy};
+ const L=toL(fr,S,V()),dist=Math.hypot(d.x-a.x,d.z-a.z);
+ const dir=dL(fr,ex.out,V()).negate();
+ const pose=stancePose(a,ex);
+ bind(a.rig,pose.q);shiftBody(pose.h[0],pose.h[1],pose.h[2]);bodyLean(ex,1,L);
+ fr.ideal=1;FR=fr;const cfg=solve(ex,L,dir,mkCfg());FR=null;
+ const r=reachOf(ex),sh=P[ex.u];
+ const dx=cfg.p.x-sh.x,dy=cfg.p.y-sh.y;
+ const hz=Math.sqrt(Math.max(r*r*.2,r*r-dx*dx-dy*dy));
+ const fwd=(sh.z+hz)-cfg.p.z+L.z; // root to S
+ const depth=dist-L.z*a.sx;
+ let ideal=(fwd*a.sx+depth)*3;
+ const minD=ex.down?.45:ex.m.k==='elbow'?.42:(ex.m.k==='knee'||ex.m.k==='grab'||ex.m.k==='shoot')?.5:.58;
+ if(save[0])bind(save[0],save[1]);
+ const hb=HB();return Math.max(hb?hb.minDist(ex,a,d,minD):minD,ideal);
+}
+
+/* ---------- stances ---------- */
+const TORSO=[1,2,3,4,5,6,7,11],ARML=[8,9,10],ARMR=[12,13,14],LEGS=[15,16,17,18,19,20];
+const _tq=QS(),_th=[0,0,0],_sq={q:QS(),h:[0,0,0]},_bq=QS(),_bh=[0,0,0];
+function stance(bd,t,q,h){
+ if(bd.w==='bow'){samp('cb_bow_draw',.3,q,h);}
+ else if(bd.shield)samp('cb_shield_idle',t,q,h);
+ else if(bd.armed){samp('cb_shield_idle',t,q,h);samp('cb_swidle',t,_tq,_th);mix(q,_tq,.45,[1,2,3,4,8,9,10,12,13,14,15,16,17,18,19,20]);}
+ else{ // orthodox guard: left foot leads, matching the punch clips
+  samp('cb_jab',0,q,h);samp('cb_stance',t,_tq,_th,true);mix(q,_tq,.35,TORSO.concat(LEGS));}
+}
+function layer(ex,q,w){const m=ex.m,c=m.clip,bc=bank(c[0]);
+ const mir=(ex.u===8&&m.u===12)||(ex.u===15&&m.u===18);
+ const rate=ex.rate||1;const t=c[1]*bc.dur+(ex.t-ex.tc)*rate;
+ samp(c[0],cl(t,0,bc.dur-.001),_tq,_th,mir);ex.ct=cl(t,0,bc.dur-.001);
+ const ww=w*c[2];mix(q,_tq,ww,TORSO);
+ if(!ex.down&&m.k!=='shoot')mix(q,_tq,ww*.5,LEGS);
+ mix(q,_tq,ww*.6,ex.u===8?ARMR:ex.u===12?ARML:ARML.concat(ARMR));}
+function stancePose(a,ex){stance(a,a.clock,_sq.q,_sq.h);const t=ex.t,tc0=ex.tc;ex.t=ex.tc=0;layer(ex,_sq.q,1);ex.tc=tc0;ex.t=t;
+ const sv=[RG,LQ];bind(a.rig,_sq.q);_sq.h[1]=groundFix();_sq.h[0]=0;_sq.h[2]=0;return _sq;}
+function groundFix(){return -Math.min(P[17].y-RG.R[17].y,P[20].y-RG.R[20].y);}
+/* weight shift and torso commitment into the strike */
+function bodyLean(ex,w,L){if(w<=0)return;const k=ex.m.k,s=S1,sg=ex.u===8||ex.u===15?1:-1;
+ let lean=.08,tw=0,drop=0,roll=0,fw=.04;
+ switch(k){
+  case 'punch':lean=.1;tw=-sg*.12;break;
+  case 'hook':lean=.1;tw=-sg*.3;break;
+  case 'upper':lean=.06;tw=-sg*.3;drop=.05;break;
+  case 'elbow':lean=.22;tw=-sg*.6;fw=.1;break;
+  case 'kick':lean=-.08;fw=.02;break;
+  case 'rkick':lean=-.1;tw=-sg*.7;roll=sg*.18;break;
+  case 'lkick':lean=-.05;tw=-sg*.45;break;
+  case 'knee':lean=-.05;tw=-sg*.2;fw=.06;break;
+  case 'over':lean=.16;tw=.2;break;
+  case 'cut':lean=.12;tw=.35;break;
+  case 'lowcut':lean=.35;tw=.3;drop=.12;break;
+  case 'thrust':lean=ex.w==='spear'?.14:.12;tw=ex.w==='spear'?0:.15;break;
+  case 'butt':lean=.12;tw=-.3;break;
+  case 'bash':lean=.16;tw=-.25;fw=.06;break;
+  case 'grab':lean=.15;break;
+  case 'shoot':lean=.2;drop=.15;break;
+  case 'ground':case 'ground2':lean=.25;drop=.32;break;}
+ if(ex.down&&isW(ex.w)){lean+=.4;drop+=.15;}
+ else if(L&&ex.u<15&&k!=='shoot'){const low=cl((P[ex.u].y-L.y)/s-.25,0,.6);drop+=low*.3;lean+=low*.5;}
+ shiftBody(0,-drop*s*w,fw*s*w);
+ turn(2,0,1,0,tw*.5*w);turn(3,0,1,0,tw*.5*w);
+ turn(2,1,0,0,lean*.5*w);turn(3,1,0,0,lean*.5*w);
+ if(roll)turn(2,0,0,1,roll*w);
+}
+/* where the defender will meet a blocked strike (world) */
+function guardLocal(ex,d,o){const s=d.rig.s,c=d.gc||d.P[4];
+ let y=0;if(ex.m){const k=ex.m.k;if(k==='over')y=.14;else if(k==='lowcut'||k==='lkick')y=-.25;else if(k==='kick'||k==='knee')y=-.12;else if(k==='punch'||k==='hook'||k==='upper')y=.12;}
+ const z=ex.mode==='shield'?.46:ex.mode==='blade'?.42:.3;
+ return o.set(c.x*.3,c.y+y*s,c.z+z*s);}
+function guardPoint(ex,d,o){return toW(d,guardLocal(ex,d,V()),o);}
+
+/* ---------- resolution ---------- */
+const _hurt=cbHurt;let cap=null;
+cbHurt=function(B,A,D,o){if(!cap||cap.D!==D)return _hurt.apply(this,arguments);
+ const e=D.ent,x=e.x,y=e.y;try{return _hurt.apply(this,arguments);}finally{cap.kb=Math.hypot(e.x-x,e.y-y)*3;e.x=x;e.y=y;}};
+const _fxh=cbFxHit;cbFxHit=function(B,D,o,inj){if(!cap)return _fxh.apply(this,arguments);
+ if(!CBK[B.kind].prac&&(o.kind==='sharp'||o.kind==='pierce'||o.kind==='chop')&&o.e>.3)CB.marks.push({x:D.ent.x,y:D.ent.y,t:A17.simT,life:25,k:'blood',r:.5+o.e*.6});};
+if(typeof fx32Impact==='function'){const _fi=fx32Impact;fx32Impact=function(){if(cap)return 0;return _fi.apply(this,arguments);};}
+
+function resolve(ex){
+ if(ex.done)return;ex.done=true;
+ const {B,A,D,mk,M,o}=ex,now=A17.simT;B.pend=null;B.pfly=0;
+ cap=ex;ex.kb=0;
+ try{if(o.go){B.c49go=o.go;cbSwing(B,A,D,mk);}else{}}finally{cap=null;B.c49go=null;}
+ B.n++;A.chg=0;
+ const contact=ex.mode!=='miss';
+ ex.stop=contact?(ex.rng?.04:o.hit?(o.e>.22?.065:.05):(HB()&&(ex.mode==='shield'||ex.mode==='blade')?.07:.055)):0;
+ ex.hold=ex.stop;
+ cbReact(B,A,D,o);
+ if(D.re&&D.re.t0===now){
+  const r=D.re;r.x49=ex;
+  if(o.hit){r.name=D.down?(D.dead||D.ko?'KO':'Hit_Knockback'):/head|neck/.test(o.reg)?'Hit_Head':'Hit_Chest';
+   r.d=D.down?.9:(r.k==='stagger'?.62:.5);r.amp=cl(.55+(o.e||.1)*1.6,.6,1.25)*(M.enter?.4:1);
+   if(!ex.down){const push=cl(.08+ex.kb*.35+(o.e||.1)*.2,.08,.45)*(M.enter?0:1);startPush(D,A,push,r.d*.8,ex.stop);}}
+  else{r.name=o.def;r.d=.42;r.amp=.6;if(contact&&!ex.rng)startPush(D,A,.06,.35,ex.stop);}
+ }
+ if(contact&&ex.hitW)burst(ex);
+ if(ex.proj)landProj(ex);
+ G.stat.contact+=contact?1:0;
+ if(G.log)G.log.push({mk,mode:ex.mode,w:ex.ws||ex.w,t:now,ideal:ex.ideal,d:Math.hypot(D.ent.x-A.ent.x,D.ent.y-A.ent.y)*3,res:ex.res,p:ex.hitW&&ex.hitW.toArray(),name:D.re&&D.re.name});
+ if(!cbCheck(B))B.cd=rnd(.2,.5)/(.6+A.ph.a*.5);
+ else{ex.total=Math.max(ex.total,ex.t+.3);if(A.re&&A.re.k==='win'){A.re.t0=now+Math.max(0,ex.total-ex.t)+ex.stop;B.hold+=.4;}
+  if(B.fb&&A.an&&!A.an.x49){A.an=null;}}
+ if(!M.rng)B.ph='fight';
+}
+function startPush(F,from,m,dur,delay){if(m<=0)return;const dx=F.ent.x-from.ent.x,dz=F.ent.y-from.ent.y,l=Math.hypot(dx,dz)||1;F.push49={x:dx/l*m/3,z:dz/l*m/3,t:-(delay||0),d:dur,u:0};}
+function ok(x,y){return cbLand(x,y)&&(typeof walkable!=='function'||walkable(x|0,y|0));}
+function moveBy(e,dx,dz){if(ok(e.x+dx,e.y+dz)){e.x+=dx;e.y+=dz;}}
+function stepPush(F,dt){const p=F.push49;if(!p)return;p.t+=dt;if(p.t<=0)return;const u=Math.min(1,p.t/p.d),e=1-(1-u)*(1-u)*(1-u*.0)-(0);const ee=ss(u)*.4+(1-(1-u)*(1-u))*.6;
+ moveBy(F.ent,p.x*(ee-p.u),p.z*(ee-p.u));p.u=ee;if(u>=1)F.push49=null;}
+
+/* resting separation for the pair */
+function restDist(B){const[a,b]=B.f;if((a.down&&b.gr)||(b.down&&a.gr))return .75;if(a.cl&&b.cl)return .68;
+ const r=F=>{const w=F.w;return w==='spear'?2.05:w==='sword'?1.5:w==='axe'||w==='club'||w==='mace'?1.3:w==='knife'?1.05:.98;};
+ const ra=r(a),rb=r(b);return Math.max(ra,rb)*.6+Math.min(ra,rb)*.4;}
+function glide(F,tx,tz,vmax,dt){ // damped approach toward a point
+ const e=F.ent,dx=tx-e.x,dz=tz-e.y,d=Math.hypot(dx,dz)*3;
+ let wx=0,wz=0;if(d>1e-3){const v=Math.min(vmax,d*4);wx=dx*3/d*v;wz=dz*3/d*v;}
+ const k=1-Math.exp(-dt*7);F.vx49=(F.vx49||0)+(wx-(F.vx49||0))*k;F.vz49=(F.vz49||0)+(wz-(F.vz49||0))*k;
+ moveBy(e,F.vx49*dt/3,F.vz49*dt/3);return Math.hypot(F.vx49,F.vz49);}
+
+const _vstep=cbVStep;
+cbVStep=function(B,dt){
+ const[a,b]=B.f;
+ if(!managed(B)||(!B.x49&&(B.pend||!live(a)||!live(b)))||(B.t>50&&!B.x49))return _vstep.apply(this,arguments);
+ B.t+=dt;const now=A17.simT,ea=a.ent,eb=b.ent;
+ for(const F of B.f){if(F.an&&!F.an.x49&&now>F.an.t0+F.an.d)F.an=null;if(F.re&&now>F.re.t0+F.re.d&&F.re.k!=='win')F.re=null;
+  if(cbIsCit(F.x)&&!S.cit.includes(F.x)||F.ent&&!F.ent.cb28){F.gone=1;F.dead=F.dead||(cbIsCit(F.x)&&!S.cit.includes(F.x))?1:0;F.down=1;}
+  stepPush(F,dt);}
+ if(B.x49)stepEx(B.x49,dt);
+ if(B.end){B.hold-=dt;if(B.hold<=0||a.gone&&b.gone)cbFinish(B);return;}
+ if(a.gone||b.gone){const L=a.gone?a:b;cbEnd(B,L===a?b:a,L,L.dead?'dead':'fled');B.hold=.5;return;}
+ const dx=eb.x-ea.x,dy=eb.y-ea.y,d=Math.hypot(dx,dy)||1e-3,dm=d*3,ux=dx/d,uy=dy/d;B.dist=dm;const eng=restDist(B);
+ if(B.ph==='close'){
+  for(const[F,O,e,sg]of[[a,b,ea,1],[b,a,eb,-1]]){if(F.down||F.an)continue;
+   const shoot=F.ws&&dm>6&&(F.shots||0)<(B.kind==='war'?3:2);
+   if(shoot){if(!B.pend&&!B.x49&&now>(F.nx||0)){const mk={throw:'throwm',sling:'slingm',bow:'shoot_b',gun:'fire'}[CBW[F.ws].st];F.shots=(F.shots||0)+1;cbStart(B,F,O,mk);F.nx=now+CBM[mk].d+rnd(.4,1.2);}
+    glide(F,e.x,e.y,1,dt);e.mv=false;continue;}
+   const v=(1.1+F.ph.a*1.3)*(B.kind==='spar'||B.kind==='play'?.6:1),go=Math.max(0,dm-eng)/3*.5;
+   const sp_=glide(F,e.x+ux*sg*go,e.y+uy*sg*go,v,dt);e.mv=sp_>.3;F.chg=B.kind==='war'&&dm>4?1:0;}
+  B.cl49=(B.cl49||0)+dt;if((dm<=eng+.2||(B.cl49>8&&Math.hypot(a.vx49||0,a.vz49||0)<.1&&Math.hypot(b.vx49||0,b.vz49||0)<.1&&dm<6))&&!B.x49){B.ph='fight';B.cd=.35;ea.mv=eb.mv=false;}
+ } else if(!B.x49){
+  const err_=(dm-eng)/3*.5,both=!a.down&&!b.down;
+  B.orb49=lerp(B.orb49||0,(!a.cl&&both&&!a.re&&!b.re)?1:0,1-Math.exp(-dt*3));
+  const w=.22*dt*(B.id%2?1:-1)*B.orb49,mx=(ea.x+eb.x)/2,my=(ea.y+eb.y)/2;
+  for(const[F,e,sg]of[[a,ea,1],[b,eb,-1]]){if(F.down)continue;const m=both?err_:err_*2;glide(F,e.x+ux*sg*m,e.y+uy*sg*m,1.3,dt);
+   if(both){const rx=e.x-mx,ry=e.y-my;moveBy(e,mx+rx*Math.cos(w)-ry*Math.sin(w)-e.x,my+rx*Math.sin(w)+ry*Math.cos(w)-e.y);}}
+  if(!B.pend&&!a.an&&!b.an){B.cd-=dt;if(B.cd<=0&&!(a.re||b.re)){const r=cbRound(B);if(r)cbStart(B,r.A,r.D,r.mk);else{B.n+=.5;B.cd=.5;cbCheck(B);}}}
+ } else {a.vx49=a.vz49=b.vx49=b.vz49=0;B.orb49=0;}
+};
+function setSep(ex,sep){const A=ex.A.ent,D=ex.D.ent;let dx=A.x-ex.ox,dz=A.y-ex.oz;const l=Math.hypot(dx,dz)||1;
+ const nx=ex.ox+dx/l*sep/3,nz=ex.oz+dz/l*sep/3;if(ok(nx,nz)){A.x=nx;A.y=nz;}}
+function stepEx(ex,dt){
+ const {B,A,D}=ex;
+ ex.held=ex.hold>0;if(ex.hold>0){ex.hold-=dt;if(A.an)A.an.d=A17.simT-A.an.t0+(ex.total-ex.t)+.05;return;}
+ const t0=ex.t;let t1=t0+dt;
+ if(!ex.rng){
+  if(ex.ox==null){ex.ox=D.ent.x;ex.oz=D.ent.y;}
+  if(!ex.done&&t1>=ex.tc)t1=ex.tc;
+  ex.t=t1;
+  // refine the ideal distance against the defender's live pose until late in the windup
+  if(!ex.done&&ex.t<ex.tc-ex.ts*.5&&live(A)&&live(D)&&ex.mode!=='miss'){
+   const want=idealDist(ex,A.b49,D.b49);ex.ideal+=cl(want-ex.ideal,-1.5*dt,1.5*dt);}
+  if(!ex.done){
+   if(ex.mode==='miss'&&!ex.down){const u=s5((ex.t-(ex.tc-.32))/.34);const back=(ex.o.def==='sprawl'?.12:.42)/3;const du=u-(ex.du||0);ex.du=u;
+    const l=Math.hypot(ex.ox-A.ent.x,ex.oz-A.ent.y)||1;moveBy(D.ent,(ex.ox-A.ent.x)/l*back*du,(ex.oz-A.ent.y)/l*back*du);}
+   let sep;
+   if(ex.t<ex.ta)sep=lerp(ex.d0,ex.dA,ss(ex.t/ex.ta));
+   else sep=lerp(ex.dA,ex.ideal,s5((ex.t-ex.ta)/((ex.tw+ex.ts)*.92)));
+   setSep(ex,sep);ex.sepC=sep;
+  } else {
+   const u=s5((ex.t-ex.tc-.06)/(ex.tr-.06));
+   const back=ex.m.k==='grab'&&ex.o.hit?ex.sepC:Math.max(ex.sepC,Math.min(ex.d0,ex.sepC+.3));
+   setSep(ex,lerp(ex.sepC,back,u));}
+  if(!ex.done&&ex.t>=ex.tc)waitContact(ex,dt);
+ } else {
+  if(!ex.fired&&t1>=ex.tc){t1=ex.tc;ex.t=t1;ex.wait=(ex.wait||0)+dt;if(!live(A)||ex.wait>.2)fire(ex);}
+  else{ex.t=t1;if(ex.proj&&!ex.done)flyProj(ex,dt);}
+ }
+ if(A.an&&A.an.x49===ex){A.an.d=A17.simT-A.an.t0+Math.max(.05,ex.total-ex.t);}
+ if(ex.t>=ex.total){if(A.an&&A.an.x49===ex)A.an=null;if(ex.done){B.x49=null;A.x49=D.x49=null;}}
+}
+function waitContact(ex,dt){ex.wait=(ex.wait||0)+dt;if(!live(ex.A)||!live(ex.D)||ex.wait>.25){G.stat.fallback++;resolve(ex);}}
+
+/* ---------- per-fighter pose ---------- */
+const _step=C.step,_pose=C.pose,_place=C.place,_reset=C.reset;
+C.reset=function(st){st.b49=null;return _reset(st);};
+function newBody(F,r){return {F,f:frame,P:Array.from({length:21},()=>V()),W:Array.from({length:21},Q),q:QS(),out:QS(),from:QS(),oh:[0,0,0],fh:[0,0,0],
+ bl:1,fd:.25,state:'',clock:(Math.abs((r.c&&r.c.id)||3)%7)*.23,sh:mkSh(),wq:Q(),wgP:V(),gc:V(),feet:null,rel:V(),relD:V(),downT:0,init:false,look:0};}
+C.step=function(st,A,bst,r,clip,now,quats,hip,cid){
+ const S8=r.p&&r.p.cb28,F=S8&&S8.F,B=S8&&S8.B;
+ st.m49=false;st.cur.ng49=false;st.cur.ct49=null;st.cur.side49=null;st.cur.hold49=false;
+ if(!F||!managed(B)||(B.pend&&!B.pend.x49)||(F.an&&!F.an.x49))return _step.apply(this,arguments);
+ // the hidden Style 3 twin under a modern outfit stays out of the way
+ if(r.c49mk&&bst===r.loco.blends.s3)return false;
+ let bd=st.b49;if(!bd||bd.F!==F){bd=st.b49=newBody(F,r);}
+ bd.r=r;bd.B=B;bd.bst=bst;bd.hip=hip;bd.now=now;bd.clipIn=clip.slice(3);
+ const dt=bd.last==null?0:cl(now-bd.last,0,.1);bd.last=now;
+ const sim=A17.simT,ds=bd.sim==null?0:cl(sim-bd.sim,0,.25);bd.sim=sim;bd.dt=ds;bd.rdt=dt;
+ st.m49=true;st.dt=dt;st.last=now;st.mirror=false;
+ return true;};
+C.pose=function(st,rig,quats,pr){
+ if(!st.m49)return _pose.apply(this,arguments);
+ try{poseBody(st,rig,quats,pr);}catch(e){err('pose',e);st.m49=false;st.cur.ng49=false;const bd=st.b49;bd.F.b49=null;
+  _step(st,AN(),bd.bst,bd.r,'cb:'+bd.clipIn,bd.now,quats,bd.hip,0);return _pose(st,rig,quats,pr);}
+};
+C.place=function(st,rig,pr,gy,dx,dz){
+ if(!st.m49)return _place.apply(this,arguments);
+ try{placeBody(st,rig,pr,gy,dx,dz);}catch(e){err('place',e);}
+};
+
+const _g1=V(),_g2=V(),_g3=V(),_gq=Q(),_gq2=Q(),_pole=V(),_F=V(),_A=V(),_N=V();
+const rel=(b,x,y,z,o)=>(o||V()).set(P[b].x+x*S1,P[b].y+y*S1,P[b].z+z*S1);
+function wHold(x,y,z,ax,ay,az,fx,fy,fz,w,pole){ // right-hand weapon pose relative to the chest
+ const g=rel(4,x,y,z);yx(_A.set(ax,ay,az),_F.set(fx,fy,fz),_gq);wq2h(RG.Rh,_gq,_gq2);hold(12,g,_gq2,pole||_pole.set(-.6,-1,-.3),w);}
+function shieldHold(g,N,w){ // g = wrist target
+ limb(8,g,null,_pole.set(1,-.65,-.05),w);
+ _F.subVectors(P[10],P[9]);_F.addScaledVector(N,-_F.dot(N));if(_F.length()<.05*S1)_F.set(-1,0,0);_F.normalize();
+ _A.crossVectors(N,_F).normalize().multiplyScalar(RG.L.sign);
+ K.handQ(RG.L,_F,_A,_gq);_gq2.copy(W[10]).slerp(_gq,w);K.setW(10,_gq2);}
+function env(t,a,b,c,d){return t<b?s5((t-a)/Math.max(1e-3,b-a)):t<c?1:1-s5((t-c)/Math.max(1e-3,d-c));}
+function bez(a,c,b,t,o){const u=1-t;return o.set(u*u*a.x+2*u*t*c.x+t*t*b.x,u*u*a.y+2*u*t*c.y+t*t*b.y,u*u*a.z+2*u*t*c.z+t*t*b.z);}
+
+function poseBody(st,rig,q,pr){
+ const bd=st.b49,F=bd.F,B=bd.B,c=st.cur,obj=pr.holder.parent,dt=bd.dt,now=A17.simT;
+ bd.rig=rig;surface(rig,obj);
+ bd.x=obj.position.x;bd.y=obj.position.y;bd.z=obj.position.z;bd.yaw=obj.rotation.y;bd.sx=obj.scale.x;bd.sy=obj.scale.y;
+ const ex=F.x49&&F.x49.B===B?F.x49:null,att=ex&&ex.A===F,def=ex&&ex.D===F;
+ const re=F.re&&now>=F.re.t0&&now-F.re.t0<F.re.d?F.re:null;
+ const rx=re&&re.x49;const rt=re?now-re.t0-(rx?rx.stop:0):0;
+ const frozen=!!(def&&ex.done&&ex.hold>0); // hit-stop: defender still in the contact pose
+ let k=re?(re.k==='drop'?'fall':re.k):att&&ex.t<ex.total?ex.M.an:F.yld&&B.end?'yield':'stance';
+ const [w,sh]=weaponOf(F,B,att?ex.M.an:'');
+ bd.w=w;bd.shield=!!sh;bd.armed=isW(w);
+ c.w=w;c.sh=sh;c.armed=bd.armed;c.met=(F.kit&&F.kit.met)||'iron';c.k=k;c.extra='';c.phase='idle';c.nocked=false;c.gL=c.gR=c.gD=0;c.draw=0;
+ c.hold49=!!(ex&&(ex.hold>0||ex.held))||(ex&&!ex.done&&ex.t>=ex.tc&&!ex.rng);
+ const I=X.equip(pr,rig,c);pr.holder.visible=true;bd.I=I;bd.wg=bd.armed?wgeo(w,rig.Rh):null;
+ const hip=bd.hip;
+ const isDown=!!(F.down||F.ko||F.dead)&&!(frozen&&!ex.down);
+ const lo=bd.r.loco;
+ let state='up';
+ if(isDown)state='down';
+ else if(k==='yield')state='yield';
+ else if(lo&&lo.cb===1&&!ex)state='move';
+ if(state!==bd.state){bd.prevQ=null;if(bd.init){bd.prevQ=bd.out.map(x=>x.clone());for(let i=0;i<27;i++)bd.from[i].copy(bd.out[i]);for(let i=0;i<3;i++)bd.fh[i]=bd.oh[i];bd.bl=0;bd.fd=state==='down'?.2:bd.state==='down'?.5:.28;}
+  if(state==='down'){bd.downT=0;bd.ko=!!(F.ko||F.dead);}
+  bd.state=state;bd.feet=null;bd.gait=null;}
+ c.down=isDown;
+ if(!frozen)bd.clock+=dt;
+ bd.ex=ex;bd.att=att;bd.def=def;
+
+ if(state!=='up'){
+  let alias;
+  if(state==='down'){bd.downT+=dt;alias=bd.ko?'cb_ko':'cb_knockback';const t=(bd.ko?.1:.09)+bd.downT*(bd.ko?1.35:1.0);samp(alias,t,q,hip);c.ct49=Math.min(t,bank(alias).dur);if(t>bank(alias).dur-.02)c.hold49=true;
+   if(def&&ex.done&&ex.down&&ex.o.hit){const e=Math.sin(Math.PI*cl((now-(re?re.t0:now))/.4,0,1));if(re&&rt>0){K.rot(q,3,1,0,0,.15*e);}}}
+  else if(state==='yield'){alias='h_kneel';samp(alias,1.6+.3*Math.sin(bd.clock),q,hip);c.ct49=0;c.hold49=true;}
+  else{const want=(F.chg||B.kind==='war'||lo.run)?'h_run':'h_walk';if(bd.gait&&bd.gait!==want&&bd.bl>=1){for(let i=0;i<27;i++)bd.from[i].copy(bd.out[i]);for(let i=0;i<3;i++)bd.fh[i]=bd.oh[i];bd.bl=0;bd.fd=.3;}if(!bd.gait||bd.bl===0)bd.gait=want;alias=bd.gait;bd.mt=(bd.mt||0)+dt*cl(LOCO.rate(lo,alias==='h_run'?'run':'walk',bd.r),.8,1.6);samp(alias,bd.mt,q,hip);c.ct49=bd.mt;c.phase='move';}
+  c.clip=alias;
+  bind(rig,q);
+  if(state!=='down'){
+   if(state==='yield')for(const u of [8,12]){const sg=u===8?1:-1;limb(u,rel(u,sg*.14,.42,.12),null,_pole.set(sg,-.2,0),1);}
+   else if(I.sh)shieldHold(rel(4,0,-.1,.34),_N.set(.18,.03,1).normalize(),1);
+   if(w==='spear'&&state==='move'){limb(12,rel(12,-.05,-.3,.15),null,_pole.set(-.5,-.5,-.5),1);K.setW(14,K.handQ(rig.Rh,_F.set(1,-.2,0),_A.set(0,.8,.6),_gq));}
+   if(w==='jav'&&state==='move')K.setW(14,K.handQ(rig.Rh,_F.set(.6,.1,.8),_A.set(0,.12,1),_gq));
+   if(w==='gun'&&state==='move')gunPose(0,0);
+   if(w==='bow'&&state==='move')K.setW(10,K.handQ(rig.L,rig.lF,UP,_gq));
+  }
+  fade(bd,q,hip,dt);
+  bind(rig,q);
+  grips(c,q,I,w);
+  bd.bst.cur=alias;bd.bst.t=c.ct49;bd.bst.lastNow=bd.now;bd.bst.blend=1;
+  return;}
+
+ /* ----- upright ----- */
+ c.ng49=true;
+ stance(bd,bd.clock,q,hip);
+ c.clip=bd.shield||bd.armed?'cb_shield_idle':'cb_stance';c.ct49=bd.clock;
+ let aw=0,dw=0,rw=0; // attack weight, defence weight, recoil
+ if(att&&!ex.rng){aw=env(ex.t,ex.ta*.6,ex.ta+ex.tw+ex.ts*.6,ex.tc+.08,ex.total);layer(ex,q,aw);c.clip=ex.m.clip[0];c.ct49=ex.ct;c.hold49=c.hold49||ex.ct<=0||ex.ct>=bank(c.clip).dur-.002;c.side49=ex.u===8||ex.u===15?'L':'R';}
+ if(def){if(ex.mode!=='body'){const tc=ex.rng?(ex.proj?ex.proj.eta:ex.tc+.3):ex.tc;dw=env(ex.t,tc-.42,tc-.08,tc+.12,tc+.5);}
+  if(ex.mode==='blade'){samp('cb_block',.3,_tq,_th);mix(q,_tq,dw*.5,TORSO);}}
+ if(re&&rt>0&&!isDown){const u=cl(rt/Math.max(.1,re.d-(rx?rx.stop:0)),0,1);rw=(u<.22?ss(u/.22):1-s5((u-.22)/.78))*(re.amp||.6);
+  if(rx&&rx.o.hit){samp(re.name==='Hit_Head'?'cb_hit_head':'cb_hit',u*bank(re.name==='Hit_Head'?'cb_hit_head':'cb_hit').dur,_tq,_th);mix(q,_tq,cl(rw,0,1)*.55,[2,3,4,5,6]);}}
+ if(def&&ex.mode==='miss'&&!ex.down){samp('cb_dodge',.25+.5*cl((ex.t-ex.tc+.4)/.8,0,1),_tq,_th);mix(q,_tq,dw*.4,TORSO);}
+ if(att&&ex.rng){rangeLayer(ex,q,c);}
+ const O=B.f[0]===F?B.f[1]:B.f[0];
+ const low=!!(F.gr&&O&&O.down&&!B.end);bd.lowW=lerp(bd.lowW||0,low?1:0,1-Math.exp(-dt*5));
+ if(bd.lowW>.01&&!bd.armed){samp('cb_smash',.27*bank('cb_smash').dur,_tq,_th);mix(q,_tq,bd.lowW*.8*(1-aw),TORSO);}
+ bind(rig,q);
+ // feet reference from the stance before any lean
+ const gy=groundFix();shiftBody(0,gy,0);
+ const s=S1;
+ const home=[P[17].clone(),P[20].clone()],hq=[W[17].clone(),W[20].clone()];
+ if(!bd.home){bd.home=home;bd.hq=hq;}
+ else for(let i=0;i<2;i++){const kk=1-Math.exp(-dt*6);bd.home[i].lerp(home[i],kk);bd.hq[i].slerp(hq[i],kk);}
+ bd.gc.copy(P[4]);
+ // breathing / bounce
+ shiftBody(0,-.012*s*(.5+.5*Math.sin(bd.clock*5)),0);
+ if(bd.lowW>.01)shiftBody(0,-.28*s*bd.lowW*(bd.armed?.6:1)*(1-aw*.7),0);
+
+ // target for this strike
+ let L=null,dir=null;
+ if(att&&!ex.rng){const D=ex.D.b49;const Sw=V();
+  if(ex.done&&ex.hitW)Sw.copy(ex.hitW);
+  else if(ex.mode==='miss'){if(!ex.missW||ex.t<ex.tc-.32){ex.missW=targetW(ex,D,ex.missW||V());if(HB()&&isW(ex.w)&&/over|cut|thrust|butt/.test(ex.m.k)&&!ex.down){const bk=V(bd.x-D.x,0,bd.z-D.z).normalize();ex.missW.addScaledVector(bk,(D.shield?.45:.2)/3);}}Sw.copy(ex.missW);}
+  else targetW(ex,D,Sw);
+  ex.Sw=Sw;L=toL(bd,Sw,V());dir=dL(bd,ex.out,V()).negate();
+  // anticipation: load back, then commit
+  const ant=env(ex.t,ex.ta,ex.ta+ex.tw,ex.ta+ex.tw,ex.ta+ex.tw+ex.ts*.7);
+  const com=env(ex.t,ex.ta+ex.tw*.5,ex.tc,ex.tc+.08,ex.total);
+  const sg=ex.u===8||ex.u===15?1:-1;
+  if(ant>0){turn(3,0,1,0,sg*.18*ant);turn(3,1,0,0,(ex.m.k==='over'?-.1:.04)*ant);if(ex.m.k==='upper')shiftBody(0,-.06*s*ant,0);}
+  bodyLean(ex,com,L);}
+ if(def&&dw>0){
+  if(ex.mode==='miss'){if(ex.o.def==='sprawl'){shiftBody(0,-.15*s*dw,0);turn(2,1,0,0,.5*dw);}else{turn(2,1,0,0,-.16*dw);turn(3,0,0,1,.14*ex.side*dw);if(ex.rng)shiftBody(.12*s*ex.side*dw,0,0);}}
+  else{shiftBody(0,-.04*s*dw,0);turn(3,1,0,0,.06*dw);}}
+ if(rw>0)recoil(re,rx,rw);
+ if(att&&ex.rng)rangeBody(ex);
+
+ // head tracks the opponent
+ {const f=_g1.set(0,0,1).applyQuaternion(W[6]);const yawE=cl(Math.atan2(f.x,f.z),-1.1,1.1);const keep=1-cl(rw,0,1)*.8;
+  if(!(w==='bow')){turn(5,0,1,0,-yawE*.35*keep);turn(6,0,1,0,-yawE*.4*keep);}}
+
+ /* guard arms */
+ guardArms(bd,ex,aw,dw,rw,re);
+
+ /* strike */
+ let free=-1;
+ if(att&&!ex.rng){strike(bd,ex,L,dir,aw);if(ex.u>=15)free=ex.u===15?0:1;}
+ if(att&&ex.rng)rangeArms(bd,ex,c);
+ else if(w==='bow')K.setW(10,K.handQ(rig.L,rig.lF,UP,_gq));
+ if(k==='win'||(F.re&&F.re.k==='win'&&now>=F.re.t0&&!att)){const ww=s5((now-F.re.t0)/.35);for(const u of [8,12]){if(u===8&&I.sh)continue;const sg=u===8?1:-1;limb(u,rel(u,sg*.14,.42+.03*Math.sin(now*6),.12),null,_pole.set(sg,-.2,0),ww);}}
+
+ plant(bd,free,att&&!ex.rng?ex:null,dt);
+ hip[0]=P[1].x-rig.R[1].x;hip[1]=P[1].y-rig.R[1].y;hip[2]=P[1].z-rig.R[1].z;
+ // root bone 0 may carry rotation in some clips; hip offset is applied in its frame
+ if(Math.abs(q[0].w)<.99999){_g1.set(hip[0],hip[1],hip[2]).applyQuaternion(_gq.copy(q[0]).invert());hip[0]=_g1.x;hip[1]=_g1.y;hip[2]=_g1.z;}
+ if(bd.bl<1){fade(bd,q,hip,dt);if(bd.prevQ){const keep=bd.out;bd.out=bd.prevQ;smooth(bd,q,ex,att,def,dt);bd.out=keep;for(let i=0;i<27;i++)bd.out[i].copy(q[i]);}}
+ else{if(bd.init&&dt>0)smooth(bd,q,ex,att,def,dt);for(let i=0;i<27;i++)bd.out[i].copy(q[i]);for(let i=0;i<3;i++)bd.oh[i]=hip[i];bd.init=true;}
+ addLag(bd,q,hip,ex);
+ if(HB()){HB().post(bd,q,hip,ex);bind(rig,q);}
+ bd.prevQ=bd.prevQ||QS();for(let i=0;i<27;i++)bd.prevQ[i].copy(q[i]);
+ grips(c,q,I,w);
+ bd.bst.cur=c.clip;bd.bst.t=c.ct49;bd.bst.lastNow=bd.now;bd.bst.blend=1;
+}
+/* cap joint speed; the cap opens up around contact so the striking chain lands exactly */
+function smooth(bd,q,ex,att,def,dt){
+ let open=0;
+ if(att&&!ex.rng)open=env(ex.t,ex.tc-ex.ts*.8,ex.tc-.02,ex.tc,ex.tc+.04);
+ else if(def&&ex.mode!=='body'&&ex.mode!=='miss'){const tc=ex.rng?(ex.proj?ex.proj.eta:ex.tc+.3):ex.tc;open=env(ex.t,tc-.08,tc,tc,tc+.05);}
+ const base=19*dt,hold=att&&!ex.rng&&ex.done&&bd.lag&&bd.lagEx===ex&&ex.t<=ex.tc+1e-6&&HB()&&(ex.mode==='shield'||ex.mode==='blade'),land=hold||att&&!ex.rng&&ex.t>=ex.tc&&!ex.done&&ex.mode!=='miss';
+ const eb=land?ex.u+(_cfg.mid?1:2):0,want=land?P[eb].clone():null;let lag=false;
+ for(let i=1;i<21;i++){const a=bd.out[i].angleTo(q[i]);const lim=base*(1+.1*open);if(a>lim){q[i].copy(_q1.copy(bd.out[i]).slerp(q[i],lim/a));lag=true;}}
+ if(hold&&!lag){bd.lag.set(0,0,0);}
+ if(land&&lag){ // close leftover lag with the body so the strike still lands
+  const hip=bd.hip,h0=V(hip[0],hip[1],hip[2]);if(Math.abs(q[0].w)<.99999)h0.applyQuaternion(q[0]);
+  bind(RG,q);shiftBody(h0.x,h0.y,h0.z);const dl=want.sub(P[eb]);
+  if(dl.length()>.12*S1)dl.setLength(.12*S1);bd.lag=dl;bd.lagEx=ex;}}
+function addLag(bd,q,hip,ex){if(!bd.lag)return;const k=ex===bd.lagEx?1-s5((ex.t-ex.tc)/.3):0;if(k<=0){bd.lag=null;return;}
+ _g2.copy(bd.lag).multiplyScalar(k);if(Math.abs(q[0].w)<.99999)_g2.applyQuaternion(_gq.copy(q[0]).invert());hip[0]+=_g2.x;hip[1]+=_g2.y;hip[2]+=_g2.z;}
+function fade(bd,q,hip,dt){
+ if(bd.bl<1){bd.bl=Math.min(1,bd.bl+dt/bd.fd);const wb=1-s5(bd.bl);for(let i=0;i<27;i++)q[i].slerp(bd.from[i],wb);for(let i=0;i<3;i++)hip[i]+=(bd.fh[i]-hip[i])*wb;}
+ for(let i=0;i<27;i++)bd.out[i].copy(q[i]);for(let i=0;i<3;i++)bd.oh[i]=hip[i];bd.init=true;}
+function grips(c,q,I,w){
+ if(I.sh||I.bow){c.gL=1;K.setCurl(q,0,88,80,35);}else K.setCurl(q,0,85,100,40);
+ if(I.w&&I.w.visible!==false&&!((w==='stone'||w==='jav')&&c.phase==='release')){c.gR=1;K.setCurl(q,1,88,80,35);}
+ else if(c.gD)K.setCurl(q,1,28,70,20);else K.setCurl(q,1,85,100,40);}
+function recoil(re,rx,rw){const s=S1;let lat=0;
+ if(rx&&rx.m){const k=rx.m.k,sg=rx.u===8||rx.u===15?1:-1;if(/hook|elbow|cut|rkick/.test(k))lat=sg;} // strike from attacker's left pushes toward defender's left
+ if(!rx||rx.o.hit){const r=(rx&&rx.reg)||'chest';
+  if(/head|neck/.test(r)){turn(3,1,0,0,-.12*rw);turn(5,1,0,0,-.25*rw);turn(6,1,0,0,-.3*rw);turn(6,0,1,0,lat*.6*rw);turn(3,0,1,0,lat*.15*rw);shiftBody(0,0,-.05*s*rw);}
+  else if(/abdo|pelvis/.test(r)){turn(2,1,0,0,.25*rw);turn(3,1,0,0,.2*rw);shiftBody(0,-.05*s*rw,-.08*s*rw);turn(3,0,1,0,lat*.3*rw);}
+  else if(/leg|foot/.test(r)){shiftBody(0,-.1*s*rw,-.03*s*rw);turn(2,0,0,1,(r.slice(-1)==='L'?-.15:.15)*rw);turn(2,1,0,0,.15*rw);}
+  else{turn(2,1,0,0,-.14*rw);turn(3,1,0,0,-.16*rw);turn(3,0,1,0,(lat||(r==='armL'?.8:r==='armR'?-.8:0))*.35*rw);shiftBody(0,-.02*s*rw,-.07*s*rw);}}
+ else if(rx.mode!=='miss'){turn(3,1,0,0,-.1*rw);shiftBody(0,0,-.04*s*rw);}}
+
+function guardArms(bd,ex,aw,dw,rw,re){
+ const s=S1,I=bd.I,w=bd.w,F=bd.F,def=bd.def,att=bd.att;
+ const blk=def&&(ex.mode==='shield'||ex.mode==='blade'||ex.mode==='guard')?dw:0;
+ const gapW=def&&ex.mode==='body'&&!ex.rng?env(ex.t,ex.ta,ex.tc-.05,ex.tc+.15,ex.tc+.6):0;
+ const G0=blk>0?guardLocal(ex,bd,V()):null;
+ if(I.sh){
+  const open=att&&!ex.rng&&ex.m.k!=='bash'?aw:(gapW&&(ex.m.k==='bash'||ex.m.k==='cut'||ex.m.k==='thrust'||ex.m.k==='butt')?gapW*(ex.m.k==='bash'?1.4:.9):0);
+  const g=V(P[4].x-.015*s+open*.16*s,P[8].y-.12*s-open*.06*s,Math.max(P[4].z,P[8].z)+.34*s-open*.06*s);
+  const N=V(.18+open*.3,.03,1).normalize();
+  if(HB())HB().guardShield(bd,ex,g,N,P,s);
+  if(blk>0&&ex.mode==='shield'){const t=G0.clone();t.z-=(RG.ext+.042)*s;t.y-=.08*s;t.x-=.04*s;g.lerp(t,blk);N.lerp(V(0,ex.m&&ex.m.k==='over'?.35:0,1).normalize(),blk).normalize();g.z-=.05*s*rw;}
+  shieldHold(g,N,1);}
+ if(bd.armed){
+  if(w==='spear'){
+   const g=rel(12,.06,-.34,.06);const A=V(.2,.1,1),Fv=V(.8,-.5,.2);
+   {const O=bd.B.f[0]===F?bd.B.f[1]:bd.B.f[0];const dd=O&&O.ent?Math.hypot(O.ent.x-F.ent.x,O.ent.y-F.ent.y)*3:3;const want=att&&!ex.rng?0:ss((1.95-dd)/.6);bd.spW=bd.spW==null?want:lerp(bd.spW,want,1-Math.exp(-bd.dt*8));
+    if(bd.spW>.001){A.lerp(V(-.1,1,.35),bd.spW);g.x-=.08*s*bd.spW;g.y+=.08*s*bd.spW;}}
+   if(blk>0&&ex.mode==='blade'){A.lerp(V(.8,.6,.05),blk);Fv.lerp(V(0,0,1),blk);const gg=G0.clone().addScaledVector(V(.8,.6,.05).normalize(),-.6*s);g.lerp(gg,blk);}
+   g.z-=.05*s*rw;
+   if(HB())HB().guardWeapon(bd,ex,g,A,P,s);
+   yx(A,Fv,_gq);const hq=wq2h(RG.Rh,_gq,Q());hold(12,g,hq,_pole.set(-.4,-.8,-.5),1);offHand(1);}
+  else{
+   const g=rel(4,-.2,-.3,.26);const A=V(.25,.75,.6),Fv=V(.1,-.6,.8);
+   if(att&&!ex.rng&&ex.m.k==='bash')g.z-=.1*s*aw;
+   if(blk>0&&ex.mode==='blade'){const over=ex.m.k==='over';const a2=(over?V(1,.25,.1):V(.35,1,.12)).normalize();
+    const t=G0.clone().addScaledVector(a2,-bd.wg.py*s);g.lerp(t,blk);A.lerp(a2,blk);Fv.lerp(V(0,0,1),blk);}
+   g.z-=.06*s*rw;g.y-=.04*s*rw;
+   if(HB())HB().guardWeapon(bd,ex,g,A,P,s);
+   yx(A,Fv,_gq);wq2h(RG.Rh,_gq,_gq2);hold(12,g,_gq2,_pole.set(-.6,-1,-.2),1);
+   if(!I.sh)limb(8,rel(8,.02,-.22,.28),null,_pole.set(.6,-1,-.2),.8);}
+ } else if(w==='gun'){if(!(att&&ex.rng))gunPose(0,0);}
+ else if(w==='jav'){if(!(att&&ex.rng))K.setW(14,K.handQ(RG.Rh,_F.set(.6,.1,.8),_A.set(0,.12,1),_gq));}
+ else if(w!=='bow'&&w!=='stone'&&w!=='sling'){
+  const cl_=F.cl?1:0;bd.clW=lerp(bd.clW||0,cl_,1-Math.exp(-bd.dt*6));
+  for(const u of [8,12]){const sg=u===8?1:-1;
+   const g=rel(4,sg*.1,.06,.27);
+   if(bd.clW>.01)g.lerp(rel(u,-sg*.02,-.16,.24),bd.clW);
+   if(blk>0)g.lerp(V(G0.x+sg*.06*s,G0.y+.02*s,G0.z),blk);
+   g.y-=.08*s*rw;g.x+=sg*.06*s*rw;g.z-=.04*s*rw;
+   limb(u,g,null,_pole.set(sg*.35,-1,.1),1);}}
+}
+function offHand(w){const g=grip(RG.Rh,V()),A=V().copy(RG.Rh.A).applyQuaternion(W[14]);
+ const t=g.addScaledVector(A,.36*S1);t.y-=.03*S1;limb(8,t,null,_pole.set(.4,-1,0),w);}
+function gunPose(aim,kick){const g=rel(12,.02,lerp(-.32,0,aim),.30-.05*kick);
+ limb(12,g,null,_pole.set(-.6,-1,0),1);K.setW(14,K.handQ(RG.Rh,_F.set(.3,0,1),_A.set(0,1,0),_gq));limb(8,rel(14,-.02,.03,.33),null,_pole.set(.4,-1,0),1);}
+
+const _cfg=mkCfg();
+function compensate(ex,cfg,w){ // close any remaining gap with the hips and shoulders
+ const u=ex.u,mid=cfg.mid,r=mid?RG.R[u].distanceTo(RG.R[u+1])*.995:len(u)*.975;
+ const d=V().subVectors(cfg.p,P[u]),l=d.length();
+ let mv=V();
+ if(mid)mv.copy(d).multiplyScalar((l-r)/l);
+ else if(l>r)mv.copy(d).multiplyScalar((l-r)/l);
+ else if(l<r*.45)mv.copy(d).multiplyScalar((l-r*.45)/l);
+ const mx=.4*S1;if(mv.length()>mx)mv.setLength(mx);
+ if(u<15)mv.y=cl(mv.y,-.3*S1,.06*S1);else mv.y=cl(mv.y,-.2*S1,.04*S1);
+ shiftBody(mv.x*w,mv.y*w,mv.z*w);}
+function blendLimb(u,pos,q,pole,w){ // Cartesian blend from the underlying pose
+ if(w>=.999){limb(u,pos,q,pole,1);return;}
+ const p0=P[u+2].clone().lerp(pos,w),q0=W[u+2].clone().slerp(q,w);
+ const b0=V().subVectors(P[u+1],P[u]).normalize(),b1=pole.clone().normalize();
+ limb(u,p0,q0,b0.lerp(b1,w),1);}
+function strike(bd,ex,L,dir,aw){
+ const m=ex.m,k=m.k,u=ex.u,s=S1,sg=u===8||u===15?1:-1,t=ex.t,t0=ex.ta,t1=ex.ta+ex.tw,tc=ex.tc;
+ const ts0=Math.max(0,t0-.1);
+ if(t<ts0)return;
+ const wIn=s5((t-ts0)/Math.max(.05,t1-ts0)),wOut=1-s5((t-(tc+ex.tr*.2))/(ex.tr*.8)),w=Math.min(wIn,wOut);
+ if(w<=.001)return;
+ FR=bd;const cfg=solve(ex,L,dir,_cfg);
+ const pre=t<tc,ph=cl((t-t1)/ex.ts,0,1),post=cl((t-tc)/ex.tr,0,1);
+ const ease=ph*ph*(1.6-.6*ph); // accelerate, arrive with speed
+ const cw=pre?s5((t-t0)/(tc-t0)):1-s5(post/.85);
+ compensate(ex,cfg,cw);
+ solve(ex,L,dir,cfg);FR=null;
+ const miss=ex.mode==='miss';
+ const sh=P[u].clone();
+ if(cfg.mid){
+  const wind=(k==='elbow'?V(sg*.8,-.5,.1):V(sg*.1,-.9,.2)).normalize();
+  const cdir=V().subVectors(cfg.p,sh).normalize();
+  const d=pre?wind.clone().lerp(cdir,ph*ph).normalize():cdir.clone().lerp(wind,s5(post/.8)*.8).normalize();
+  const b0=V().subVectors(P[u+1],P[u]).normalize(),f0=V().subVectors(P[u+2],P[u+1]).normalize();
+  K.swing(u,u+1,sh.clone().add(b0.lerp(d,w).normalize()));
+  const fold=(k==='elbow'?V(-sg,.1,-.5):V(0,-.8,-.6)).normalize();
+  K.swing(u+1,u+2,P[u+1].clone().add(f0.lerp(fold,w).normalize()));
+  // measure the true surface around the joint and correct the body
+  const corr=V();let bv=-1e9;const J=P[u+1];
+  for(const b of [u,u+1])for(const e of RG.surf[b]){sp(e,P,W,_c);if(_c.distanceTo(J)>.11*s)continue;_c.sub(J);const v=_c.dot(cfg.dir);if(v>bv){bv=v;corr.copy(_c);}}
+  if(bv>-1e9){const want=V().subVectors(L,corr),dl=want.sub(J);if(dl.length()>.25*s)dl.setLength(.25*s);dl.multiplyScalar(cw*w);shiftBody(dl.x,dl.y,dl.z);}
+  ex.res=P[u+1].distanceTo(cfg.p)/s;
+  if(k==='knee')for(const a of [8,12]){const g2=a===8?1:-1;limb(a,rel(a,-g2*.05,-.05,.36),null,_pole.set(g2,-1,0),w*.8);}
+  return;}
+ const C0=cfg.p.clone(),Wp=V(),ctl=V(),pos=V(),q=cfg.q.clone();
+ const weapon=/over|cut|thrust|butt/.test(k);
+ let wA=null,wF=null;
+ const at=(x,y,z)=>Wp.set(sh.x+x*s,sh.y+y*s,sh.z+z*s);
+ switch(k){
+  case 'punch':at(-sg*.06,-.02,.2);break;
+  case 'hook':at(sg*.16,-.02,.14);break;
+  case 'upper':at(sg*.02,-.36,.16);break;
+  case 'kick':at(0,-.45,.05);break;
+  case 'rkick':at(sg*.3,-.4,-.05);break;
+  case 'lkick':at(sg*.15,-.75,-.1);break;
+  case 'over':at(-.08,.22,0);wA=V(0,1,-.35);wF=V(0,.3,1);break;
+  case 'cut':at(-.22,.0,.05);wA=V(-.8,.35,-.2);wF=V(0,0,1);break;
+  case 'lowcut':at(-.22,-.2,.05);wA=V(-.9,.1,-.1);wF=V(0,0,1);break;
+  case 'thrust':Wp.copy(C0).addScaledVector(V(0,1,0).applyQuaternion(cfg.wq),-.3*s);wA=V(0,1,0).applyQuaternion(cfg.wq);wF=V(1,0,0).applyQuaternion(cfg.wq);break;
+  case 'butt':Wp.copy(C0).addScaledVector(V(0,1,0).applyQuaternion(cfg.wq),.3*s);wA=V(0,1,0).applyQuaternion(cfg.wq);wF=V(1,0,0).applyQuaternion(cfg.wq);break;
+  case 'bash':Wp.copy(C0);Wp.z-=.28*s;break;
+  case 'ground':at(-.05,.1,.2);break;
+  default:Wp.copy(C0).addScaledVector(cfg.dir,-.25*s);if(k==='grab'){at(-.04,-.3,.08);}}
+ if(pre){
+  // arrive along the line of the blow so the first touch is the contact frame
+  const lead=(weapon||k==='bash'?.3:.18)*s;
+  ctl.copy(C0).addScaledVector(cfg.dir,-lead);
+  if(weapon&&HB()&&ex.hbN&&(ex.mode==='blade'||ex.mode==='shield')&&k!=='thrust'&&k!=='butt')ctl.copy(C0).addScaledVector(dL(bd,ex.hbN,V()).lerp(cfg.dir.clone().negate(),.3).normalize(),lead);
+  if(k==='over')ctl.y+=.1*s;
+  if(k==='kick')ctl.y+=.06*s;
+  bez(Wp,ctl,C0,ease,pos);
+  if(weapon){const a=Q();yx(wA,wF,a);wq2h(RG.Rh,a,a);q.copy(a).slerp(cfg.q,ss(ph*(HB()?1.35:1.1)));}
+ } else {
+  const back=s5(post/.75);
+  if(miss){const ft=C0.clone().addScaledVector(cfg.dir,(weapon?(HB()?.15:.3):.14)*s);pos.lerpVectors(C0,ft,ss(post/.45)).lerp(Wp,s5((post-.3)/.7));}
+  else if(weapon&&HB()&&ex.hbN&&(ex.mode==='shield'||ex.mode==='blade')){ // crisp rebound off the surface
+   const n=dL(bd,ex.hbN,V()).lerp(cfg.dir.clone().negate(),.35).normalize();const u=cl(post/.55,0,1),bo=u<.15?(u*u/.3)/.925:(u-.075)/.925;
+   pos.copy(C0).addScaledVector(n,.2*s*bo);
+   const ax=V().crossVectors(V(0,1,0).applyQuaternion(cfg.wq),n);if(ax.lengthSq()>1e-4)q.premultiply(Q().setFromAxisAngle(ax.normalize(),.18*bo));}
+  else if(weapon&&HB()){const u=cl(post/.6,0,1),bo=1-(1-u)*(1-u);const n=cfg.dir.clone().negate().lerp(V(0,.1,-1),.5).normalize();pos.copy(C0).addScaledVector(n,.2*s*bo);}
+  else{const ft=C0.clone().addScaledVector(cfg.dir,-(weapon?.2:.16)*s);if(k==='kick')ft.y-=.08*s;pos.lerpVectors(C0,ft,back);}
+ }
+ if(k==='bash'){
+  const N=V(0,0,1),tmp=mkSh(),tgt=pos.clone(),goal0=L.clone().add(V().subVectors(pos,C0));
+  const p0=P[10].clone(),q0=W[10].clone(),pole0=V().subVectors(P[9],P[8]);
+  for(let it=0;it<4;it++){limb(8,tgt,null,_pole.set(1,-.65,-.05),1);_F.subVectors(P[10],P[9]);_F.addScaledVector(N,-_F.dot(N)).normalize();_A.crossVectors(N,_F).normalize().multiplyScalar(RG.L.sign);K.setW(10,K.handQ(RG.L,_F,_A,_gq));
+   shieldOf(RG,P,W,tmp);const fp=tmp.c.clone().addScaledVector(N,.077*s);tgt.add(V().subVectors(goal0,fp));}
+  {shieldOf(RG,P,W,tmp);const dl=V().subVectors(goal0,tmp.c.clone().addScaledVector(N,.077*s));if(dl.length()>.01*s){if(dl.length()>.2*s)dl.setLength(.2*s);dl.multiplyScalar(w);shiftBody(dl.x,dl.y,dl.z);}}
+  ex.res=P[10].distanceTo(tgt)/s;
+  if(w<.999){const q1=W[10].clone(),p1=P[10].clone();limb(8,p0.lerp(p1,w),q0.slerp(q1,w),pole0.normalize().lerp(V(1,-.65,-.05).normalize(),w),1);}
+  return;}
+ blendLimb(u,pos,q,cfg.pole,w);
+ ex.res=P[u+2].distanceTo(C0)/s;
+ if(ex.w==='spear'&&k==='thrust')offHand(1);
+ if(ex.smp2&&ex.D.b49){const D=ex.D.b49;const S2=ex.done&&ex.hit2?ex.hit2:toW(D,sp(ex.smp2,D.P,D.W,V()),V());ex.S2=S2;
+  const L2=toL(bd,S2,V()),hq=K.handQ(RG.L,V().subVectors(L2,P[8]).normalize(),ex.down?FWD:UP,Q());
+  const o=support(hull(10),hq,dir,V());blendLimb(8,L2.sub(o),hq,V(1,-.8,-.1),Math.max(.002,w*(pre?ease:1-s5(post/.8))));}
+}
+/* feet stay planted in the world and take turns stepping */
+function plant(bd,free,ex,dt){
+ const s=S1;
+ if(!bd.feet)bd.feet=[0,1].map(i=>({w:toW(bd,bd.home[i],V()),st:-1,from:V(),lift:0}));
+ const des=[0,1].map(i=>toW(bd,bd.home[i],V()));
+ const busy=bd.feet.some(f=>f.st>=0);
+ for(let i=0;i<2;i++){const f=bd.feet[i],o=bd.feet[1-i];
+  if(i===free){f.w.copy(des[i]);f.st=-1;f.lift=0;continue;}
+  const d=Math.hypot(f.w.x-des[i].x,f.w.z-des[i].z)*3,d2=Math.hypot(o.w.x-des[1-i].x,o.w.z-des[1-i].z)*3;
+  if(d>1.2){f.w.copy(des[i]);f.st=-1;}
+  if(f.st<0&&!busy&&o.st<0&&d>.07&&(d>=d2||free===1-i)){f.st=0;f.from.copy(f.w);f.dur=cl(.26-d*.2,.14,.24);}
+  if(f.st>=0){f.st=Math.min(1,f.st+dt/f.dur);f.w.lerpVectors(f.from,des[i],ss(f.st));f.lift=Math.sin(Math.PI*f.st)*.07;if(f.st>=1){f.st=-1;f.lift=0;}}}
+ for(let i=0;i<2;i++){const u=i?18:15,f=bd.feet[i];
+  const t=toL(bd,f.w,V());t.y=bd.home[i].y+f.lift*s;
+  const off=V(t.x-bd.home[i].x,0,t.z-bd.home[i].z);if(off.length()>.32*s){off.setLength(.32*s);t.x=bd.home[i].x+off.x;t.z=bd.home[i].z+off.z;}
+  let w=1;if(i===free&&ex)w=1-env(ex.t,ex.ta*.8,ex.ta+ex.tw*.9,ex.tc+ex.tr*.25,ex.total);
+  const pole=V().subVectors(P[u+1],P[u]);pole.z+=.3*s;pole.x+=(i?-.06:.06)*s;
+  limb(u,t,bd.hq[i],pole,w);}
+}
+
+/* ---------- ranged ---------- */
+function rangeLayer(ex,q,c){const an=ex.M.an,t=ex.t,tc=ex.tc;
+ if(an==='bow'){const w=env(t,0,.4,tc+.1,ex.total);
+  samp('cb_bow_hold',0,_tq,_th);mix(q,_tq,w*.8);c.clip='cb_bow_hold';c.ct49=0;c.hold49=true;
+  if(t>tc){const d=bank('cb_bow_release').dur,ct=Math.min((t-tc)*.9,d-.001);samp('cb_bow_release',ct,_tq,_th);mix(q,_tq,w*.6*s5((t-tc)/.2));c.clip='cb_bow_release';c.ct49=ct;c.hold49=c.hold49&&t>tc||ct>=d-.02||t-tc<.02;}}
+ else if(an==='throw'||an==='sling'){const bc=bank('cb_throw'),rate=.6,ct=.27*bc.dur+(t-tc)*rate;samp('cb_throw',cl(ct,0,bc.dur),_tq,_th);
+  c.clip='cb_throw';c.ct49=cl(ct,0,bc.dur);c.hold49=c.hold49||ct<.02||ct>bc.dur-.02;mix(q,_tq,env(t,0,.35,tc+.2,ex.total)*.45,TORSO.concat(ARML));}
+ c.phase=t<tc?(an==='bow'?'draw':'hold'):'release';}
+function rangeBody(ex){const an=ex.M.an;if(an!=='throw'&&an!=='sling')return;
+ const a=env(ex.t,0,ex.tc-.28,ex.tc-.28,ex.tc),b=env(ex.t,ex.tc-.28,ex.tc+.12,ex.tc+.18,ex.total);
+ turn(3,0,1,0,-.4*a+.3*b);turn(2,1,0,0,-.1*a+.2*b);}
+function rangeArms(bd,ex,c){const an=ex.M.an,t=ex.t,tc=ex.tc,s=S1,rig=RG,L=rig.L,R=rig.Rh;
+ const w=env(t,0,an==='bow'?.3:.44,tc+.15,ex.total);
+ if(an==='bow'){
+  if(w>.001)blendLimb(8,rel(8,-.16,-.06,.56),K.handQ(L,rig.lF,UP,Q()),V(.4,-1,0),w);else K.setW(10,K.handQ(L,rig.lF,UP,_gq));
+  const g=grip(L,V());const shelf=V(g.x+rig.shelf.x*s,g.y+rig.shelf.y*s,g.z);
+  const hq=K.handQ(R,rig.rF,rig.rA,Q());
+  const draw=s5((t-.35)/.55);
+  const z=t<tc?-.125-(.57-.125)*draw:-.57-.1*ss((t-tc)/.15);
+  const nock=V(shelf.x,shelf.y,shelf.z+z*s);bd.nock=(bd.nock||V()).copy(nock);
+  const wr=nock.clone().sub(V().copy(rig.N).applyQuaternion(hq));
+  {const wb=t<tc?s5(t/.35):1-s5((t-tc-.08)/.45);if(wb>.001)blendLimb(12,wr,hq,V(-.15,.25,-1),wb);}
+  if(t<tc||!ex.fired){c.gD=t>.2?1:0;c.nocked=t>=.35;c.phase='draw';c.draw=draw;}
+  bd.rel.copy(shelf).z+=(.8775-.57)*s;bd.relD.set(0,0,1);
+ } else if(an==='gun'){gunPose(w,t>=tc?Math.sin(Math.PI*cl((t-tc)/.25,0,1)):0);
+  grip(R,bd.rel);bd.rel.y+=(Math.max(.06,R.y1+.005)+.05)*s;bd.rel.z+=.82*s;bd.relD.set(0,0,1);
+ } else {
+  const cock=rel(12,-.12,.2,-.22),relp=rel(12,.04,.22,.32),fol=rel(12,.2,-.35,.3);
+  const p=V();
+  if(t<tc){const ph=cl((t-(tc-.28))/.28,0,1);bez(cock,rel(12,-.1,.36,.05),relp,ph*ph*(2-ph),p);if(an==='sling'&&t<tc-.28){p.x+=Math.sin(t*16)*.06*s*w;p.z+=Math.cos(t*16)*.06*s*w;}}
+  else{const u=cl((t-tc)/.4,0,1);p.lerpVectors(relp,fol,1-(1-u)*(1-u));}
+  const hq=K.handQ(R,_F.set(.6,.1,.8),_A.set(0,ex.ws==='jav'?.1:.6,1),Q());
+  if(ex.ws==='jav')K.setW(14,K.handQ(R,_F.set(.6,.1,.8),_A.set(0,.12,1),_gq));
+  if(w>.001){const p0=P[14].clone().lerp(p,w),q0=W[14].clone(),b0=V().subVectors(P[13],P[12]).normalize();
+   limb(12,p0,null,b0.lerp(V(-1,-.2,0).normalize(),w),1);
+   const f=V().subVectors(P[14],P[13]).normalize(),ax=V(0,ex.ws==='jav'?.1:.6,1).normalize();f.addScaledVector(ax,-f.dot(ax));if(f.length()<.2)f.set(.6,.1,.8);
+   K.setW(14,q0.slerp(K.handQ(R,f.normalize(),ax,_gq),w));}
+  grip(R,bd.rel);if(ex.ws==='jav')bd.rel.addScaledVector(V().copy(R.A).applyQuaternion(W[14]),1.21*s);
+  if(!bd.I.sh)limb(8,rel(8,-.05,-.05,lerp(.4,.15,s5((t-tc+.25)/.45))),null,_pole.set(.5,-1,0),w*.8);}
+}
+const PROJ=[];let FXG=null;
+function fxRoot(){if(!FXG||FXG.parent!==R3S.scene){FXG=new T.Group();FXG.name='cb49_fx';R3S.scene.add(FXG);}return FXG;}
+function fire(ex){if(ex.fired)return;ex.fired=true;G.stat.shots++;
+ const a=ex.A.b49,d=ex.D.b49,from=V(),to=V();
+ if(a&&live(ex.A))toW(a,a.rel,from);else from.set(ex.A.ent.x,r36Ground(ex.A.ent.x,ex.A.ent.y)+.5,ex.A.ent.y);
+ if(ex.mode==='miss'||!d){const e=ex.D.ent;to.set(e.x,r36Ground(e.x,e.y)+.42,e.y);const dir=V().subVectors(to,from).setY(0).normalize();to.x+=dir.z*.3*ex.side;to.z-=dir.x*.3*ex.side;}
+ else targetW(ex,d,to);
+ const dist=from.distanceTo(to)*3,T_=cl(dist/ex.sp,.16,1.2);
+ const sc=a?a.rig.s*a.sy:.33;
+ let geo,tip=0,axis=FWD;
+ if(ex.ws==='bow'){geo=X.arrowGeo();tip=.8775;}
+ else if(ex.ws==='jav'){geo=X.weaponGeo('jav',(ex.A.kit&&ex.A.kit.met)||'iron',a?a.rig.Rh:{r:.018,y0:-.06,y1:.06});tip=1.21;axis=UP;}
+ else if(ex.ws==='gun'){geo=X.simpleGeo('tracer',b=>b.add(new T.BoxGeometry(.012,.012,.5),'#ffe9a8',0,0,-.25));}
+ else geo=X.simpleGeo('rock',b=>b.add(new T.SphereGeometry(.04,6,4),'#8a867e'));
+ const m=X.mesh(geo,fxRoot(),sc);
+ ex.proj={m,from,to,T:T_,t:0,tip:tip*sc,axis,eta:ex.t+T_,arc:ex.ws==='gun'?0:Math.min(.5,1.2*T_*T_)/3,p:from.clone(),dir:V().subVectors(to,from).normalize(),B:ex.B,life:0};
+ PROJ.push(ex.proj);placeProj(ex.proj);
+ if(ex.ws==='gun')puff(from,'#e8e2d6',6,.5);}
+function placeProj(p){p.m.position.copy(p.p).addScaledVector(p.dir,-p.tip);p.m.quaternion.setFromUnitVectors(p.axis,p.dir);}
+function flyProj(ex,dt){const p=ex.proj,d=ex.D.b49;
+ p.t=Math.min(p.T,p.t+dt);
+ if(ex.mode!=='miss'&&d&&live(ex.D))targetW(ex,d,p.to);
+ const u=p.t/p.T,prev=p.p.clone();
+ p.p.lerpVectors(p.from,p.to,u);p.p.y+=4*p.arc*u*(1-u);
+ const dir=V().subVectors(p.to,p.from);dir.y+=4*p.arc*(1-2*u);if(dir.lengthSq()>1e-10)p.dir.copy(dir.normalize());
+ placeProj(p);
+ if(u>=1){ex.hitW=p.p.clone();waitContact(ex,dt);}}
+function landProj(ex){const p=ex.proj;p.landed=true;p.mode=ex.mode;p.ws=ex.ws;
+ if(ex.mode==='body'&&(ex.ws==='bow'||ex.ws==='jav')){const d=ex.D.b49;p.stick={D:ex.D,e:ex.smp};p.p.addScaledVector(p.dir,(ex.ws==='bow'?.06:.1)/3);p.off=p.dir.clone().multiplyScalar((ex.ws==='bow'?.06:.1)/3);
+  if(d){p.lq=Q().setFromAxisAngle(UP,-d.yaw);p.ld=p.dir.clone().applyQuaternion(p.lq);p.lo=p.off.clone().applyQuaternion(p.lq);}p.life=1.6;placeProj(p);}
+ else if(ex.mode==='miss'){p.life=.8;p.v=V().subVectors(p.to,p.from).multiplyScalar(1/p.T);}
+ else{p.life=ex.ws==='gun'?0:.55;p.wait=ex.stop||0;p.v=p.dir.clone().multiplyScalar(-.5);p.v.y=.4;}}
+G.projMesh=B=>{for(let i=PROJ.length-1;i>=0;i--)if(PROJ[i].B===B)return PROJ[i].m;return null;};
+
+/* ---------- contact sparks and dust ---------- */
+const PARTS=[];let PG=null;const PM={};
+function pmat(col){return PM[col]||(PM[col]=new T.MeshBasicMaterial({color:col,transparent:true,depthWrite:false}));}
+function emit(at,col,n,spd,size,life,grav,dir){
+ if(!PG)PG=new T.OctahedronGeometry(1,0);const root=fxRoot();
+ for(let i=0;i<n;i++){let p=PARTS.find(q=>!q.on);if(!p){if(PARTS.length>90)return;p={m:new T.Mesh(PG,pmat(col)),v:V()};p.m.frustumCulled=false;root.add(p.m);PARTS.push(p);}
+  if(p.m.parent!==root)root.add(p.m);
+  p.on=true;p.m.visible=true;p.m.material=pmat(col);p.t=0;p.life=life*(.6+Math.random()*.6);p.size=size/3;p.g=grav/3;
+  p.v.set(Math.random()*2-1,Math.random()*2-.6,Math.random()*2-1).normalize().multiplyScalar(spd/3*(.4+Math.random()*.8));if(dir)p.v.addScaledVector(dir,spd/3*.5);
+  p.m.position.copy(at).addScaledVector(p.v,.03);p.m.scale.setScalar(p.size);p.streak=grav>3;}}
+function puff(at,col,n,spd){emit(at,col,n,spd,.03,.4,-.3);}
+function burst(ex){const at=ex.hitW,w=ex.ws||ex.w,metal=/sword|axe|knife|mace|spear/.test(w);
+ if(ex.mode==='blade'||(ex.mode==='shield'&&metal)){emit(at,'#ffd36a',14,2.6,.014,.32,6);emit(at,'#fff6d8',6,1.6,.018,.18,4);
+  if(HB()&&ex.mode==='shield'&&ex.D.sh!=='iron'&&ex.D.sh!=='bronze')emit(at,'#a07a50',8,1.6,.016,.4,6,ex.hbN);}
+ else if(ex.mode==='shield')emit(at,'#a07a50',8,1.6,.016,.4,6);
+ else{const cut=ex.o.hit&&!CBK[ex.B.kind].prac&&/sharp|pierce|chop/.test(ex.o.kind||'')&&ex.o.e>.12;
+  emit(at,'#f3e6cc',9,1.3,.02,.3,.5,ex.out);if(cut)emit(at,'#9c1c14',7,1.5,.014,.4,6,ex.out);}}
+let fxLast=null;
+function stepFx(){const now=A17.simT,dt=fxLast==null?0:cl(now-fxLast,0,.1);fxLast=now;
+ for(const p of PARTS){if(!p.on)continue;p.t+=dt;if(p.t>=p.life){p.on=false;p.m.visible=false;continue;}
+  p.v.y-=p.g*dt;p.m.position.addScaledVector(p.v,dt);const k=1-p.t/p.life;p.m.scale.setScalar(p.size*(p.streak?k:.6+k*.6));
+  if(p.streak){p.m.scale.y*=3;p.m.quaternion.setFromUnitVectors(UP,_v1.copy(p.v).normalize());}}
+ for(let i=PROJ.length-1;i>=0;i--){const p=PROJ[i];
+  if(!p.landed){if(p.B.fin_||!p.B.x49||p.B.x49.proj!==p){p.landed=true;p.life=0;}else continue;}
+  p.life-=dt;if(p.life<=0){if(p.m.parent)p.m.parent.remove(p.m);PROJ.splice(i,1);continue;}
+  if(p.stick){const d=p.stick.D.b49;if(d&&live(p.stick.D)&&p.ld){toW(d,sp(p.stick.e,d.P,d.W,_v1),p.p);dW(d,p.ld,p.dir);p.p.addScaledVector(p.dir,p.lo.length());placeProj(p);}}
+  else if(p.wait>0)p.wait-=dt;
+  else if(p.v){const g=r36Ground(p.p.x,p.p.z);if(p.p.y>g+.01){p.v.y-=3.27*dt;p.p.addScaledVector(p.v,dt);if(p.mode==='miss')p.dir.copy(p.v).normalize();else p.dir.applyAxisAngle(XA,dt*8);placeProj(p);}}}}
+
+/* ---------- props ---------- */
+const _s1=V(),_s2=V(),_s3=V();
+function placeBody(st,rig,pr,gy,dx,dz){
+ const bd=st.b49,c=st.cur,s=rig.s,I=pr.items,L=rig.L,R=rig.Rh;
+ for(let i=1;i<21;i++){rig.P[i].x+=dx||0;rig.P[i].y+=gy||0;rig.P[i].z+=dz||0;}
+ for(let i=0;i<21;i++){bd.P[i].copy(rig.P[i]);bd.W[i].copy(rig.W[i]);}
+ const up=bd.state!=='down';
+ if(I.w){I.w.position.copy(R.off).applyQuaternion(rig.W[14]).add(rig.P[14]);
+  if(c.w==='gun'&&up)I.w.quaternion.identity();else I.w.quaternion.multiplyQuaternions(rig.W[14],R.q);
+  I.w.visible=!((c.w==='stone'||c.w==='jav')&&c.phase==='release');
+  bd.wgP.copy(I.w.position);bd.wq.copy(I.w.quaternion);}
+ if(I.sh){const sh=shieldOf(rig,rig.P,rig.W,bd.sh);
+  I.hd.position.copy(sh.g);I.hd.quaternion.multiplyQuaternions(rig.W[10],L.q);
+  _v1.crossVectors(sh.y,sh.n);I.sh.position.copy(sh.c);I.sh.quaternion.setFromRotationMatrix(_m4.makeBasis(_v1,sh.y,sh.n));
+  const off=(rig.ext+.030)*s;_v2.copy(L.A).applyQuaternion(rig.W[10]);
+  for(const [m,yy] of [[I.c1,L.s0-.008],[I.c2,L.s1+.008]]){_s1.copy(sh.g).addScaledVector(_v2,yy*s);_s2.copy(_s1).addScaledVector(sh.n,off-.012*s);X.setLine(m,_s1,_s2,s);}}
+ if(I.fly)I.fly.visible=false;
+ if(I.bow){const g=_v3.copy(L.off).applyQuaternion(rig.W[10]).add(rig.P[10]);I.bow.position.copy(g);
+  const y=_v1.copy(L.A).applyQuaternion(rig.W[10]);const n=_v2.copy(up?FWD:_s3.copy(L.F).applyQuaternion(rig.W[10]));n.addScaledVector(y,-n.dot(y)).normalize();
+  const x=V().crossVectors(y,n);I.bow.quaternion.setFromRotationMatrix(_m4.makeBasis(x,y,n));
+  _s1.copy(g).addScaledVector(y,.57*s).addScaledVector(n,-.12*s);_s2.copy(g).addScaledVector(y,-.57*s).addScaledVector(n,-.12*s);
+  I.arrow.visible=false;
+  if(c.nocked&&up){_s3.copy(rig.N).applyQuaternion(rig.W[14]).add(rig.P[14]);const shf=g.clone().addScaledVector(x,rig.shelf.x*s).addScaledVector(y,rig.shelf.y*s);
+   I.arrow.visible=true;I.arrow.position.copy(_s3);I.arrow.quaternion.setFromUnitVectors(FWD,shf.sub(_s3).normalize());}
+  else _s3.addVectors(_s1,_s2).multiplyScalar(.5);
+  X.setLine(I.s1,_s1,_s3,s);X.setLine(I.s2,_s3,_s2,s);}
+ bd.f=frame;bd.F.b49=bd;if(HB())HB().track(bd);
+ const ex=bd.ex;
+ if(ex&&!ex.done&&ex.B.x49===ex){
+  if(bd.att&&!ex.rng&&ex.t>=ex.tc&&ex.Sw&&HB()&&ex.hbGoal&&ex.mode!=='miss'&&(ex.late||0)<6&&bd.wgP.distanceTo(ex.hbGoal)>.025*s){ex.late=(ex.late||0)+1;}
+  else if(bd.att&&!ex.rng&&ex.t>=ex.tc&&ex.Sw){ex.hitW=ex.Sw.clone();ex.hit2=ex.S2;resolve(ex);}
+  else if(bd.att&&ex.rng&&!ex.fired&&ex.t>=ex.tc){fire(ex);if(I.w&&(c.w==='stone'||c.w==='jav'))I.w.visible=false;if(I.arrow)I.arrow.visible=false;}
+  else if(bd.def&&ex.proj&&ex.proj.t>=ex.proj.T){if(ex.mode!=='miss'){targetW(ex,bd,ex.proj.to);ex.proj.p.copy(ex.proj.to);placeProj(ex.proj);}ex.hitW=ex.proj.p.clone();resolve(ex);}}
+}
+
+/* ---------- facing and draw order ---------- */
+LOCO.cb49=function(r,st){const S8=r.p&&r.p.cb28;if(!S8||!managed(S8.B)||st.faceYaw==null)return false;
+ const F=S8.F,B=S8.B;if(B.pend&&!B.pend.x49)return false;
+ const dt=Math.min(st.dt||0,.1);
+ const O=B.f[0]===F?B.f[1]:B.f[0];const reach=Math.hypot(O.ent.x-r.x,O.ent.y-r.y)*3;
+ const travel=B.ph==='close'&&!F.x49&&!F.down&&st.moving&&reach>restDist(B)+.6;
+ st.cb=F.x49||F.re||F.down?3:travel?1:2;
+ if(F.down&&F.y49!=null){st.yaw=F.y49;return true;}
+ const tgt=travel&&st.stepped?st.dir:st.faceYaw;
+ let y=F.y49!=null?F.y49:st.yaw;
+ const e=wrap(tgt-y),want=cl(e*9,-5.5,5.5);
+ F.yv49=lerp(F.yv49||0,want,1-Math.exp(-dt*14));
+ let step=F.yv49*dt;if(Math.sign(step)===Math.sign(e)&&Math.abs(step)>Math.abs(e))step=e;
+ y=wrap(y+step);F.y49=y;st.yaw=y;
+ if(r.s&&!r.simple)r.s.hd=Math.atan2(Math.cos(y),Math.sin(y));
+ return true;};
+const _begin=LOCO.begin;
+LOCO.begin=function(recs,n){frame++;
+ try{const era=(typeof S!=='undefined'&&S.era)||0;
+  for(let i=0;i<n;i++){const r=recs[i],S8=r.p&&r.p.cb28;if(!S8)continue;
+   r.c49mk=!!(era>=4&&window.__mk&&__mk.ready&&__mk.cb49Pick&&__mk.cb49Pick(r,era));
+   const ex=S8.B.x49;if(ex&&ex.A===S8.F){for(let j=i+1;j<n;j++)if(recs[j].p===ex.D.ent){recs[i]=recs[j];recs[j]=r;r.c49mk=!!(era>=4&&window.__mk&&__mk.ready&&__mk.cb49Pick&&__mk.cb49Pick(r,era));recs[i].c49mk=!!(era>=4&&window.__mk&&__mk.ready&&__mk.cb49Pick&&__mk.cb49Pick(recs[i],era));break;}}}
+ }catch(e){err('order',e);}
+ return _begin.apply(this,arguments);};
+if(typeof r30People==='function'){const _rp=r30People;r30People=function(){const r=_rp.apply(this,arguments);try{if(FXG)stepFx();}catch(e){err('fx',e);}return r;};r30People._s3=_rp._s3;r30People._mk=_rp._mk;}
+G.K={toW,toL,dW,dL,shieldOf,wgeo,targetW,emit,now:()=>frame,frame:()=>FR,rig:()=>RG,
+ offHand(bd,q,off){bind(bd.rig,q);P[0].add(off);K.fk(1);offHand(1);}};
+G.idealDist=idealDist;G.restDist=restDist;
+})();
+
+/* ===================== v49b: ITEM HITBOXES & SWING-STOP COLLISION =====================
+   Every held weapon carries capsules fitted to its blade, shaft and head; every shield carries an
+   oriented disc plus a boss sphere; every fighter carries capsules on torso, head and limbs.
+   After each fighter is posed, held items are tested against those hitboxes and pushed back out
+   with two-bone arm IK and wrist deflection, so blades stop on surfaces instead of passing through. */
+(function(){
+'use strict';
+const C=window.__cb47,G=window.__cb49;
+if(typeof THREE==='undefined'||!C||!C.X||!G||!G.K)return;
+const T=THREE,K=C.K,GK=G.K;
+const H=window.__hb49={err:0,lastErr:'',off:false,stat:{frames:0,fixes:0,clash:0,demi:0,resid:0}};
+const err=(w,e)=>{H.err++;H.lastErr=w+': '+(e&&e.stack||e);if(H.err<5)console.warn('hb49 '+H.lastErr);};
+const V=(x,y,z)=>new T.Vector3(x||0,y||0,z||0),Q=()=>new T.Quaternion();
+const UP=V(0,1,0),FWD=V(0,0,1),XA=V(1,0,0);
+const cl=(x,a,b)=>x<a?a:x>b?b:x,ss=x=>{x=cl(x,0,1);return x*x*(3-2*x);};
+
+/* ---------- shapes ---------- */
+// capsule: segment a-b, half width r, half thickness rf along flat axis f
+function cap(a,b,r,rf,f){return {t:0,a,b,r,rf:rf==null?r:rf,f:f||V(0,0,1),m:V(),R:0,tol:0,g:'',side:null,deep:0};}
+function disc(c,n,rad,h){return {t:1,c,n,rad,h,m:V(),R:0,tol:0,g:'',side:null,deep:0,one:0};}
+function bound(s){if(s.t===0){s.m.addVectors(s.a,s.b).multiplyScalar(.5);s.R=s.a.distanceTo(s.b)*.5+s.r;}else{s.m.copy(s.c);s.R=Math.hypot(s.rad,s.h);}return s;}
+function sup(s,n){if(s.rf===s.r)return s.r;const e=n.dot(s.f),e2=e*e;return Math.sqrt(s.r*s.r*(1-e2)+s.rf*s.rf*e2);}
+
+const _u=V(),_v=V(),_w=V(),_c1=V(),_c2=V(),_n=V(),_t1=V(),_t2=V(),_t3=V();
+function closest(a,b,c,d,o1,o2){
+ _u.subVectors(b,a);_v.subVectors(d,c);_w.subVectors(a,c);
+ const A=_u.dot(_u),B=_u.dot(_v),Cc=_v.dot(_v),D=_u.dot(_w),E=_v.dot(_w);let s=0,t=0;
+ if(A<1e-12&&Cc<1e-12){}
+ else if(A<1e-12)t=cl(E/Cc,0,1);
+ else if(Cc<1e-12)s=cl(-D/A,0,1);
+ else{const den=A*Cc-B*B;s=den>1e-10*A*Cc?cl((B*E-Cc*D)/den,0,1):0;t=(B*s+E)/Cc;
+  if(t<0){t=0;s=cl(-D/A,0,1);}else if(t>1){t=1;s=cl((B-D)/A,0,1);}}
+ o1.copy(a).addScaledVector(_u,s);o2.copy(c).addScaledVector(_v,t);return o1.distanceTo(o2);}
+
+/* Contact of mover M against obstacle O. Fills out {d,n,p}; n points the way M must move. Returns depth (may be <0 within margin). */
+const _hit={d:0,n:V(),p:V()};
+function capCap(M,O,o){
+ let d=closest(M.a,M.b,O.a,O.b,_c1,_c2);
+ const n=o.n.subVectors(_c1,_c2);
+ if(d>1e-7)n.multiplyScalar(1/d);else{n.crossVectors(_t1.subVectors(M.b,M.a),_t2.subVectors(O.b,O.a));if(n.lengthSq()<1e-12)n.set(0,0,-1);n.normalize();if(O.side&&n.dot(O.side)<0)n.negate();}
+ let sd=d;
+ if(O.side&&n.dot(O.side)<-.1){ // crossed through since last frame: go back the way it came
+  _t1.subVectors(_c1,_c2);const h=_t1.dot(O.side),lat=_t1.addScaledVector(O.side,-h).length(),R=sup(M,O.side)+sup(O,O.side);
+  if(lat<R&&-h<R*1.5+O.deep){n.copy(O.side);o.p.copy(_c1);return o.d=Math.sqrt(R*R-lat*lat)-h;}
+  if(lat<R&&O.deep>0){n.copy(O.side);o.p.copy(_c1);return o.d=Math.sqrt(R*R-lat*lat)-h;}}
+ o.p.copy(_c1);
+ return o.d=sup(M,n)+sup(O,n)-sd;}
+/* range of the segment lying over the disc */
+function overDisc(M,O,grow,res){
+ const n=O.n;_t1.subVectors(M.a,O.c);_t2.subVectors(M.b,M.a);
+ const h0=_t1.dot(n),dh=_t2.dot(n);
+ const px=_t1.x-n.x*h0,py=_t1.y-n.y*h0,pz=_t1.z-n.z*h0,qx=_t2.x-n.x*dh,qy=_t2.y-n.y*dh,qz=_t2.z-n.z*dh;
+ const R=O.rad+grow,A=qx*qx+qy*qy+qz*qz,B=px*qx+py*qy+pz*qz,Cc=px*px+py*py+pz*pz-R*R;
+ let t0=0,t1=1;
+ if(A<1e-14){if(Cc>0)return false;}
+ else{const D=B*B-A*Cc;if(D<0)return false;const q=Math.sqrt(D);t0=Math.max(0,(-B-q)/A);t1=Math.min(1,(-B+q)/A);if(t0>t1)return false;}
+ res.h0=h0+dh*t0;res.h1=h0+dh*t1;res.t0=t0;res.t1=t1;return true;}
+const _od={h0:0,h1:0,t0:0,t1:0};
+function capDisc(M,O,o,sg){ // sg>0: push M out the +n side; returns signed overlap
+ const s=sup(M,O.n);
+ if(!overDisc(M,O,s*.6,_od))return o.d=-1e9;
+ const a=_od.h0*sg,b=_od.h1*sg,lo=Math.min(a,b),hi=Math.max(a,b);
+ if(hi<-(O.h+s+O.deep))return o.d=-1e9;
+ o.n.copy(O.n).multiplyScalar(sg);
+ o.p.lerpVectors(M.a,M.b,a<b?_od.t0:_od.t1);
+ return o.d=O.h+s-lo;}
+const RIM=[];for(let i=0;i<16;i++){const a=i/16*Math.PI*2;RIM.push([Math.cos(a),Math.sin(a)]);}
+function discPts(D,out){_t1.set(0,1,0);if(Math.abs(D.n.y)>.9)_t1.set(1,0,0);const x=_t2.crossVectors(_t1,D.n).normalize(),y=_t3.crossVectors(D.n,x);
+ let k=0;for(const [c,s] of RIM)for(const f of [1,.55])out[k++].copy(D.c).addScaledVector(x,c*D.rad*f).addScaledVector(y,s*D.rad*f);out[k].copy(D.c);return out;}
+const _pa=Array.from({length:33},()=>V()),_pb=Array.from({length:33},()=>V());
+/* disc vs disc along a fixed separation axis (points toward the mover) */
+function discDisc(M,O,o){
+ const ax=o.n.copy(O.side||O.n);
+ discPts(M,_pa);discPts(O,_pb);
+ let best=-1e9;
+ // how far M must travel along ax for each of its points to clear O's front
+ const dn=ax.dot(O.n);
+ if(Math.abs(dn)>.25){const sg=dn>0?1:-1,k=1/Math.abs(dn);
+  for(const p of _pa){_t1.subVectors(p,O.c);const h=_t1.dot(O.n);_t1.addScaledVector(O.n,-h);if(_t1.lengthSq()>O.rad*O.rad)continue;
+   const d=(O.h+M.h-h*sg)*k;if(d>best){best=d;o.p.copy(p);}}}
+ const dm=ax.dot(M.n);
+ if(Math.abs(dm)>.25){const sg=dm>0?-1:1,k=1/Math.abs(dm);
+  for(const p of _pb){_t1.subVectors(p,M.c);const h=_t1.dot(M.n);_t1.addScaledVector(M.n,-h);if(_t1.lengthSq()>M.rad*M.rad)continue;
+   const d=(O.h+M.h-h*sg)*k;if(d>best){best=d;o.p.copy(p);}}}
+ return o.d=best;}
+const _tmpc=cap(V(),V(),0);
+function collide(M,O,o,margin){
+ const rr=M.R+O.R+(margin||0)+(O.deep||0);
+ if(M.m.distanceToSquared(O.m)>rr*rr)return o.d=-1e9;
+ if(M.t===0&&O.t===0)capCap(M,O,o);
+ else if(M.t===0){let sg=O.one;
+  if(!sg){if(O.side)sg=O.side.dot(O.n)>=0?1:-1;else sg=_t3.addVectors(M.a,M.b).multiplyScalar(.5).sub(O.c).dot(O.n)>=0?1:-1;}
+  capDisc(M,O,o,sg);}
+ else if(O.t===0){ // moving disc against fixed capsule
+  let sg=M.one;if(!sg){if(O.side)sg=O.side.dot(M.n)<=0?1:-1;else sg=_t3.addVectors(O.a,O.b).multiplyScalar(.5).sub(M.c).dot(M.n)>=0?1:-1;}
+  const dp=M.deep;M.deep=O.deep;capDisc(O,M,o,sg);M.deep=dp;o.n.negate();}
+ else discDisc(M,O,o);
+ if(o.d>-1e8)o.d-=O.tol;
+ return o.d;}
+H.geo={cap,disc,bound,collide,closest,sup};
+
+/* ---------- weapon hitboxes (weapon metres) ---------- */
+const WDEF={};
+function wdef(w,h){
+ const gy=+Math.max(.065,h.y1+.008).toFixed(3),py=+Math.min(-.065,h.y0-.008).toFixed(3),r=+Math.max(.014,h.r).toFixed(3),key=w+gy+py+r;
+ if(WDEF[key])return WDEF[key];
+ const L=[];const c=(x0,y0,z0,x1,y1,z1,R,rf)=>L.push({a:V(x0,y0,z0),b:V(x1,y1,z1),r:R,rf:rf==null?R:rf});
+ const blade=(y,len,wd)=>{const hw=wd*.5*.7071*1.5,ht=wd*.5*.7071*.32;
+  c(0,y+hw*.5,0,0,y+len*.45,0,hw*.95,ht*1.25);c(0,y+len*.45,0,0,y+len*.86,0,hw*.85,ht*1.15);c(0,y+len*.86,0,0,y+len-.008,0,.008,.006);};
+ switch(w){
+  case 'sword':c(0,py-.02,0,0,gy,0,r);c(-.07,gy+.011,0,.07,gy+.011,0,.014);blade(gy+.022,.73,.05);break;
+  case 'knife':c(0,py-.02,0,0,gy,0,r);c(-.035,gy+.011,0,.035,gy+.011,0,.012);blade(gy+.022,.2,.04);break;
+  case 'axe':c(0,-.11,0,0,.61,0,r);c(.0,.54,0,.06,.54,0,.05,.022);c(.12,.47,0,.12,.61,0,.04,.013);break;
+  case 'club':c(0,-.09,0,0,gy,0,r);c(0,gy,0,0,.32,0,.026);c(0,.32,0,0,.55,0,.042);break;
+  case 'mace':c(0,-.09,0,0,.5,0,r);c(0,.54,0,0,.5401,0,.062);break;
+  case 'spear':c(0,-.735,0,0,1.2,0,r);blade(1.19,.22,.05);break;
+  case 'jav':c(0,-.785,0,0,1.0,0,r);blade(.99,.22,.05);break;
+  case 'sling':c(0,py,0,0,.5,0,.01);c(0,.51,0,0,.5101,0,.03);break;
+  case 'stone':c(0,py+.02,0,0,gy+.05,0,.03);break;
+  case 'gun':{const g2=Math.max(.06,h.y1+.005);c(0,-.07,0,0,g2,0,r);c(0,g2+.035,-.15,0,g2+.045,.81,0.028);break;}
+  case 'bow':c(0,-.23,-.006,0,.23,-.006,.014);c(0,.23,-.008,0,.4,-.048,.012);c(0,.4,-.048,0,.57,-.12,.011);c(0,-.23,-.008,0,-.4,-.048,.012);c(0,-.4,-.048,0,-.57,-.12,.011);break;
+  default:c(0,-.05,0,0,.5,0,.02);}
+ return WDEF[key]=L;}
+H.wdef=wdef;
+function mkSet(def){return def.map(d=>cap(V(),V(),d.r,d.rf));}
+function placeSet(def,set,p,q,s){for(let i=0;i<def.length;i++){const d=def[i],o=set[i];o.a.copy(d.a).multiplyScalar(s).applyQuaternion(q).add(p);o.b.copy(d.b).multiplyScalar(s).applyQuaternion(q).add(p);o.r=d.r*s;o.rf=d.rf*s;o.f.set(0,0,1).applyQuaternion(q);bound(o);}return set;}
+function mkShield(){return [disc(V(),V(0,0,1),.26,.014),cap(V(),V(),.06)];}
+function placeShield(set,c,n,s){const D=set[0],B=set[1];D.c.copy(c);D.n.copy(n);D.rad=.264*s;D.h=.014*s;bound(D);
+ B.a.copy(c).addScaledVector(n,.014*s);B.b.copy(c).addScaledVector(n,.0141*s);B.r=B.rf=.062*s;bound(B);return set;}
+
+/* ---------- body hitboxes fitted to each rig ---------- */
+function pct(a,f){if(!a.length)return 0;a.sort((x,y)=>x-y);return a[cl(Math.round(f*(a.length-1)),0,a.length-1)];}
+function bodyDef(rig){
+ if(rig.hb)return rig.hb;
+ const s=rig.s,sf=rig.surf,L=[];
+ const pts=b=>sf[b].fake?[]:sf[b].map(e=>(e.b===b?e.o:e.o1));
+ const add=(g,b,a,bb,r,b2)=>L.push({g,b,b2:b2==null?b:b2,a,c:bb,r});
+ // torso: one horizontal capsule per spine segment
+ const torso=(b,y0,y1,fbW,fbD)=>{const P=pts(b).filter(p=>Math.abs(p.x)<.2*s&&p.z>-.17*s&&p.z<.19*s);
+  let hw=fbW*s,z0=-fbD*s,z1=fbD*s;
+  if(P.length>=8){hw=cl(pct(P.map(p=>Math.abs(p.x)),.95),fbW*.95*s,.18*s);z0=cl(pct(P.map(p=>p.z),.08),-.16*s,-.05*s);z1=cl(pct(P.map(p=>p.z),.92),.07*s,.17*s);}
+  const r=(z1-z0)*.5*.95,cz=(z0+z1)/2,x=Math.max(.03*s,hw-r*.85),y=(y0+y1)/2*s;
+  add('torso',b,V(-x,y,cz),V(x,y,cz),r);};
+ const seg=b=>(rig.R[b+1].y-rig.R[b].y)/s;
+ torso(1,-.06,seg(1),.15,.11);torso(2,0,seg(2),.14,.11);torso(3,0,seg(3),.15,.115);torso(4,-.04,seg(4)*.7,.15,.11);
+ // vertical core bridging the segments
+ for(let i=0;i<3;i++){const A_=L[i],B_=L[i+1];add('torso',A_.b,V(0,A_.a.y,A_.a.z),V(0,B_.a.y,B_.a.z),Math.min(A_.r,B_.r),B_.b);}
+ {const P=pts(6);let c=V(0,.1*s,.01*s),r=.1*s;
+  if(P.length>=8){const z0=pct(P.map(p=>p.z),.1),z1=pct(P.map(p=>p.z),.92),x=pct(P.map(p=>Math.abs(p.x)),.9);
+   r=cl(Math.min(x,(z1-z0)/2)*.92,.08*s,.115*s);c.set(0,.09*s,cl((z0+z1)/2,-.03*s,.04*s));}
+  add('head',6,V(0,c.y-.03*s,c.z),V(0,c.y+.03*s,c.z),r);
+  add('head',5,V(0,0,0),V(0,.06*s,0),.05*s);}
+ const limbC=(g,b,lo,hi,fb)=>{const ax=V().subVectors(rig.R[b+1],rig.R[b]),len=ax.length();ax.normalize();
+  const P=pts(b);let r=fb*s,off=V();
+  if(P.length>=8){const rad=P.map(p=>{const t=p.dot(ax);return _t1.copy(p).addScaledVector(ax,-t).length();});r=cl(pct(rad,.7)*.9,lo*s,hi*s);}
+  add(g,b,V(),V(),r,b+1);};
+ limbC('arm',8,.04,.065,.05);limbC('arm',12,.04,.065,.05);
+ limbC('fore',9,.035,.055,.042);limbC('fore',13,.035,.055,.042);
+ limbC('leg',15,.06,.095,.08);limbC('leg',18,.06,.095,.08);
+ limbC('leg',16,.045,.07,.055);limbC('leg',19,.045,.07,.055);
+ return rig.hb=L;}
+H.bodyDef=bodyDef;
+function mkBody(def){return def.map(d=>{const c=cap(V(),V(),d.r);c.g=d.g;c.bone=d.b;return c;});}
+function placeBody(def,set,P,W){for(let i=0;i<def.length;i++){const d=def[i],o=set[i];o.a.copy(d.a).applyQuaternion(W[d.b]).add(P[d.b]);o.b.copy(d.c).applyQuaternion(W[d.b2]).add(P[d.b2]);bound(o);}return set;}
+
+/* ---------- per fighter ---------- */
+const _sh={g:V(),n:V(),y:V(),c:V()};
+const _q=Q(),_q2=Q(),_m4=new T.Matrix4();
+function item(u,kind){return {u,kind,p:V(),q:Q(),set:null,def:null,off:V(),rot:Q(),mem:{},prev:V(),hasPrev:false,cool:0,kick:V(),kickT:9,touch:false};}
+function state(bd){
+ let S=bd.hb;if(S&&S.rig===bd.rig)return S;
+ const def=bodyDef(bd.rig);
+ return bd.hb={rig:bd.rig,def,body:mkBody(def),R:item(12,'w'),L:item(8,'sh'),key:'',obs:[],pool:[],f:-9};}
+function equipState(bd,S){
+ const I=bd.I,key=bd.w+(I.sh?'s':'')+(I.bow?'b':'');if(S.key===key)return;S.key=key;
+ S.R.on=!!I.w;S.L.on=!!(I.sh||I.bow);
+ if(S.R.on){S.R.def=wdef(bd.w,bd.rig.Rh);S.R.set=mkSet(S.R.def);S.R.kind='w';}
+ if(I.sh){S.L.kind='sh';S.L.set=mkShield();}else if(I.bow){S.L.kind='bow';S.L.def=wdef('bow',bd.rig.L);S.L.set=mkSet(S.L.def);}
+ for(const it of [S.R,S.L]){it.off.set(0,0,0);it.rot.identity();it.mem={};it.hasPrev=false;it.kickT=9;}}
+function refresh(bd,it,P,W){const rig=bd.rig,s=rig.s;
+ if(it.kind==='sh'){GK.shieldOf(rig,P,W,_sh);it.p.copy(_sh.c);it.n=(it.n||V()).copy(_sh.n);placeShield(it.set,it.p,it.n,s);}
+ else if(it.kind==='bow'){const L=rig.L;it.p.copy(L.off).applyQuaternion(W[10]).add(P[10]);
+  const y=_t1.copy(L.A).applyQuaternion(W[10]);const n=_t2.copy(bd.state!=='down'?FWD:_t3.copy(L.F).applyQuaternion(W[10]));n.addScaledVector(y,-n.dot(y)).normalize();
+  _t3.crossVectors(y,n);it.q.setFromRotationMatrix(_m4.makeBasis(_t3,y,n));placeSet(it.def,it.set,it.p,it.q,s);}
+ else{const R=rig.Rh;it.p.copy(R.off).applyQuaternion(W[14]).add(P[14]);it.q.multiplyQuaternions(W[14],R.q);if(bd.w==='gun'&&bd.state!=='down')it.q.identity();placeSet(it.def,it.set,it.p,it.q,s);}}
+
+/* copy a shape from another fighter's space into mine */
+let poolN=0;const POOL=[];
+function grab(t){let o=POOL[poolN];if(!o||o.t!==t){o=POOL[poolN]=t?disc(V(),V(),0,0):cap(V(),V(),0);}poolN++;o.tol=0;o.side=null;o.deep=0;o.one=0;o.g='';o.bone=0;o.soft=0;o.virt=0;return o;}
+const _x=V();
+function conv(src,from,to,g){const o=grab(src.t),k=(from.sx+from.sy)/(to.sx+to.sy);o.g=g;o.bone=src.bone||0;
+ if(src.t===0){GK.toL(to,GK.toW(from,src.a,_x),o.a);GK.toL(to,GK.toW(from,src.b,_x),o.b);GK.dL(to,GK.dW(from,src.f,_x),o.f);o.r=src.r*k;o.rf=src.rf*k;}
+ else{GK.toL(to,GK.toW(from,src.c,_x),o.c);GK.dL(to,GK.dW(from,src.n,_x),o.n);o.rad=src.rad*k;o.h=src.h*k;}
+ return bound(o);}
+function own(src,g){const o=grab(src.t);o.g=g;o.bone=src.bone||0;
+ if(src.t===0){o.a.copy(src.a);o.b.copy(src.b);o.f.copy(src.f);o.r=src.r;o.rf=src.rf;}else{o.c.copy(src.c);o.n.copy(src.n);o.rad=src.rad;o.h=src.h;}
+ return bound(o);}
+
+const isStrike=ex=>ex&&!ex.rng&&ex.m&&/over|cut|thrust|butt/.test(ex.m.k);
+const isCut=k=>k==='over'||k==='cut'||k==='lowcut';
+
+/* ---------- contact choreography ---------- */
+// frame in which solve() is working
+function frameOf(){return GK.frame();}
+function defShieldN(ex,o){const d=ex.D.b49,fr=frameOf();if(ex.done&&ex.hbN)return GK.dL(fr,ex.hbN,o);
+ if(fr.ideal||!d){const n=V(0,ex.m.k==='over'?.35:0,1).normalize();return GK.dL(fr,GK.dW(d,n,_x),o);}
+ return GK.dL(fr,GK.dW(d,d.sh.n,_x),o);}
+function defBladeA(ex,o){const d=ex.D.b49,fr=frameOf();if(ex.done&&ex.hbA)return GK.dL(fr,ex.hbA,o);
+ let a;if(fr.ideal)a=d.w==='spear'?V(.8,.6,.05).normalize():(ex.m.k==='over'?V(1,.25,.1):V(.35,1,.12)).normalize();else a=V(0,1,0).applyQuaternion(d.wq);
+ return GK.dL(fr,GK.dW(d,a,_x),o);}
+/* tilt A so that its component into the surface (along -N) is at most lim */
+function flatten(A,N,lim,fallback){const into=-A.dot(N);if(into<=lim)return A;
+ const t=A.clone().addScaledVector(N,into);if(t.lengthSq()<.02)t.copy(fallback).addScaledVector(N,-fallback.dot(N));
+ t.normalize().multiplyScalar(Math.sqrt(1-lim*lim));return A.copy(t).addScaledVector(N,-lim).normalize();}
+H.aim=function(ex,k,S,dir,to,A,F,g,c){
+ if(H.off||!frameOf()||!ex.D.b49)return;
+ const cut=isCut(k);
+ if(ex.w==='spear'&&k==='thrust'){A.x+=.16;A.normalize();}
+ if(ex.w==='spear'&&k==='butt'){A.x+=.3;A.normalize();}
+ if(ex.mode==='shield'){const N=defShieldN(ex,V());
+  if(cut){flatten(A,N,ex.w==='axe'||ex.w==='mace'?.6:k==='over'?.65:.5,k==='over'?V(.15,1,0):V(1,.25,0));
+   // edge leads into the shield
+   F.copy(N).negate().addScaledVector(dir,.6);
+   c.x=g.cx;c.y=g.cy;
+   // keep the tip leading slightly so the outer blade is what meets the shield
+   const into=-A.dot(N);if(into<.25){A.addScaledVector(N,into-.25).normalize();}}
+  return;}
+ if(ex.mode==='blade'){const B=defBladeA(ex,V());
+  const N=V().crossVectors(A,B);
+  if(cut){const back=V(0,0,-1);flatten(A,back,.5,k==='over'?V(.3,1,0):V(1,.2,0));
+   // keep a clear crossing angle
+   if(k==='over'){A.copy(to).addScaledVector(UP,.55).normalize();flatten(A,back,.6,V(.2,1,0));}
+   const d=A.dot(B);if(Math.abs(d)>.6){A.addScaledVector(B,-d*.7).normalize();}}
+  return;}
+ if((ex.mode==='body'||ex.mode==='guard')&&cut){
+  const N=dir.clone().negate();
+  if(ex.w==='sword'||ex.w==='knife'||ex.w==='spear'){flatten(A,N,k==='over'?.6:.6,k==='over'?V(.2,-.3,1):V(1,.1,0));}
+  else flatten(A,N,.95,V(1,0,0));
+ }};
+/* shift the solved pose so the hitboxes just touch */
+let _sd=null,_ss=null,_sk='';
+function seatSet(w,h){const def=wdef(w,h);if(_sd!==def){_sd=def;_ss=mkSet(def);}return def;}
+const STRIKE={sword:.3,knife:.15,axe:.5,club:.4,mace:.5,spear:1.25};
+H.seat=function(ex,k,cfg,S,dir){
+ if(H.off||!frameOf()||!ex.D.b49)return;
+ const fr=frameOf(),rig=GK.rig(),s=rig.s,d=ex.D.b49,def=seatSet(ex.w,rig.Rh);
+ const mv=V();
+ if(ex.mode==='shield'){
+  const N=defShieldN(ex,V());
+  const D=disc(S.clone().addScaledVector(N,-.012*s),N,.264*s,.014*s);D.one=1;D.deep=1*s;bound(D);
+  const B=cap(D.c.clone().addScaledVector(N,.014*s),D.c.clone().addScaledVector(N,.0141*s),.062*s);bound(B);
+  if(!fr.ideal&&!ex.done){GK.toL(fr,GK.toW(d,d.sh.c,_x),D.c);bound(D);B.a.copy(D.c).addScaledVector(N,.014*s);B.b.copy(D.c).addScaledVector(N,.0141*s);bound(B);ex.hbC=D.c.clone();}
+  else if(ex.done&&ex.hbC){D.c.copy(ex.hbC);bound(D);B.a.copy(D.c).addScaledVector(N,.014*s);B.b.copy(D.c).addScaledVector(N,.0141*s);bound(B);}
+  // advance or retreat along the normal until first touch
+  let need=-1e9;placeSet(def,_ss,cfg.wp,cfg.wq,s);
+  const R0=D.rad;D.rad=.24*s;
+  for(const M of _ss){const sp_=sup(M,N);if(overDisc(M,D,0,_od))need=Math.max(need,D.h+sp_-Math.min(_od.h0,_od.h1));
+   // boss: distance along N
+   closest(M.a,M.b,B.a,B.b,_c1,_c2);const rel=_t3.subVectors(_c1,B.a),h=rel.dot(N),lat=rel.addScaledVector(N,-h).length(),R=B.r+sup(M,N);
+   if(lat<R)need=Math.max(need,Math.sqrt(R*R-lat*lat)-h);}
+  D.rad=R0;
+  if(!fr.ideal){if(ex.done&&ex.hbNeed!=null)need=ex.hbNeed;else if(!ex.done)ex.hbNeed=need;}
+  if(need>-1e8){mv.copy(N).multiplyScalar(need-.002*s);
+   // the rim must not be what holds the blade off the face
+   placeSet(def,_ss,cfg.wp.clone().add(mv),cfg.wq,s);let rim=0;for(const M of _ss){const sp_=sup(M,N);if(overDisc(M,D,sp_*.6,_od))rim=Math.max(rim,D.h+sp_-Math.min(_od.h0,_od.h1));}
+   ex.hbRim=rim/s;}
+  if(!fr.ideal&&!ex.done)ex.hbN=GK.dW(fr,N,ex.hbN||V());
+ } else if(ex.mode==='blade'){
+  const B=defBladeA(ex,V()),A=V(0,1,0).applyQuaternion(cfg.wq);
+  const N=V().crossVectors(A,B);if(N.lengthSq()<.04)N.set(0,0,-1);N.normalize();
+  if(N.z*.6+N.x*.3-N.y*.2>0)N.negate();
+  if(ex.hbN&&!fr.ideal){const pn=GK.dL(fr,ex.hbN,V());if(ex.done||((k==='thrust'||k==='butt')&&ex.t>ex.tc-ex.ts))N.copy(pn);else if(N.dot(pn)<0)N.negate();}
+  const g=d.wg||{px:.015,py:.4};
+  let OS=ex.hbOS;
+  if(!OS||!ex.done||fr.ideal){
+   const dd=wdef(d.w,d.rig.Rh),kk=fr.ideal?1:(d.sx+d.sy)/(fr.sx+fr.sy);OS=mkSet(dd);
+   if(fr.ideal){const qq=Q().setFromUnitVectors(UP,B);placeSet(dd,OS,S.clone().addScaledVector(B,-g.py*s),qq,s);}
+   else{const qq=Q().setFromAxisAngle(UP,d.yaw-fr.yaw).multiply(d.wq);placeSet(dd,OS,GK.toL(fr,GK.toW(d,d.wgP,V()),V()),qq,d.rig.s*kk);if(!ex.done)ex.hbOS=OS;}}
+  const needFor=(p,n,only)=>{placeSet(def,_ss,p,cfg.wq,s);let need=-1e9;
+   for(const O of OS)for(let j=0;j<_ss.length;j++){const M=_ss[j];if(only&&def[j].b.y<STRIKE[ex.w])continue;
+    closest(M.a,M.b,O.a,O.b,_c1,_c2);const rel=_t3.subVectors(_c1,_c2),h=rel.dot(n),lat=rel.addScaledVector(n,-h).length(),R=sup(O,n)+sup(M,n);
+    if(lat<R)need=Math.max(need,Math.sqrt(R*R-lat*lat)-h);}
+   return need;};
+  if(k==='thrust'||k==='butt'){ // blades cross side by side, touching on the striking end
+   const sg=k==='butt'?-1:1,base=cfg.wp.clone();
+   let pick=!fr.ideal&&ex.hbPick&&(ex.done||ex.t>ex.tc-ex.ts)?ex.hbPick:null;
+   if(!pick){let bs=1e9;const N0=N.clone();
+    for(const side of [1,-1])for(const e of [0,.08,.14,.2]){const n=N0.clone().multiplyScalar(side),p=base.clone().addScaledVector(A,sg*e*s);
+     const all=needFor(p,n,false);if(all<-1e8)continue;const st=k==='butt'?all:needFor(p,n,true);
+     const sc=(all-Math.max(st,all-.2*s))/s*10+(e===0?.15:0)+(side<0?.05:0)+(ex.hbPick&&ex.hbPick.side===side&&ex.hbPick.e===e?-.1:0);
+     if(sc<bs){bs=sc;pick={side,e};}}
+    pick=pick||{side:1,e:0};if(!fr.ideal)ex.hbPick=pick;}
+   if(!(ex.hbN&&!fr.ideal&&(ex.done||ex.t>ex.tc-ex.ts)))N.multiplyScalar(pick.side);
+   mv.addScaledVector(A,sg*pick.e*s);}
+  cfg.wp.add(mv);
+  let need=needFor(cfg.wp,N,false);
+  if(!fr.ideal){if(ex.done&&ex.hbNeed!=null)need=ex.hbNeed;else if(!ex.done)ex.hbNeed=need;}
+  if(need>-1e8){need=Math.max(need,-.06*s)-.002*s;const m2=N.clone().multiplyScalar(need);cfg.wp.add(m2);mv.add(m2);}
+  cfg.p.add(mv);
+  if(!fr.ideal&&!ex.done){ex.hbN=GK.dW(fr,N,ex.hbN||V());ex.hbA=GK.dW(fr,B,ex.hbA||V());}
+  return;
+ }
+ cfg.wp.add(mv);cfg.p.add(mv);
+ if(ex.mode==='body'&&!fr.ideal&&isCut(k)&&d.hb&&(ex.w==='sword'||ex.w==='knife'||ex.w==='spear')){
+  // pivot the blade about the contact point until the rest of it clears the torso and head
+  let OS=ex.hbB;
+  if(!OS||!ex.done){OS=[];for(const c of d.hb.body)if(c.g==='torso'||c.g==='head'){const o=cap(GK.toL(fr,GK.toW(d,c.a,V()),V()),GK.toL(fr,GK.toW(d,c.b,V()),V()),c.r*(d.sx+d.sy)/(fr.sx+fr.sy));OS.push(bound(o));}ex.hbB=OS;}
+  const depth=()=>{placeSet(def,_ss,cfg.wp,cfg.wq,s);let m=0;for(const O of OS)for(const M of _ss)m=Math.max(m,collide(M,O,_hit,0));return m;};
+  const cpw=cfg.cp.clone().applyQuaternion(cfg.wq),piv=cfg.wp.clone().add(cpw);
+  const A=V(0,1,0).applyQuaternion(cfg.wq),ax=V().crossVectors(A,dir.clone().negate());
+  let ang=ex.done&&ex.hbPiv!=null?ex.hbPiv:0;
+  const q0=cfg.wq.clone(),rq=Q();
+  const set=a=>{rq.setFromAxisAngle(ax,a);cfg.wq.copy(q0).premultiply(rq);cfg.wp.copy(cfg.cp).applyQuaternion(cfg.wq);cfg.wp.subVectors(piv,cfg.wp);};
+  if(ax.lengthSq()>1e-4){ax.normalize();
+   if(!ex.done){let best=depth(),ba=0;for(let a=.1;a<=.71&&best>.012*s;a+=.1){set(a);const dd=depth();if(dd<best-.002*s){best=dd;ba=a;}}
+    ang=ex.hbPiv==null?ba:ex.hbPiv+(ba-ex.hbPiv)*.5;ex.hbPiv=ang;}
+   set(ang);cfg.q.copy(cfg.wq).multiply(rig.Rh.qi);cfg.p.copy(rig.Rh.off).applyQuaternion(cfg.q);cfg.p.subVectors(cfg.wp,cfg.p);}
+ }
+ if(ex.mode==='body'||ex.mode==='guard'){ // remember the corridor this strike will occupy
+  const g=GK.wgeo(ex.w,rig.Rh),far=k==='butt'?-.75:g.tip,near=k==='butt'?0:.05;
+  const cr=ex.corr||(ex.corr={a:V(),b:V(),d:V()});
+  GK.toW(fr,V(0,near*s,0).applyQuaternion(cfg.wq).add(cfg.wp),cr.a);GK.toW(fr,V(0,far*s,0).applyQuaternion(cfg.wq).add(cfg.wp),cr.b);GK.dW(fr,dir,cr.d);}
+};
+
+/* ---------- solver ---------- */
+const _best={d:0,n:V(),p:V(),o:null};
+function deepest(set,obs,margin){_best.d=-1e9;_best.o=null;
+ for(let i=0;i<obs.length;i++){const O=obs[i],sf=O.soft||0;
+  for(let j=0;j<set.length;j++){const d=collide(set[j],O,_hit,margin+sf)+sf;if(d>_best.d){_best.d=d;_best.n.copy(_hit.n);_best.p.copy(_hit.p);_best.o=O;}}}
+ return _best;}
+const _wr=V(),_hq=Q(),_pole=V(),_sv=[Q(),Q(),Q()];
+function moveHand(rig,it,delta,rot){ // translate the wrist and optionally rotate the hand about the grip
+ const P=rig.P,W=rig.W,u=it.u,h=u===8?rig.L:rig.Rh;
+ _hq.copy(W[u+2]);_wr.copy(P[u+2]).add(delta);
+ if(rot){const g=_t1.copy(h.off).applyQuaternion(_hq).add(_wr).clone();_hq.premultiply(rot);_wr.copy(h.off).applyQuaternion(_hq);_wr.subVectors(g,_wr);}
+ _pole.subVectors(P[u+1],P[u]);
+ const L=rig.R[u].distanceTo(rig.R[u+1])+rig.R[u+1].distanceTo(rig.R[u+2]);
+ // keep the elbow from locking or folding flat
+ _t2.subVectors(_wr,P[u]);const l=_t2.length();if(l<L*.3)_wr.copy(P[u]).addScaledVector(_t2.normalize(),L*.3);
+ K.ik(u,_wr,_pole);K.setW(u+2,_hq);}
+const _dl=V(),_ax=V(),_rq=Q();
+function total(set,obs){let t=0;for(let i=0;i<obs.length;i++){let m=0;for(let j=0;j<set.length;j++){const d=collide(set[j],obs[i],_hit,obs[i].soft||0)+(obs[i].soft||0);if(d>m)m=d;}t+=m;}return t;}
+/* push one item clear of obs. */
+function clear(bd,it,obs,eps){
+ const rig=bd.rig,s=rig.s,P=rig.P,u=it.u;
+ const L=rig.R[u].distanceTo(rig.R[u+1])+rig.R[u+1].distanceTo(rig.R[u+2]);
+ const canRot=it.kind==='w'&&bd.w!=='gun';
+ let prev=1e9,stall=0;
+ for(let i=0;i<10;i++){
+  const b=deepest(it.set,obs,0);if(!b.o||b.d<=eps)return true;
+  const n=b.n.clone(),d=Math.min(b.d+eps*.5,.15*s),p=b.p.clone();
+  if(b.d>prev*.9)stall++;prev=b.d;
+  const lever=canRot?p.distanceTo(it.p):0;
+  const reach=_t1.copy(P[u+2]).addScaledVector(n,d).distanceTo(P[u]);
+  let share=0;
+  if(lever>.2*s){if(reach>L*.96||stall>0)share=.85;else if(b.d>.1*s)share=.5;}
+  _ax.crossVectors(_t2.subVectors(p,it.p),n);
+  if(share>0&&_ax.lengthSq()>1e-10){_rq.setFromAxisAngle(_ax.normalize(),Math.min(.3,d*share/lever));moveHand(rig,it,_dl.copy(n).multiplyScalar(d*(1-share)),_rq);}
+  else moveHand(rig,it,_dl.copy(n).multiplyScalar(d));
+  refresh(bd,it,P,rig.W);
+  if(stall>3)break;}
+ const b=deepest(it.set,obs,0);return !b.o||b.d<=eps*4;}
+/* fallback: search a fan of wrist deflections for a clear pose */
+const FAN=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]].map(a=>V(...a));
+function escape(bd,it,obs,eps){
+ if(it.kind!=='w'||bd.w==='gun')return;
+ const rig=bd.rig,s=rig.s;let best=total(it.set,obs),bq=null;
+ const q0=it.q.clone(),p0=it.p.clone();
+ for(const ang of [.3,.6,.9,1.2]){for(const ax of FAN){_rq.setFromAxisAngle(ax,ang);_q2.copy(q0).premultiply(_rq);placeSet(it.def,it.set,p0,_q2,s);
+   const t=total(it.set,obs);if(t<best-1e-5){best=t;bq=_rq.clone();if(t<=eps)break;}}
+  if(best<=eps)break;}
+ if(bq)moveHand(rig,it,_dl.set(0,0,0),bq);
+ refresh(bd,it,rig.P,rig.W);if(bq)clear(bd,it,obs,eps);}
+
+function memSide(bd,it,key){const m=it.mem[key];return m?GK.dL(bd,m,V()):null;}
+function remember(bd,it,key,obs){let bd_=-1e9,n=null;
+ for(const O of obs){if(O.g!==key)continue;for(const M of it.set){const d=collide(M,O,_hit,.3*bd.rig.s);if(d>bd_){bd_=d;n=(n||V()).copy(_hit.n);}}}
+ if(n&&bd_>-.06*bd.rig.s)it.mem[key]=GK.dW(bd,n,it.mem[key]||V());else delete it.mem[key];}
+
+function clashFx(bd,it,O,p,n){
+ if(it.cool>0)return;it.cool=.6;H.stat.clash++;
+ const w=GK.toW(bd,p,V());
+ const metal=/sword|axe|knife|mace|spear/.test(bd.w)||it.kind==='sh';
+ if(metal&&(O.g==='ow'||O.g==='os')){GK.emit(w,'#ffd36a',7,1.8,.011,.25,6);}else if(O.g==='ow'||O.g==='os')GK.emit(w,'#a07a50',5,1.2,.012,.3,6);
+ it.kick.copy(n);it.kickT=0;}
+
+const ESC_L=V(1,-.3,-.5).normalize(),ESC_R=V(-1,-.2,-.5).normalize();
+function softPass(bd,it,soft,dt){ // eased avoidance of the incoming strike line, always outward
+ const rig=bd.rig,s=rig.s;it.soft=it.soft||V();
+ const want=V(),e=it.u===8?ESC_L:ESC_R;
+ if(soft.length){const p0=rig.P[it.u+2].clone();
+  for(let i=0;i<6;i++){const b=deepest(it.set,soft,0);if(!b.o||b.d<=0)break;moveHand(rig,it,_dl.copy(e).multiplyScalar(.05*s));refresh(bd,it,rig.P,rig.W);}
+  want.subVectors(rig.P[it.u+2],p0);if(want.length()>.3*s)want.setLength(.3*s);}
+ return want;}
+function solveItem(bd,S,it,obs,dt,opt){
+ const rig=bd.rig,s=rig.s,eps=.0008*s,u=it.u;
+ const p0=rig.P[u+2].clone(),q0=rig.W[u+2].clone();
+ for(let i=0;i<3;i++)_sv[i].copy(bd.lq[u+i]);
+ const save=[_sv[0].clone(),_sv[1].clone(),_sv[2].clone()];
+ // carried correction eases out
+ const dec=opt.now?0:opt.land?Math.exp(-dt*25):Math.exp(-dt*(opt.fast?10:6));
+ it.off.multiplyScalar(dec);it.rot.slerp(_q.identity(),1-dec);
+ let kick=null;
+ if(it.kickT<.25&&!opt.land){it.kickT+=dt;const k=it.kickT/.25;kick=it.kick.clone().multiplyScalar((k<.25?ss(k/.25):1-ss((k-.25)/.75))*.05*s);}
+ it.soft=it.soft||V();
+ if((opt.soft&&opt.soft.length)||it.soft.lengthSq()>1e-10){const want=opt.soft&&opt.soft.length?softPass(bd,it,opt.soft,dt):V();
+  for(let i=0;i<3;i++)bd.lq[u+i].copy(save[i]);K.fk(u);refresh(bd,it,rig.P,rig.W);
+  const st=want.sub(it.soft);const mx=1.6*s*dt;if(st.length()>mx)st.setLength(mx);it.soft.add(st);}
+ const carried=it.off.lengthSq()>1e-10||it.rot.w<.99999;
+ if(carried||kick||it.soft.lengthSq()>1e-10){const d=it.off.clone().add(it.soft);if(kick)d.add(kick);moveHand(rig,it,d,it.rot);refresh(bd,it,rig.P,rig.W);}
+ const b=deepest(it.set,obs,0);
+ if(b.o&&b.d>eps){H.stat.fixes++;
+  if(opt.fx&&b.d>.03*s&&(b.o.g==='ow'||b.o.g==='os'))clashFx(bd,it,b.o,b.p,b.n);
+  if(!clear(bd,it,obs,eps)){
+   if(carried){ // the carried offset may be trapping us: retry from the base pose
+    const keep=[0,1,2].map(i=>bd.lq[u+i].clone()),t1=total(it.set,obs);
+    for(let i=0;i<3;i++)bd.lq[u+i].copy(save[i]);K.fk(u);refresh(bd,it,rig.P,rig.W);clear(bd,it,obs,eps);
+    if(total(it.set,obs)>t1){for(let i=0;i<3;i++)bd.lq[u+i].copy(keep[i]);K.fk(u);refresh(bd,it,rig.P,rig.W);}}
+   escape(bd,it,obs,eps);}
+  const r=deepest(it.set,obs,0);if(r.o&&r.d>.01*s){H.stat.resid++;if(H.dbg)H.dbg(it.kind,r.o.g,r.d/s,bd);}}
+ it.off.subVectors(rig.P[u+2],p0).sub(it.soft);if(kick)it.off.sub(kick);
+ if(it.off.length()>.4*s)it.off.setLength(.4*s);
+ it.rot.copy(q0).invert().premultiply(rig.W[u+2]);
+}
+
+H.lim=20.5;
+H.post=function(bd,q,hip,ex){
+ if(H.off)return;
+ try{post(bd,q,hip,ex);
+  const S=bd.hb,prev=bd.prevQ;
+  if(prev&&bd.dt>0&&H.lim>0&&(S.R.on||S.L.on)){const lim=H.lim*bd.dt;let ch=false;
+   const lnd=ex&&bd.att&&!ex.rng&&!ex.done&&ex.mode!=='miss'&&ex.t>=ex.tc-1e-6;
+   for(const i of [8,9,10,12,13,14]){const a=prev[i].angleTo(q[i]);const L2=lnd&&i>=ex.u&&i<=ex.u+2?Math.max(lim,20.5*bd.dt):lim;if(a>L2){q[i].copy(_q.copy(prev[i]).slerp(q[i],L2/a));ch=true;}}
+   if(ch){const rig=bd.rig,off=V(hip[0],hip[1],hip[2]);if(Math.abs(q[0].w)<.99999)off.applyQuaternion(q[0]);K.begin(rig,q);rig.P[0].add(off);K.fk(1);
+    if(S.R.on)refresh(bd,S.R,rig.P,rig.W);if(S.L.on)refresh(bd,S.L,rig.P,rig.W);}}
+ }catch(e){err('post',e);}};
+function post(bd,q,hip,ex){
+ const rig=bd.rig,s=rig.s,S=state(bd);equipState(bd,S);
+ const off=V(hip[0],hip[1],hip[2]);if(Math.abs(q[0].w)<.99999)off.applyQuaternion(q[0]);
+ bd.lq=q;K.begin(rig,q);rig.P[0].add(off);K.fk(1);
+ placeBody(S.def,S.body,rig.P,rig.W);
+ const rOn=S.R.on&&!((bd.w==='stone'||bd.w==='jav')&&bd.att&&ex&&ex.rng);
+ const lOn=S.L.on;
+ if(S.R.on)refresh(bd,S.R,rig.P,rig.W);if(lOn)refresh(bd,S.L,rig.P,rig.W);
+ S.f=GK.now();S.rOn=rOn;
+ if(!rOn&&!lOn)return;
+ if(bd.w==='bow'&&bd.att&&ex&&ex.rng)return; // drawn bow keeps its exact draw
+ if(bd.w==='gun'&&bd.att&&ex&&ex.rng)return;
+ H.stat.frames++;
+ const dt=bd.dt,att=bd.att&&ex&&!ex.rng,def=bd.def&&ex;
+ const B=bd.B,O=B.f[0]===bd.F?B.f[1]:B.f[0],ob=O&&O.b49;
+ const near=ob&&ob.hb&&GK.now()-ob.hb.f<=3&&Math.hypot(ob.x-bd.x,ob.z-bd.z)*3<3.6;
+ const fresh=near&&ob.hb.f===GK.now();
+ const tRel=ex?ex.t-ex.tc:9;
+ const strike=att&&isStrike(ex);
+ const win=strike&&ex.mode!=='miss'&&tRel>-ex.ts&&tRel<.2,wf=tRel<.04?1:1-ss((tRel-.04)/.16);
+ const land=strike&&ex.mode!=='miss'&&tRel>-ex.ts*.6&&tRel<=0;
+ const obN=near&&ob.shield?GK.dL(bd,GK.dW(ob,ob.sh.n,_x),V()):null;
+ const toOpp=near?GK.dL(bd,V(bd.x-ob.x,0,bd.z-ob.z).normalize(),V()):null; // from opponent toward me
+ poolN=0;
+ const base=[];
+ if(near){
+  const OS=ob.hb;
+  for(const c of OS.body){const o=conv(c,ob,bd,'ob');o.part=c.g;base.push(o);}
+  if(OS.rOn&&ob.state!=='down')for(const c of OS.R.set)base.push(conv(c,ob,bd,'ow'));
+  if(OS.L.on&&ob.state!=='down')for(const c of OS.L.set)base.push(conv(c,ob,bd,OS.L.kind==='sh'?'os':'ow'));
+ }
+ // corridor the defender's gear must leave open
+ const corr=[];
+ if(def&&!ex.rng&&tRel>-.7&&tRel<.3&&(ex.mode==='body'||ex.mode==='guard')){
+  const ramp=ss((tRel+.7)/.4)*(1-ss((tRel-.12)/.18));
+  if(isStrike(ex)&&ex.corr){const a=GK.toL(bd,ex.corr.a,V()),b=GK.toL(bd,ex.corr.b,V()),d=GK.dL(bd,ex.corr.d,V());
+   const r=(.02+.07*ramp)*s;
+   const c1=grab(0);c1.a.copy(a);c1.b.copy(b);c1.r=c1.rf=r;c1.g='corr';c1.virt=1;corr.push(bound(c1));
+   const c2=grab(0);c2.a.copy(a).addScaledVector(d,-.25*s);c2.b.copy(b).addScaledVector(d,-.25*s);c2.r=c2.rf=r;c2.g='corr';c2.virt=1;corr.push(bound(c2));
+   const c3=grab(0);c3.a.lerpVectors(a,b,.6);c3.b.copy(c3.a).addScaledVector(d,-.3*s);c3.r=c3.rf=r;c3.g='corr';c3.virt=1;corr.push(bound(c3));}
+  else if(ex.smp&&ex.out){const p=GK.toL(bd,GK.targetW(ex,bd,V()),V()),d=GK.dL(bd,ex.out,V());
+   const c1=grab(0);c1.a.copy(p);c1.b.copy(p).addScaledVector(d,.6*s);c1.r=c1.rf=(.03+(ex.m.k==='bash'?.3:.12)*ramp)*s;c1.g='corr';c1.virt=1;corr.push(bound(c1));}
+ }
+ const selfBody=S.body.filter(c=>c.g==='torso'||c.g==='head').map(c=>{const o=own(c,'self');o.tol=.005*s;return o;});
+ const build=(it,extra)=>{const L=[];
+  for(const o of selfBody)L.push(o);
+  if(extra)for(const o of extra)L.push(o);
+  for(const o of base){o.tol=0;o.side=null;o.deep=0;o.one=0;o.soft=0;
+   if(o.g==='ob'){
+    if(it.kind==='w'&&win&&(ex.mode==='body'||ex.mode==='guard'))o.tol=(o.part==='torso'||o.part==='head'?(ex.bite!=null?ex.bite:.025):.06)*s*wf;
+    else if(it.kind==='sh'&&att&&ex.m.k==='bash')o.tol=.3*s;
+   } else if(o.g==='os'){
+    if(it.kind==='sh'){o.side=toOpp;if(o.t===0)continue;if(att&&ex.m.k==='bash')o.tol=.005*s;}
+    else{const tgt=it.kind==='w'&&strike&&ex.mode==='shield'&&tRel>-.4&&tRel<.35;if(o.t===1){o.deep=(tgt?.8:.15)*s;o.one=1;if(tgt&&tRel>-.05&&tRel<.03)o.tol=Math.min(.006,(ex.hbRim||0)+.002)*s;}else{o.deep=(tgt?.3:.05)*s;o.side=obN;}}
+   } else if(o.g==='ow'){
+    if(def&&!fresh&&isStrike(ex)&&ex.mode==='body'&&tRel>-ex.ts&&tRel<.15)continue; // the attacker resolves this pair on the fresh pose
+    if(it.kind==='sh'){o.deep=.1*s;it.set[0].one=1;}
+    else if(it.kind==='w'&&strike&&ex.mode==='blade'&&ex.hbN&&tRel>-.3&&tRel<.3){o.side=GK.dL(bd,ex.hbN,V());o.deep=.1*s;if(tRel>-.03&&tRel<.02)o.tol=.003*s;}
+    else o.side=memSide(bd,it,'ow');
+   }
+   const tgtW=it.kind==='w'&&strike&&ex.mode!=='miss'&&((o.g==='ob'&&(ex.mode==='body'||ex.mode==='guard'))||(o.g==='os'&&ex.mode==='shield')||(o.g==='ow'&&ex.mode==='blade'));
+   let mg=(o.g==='ob'?.03:.04)*s;
+   if(tgtW)mg*=tRel<0?1-ss((tRel+ex.ts+.25)/.3):ss((tRel-.05)/.3);
+   if(it.kind==='sh'&&att&&ex.m.k==='bash')mg=0;
+   if(def&&ex.mode!=='miss'&&ex.mode!=='body'&&((it.kind==='sh'&&ex.mode==='shield')||(it.kind==='w'&&ex.mode==='blade')))mg*=tRel<0?1-ss((tRel+.5)/.3):ss((tRel-.15)/.3);
+   o.soft=mg;
+   L.push(o);}
+  return L;};
+ const fx=!(ex&&Math.abs(tRel)<.3&&ex.mode!=='miss')&&fresh;
+ // left item first
+ if(lOn){const it=S.L;it.cool-=dt;
+  const anchored=(def&&ex.mode==='shield'&&tRel>-.2&&tRel<.15)||(att&&ex.m.k==='bash'&&ex.mode!=='miss'&&tRel>-ex.ts-.1&&tRel<.12);
+  if(anchored){it.off.set(0,0,0);it.rot.identity();}
+  else{if(it.kind==='sh')it.set[0].one=0;const L=build(it,null);
+   // own torso: shields never sink in
+   solveItem(bd,S,it,L,dt,{fx,soft:corr,land:att&&ex.m.k==='bash'&&tRel>-ex.ts*.6&&tRel<=0});
+   if(it.kind==='sh')it.set[0].one=0;}
+ }
+ if(rOn){const it=S.R;it.cool-=dt;
+  const anchored=def&&ex.mode==='blade'&&tRel>-.2&&tRel<.15;
+  if(anchored){it.off.set(0,0,0);it.rot.identity();}
+  else{
+   let extra=null;
+   if(lOn&&S.L.kind==='sh'){extra=S.L.set.map(c=>own(c,'ownsh'));const sd=memSide(bd,it,'ownsh');for(const o of extra)o.side=sd;}
+   const L=build(it,extra);
+   if(win&&(ex.mode==='body'||ex.mode==='guard')&&tRel>=-1e-6&&!ex.done){ // measure the bite of the planned contact
+    let bite=0;for(const o of base)if(o.g==='ob'&&(o.part==='torso'||o.part==='head')){const t0=o.tol;o.tol=0;for(const M of it.set)bite=Math.max(bite,collide(M,o,_hit,0));o.tol=t0;}
+    ex.bite=cl(bite/s+.004,.01,ex.w==='sword'||ex.w==='knife'?.035:.05);for(const o of base)if(o.g==='ob'&&(o.part==='torso'||o.part==='head'))o.tol=ex.bite*s;}
+   solveItem(bd,S,it,L,dt,{fx,soft:corr,land,fast:win,now:land&&tRel>=-1e-6});
+   remember(bd,it,'ow',L);if(extra)remember(bd,it,'ownsh',L);
+  }
+  if(bd.w==='spear'&&!lOn&&it.off.lengthSq()>(.01*s)**2&&!(att&&ex.m.k!=='thrust'))GK.offHand(bd,q,off);
+ }
+}
+/* keep hitboxes current for fighters the solver skips (downed, walking) */
+H.track=function(bd){if(H.off)return;try{const S=state(bd);if(S.f===GK.now())return;equipState(bd,S);placeBody(S.def,S.body,bd.P,bd.W);
+ S.rOn=S.R.on;if(S.R.on)refresh(bd,S.R,bd.P,bd.W);if(S.L.on)refresh(bd,S.L,bd.P,bd.W);S.f=GK.now();}catch(e){err('track',e);}};
+
+function env(t,a,b,c,d){return t<b?ss((t-a)/Math.max(1e-3,b-a)):t<c?1:1-ss((t-c)/Math.max(1e-3,d-c));}
+const openW=ex=>env(ex.t,Math.max(0,ex.tc-.75),ex.tc-ex.ts,ex.tc+.2,ex.tc+.65);
+H.minDist=function(ex,a,d,m){
+ if(ex.down||!isStrike(ex)&&ex.m.k!=='bash')return m;
+ if(ex.m.k==='bash')return m;
+ if(ex.mode==='miss')return Math.max(m,ex.w==='knife'?.9:1.15);
+ return (a.shield||d.shield)?Math.max(m,isCut(ex.m.k)&&ex.w!=='knife'?.95:.8):m;};
+H.guardShield=function(bd,ex,g,N,P,s){
+ const O=bd.B.f[0]===bd.F?bd.B.f[1]:bd.B.f[0];
+ const dd=O&&O.ent?Math.hypot(O.ent.x-bd.F.ent.x,O.ent.y-bd.F.ent.y)*3:3;
+ const want=O&&O.sh?ss((1.35-dd)/.45):0;bd.sq=bd.sq==null?want:bd.sq+(want-bd.sq)*(1-Math.exp(-bd.dt*8));
+ g.z-=.1*s*bd.sq;g.x+=.04*s*bd.sq;
+ if(!ex||ex.rng)return;
+ const w=openW(ex);if(w<=0)return;
+ if(bd.def&&(ex.mode==='body')){ // guard is beaten aside
+  const k=ex.m.k;const t=V(P[4].x+.42*s,P[8].y-(k==='lowcut'||k==='lkick'?.0:.24)*s,Math.max(P[4].z,P[8].z)+.2*s);
+  if(k==='bash'){t.set(P[4].x+.5*s,P[8].y-.3*s,Math.max(P[4].z,P[8].z)+.05*s);g.lerp(t,w);N.lerp(V(1,0,.25).normalize(),w).normalize();return;}
+  if(k==='cut'){t.set(P[4].x+.4*s,P[8].y-.55*s,Math.max(P[4].z,P[8].z)+.05*s);g.lerp(t,w);N.lerp(V(1,0,.2).normalize(),w).normalize();return;}
+  if(k==='lowcut'){t.set(P[4].x+.4*s,P[8].y+.12*s,Math.max(P[4].z,P[8].z)+.08*s);g.lerp(t,w);N.lerp(V(1,0,.3).normalize(),w).normalize();return;}
+  g.lerp(t,w);N.lerp(V(.8,.05,.6).normalize(),w).normalize();}
+ else if(bd.att&&ex.m.k!=='bash'){
+  const t=V(P[4].x+.38*s,P[8].y-.22*s,Math.max(P[4].z,P[8].z)+.22*s);g.lerp(t,w*.85);N.lerp(V(.7,.05,.7).normalize(),w*.85).normalize();}
+ else if(bd.def&&ex.mode==='blade'){const t=V(P[4].x+.45*s,P[8].y-.32*s,Math.max(P[4].z,P[8].z)+.18*s);g.lerp(t,w);N.lerp(V(.8,.05,.6).normalize(),w).normalize();}
+};
+H.guardWeapon=function(bd,ex,g,A,P,s){
+ const O=bd.B.f[0]===bd.F?bd.B.f[1]:bd.B.f[0];
+ const dd=O&&O.ent?Math.hypot(O.ent.x-bd.F.ent.x,O.ent.y-bd.F.ent.y)*3:3;
+ // in close quarters the weapon is carried upright beside the body
+ const want=ss(((bd.w==='sword'?1.45:1.2)-dd)/.5);bd.cq=bd.cq==null?want:bd.cq+(want-bd.cq)*(1-Math.exp(-bd.dt*6));
+ let w=bd.w==='spear'?0:bd.cq*.8;
+ if(ex&&!ex.rng){const e=openW(ex);
+  if(bd.def&&ex.mode!=='miss')w=Math.max(w,e);
+  if(bd.att&&!isStrike(ex))w=Math.max(w,e);
+  if(bd.def&&ex.mode==='blade')w*=1-env(ex.t,ex.tc-.5,ex.tc-.2,ex.tc+.2,ex.tc+.5);}
+ if(bd.shield&&bd.w!=='spear'){ // carry the blade beside the shield rim, not through it
+  const free=ex&&!ex.rng&&bd.def&&ex.mode==='blade'?1-env(ex.t,ex.tc-.5,ex.tc-.2,ex.tc+.2,ex.tc+.5):1;
+  g.lerp(V(P[4].x-.36*s,P[4].y-.26*s,P[4].z+.2*s),free);A.lerp(V(-.05,.85,.5),free);}
+ if(w<=.001)return;
+ if(bd.w==='spear'){A.lerp(V(-.15,1,.1),w);g.lerp(V(P[12].x-.12*s,P[12].y-.28*s,P[12].z+.1*s),w);return;}
+ const hit=ex&&!ex.rng&&bd.def&&ex.mode==='body'?openW(ex):0;
+ g.lerp(V(P[4].x-(.36+.06*hit)*s,P[4].y-.28*s,P[4].z+(.14-.12*hit)*s),w);A.lerp(V(-.15-.35*hit,1,.15-.3*hit),w);};
+
+/* ---------- demigods ---------- */
+function demiDef(cls){const L=[];const c=(x0,y0,x1,y1,R,rf)=>L.push({a:V(x0,y0,0),b:V(x1,y1,0),r:R,rf:rf==null?R:rf});
+ c(0,-.23,0,.79,.016);
+ if(cls==='war'){c(0,.8,0,.9,.045,.02);c(0,.9,0,1.02,.015,.01);c(-.055,.76,.055,.76,.016);}
+ else if(cls==='death'){c(0,.72,.33,.83,.04,.02);c(0,.82,0,.8201,.05);}
+ else if(cls==='tech'||cls==='harvest')c(0,.84,0,.8401,.1,.03);
+ else c(0,.86,0,.8601,.07);
+ return L;}
+const DEMI=[];
+function demiState(rig){if(rig.hb)return rig.hb;
+ const r=rig.mod.restPos,R=[];for(let i=0;i<21;i++)R.push(V(r[i*3],r[i*3+1],r[i*3+2]));
+ const def=demiDef(rig.cls);
+ const body=[cap(V(),V(),.075),cap(V(),V(),.075),cap(V(),V(),.065),cap(V(),V(),.03),cap(V(),V(),.03)];
+ body[0].g=body[1].g='torso';body[2].g='head';body[3].g=body[4].g='fore';
+ return rig.hb={R,P:Array.from({length:21},()=>V()),W:Array.from({length:21},Q),def,set:mkSet(def),body,sh:rig.shield?disc(V(),V(0,0,1),.17,.05):null,off:V(),rot:Q(),soff:V(),last:null,kick:V(),kickT:9,cool:0,w:null};}
+function demiRead(rig,S){for(let i=0;i<21;i++){S.P[i].setFromMatrixPosition(rig.sk.world[i]);S.W[i].setFromRotationMatrix(rig.sk.world[i]);}
+ const P=S.P,b=S.body,f=V(0,0,1).applyQuaternion(S.W[3]);
+ b[0].a.copy(P[1]);b[0].b.copy(P[3]);b[1].a.copy(P[3]);b[1].b.lerpVectors(P[4],P[5],.3);
+ b[2].a.copy(P[6]);b[2].a.y+=.06;b[2].b.copy(b[2].a);b[2].b.y+=.03;
+ b[3].a.copy(P[9]);b[3].b.copy(P[10]);b[4].a.copy(P[13]);b[4].b.copy(P[14]);
+ for(const c of b)bound(c);}
+function demiPlace(rig,S){placeSet(S.def,S.set,rig.weapon.position,rig.weapon.quaternion,1);
+ if(S.sh){S.sh.n.set(0,0,1).applyQuaternion(rig.shield.quaternion);S.sh.c.copy(rig.shield.position);S.sh.c.y+=.03;bound(S.sh);}}
+const _dm=new T.Matrix4(),_di=new T.Matrix4(),_d3=new T.Matrix3();
+function demiConv(src,from,to,g){const o=grab(src.t);o.g=g;_dm.copy(to.matrixWorld).invert().multiply(from.matrixWorld);
+ const k=from.scale.y/to.scale.y;
+ if(src.t===0){o.a.copy(src.a).applyMatrix4(_dm);o.b.copy(src.b).applyMatrix4(_dm);o.f.copy(src.f).transformDirection(_dm);o.r=src.r*k;o.rf=src.rf*k;}
+ else{o.c.copy(src.c).applyMatrix4(_dm);o.n.copy(src.n).transformDirection(_dm);o.rad=src.rad*k;o.h=src.h*k;}
+ return bound(o);}
+function demiMove(rig,S,api,delta,rot){ // two-bone IK on the demigod's right arm; the weapon stays in the palm
+ const q=rig.sk.quat,P=S.P,W=S.W;
+ const rel=rig.weapon.position.clone().sub(P[14]).applyQuaternion(_q.copy(W[14]).invert());
+ const relQ=W[14].clone().invert().multiply(rig.weapon.quaternion);
+ const hq=W[14].clone();const tgt=P[14].clone().add(delta);
+ if(rot){const g=rel.clone().applyQuaternion(hq).add(tgt);hq.premultiply(rot);tgt.copy(rel).applyQuaternion(hq);tgt.subVectors(g,tgt);}
+ const off=P[1].clone().sub(S.R[1].clone().sub(S.R[0]).applyQuaternion(q[0]).add(S.R[0]));
+ K.begin(S,q);P[0].add(off);K.fk(1);
+ K.ik(12,tgt,_pole.subVectors(P[13],P[12]));K.setW(14,hq);
+ api.eval(rig);
+ rig.weapon.position.copy(rel).applyQuaternion(W[14]).add(P[14]);rig.weapon.quaternion.copy(W[14]).multiply(relQ);
+ demiPlace(rig,S);}
+H.demi=function(rig,fighting,now,api){
+ if(H.off)return;
+ try{
+  const S=demiState(rig),dt=S.last==null?0:cl(now-S.last,0,.1);S.last=now;
+  rig.root.updateMatrixWorld(true);
+  demiRead(rig,S);demiPlace(rig,S);S.seen=now;S.rig=rig;
+  if(!DEMI.includes(S))DEMI.push(S);
+  if(!rig.sk.useQuat||H.measureOnly)return;
+  poolN=0;
+  const self=[own(S.body[0],'self'),own(S.body[1],'self'),own(S.body[2],'self')];for(const o of self)o.tol=.012;
+  const other=[];
+  for(const O of DEMI){if(O===S||!O.rig.root.visible||now-O.seen>.5)continue;
+   if(O.rig.root.position.distanceTo(rig.root.position)>rig.root.scale.y*2.2)continue;
+   for(let i=0;i<3;i++)other.push(demiConv(O.body[i],O.rig.root,rig.root,'ob'));
+   for(const c of O.set)other.push(demiConv(c,O.rig.root,rig.root,'ow'));
+   if(O.sh){const o=demiConv(O.sh,O.rig.root,rig.root,'os');o.one=1;o.deep=.3;other.push(o);}}
+  const dec=Math.exp(-dt*6);
+  if(S.sh){S.soff.multiplyScalar(dec);const p0=rig.shield.position.clone();rig.shield.position.add(S.soff);demiPlace(rig,S);
+   const L=self.concat(other.filter(o=>o.g!=='ow'));
+   for(let i=0;i<5;i++){const b=deepest([S.sh],L,0);if(!b.o||b.d<=.001)break;rig.shield.position.addScaledVector(b.n,Math.min(b.d,.05));demiPlace(rig,S);}
+   S.soff.subVectors(rig.shield.position,p0);if(S.soff.length()>.08){S.soff.setLength(.08);rig.shield.position.copy(p0).add(S.soff);demiPlace(rig,S);}}
+  const L=self.concat(other);if(S.sh)L.push(own(S.sh,'ownsh'));
+  S.off.multiplyScalar(dec);S.rot.slerp(_q.identity(),1-dec);S.cool-=dt;
+  const p0=rig.weapon.position.clone(),q0=rig.weapon.quaternion.clone();
+  const d=S.off.clone();
+  if(S.kickT<.25){S.kickT+=dt;const k=S.kickT/.25;d.addScaledVector(S.kick,(k<.25?ss(k/.25):1-ss((k-.25)/.75))*.04);}
+  if(d.lengthSq()>1e-8||S.rot.w<.99999)demiMove(rig,S,api,d,S.rot);
+  for(let i=0;i<8;i++){const b=deepest(S.set,L,0);if(!b.o||b.d<=.001)break;
+   const n=b.n.clone(),dd=Math.min(b.d+.0005,.08),p=b.p.clone();
+   if(i===0){H.stat.demi++;if(fighting&&S.cool<=0&&b.o.g!=='self'&&b.o.g!=='ownsh'&&b.d>.005){S.cool=.7;S.kick.copy(n);S.kickT=0;if(b.o.g!=='ob')GK.emit(p.clone().applyMatrix4(rig.root.matrixWorld),'#ffd36a',10,2.4,.016,.3,6);}}
+   const lv=p.clone().sub(rig.weapon.position),len=lv.length();_ax.crossVectors(lv,n);
+   if(len>.12&&_ax.lengthSq()>1e-8){_rq.setFromAxisAngle(_ax.normalize(),Math.min(.3,dd*.7/len));demiMove(rig,S,api,n.multiplyScalar(dd*.3),_rq);}
+   else demiMove(rig,S,api,n.multiplyScalar(dd));}
+  S.off.subVectors(rig.weapon.position,p0);if(S.off.length()>.25)S.off.setLength(.25);
+  S.rot.copy(q0).invert().premultiply(rig.weapon.quaternion);
+ }catch(e){err('demi',e);}};
 })();
 
 loadLegacy();showStart();requestAnimationFrame(frame);
