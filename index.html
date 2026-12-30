@@ -23071,7 +23071,7 @@ function civ40SocietyNeeds(){
     if(mustHave.includes(k)&&cur===0) urgency+=1.45;
     if(k==='firefighter'&&burning) urgency+=1.8;
     if(k==='police'&&S&&S.raid) urgency+=1.2;
-    if((k==='electrician'||k==='police'||k==='firefighter'||(k==='blacksmith'&&era>=1))&&era>=1&&cur===0) urgency+=0.95;
+    if((k==='electrician'||k==='police'||k==='firefighter'||(k==='blacksmith'&&era>=1)||((k==='mason'||k==='merchant')&&era>=2))&&era>=1&&cur===0) urgency+=0.95;
     needs[k]={target,cur,urgency};
   }
   return needs;
@@ -39421,7 +39421,7 @@ function detailHTML(s){const P=partnerRows(s),T_=myTrades(s).slice(0,4),par=byId
   '<div class="card"><b>🧭 Founder</b>'+E(s.founder)+(par?'<br><small>from '+E(par.name)+'</small>':'')+'</div><div class="card"><b>📐 Layout</b>'+E(layoutTx(s))+'</div></div>'+
   '<div class="card" style="margin-bottom:6px"><b>'+REASONS[s.reason].ic+' Founding reason: '+REASONS[s.reason].n+'</b>'+E(s.why)+(s.tools?'<div style="font-size:11px;opacity:.75;margin-top:3px">🛠️ '+E(s.tools.join(', '))+'</div>':'')+'</div>';
  if(site){const i=__c48.info(site);h+='<div style="font-size:11.5px;margin-bottom:6px">🔨 Building a '+E(BLD[site.b.t].n.toLowerCase())+': '+i.stage+' · '+i.placed+'/'+i.total+' pieces</div>';}
- h+='<div class="card" style="margin-bottom:6px"><b>⚖️ Trade</b><div style="margin-bottom:4px">'+stockTx(s)+'</div>'+(window.__w56&&__w56.statusHTML?'<div style="margin-bottom:4px">💧 <b>Water:</b> '+__w56.statusHTML(s.id)+'</div>':'')+
+ h+='<div class="card" style="margin-bottom:6px"><b>⚖️ Trade</b><div style="margin-bottom:4px">'+stockTx(s)+'</div>'+(window.__w56&&__w56.statusHTML?'<div style="margin-bottom:4px">💧 <b>Water:</b> '+__w56.statusHTML(s.id)+'</div>':'')+(window.__m58&&__m58.settlementHealthHTML?'<div style="margin-bottom:4px">⚕️ <b>Health:</b> '+__m58.settlementHealthHTML(s.id)+'</div>':'')+
   (P.length>6?'<div style="font-size:12px;margin-bottom:2px">Trading with '+P.filter(p=>p.ok).length+' of '+P.length+' neighbours</div>':'')+(P.length?(P.length>6?P.slice().sort((a,b)=>(a.ok-b.ok)||b.v-a.v).slice(0,5):P).map(p=>'<div style="font-size:12px">'+(p.ok?'✅':'🚫')+' '+E(p.n)+(p.f?' <small>(other faction)</small>':'')+' — <span style="color:'+(p.ok?'#8fe39a':'#ff9a8a')+'">'+p.st+' ('+(p.v>0?'+':'')+p.v+')'+(p.ok?'':' · no trade')+'</span></div>').join(''):'<small>No neighbours yet.</small>')+
   act.map(t=>'<div style="font-size:11.5px;color:#e6d38a">🛒 '+E(t.who)+' ('+CARRIER[t.era][1]+') '+(t.leg?'returning to '+E(pName(t.from)):'heading to '+E(pName(t.partner)))+'</div>').join('')+
   (T_.length?'<div style="margin-top:4px;font-size:11.5px;opacity:.85">'+T_.map(tradeTx).join('<br>')+'</div>':'')+'</div>'+
@@ -41420,7 +41420,7 @@ function stepWorker(w,dt){const P=w.P,t=tierOf(P.p.era);if(window.__c57&&!__c57.
   if(w.t>=w.dur)next(w);return;}
  if(w.t>=w.dur)next(w);}
 
-function finish(P){const p=P.p;p.done=1;p.t1=Math.round(st().t);for(const q of P.act)P.cell[q]=1;save(P);P.dirty=true;
+function finish(P){const p=P.p;p.done=1;p.t1=Math.round(st().t);for(const q of P.act)P.cell[q]=1;if(p.k==='quarry'&&p.era>=1&&!(p.got.ore>0))give(P,'ore',Math.max(2.5,P.vol*.35),p.ore?p.depId:null);save(P);clearVeg(P);P.dirty=true;
  for(const w of[...W_.values()])if(w.P===P)release(w);p.crew=[];D.stat.done++;
  if(P.wmesh)irrigate(P);
  deco(P);R3S.sig=-1;R3S.scanT=1;
@@ -41678,7 +41678,7 @@ D.frame=function(dt){if(!has3d())return;syncPatches();if(!live()){if(ROOT)ROOT.v
 if(typeof r3dDraw==='function'){const _d=r3dDraw;r3dDraw=function(dt){try{if(typeof R3S!=='undefined'&&R3S&&R3S.scene&&S&&MAP&&R3D&&R3D.on&&VIEW==='local'){const now=performance.now()*.001;let d=last?cl(now-last,0,.5):.016;last=now;if(typeof SPD_PAUSED!=='undefined'&&SPD_PAUSED)d=0;D.frame(d);}}catch(e){err('frame',e);}return _d.apply(this,arguments);};}
 
 /* ---------- later builders keep off the works ---------- */
-function reserved(x,y,r){if(!GRID)return false;r=r||.6;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const px=x+a*r,py=y+b*r,P=patchAt(px,py);if(P&&P.p.sub!=='pad'&&cleared(px,py))return true;}return false;}
+function reserved(x,y,r){if(!GRID)return false;r=r||.6;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const px=x+a*r,py=y+b*r,P=patchAt(px,py);if(P&&P.p.sub!=='pad'&&(P.clr?cleared(px,py):worked(P,px,py,.35)))return true;}return false;}
 {const _cbd=canBuild;canBuild=function(type,x,y){if(GRID&&PATCH.size){const z=(BLD[type]&&BLD[type].sz)||1;if(reserved(x+z/2,y+z/2,z/2+.3))return false;}return _cbd.apply(this,arguments);};}
 
 /* ---------- cross-section ---------- */
@@ -41722,7 +41722,7 @@ if(typeof ins15Pick==='function'){const _ip=ins15Pick;ins15Pick=function(sx,sy){
 /* ---------- API ---------- */
 Object.assign(D,{TIERS,TOOLN,KINDS,state:()=>on()?st():null,patches:PATCH,workers:W_,step,flush:()=>flush(0,true),card,reserved,mid,deepest,progress,deltaAt,baseAt,settlements,obstacles,layerAt,
  launch:k=>consider(k||true),
- complete:id=>{const P=PATCH.get(id);if(!P)return;finish(P);if(P.wmesh)P.p.wf=1;flush(0,true);},
+ complete:id=>{const P=PATCH.get(id);if(!P)return;if(window.__c57&&__c57.jobMap){const j=__c57.jobMap.get('dig55:'+id);if(j&&!j.done){j.done=1;j.prog=1;for(const oid of j.obsIds||[]){const o=__c57.obsMap&&__c57.obsMap.get(oid);if(o)o.done=1;}}}finish(P);if(P.wmesh)P.p.wf=1;flush(0,true);},
  setProgress:(id,v)=>{const P=PATCH.get(id);for(const q of P.act)P.cell[q]=v;save(P);P.dirty=true;flush(0,true);},
  saveAll:()=>{for(const P of PATCH.values())if(!P.p.done)save(P);}});
 })();
@@ -46582,6 +46582,2571 @@ C57.spawnObstacle = function(k, x, y, sz) {
   return o;
 };
 
+})();
+
+/* ============ v58: Historical Diseases, Immunity & Medicine — Data Tables ============
+   Era-grounded disease ecology, treatments, medical technologies, herbal flora,
+   and real-scale medical buildings (1 world unit = 3.000 m). */
+(function(){
+'use strict';
+
+const M58 = window.__m58 = {
+  err: 0, lastErr: '', off: false, hold: false,
+  cfg: {
+    seirCapLoss: 0.18,       // max macro pop fraction lost per outbreak wave
+    minLivePop: 6,           // safety floor for live citizens
+    quarantineThresh: 0.055, // infected fraction to trigger leader quarantine
+    maxHealersPerSet: 4,
+    maxBldsPerSet: 2,
+    herbPatches: 18,
+    workSecBase: 28,
+    walkSpd: 1.55
+  },
+  stat: {
+    infections: 0, recoveries: 0, deaths: 0,
+    treatments: 0, cures: 0, vaccinations: 0,
+    herbsGathered: 0, remediesMade: 0,
+    bldsStarted: 0, bldsDone: 0,
+    tradeSpreads: 0, godCasts: 0,
+    tickMs: 0, tickN: 0, avgMs: 0
+  }
+};
+
+function mErr(where, e){
+  M58.err++;
+  M58.lastErr = where + ': ' + (e && e.message ? e.message : String(e));
+}
+M58._err = mErr;
+
+/* ---------- 1. Historical Disease Table (22 conditions across Eras 0-5) ---------- */
+// kind: 'bact' | 'viral' | 'para' | 'env' | 'chronic'
+// route: 'wound' | 'water' | 'vector' | 'air' | 'contact' | 'env'
+// immType: 'none' | 'short' | 'waning' | 'lifelong'
+// cfr: [child, adult, elder] untreated fatality
+const DISEASES = {
+  // Era 0 — Stone Age
+  sepsis:     { id:'sepsis',     n:'Wound Sepsis',         era:0, kind:'bact',    route:'wound',   inc:0.5, dur:6,  r0:0,   cfr:[.55,.50,.68], immType:'none',     immDays:0,   sev:.95, minPop:1,   sym:'hot swollen wound, high fever',       o:'blood',
+                treat:{ willow_herbs:{sym:.25}, honey_salve:{cure:.28,sym:.2}, wine_wash:{cure:.38,sym:.15}, bloodletting:{harm:.10}, antisepsis:{cure:.55,prev:.75}, antibiotics:{cure:.88}, mrna_antiviral:{cure:.35}, gene_robotic:{cure:.92} } },
+  tetanus:    { id:'tetanus',    n:'Tetanus',              era:0, kind:'bact',    route:'wound',   inc:8,   dur:18, r0:0,   cfr:[.55,.45,.65], immType:'none',     immDays:0,   sev:.90, minPop:1,   sym:'jaw stiffness, muscle spasms',        o:'nerves',
+                treat:{ willow_herbs:{sym:.20}, honey_salve:{cure:.15}, wine_wash:{cure:.25}, bloodletting:{harm:.08}, antisepsis:{prev:.70,cure:.30}, vaccine_ind:{prev:.82}, antibiotics:{cure:.65}, mass_vaccine:{prev:.96}, gene_robotic:{cure:.88} } },
+  parasites:  { id:'parasites',  n:'Intestinal Parasites', era:0, kind:'para',    route:'water',   inc:5,   dur:24, r0:1.5, cfr:[.05,.02,.04], immType:'none',     immDays:0,   sev:.35, minPop:1,   sym:'cramping, wasting, fatigue',          o:'intestines',
+                treat:{ willow_herbs:{sym:.35,cure:.18}, honey_salve:{sym:.20}, antisepsis:{prev:.45}, synthetic_drugs:{cure:.85}, antibiotics:{cure:.25}, gene_robotic:{cure:.92} } },
+  cold:       { id:'cold',       n:'Chest Cold',           era:0, kind:'viral',   route:'air',     inc:2,   dur:7,  r0:2.4, cfr:[.005,.001,.02],immType:'short',   immDays:45,  sev:.20, minPop:1,   sym:'coughing, chills, runny nose',        o:'lungs',
+                treat:{ willow_herbs:{sym:.50,cure:0}, honey_salve:{sym:.35,cure:0}, bloodletting:{harm:.06}, antibiotics:{cure:0}, synthetic_drugs:{sym:.65,cure:0}, mrna_antiviral:{cure:.70,prev:.60} } },
+
+  // Era 1 — Bronze Age
+  dysen:      { id:'dysen',      n:'Dysentery',            era:1, kind:'bact',    route:'water',   inc:3,   dur:9,  r0:3.0, cfr:[.15,.05,.12], immType:'short',    immDays:90,  sev:.60, minPop:8,   sym:'severe diarrhea, dehydration',        o:'intestines',
+                treat:{ willow_herbs:{sym:.30,cure:0}, honey_salve:{sym:.20,cure:.10}, wine_wash:{sym:.15}, bloodletting:{harm:.12}, antisepsis:{prev:.55,sym:.35}, antibiotics:{cure:.86}, synthetic_drugs:{sym:.55,cure:.30}, gene_robotic:{cure:.94} } },
+  malaria:    { id:'malaria',    n:'Malaria',              era:1, kind:'para',    route:'vector',  inc:12,  dur:20, r0:3.2, cfr:[.12,.03,.08], immType:'waning',   immDays:180, sev:.62, minPop:10,  sym:'periodic chills, spiking fever',      o:'blood and liver',
+                treat:{ willow_herbs:{sym:.35,cure:0}, bloodletting:{harm:.09}, quinine:{cure:.72,sym:.55,prev:.50}, synthetic_drugs:{cure:.85,prev:.70}, mrna_antiviral:{prev:.82,cure:.65}, gene_robotic:{cure:.92} } },
+  tb:         { id:'tb',         n:'Tuberculosis',         era:1, kind:'bact',    route:'air',     inc:14,  dur:42, r0:1.6, cfr:[.42,.38,.52], immType:'short',    immDays:60,  sev:.70, minPop:25,  sym:'chronic bloody cough, weight loss',   o:'lungs',
+                treat:{ willow_herbs:{sym:.20,cure:0}, honey_salve:{sym:.15}, bloodletting:{harm:.10}, antisepsis:{prev:.35}, antibiotics:{cure:.84}, mass_vaccine:{prev:.72}, gene_robotic:{cure:.94} } },
+  smallpox:   { id:'smallpox',   n:'Smallpox',             era:1, kind:'viral',   route:'air',     inc:12,  dur:16, r0:4.5, cfr:[.34,.25,.38], immType:'lifelong', immDays:9999,sev:.85, minPop:20,  sym:'high fever, blistering pox rash',     o:'skin and blood',
+                treat:{ willow_herbs:{sym:.30,cure:0}, honey_salve:{sym:.25,cure:0}, bloodletting:{harm:.11}, variolation:{prev:.72}, vaccine_ind:{prev:.94}, antibiotics:{cure:0}, mass_vaccine:{prev:.98}, mrna_antiviral:{cure:.75,prev:.99} } },
+  measles:    { id:'measles',    n:'Measles',              era:1, kind:'viral',   route:'air',     inc:11,  dur:10, r0:10.0,cfr:[.08,.02,.05], immType:'lifelong', immDays:9999,sev:.55, minPop:20,  sym:'red rash, fever, watery eyes',        o:'skin and lungs',
+                treat:{ willow_herbs:{sym:.35,cure:0}, honey_salve:{sym:.20,cure:0}, bloodletting:{harm:.07}, antibiotics:{cure:0}, mass_vaccine:{prev:.97}, mrna_antiviral:{cure:.70,prev:.98} } },
+  influenza:  { id:'influenza',  n:'Influenza',            era:1, kind:'viral',   route:'air',     inc:2,   dur:8,  r0:2.1, cfr:[.02,.008,.05],immType:'waning',   immDays:220, sev:.45, minPop:12,  sym:'body aches, dry cough, fever',        o:'lungs',
+                treat:{ willow_herbs:{sym:.45,cure:0}, honey_salve:{sym:.25,cure:0}, bloodletting:{harm:.07}, antibiotics:{cure:0}, synthetic_drugs:{sym:.55,cure:0}, mass_vaccine:{prev:.76}, mrna_antiviral:{cure:.80,prev:.90} } },
+
+  // Era 2 — Iron / Classical Age
+  plague:     { id:'plague',     n:'Bubonic Plague',       era:2, kind:'bact',    route:'vector',  inc:4,   dur:7,  r0:2.4, cfr:[.52,.44,.58], immType:'short',    immDays:120, sev:.92, minPop:25,  sym:'swollen buboes, blackening skin',     o:'lymph nodes',
+                treat:{ willow_herbs:{sym:.20,cure:0}, wine_wash:{sym:.15,cure:.08}, bloodletting:{harm:.12}, antisepsis:{prev:.45}, antibiotics:{cure:.89}, gene_robotic:{cure:.95} } },
+  typhus:     { id:'typhus',     n:'Epidemic Typhus',      era:2, kind:'bact',    route:'vector',  inc:10,  dur:14, r0:2.6, cfr:[.18,.15,.28], immType:'waning',   immDays:320, sev:.72, minPop:20,  sym:'spotted rash, delirium, high fever',  o:'blood',
+                treat:{ willow_herbs:{sym:.25,cure:0}, bloodletting:{harm:.09}, antisepsis:{prev:.55}, antibiotics:{cure:.88}, gene_robotic:{cure:.94} } },
+  leprosy:    { id:'leprosy',    n:'Leprosy',              era:2, kind:'bact',    route:'contact', inc:24,  dur:75, r0:0.85,cfr:[.05,.06,.10], immType:'short',    immDays:180, sev:.48, minPop:18,  sym:'numb pale patches, nerve damage',     o:'skin and nerves',
+                treat:{ honey_salve:{sym:.25,cure:.05}, wine_wash:{sym:.15}, antibiotics:{cure:.86}, gene_robotic:{cure:.95} } },
+
+  // Era 3 — Industrial Age
+  cholera:    { id:'cholera',    n:'Cholera',              era:3, kind:'bact',    route:'water',   inc:2,   dur:6,  r0:3.5, cfr:[.34,.28,.42], immType:'waning',   immDays:180, sev:.88, minPop:30,  sym:'violent rice-water diarrhea, shock',  o:'intestines',
+                treat:{ willow_herbs:{sym:.15,cure:0}, bloodletting:{harm:.15}, antisepsis:{prev:.60,sym:.45}, vaccine_ind:{prev:.68}, antibiotics:{cure:.85,sym:.50}, synthetic_drugs:{sym:.70,cure:.35}, mass_vaccine:{prev:.82} } },
+  typhoid:    { id:'typhoid',    n:'Typhoid Fever',        era:3, kind:'bact',    route:'water',   inc:10,  dur:20, r0:2.8, cfr:[.16,.13,.22], immType:'waning',   immDays:260, sev:.72, minPop:25,  sym:'sustained fever, rose spots, weakness',o:'intestines',
+                treat:{ willow_herbs:{sym:.25,cure:0}, bloodletting:{harm:.10}, antisepsis:{prev:.60}, vaccine_ind:{prev:.74}, antibiotics:{cure:.88}, mass_vaccine:{prev:.88} } },
+  rickets:    { id:'rickets',    n:'Rickets & Soot Lung',  era:3, kind:'env',     route:'env',     inc:12,  dur:50, r0:0,   cfr:[.10,.06,.14], immType:'none',     immDays:0,   sev:.45, minPop:10,  sym:'bowed limbs, chronic soot cough',     o:'bones and lungs',
+                treat:{ willow_herbs:{sym:.20}, synthetic_drugs:{cure:.78,sym:.60}, gene_robotic:{cure:.92} } },
+
+  // Era 4 — Atomic Age
+  polio:      { id:'polio',      n:'Poliomyelitis',        era:4, kind:'viral',   route:'water',   inc:9,   dur:14, r0:5.2, cfr:[.08,.05,.09], immType:'lifelong', immDays:9999,sev:.76, minPop:30,  sym:'fever, limb weakness, paralysis',     o:'nerves',
+                treat:{ willow_herbs:{sym:.20,cure:0}, antibiotics:{cure:0}, mass_vaccine:{prev:.97}, synthetic_drugs:{sym:.45,cure:0}, mrna_antiviral:{prev:.99,cure:.55} } },
+  radiation:  { id:'radiation',  n:'Radiation Sickness',   era:4, kind:'env',     route:'env',     inc:1,   dur:14, r0:0,   cfr:[.45,.38,.58], immType:'none',     immDays:0,   sev:.88, minPop:1,   sym:'nausea, hair loss, marrow failure',   o:'blood and marrow',
+                treat:{ synthetic_drugs:{cure:.52,sym:.45}, gene_robotic:{cure:.86,sym:.70} } },
+  cancer:     { id:'cancer',     n:'Cancer',               era:4, kind:'chronic', route:'env',     inc:18,  dur:80, r0:0,   cfr:[.20,.34,.52], immType:'none',     immDays:0,   sev:.80, minPop:1,   sym:'wasting, persistent pain, tumor',     o:'body',
+                treat:{ anesthesia_surg:{cure:.32}, synthetic_drugs:{cure:.55,sym:.45}, gene_robotic:{cure:.85,sym:.70} } },
+  heart:      { id:'heart',      n:'Heart Disease',        era:4, kind:'chronic', route:'env',     inc:16,  dur:75, r0:0,   cfr:[.05,.28,.48], immType:'none',     immDays:0,   sev:.74, minPop:1,   sym:'chest tightness, shortness of breath',o:'heart',
+                treat:{ willow_herbs:{sym:.20}, synthetic_drugs:{cure:.62,sym:.65}, gene_robotic:{cure:.88,sym:.80} } },
+
+  // Era 5 — Space Age
+  amr_bug:    { id:'amr_bug',    n:'Resistant Superbug',   era:5, kind:'bact',    route:'contact', inc:3,   dur:12, r0:2.5, cfr:[.30,.26,.42], immType:'short',    immDays:90,  sev:.85, minPop:25,  sym:'drug-resistant fever, deep infection',o:'lungs and blood',
+                treat:{ antisepsis:{prev:.55}, antibiotics:{cure:.14}, synthetic_drugs:{cure:.42}, mrna_antiviral:{prev:.65,cure:.55}, gene_robotic:{cure:.90,prev:.75} } },
+  novel_resp: { id:'novel_resp', n:'Novel Pathogen',       era:5, kind:'viral',   route:'air',     inc:5,   dur:12, r0:4.0, cfr:[.06,.05,.16], immType:'waning',   immDays:200, sev:.72, minPop:25,  sym:'acute respiratory distress, fever',   o:'lungs',
+                treat:{ willow_herbs:{sym:.25,cure:0}, antibiotics:{cure:0}, synthetic_drugs:{sym:.50,cure:.20}, mrna_antiviral:{prev:.93,cure:.82}, gene_robotic:{cure:.90} } }
+};
+const DISEASE_IDS = Object.keys(DISEASES);
+
+// Sync new diseases into global DZ so chunk_body.js remains 100% compatible
+function syncDZ(){
+  if(typeof DZ === 'undefined') return;
+  for(const id of DISEASE_IDS){
+    const d = DISEASES[id];
+    if(!DZ[id]){
+      DZ[id] = {
+        n: d.n.toLowerCase(), o: d.o || 'body', sp: d.route === 'vector' ? 'mosq' : d.route,
+        inc: d.inc, dur: d.dur, cfr: d.cfr, imm: d.immType === 'lifelong' ? 1 : 0,
+        sev: d.sev, minPop: d.minPop || 1
+      };
+    }
+  }
+}
+
+/* ---------- 2. Medical Technologies (registered in TECH & TECHK) ---------- */
+const M58_TECHS = {
+  m58_herbalism:  { e:0, i:'🌿', n:'Herbalism & Poultices', p:['tools'], x:['gather','sick','herb'], b:.0028,
+                    d:'Willow bark for fever, yarrow and moss dressings, and honey-sealed wounds.',
+                    f:'Healers gather herbs, grind remedies with mortar & pestle, and ease symptoms',
+                    h:['{n} chewed willow bark to dull a burning fever and packed yarrow leaves onto a cut','{n} ground dried blossoms and moss in a stone mortar to dress a hunter\'s wound'] },
+  m58_boneset:    { e:0, i:'🦴', n:'Bone-Setting & Cautery', p:['m58_herbalism'], x:['sick','fire','hunt'], b:.0024,
+                    d:'Splinting fractured limbs with straight branches and searing bleeding wounds.',
+                    f:'Healers splint fractures, cauterize heavy bleeds, and build healer\'s huts',
+                    h:['{n} pulled a snapped shin straight and lashed it between two cedar splints','{n} pressed a hot ember to a severed vessel to stop the bleeding'] },
+  m58_trepan:     { e:0, i:'🪨', n:'Trepanation', p:['m58_boneset'], x:['sick','stone'], b:.0018,
+                    d:'Careful flint scraping of skull fractures to relieve deadly head pressure.',
+                    f:'Skilled Stone Age healers relieve severe head trauma',
+                    h:['{n} scraped a neat opening over a crushed skull bone until the swelling eased'] },
+  m58_physicians: { e:1, i:'🏺', n:'Physicians & Salves', p:['m58_herbalism','pottery'], x:['sick','herb','pottery'], b:.0024,
+                    d:'Dedicated physicians using honey-copper salves, poppy extracts, and linen sutures.',
+                    f:'Settlements train physicians and build Temple Houses of Healing',
+                    h:['{n} stirred verdigris copper dust into raw honey to stop a wound from festering','{n} stitched a deep gash closed with a bronze needle and boiled linen thread'] },
+  m58_quarantine: { e:1, i:'🚧', n:'Quarantine & Isolation', p:['m58_physicians'], x:['sick','epid'], b:.0022,
+                    d:'Separating the contagious and restricting entry during outbreaks.',
+                    f:'Leaders declare quarantine during epidemics, cutting transmission by over half',
+                    h:['{n} marked the fever houses and kept travelers outside the gate for forty days'] },
+  m58_humoral:    { e:2, i:'⚕️', n:'Hippocratic Medicine', p:['m58_physicians','masonry'], x:['sick','stone','war'], b:.0022,
+                    d:'Clinical observation, wine-and-vinegar wound washing, surgical instruments, and valetudinaria.',
+                    f:'Doctors wash wounds with wine & vinegar and build Roman-style valetudinaria',
+                    h:['{n} rinsed a spear wound with sour wine and vinegar and recorded the patient\'s pulse','{n} laid out a quiet courtyard ward where wounded soldiers could recover apart'] },
+  m58_variolation:{ e:3, i:'💉', n:'Variolation & Vaccination', p:['m58_humoral'], x:['sick','epid','pox'], b:.0022,
+                    d:'Inoculating against smallpox, then safer cowpox vaccination to build herd immunity.',
+                    f:'Doctors vaccinate citizens, preventing smallpox and slowing outbreaks',
+                    h:['{n} noticed milkmaids escaped smallpox and inoculated children with cowpox lymph'] },
+  m58_antisepsis: { e:3, i:'🧼', n:'Germ Theory & Antisepsis', p:['m58_humoral'], x:['sick','water','clean'], b:.0022,
+                    d:'Carbolic antisepsis, ether anesthesia, quinine for malaria, nursing, and epidemiology.',
+                    f:'Antiseptic surgery slashes wound sepsis; cities build pavilion hospitals',
+                    h:['{n} mapped cholera deaths to a single pump and scrubbed surgical tools in carbolic acid','{n} used ether vapor so a surgeon could operate cleanly without shock'] },
+  m58_antibiotics:{ e:4, i:'💊', n:'Antibiotics & Mass Vaccines', p:['m58_antisepsis','m58_variolation'], x:['sick','science'], b:.0022,
+                    d:'Penicillin and broad-spectrum antibiotics, mass childhood vaccines, synthetic drugs, X-ray, and ICU care.',
+                    f:'Antibiotics cure bacterial infections; vaccination clinics build strong herd immunity',
+                    h:['{n} isolated a mold broth that cleared deadly bacterial sepsis in days','{n} organized town-wide vaccination drives against measles, tetanus, and polio'] },
+  m58_mrna:       { e:5, i:'🧬', n:'mRNA, Antivirals & Gene Therapy', p:['m58_antibiotics'], x:['sick','science'], b:.0020,
+                    d:'Rapid mRNA vaccines, targeted antivirals, phage & gene therapy, and robotic microsurgery.',
+                    f:'Advanced medical centers counter resistant superbugs and novel respiratory pathogens',
+                    h:['{n} sequenced a novel pathogen overnight and printed a tailored mRNA vaccine','{n} guided a robotic surgical rig to repair damaged heart tissue with micron precision'] }
+};
+
+function registerTechs(){
+  if(typeof TECH === 'undefined' || typeof TECHK === 'undefined') return;
+  let added = false;
+  for(const id in M58_TECHS){
+    if(TECH[id]) continue;
+    const t = Object.assign({}, M58_TECHS[id]);
+    t.p = (t.p || []).filter(q => !!TECH[q] || !!M58_TECHS[q]);
+    TECH[id] = t;
+    if(!TECHK.includes(id)){ TECHK.push(id); added = true; }
+  }
+  if(added) TECHK.sort((a,b) => (TECH[a] ? TECH[a].e : 0) - (TECH[b] ? TECH[b].e : 0));
+}
+
+/* ---------- 3. Treatments & Era Tools ---------- */
+const TREATMENTS = {
+  willow_herbs:    { id:'willow_herbs',    n:'Willow Bark & Yarrow',   era:0, tech:'m58_herbalism',   alias:'herbs',   tool:'mortar',      needsHerb:1, kind:'herbal' },
+  honey_salve:     { id:'honey_salve',     n:'Honey & Copper Salve',   era:1, tech:'m58_physicians',  alias:'med',     tool:'poultice',    needsHerb:1, kind:'salve' },
+  wine_wash:       { id:'wine_wash',       n:'Wine & Vinegar Wash',    era:2, tech:'m58_humoral',     alias:'surgery', tool:'scalpel',     needsHerb:0, kind:'wash' },
+  bloodletting:    { id:'bloodletting',    n:'Bloodletting (Humoral)', era:2, tech:'m58_humoral',     alias:null,      tool:'lancet',      needsHerb:0, kind:'harmful' },
+  variolation:     { id:'variolation',     n:'Variolation',            era:3, tech:'m58_variolation', alias:'inocul',  tool:'lancet',      needsHerb:0, kind:'vax', vaxTargets:['smallpox'] },
+  quinine:         { id:'quinine',         n:'Quinine Bark Extract',   era:3, tech:'m58_antisepsis',  alias:'germ',    tool:'tincture',    needsHerb:1, kind:'drug' },
+  antisepsis:      { id:'antisepsis',      n:'Carbolic Antisepsis',    era:3, tech:'m58_antisepsis',  alias:'germ',    tool:'antiseptic',  needsHerb:0, kind:'antiseptic' },
+  anesthesia_surg: { id:'anesthesia_surg', n:'Anesthetic Surgery',     era:3, tech:'m58_antisepsis',  alias:'surgery', tool:'scalpel',     needsHerb:0, kind:'surgery' },
+  vaccine_ind:     { id:'vaccine_ind',     n:'Vaccination',            era:3, tech:'m58_variolation', alias:'vaccine', tool:'syringe',     needsHerb:0, kind:'vax', vaxTargets:['smallpox','tetanus','cholera','typhoid'] },
+  antibiotics:     { id:'antibiotics',     n:'Antibiotics',            era:4, tech:'m58_antibiotics', alias:'antibio', tool:'syringe',     needsHerb:0, kind:'antibio' },
+  synthetic_drugs: { id:'synthetic_drugs', n:'Synthetic Drugs & ICU',  era:4, tech:'m58_antibiotics', alias:'antibio', tool:'stethoscope', needsHerb:0, kind:'drug' },
+  mass_vaccine:    { id:'mass_vaccine',    n:'Mass Vaccination',       era:4, tech:'m58_antibiotics', alias:'vaccine', tool:'syringe',     needsHerb:0, kind:'vax', vaxTargets:['smallpox','measles','tetanus','polio','tb','influenza','cholera','typhoid'] },
+  mrna_antiviral:  { id:'mrna_antiviral',  n:'mRNA & Antivirals',      era:5, tech:'m58_mrna',        alias:null,      tool:'scanner',     needsHerb:0, kind:'vax', vaxTargets:['smallpox','measles','tetanus','polio','influenza','malaria','novel_resp','amr_bug'] },
+  gene_robotic:    { id:'gene_robotic',    n:'Gene Therapy & Robotics',era:5, tech:'m58_mrna',        alias:null,      tool:'scanner',     needsHerb:0, kind:'drug' }
+};
+
+const ERA_TOOLS = [
+  { id:'mortar',      n:'Stone Mortar & Herb Bundle', role:'Herbalist' },
+  { id:'poultice',    n:'Bronze Knife & Salve Jar',   role:'Physician' },
+  { id:'scalpel',     n:'Iron Scalpel & Wine Flask',  role:'Medicus' },
+  { id:'stethoscope', n:'Stethoscope & Carbolic Kit', role:'Doctor' },
+  { id:'syringe',     n:'Syringe & Antibiotic Kit',   role:'Physician' },
+  { id:'scanner',     n:'Bio-Scanner & Gene Injector',role:'Med-Specialist' }
+];
+
+/* ---------- 4. Medicinal Plants (Wild Flora Gathered by Healers) ---------- */
+const HERBS = {
+  willow:   { id:'willow',   n:'White Willow',    col:'#6d9448', accent:'#a6c46a', era:0, yield:3 },
+  yarrow:   { id:'yarrow',   n:'Wild Yarrow',     col:'#537c3b', accent:'#efe9d2', era:0, yield:3 },
+  poppy:    { id:'poppy',    n:'Opium Poppy',     col:'#4f7539', accent:'#c8453c', era:1, yield:2 },
+  cinchona: { id:'cinchona', n:'Cinchona Shrub',  col:'#3f6b36', accent:'#d9b25f', era:3, yield:2 }
+};
+const HERB_IDS = Object.keys(HERBS);
+
+/* ---------- 5. Era Medical Buildings (Real Scale: 1 world unit = 3.0 m) ---------- */
+const MED_BLDS = {
+  healer_hut:     { id:'healer_hut',     era:0, n:"Healer's Hut",           ic:'🛖', beds:2, rad:1.15, w:1.4, d:1.4, h:1.05, tech:'m58_herbalism',  careBoost:1.25 },
+  heal_temple:    { id:'heal_temple',    era:1, n:'Temple of Healing',      ic:'🏛️', beds:4, rad:1.45, w:2.0, d:1.7, h:1.45, tech:'m58_physicians', careBoost:1.45 },
+  valetudinarium: { id:'valetudinarium', era:2, n:'Valetudinarium',         ic:'🏥', beds:6, rad:1.75, w:2.5, d:2.2, h:1.35, tech:'m58_humoral',    careBoost:1.65 },
+  ind_hospital:   { id:'ind_hospital',   era:3, n:'Pavilion Hospital',      ic:'🏨', beds:10,rad:1.95, w:2.9, d:2.0, h:2.25, tech:'m58_antisepsis', careBoost:2.00 },
+  mod_hospital:   { id:'mod_hospital',   era:4, n:'Modern Hospital & Clinic',ic:'🏥',beds:16,rad:2.15, w:3.2, d:2.3, h:2.90, tech:'m58_antibiotics',careBoost:2.50 },
+  adv_medcenter:  { id:'adv_medcenter',  era:5, n:'Advanced Medical Center',ic:'🧬', beds:24,rad:2.30, w:3.4, d:2.6, h:2.75, tech:'m58_mrna',       careBoost:3.20 }
+};
+const MED_BLD_BY_ERA = ['healer_hut','heal_temple','valetudinarium','ind_hospital','mod_hospital','adv_medcenter'];
+
+Object.assign(M58, {
+  DISEASES, DISEASE_IDS, M58_TECHS, TREATMENTS, ERA_TOOLS,
+  HERBS, HERB_IDS, MED_BLDS, MED_BLD_BY_ERA,
+  syncDZ, registerTechs
+});
+
+try { syncDZ(); registerTechs(); } catch(e) { mErr('data_init', e); }
+})();
+
+/* ============ v58: Historical Diseases, Immunity & Medicine — SEIR & Immunity Sim ============
+   Per-settlement SEIR macro model + individual citizen immune memory, vaccination,
+   herd immunity, virgin-soil outbreaks, realistic treatment rules, trade spread,
+   life expectancy, and Disease god integration. */
+(function(){
+'use strict';
+
+const M58 = window.__m58;
+if(!M58) return;
+const err = M58._err;
+const cl = (v, a, b) => v < a ? a : v > b ? b : v;
+const hyp = Math.hypot;
+
+function on(){ return !M58.off && typeof S !== 'undefined' && S && S.cit; }
+function curEra(){ return (typeof S !== 'undefined' && S && S.era != null) ? S.era : 0; }
+
+function hasTech(id){
+  if(!S || !S.kn) return false;
+  if(S.kn[id] && !S.kn[id].lost) return true;
+  const tr = M58.TREATMENTS[id];
+  if(tr && tr.alias && S.kn[tr.alias] && !S.kn[tr.alias].lost) return true;
+  // Era fallback aliases for existing techs
+  if(id === 'm58_herbalism' && S.kn.herbs && !S.kn.herbs.lost) return true;
+  if(id === 'm58_quarantine' && S.kn.quaran && !S.kn.quaran.lost) return true;
+  if(id === 'm58_antisepsis' && S.kn.germ && !S.kn.germ.lost) return true;
+  if(id === 'm58_variolation' && ((S.kn.inocul && !S.kn.inocul.lost) || (S.kn.vaccine && !S.kn.vaccine.lost))) return true;
+  if(id === 'm58_antibiotics' && S.kn.antibio && !S.kn.antibio.lost) return true;
+  return false;
+}
+
+function eraKnows(techId, minEra){
+  if(hasTech(techId)) return true;
+  // If the world has already advanced past the tech's era, treat foundational knowledge as diffused
+  return curEra() > minEra;
+}
+
+function st(){
+  if(!S.m58){
+    S.m58 = {
+      t: 0, sets: {}, blds: [], herbs: [], healers: {},
+      nid: 1, lastChron: 0, notice: null
+    };
+  }
+  if(!S.m58.sets) S.m58.sets = {};
+  if(!S.m58.blds) S.m58.blds = [];
+  if(!S.m58.herbs) S.m58.herbs = [];
+  if(!S.m58.healers) S.m58.healers = {};
+  return S.m58;
+}
+
+function citSid(c){
+  if(!c) return 0;
+  return (c.st52 != null) ? c.st52 : 0;
+}
+
+function listSettlements(){
+  if(S && S.x52 && S.x52.sets && S.x52.sets.length){
+    return S.x52.sets.map(s => {
+      const c = (window.__x52 && __x52.ctr) ? __x52.ctr(s) : [VX, VY];
+      return { id: s.id, name: s.name || 'Capital', x: c[0], y: c[1], pop: Math.max(1, s.pop || (s.live || 0) + Math.round(s.macroPop || 0)), macroPop: s.macroPop || 0, ref: s };
+    });
+  }
+  return [{ id: 0, name: (S && S.name) || 'Settlement', x: typeof VX !== 'undefined' ? VX : 32, y: typeof VY !== 'undefined' ? VY : 32, pop: S && S.cit ? S.cit.length : 1, macroPop: 0, ref: null }];
+}
+
+function ensureSet(sid){
+  const Q = st();
+  let sh = Q.sets[sid];
+  if(!sh){
+    sh = Q.sets[sid] = {
+      seir: {}, quar: 0, vaxCov: 0, amr: 0, doctors: 0,
+      outbreak: null, lifeExp: 30, infMort: 0.36,
+      herbs: 4, remedies: 2, exposedHist: {}
+    };
+  }
+  if(!sh.seir) sh.seir = {};
+  if(!sh.exposedHist) sh.exposedHist = {};
+  return sh;
+}
+
+/* ---------- 1. Individual Immune System ---------- */
+function waterNet(sid){
+  try {
+    if(window.__w56 && __w56.nets){
+      const n = __w56.nets()[sid || 0];
+      if(n) return n;
+    }
+  } catch(e){}
+  return null;
+}
+
+function immScore(c){
+  if(!c) return 0.5;
+  const g = (typeof bdGen === 'function') ? bdGen(c) : { imm: 1 };
+  const a = c.age || 25;
+  const ageK = a < 1 ? 0.45 : a < 5 ? 0.72 : a < 15 ? 0.92 : a <= 50 ? 1.0 : a <= 68 ? 0.80 : 0.58;
+  const b = c.bd;
+  const nutK = b ? (0.45 + 0.55 * cl(b.nut != null ? b.nut : 1, 0, 1)) : 0.95;
+  const restK = c.en != null ? (0.72 + 0.28 * cl(c.en, 0, 1)) : 0.95;
+  const moodK = c.mood != null ? (0.82 + 0.18 * cl(c.mood / 100, 0, 1)) : 0.94;
+  const woundK = (b && b.inj && b.inj.length) ? Math.max(0.55, 1 - b.inj.length * 0.12) : 1.0;
+  const wn = waterNet(citSid(c));
+  const watK = wn ? (0.75 + 0.25 * cl(wn.quality != null ? wn.quality : 0.7, 0, 1)) : 0.90;
+  const leadK = (wn && wn.leadExp > 0.05) ? Math.max(0.75, 1 - wn.leadExp * 0.35) : 1.0;
+  return cl((g.imm || 1) * ageK * nutK * restK * moodK * woundK * watK * leadK, 0.15, 1.35);
+}
+
+function hasImmunity(c, did){
+  if(!c || !did) return 0;
+  const D = M58.DISEASES[did];
+  if(!D) return 0;
+  const now = (S && S.clock) || 0;
+  const bday = (typeof BDAY !== 'undefined') ? BDAY : 8;
+  // Vaccination memory
+  if(c.m58vax && c.m58vax[did]){
+    const v = c.m58vax[did];
+    if(v.dur >= 9000 || (now - v.t) < v.dur * bday) return cl(v.str || 0.92, 0, 0.99);
+  }
+  // Acquired immunity memory
+  if(c.m58im && c.m58im[did]){
+    const m = c.m58im[did];
+    if(m.dur >= 9000) return cl(m.str || 0.95, 0, 0.99);
+    const elapsedDays = (now - m.t) / bday;
+    if(elapsedDays < m.dur){
+      const decay = 1 - (elapsedDays / m.dur) * 0.65;
+      return cl((m.str || 0.9) * decay, 0, 0.95);
+    }
+    delete c.m58im[did];
+  }
+  // Legacy c.im compatibility
+  if(c.im && c.im[did]) return 0.90;
+  return 0;
+}
+
+function grantImmunity(c, did, str){
+  if(!c || !did) return;
+  const D = M58.DISEASES[did];
+  if(!D || D.immType === 'none') return;
+  c.m58im = c.m58im || {};
+  c.m58im[did] = { t: (S && S.clock) || 0, dur: D.immDays || 90, str: str || 0.92 };
+  if(D.immType === 'lifelong'){
+    c.im = c.im || {};
+    c.im[did] = 1;
+  }
+}
+
+function vaccinate(c, did, eff){
+  if(!c || !did) return false;
+  const D = M58.DISEASES[did];
+  if(!D) return false;
+  c.m58vax = c.m58vax || {};
+  const dur = (D.immType === 'lifelong') ? 9999 : Math.max(360, (D.immDays || 180) * 2);
+  c.m58vax[did] = { t: (S && S.clock) || 0, dur, str: eff || 0.92 };
+  c.im = c.im || {};
+  c.im[did] = 1;
+  M58.stat.vaccinations++;
+  return true;
+}
+
+/* ---------- 2. Available Treatments & Realistic Effectiveness ---------- */
+function bestTreatments(era){
+  const e = era != null ? era : curEra();
+  const list = [];
+  for(const k in M58.TREATMENTS){
+    const tr = M58.TREATMENTS[k];
+    if(tr.era <= e && (eraKnows(tr.tech, tr.era) || (tr.alias && hasTech(tr.alias)))){
+      list.push(tr);
+    }
+  }
+  return list;
+}
+
+function evalTreatment(treatId, did, amr){
+  const D = M58.DISEASES[did];
+  const tr = M58.TREATMENTS[treatId];
+  if(!D || !tr) return { sym: 0, cure: 0, prev: 0, harm: 0 };
+  const e = (D.treat && D.treat[treatId]) ? Object.assign({ sym:0, cure:0, prev:0, harm:0 }, D.treat[treatId]) : { sym:0, cure:0, prev:0, harm:0 };
+  // Enforce hard historical rules:
+  if(treatId === 'willow_herbs' && (D.kind === 'bact' || D.kind === 'viral')) e.cure = 0;
+  if(treatId === 'antibiotics'){
+    if(D.kind !== 'bact') e.cure = 0;
+    else e.cure = e.cure * (1 - cl(amr || 0, 0, 0.85) * 0.65);
+  }
+  if(treatId === 'bloodletting') e.harm = Math.max(e.harm || 0, 0.06);
+  return e;
+}
+
+function applyTreatment(healer, patient, did, forceTreatId){
+  if(!patient || !patient.bd || patient.bd.dead) return { ok: false, msg: 'No patient' };
+  const b = patient.bd;
+  const sid = citSid(patient);
+  const sh = ensureSet(sid);
+  const era = curEra();
+  const hRec = healer ? (st().healers[healer.id] || (st().healers[healer.id] = { skill: 0.25, treated: 0, cured: 0, role: M58.ERA_TOOLS[era].role })) : { skill: 0.4, treated: 0, cured: 0 };
+  const skillK = 0.75 + cl(hRec.skill, 0, 1) * 0.55;
+  const bldBoost = settlementCareBoost(sid);
+
+  // Pick target disease if not specified
+  if(!did){
+    const dks = Object.keys(b.dz || {});
+    did = dks[0] || null;
+  }
+  let chosen = null, bestVal = -1, bestEff = null;
+  if(forceTreatId && M58.TREATMENTS[forceTreatId]){
+    chosen = M58.TREATMENTS[forceTreatId];
+    bestEff = did ? evalTreatment(chosen.id, did, sh.amr) : { sym: 0.3, cure: 0, prev: 0, harm: 0 };
+  } else if(did){
+    const avail = bestTreatments(era).filter(t => t.kind !== 'vax');
+    // Iron Age Galenic physicians occasionally try bloodletting if no modern cure exists
+    for(const tr of avail){
+      if(tr.needsHerb && sh.remedies <= 0 && sh.herbs <= 0 && era <= 1) continue;
+      const ef = evalTreatment(tr.id, did, sh.amr);
+      const score = ef.cure * 3.0 + ef.sym * 1.2 - ef.harm * 2.5 + tr.era * 0.05;
+      if(score > bestVal){ bestVal = score; chosen = tr; bestEff = ef; }
+    }
+    if(!chosen && avail.length){ chosen = avail[0]; bestEff = evalTreatment(chosen.id, did, sh.amr); }
+  }
+
+  M58.stat.treatments++;
+  hRec.treated++;
+  hRec.skill = cl(hRec.skill + 0.035, 0.1, 1.0);
+  if(chosen && chosen.needsHerb){
+    if(sh.remedies > 0) sh.remedies--;
+    else if(sh.herbs > 0) sh.herbs--;
+  }
+
+  // Wound antisepsis & injury care
+  let woundNote = '';
+  if(b.inj && b.inj.length){
+    const antiK = eraKnows('m58_antibiotics', 4) ? 0.90 : eraKnows('m58_antisepsis', 3) ? 0.78 : eraKnows('m58_humoral', 2) ? 0.42 : eraKnows('m58_physicians', 1) ? 0.30 : 0.18;
+    for(const inj of b.inj){
+      if(inj.bl > 0) inj.bl *= (1 - 0.55 * skillK);
+      if(inj.open && inj.inf > 0) inj.inf = Math.max(0, inj.inf - antiK * 0.45 * skillK);
+      if(inj.k === 'frac' && !inj.set && eraKnows('m58_boneset', 0)){ inj.set = 1; woundNote = 'splinted fracture'; }
+      inj.cl = Math.max(inj.cl || 0, antiK);
+    }
+  }
+
+  let cured = false;
+  if(did && b.dz && b.dz[did] && chosen && bestEff){
+    const z = b.dz[did];
+    // Bloodletting harm
+    if(bestEff.harm > 0){
+      b.bv = Math.max(b.bvM * 0.65, b.bv - b.bvM * bestEff.harm);
+      z.p = cl((z.p || 0.1) + bestEff.harm * 0.35, 0, 0.95);
+    }
+    // Symptom relief
+    if(bestEff.sym > 0){
+      b.pain = Math.max(0, (b.pain || 0) - bestEff.sym * 0.45 * skillK);
+      b.tmp = 37 + ((b.tmp || 37) - 37) * (1 - bestEff.sym * 0.45);
+      b.hyd = Math.min(1, (b.hyd || 1) + bestEff.sym * 0.25);
+      z.p = (z.p || 0.1) * (1 - bestEff.sym * 0.25 * bldBoost * 0.5);
+    }
+    // Antibiotic overuse builds AMR in era 4+
+    if(chosen.id === 'antibiotics'){
+      sh.amr = cl(sh.amr + (era >= 4 ? 0.012 : 0.004), 0, 0.75);
+    }
+    // Cure chance
+    const cureProb = cl(bestEff.cure * skillK * Math.min(1.25, bldBoost * 0.65), 0, 0.96);
+    if(cureProb > 0 && Math.random() < cureProb){
+      delete b.dz[did];
+      grantImmunity(patient, did, 0.92);
+      cured = true;
+      hRec.cured++;
+      M58.stat.cures++;
+      if(typeof bdHist === 'function') bdHist(patient, 'Cured of ' + M58.DISEASES[did].n + ' with ' + chosen.n);
+    } else if(chosen && typeof bdHist === 'function'){
+      bdHist(patient, 'Treated with ' + chosen.n + (bestEff.harm > 0 ? ' (weakened)' : ''));
+    }
+  }
+  return { ok: true, treat: chosen ? chosen.id : null, cured, eff: bestEff, woundNote };
+}
+
+function settlementCareBoost(sid){
+  const Q = st();
+  let boost = 1.0;
+  for(const b of Q.blds){
+    if(b.sid === sid && b.done){
+      const def = M58.MED_BLDS[b.k];
+      if(def && def.careBoost > boost) boost = def.careBoost;
+    }
+  }
+  return boost;
+}
+
+/* ---------- 3. Herd Immunity & SEIR Macro Simulation ---------- */
+function herdImmuneFrac(sid, did){
+  const sh = ensureSet(sid);
+  const comp = sh.seir[did];
+  const sPop = Math.max(1, (listSettlements().find(s => s.id === sid) || { pop: 10 }).pop);
+  let rFrac = comp ? cl(((comp.r || 0) + (comp.v || 0)) / sPop, 0, 0.98) : 0;
+  // Blend with live citizens in that settlement
+  let liveN = 0, liveImm = 0;
+  for(const c of S.cit){
+    if(citSid(c) !== sid) continue;
+    liveN++;
+    if(hasImmunity(c, did) > 0.45) liveImm++;
+  }
+  if(liveN > 0){
+    const lf = liveImm / liveN;
+    rFrac = sPop > liveN * 2 ? (rFrac * 0.75 + lf * 0.25) : lf;
+  }
+  return cl(rFrac, 0, 0.98);
+}
+
+function herdFactor(sid, did){
+  const f = herdImmuneFrac(sid, did);
+  return Math.pow(Math.max(0.02, 1 - f), 1.35);
+}
+
+function seedOutbreak(sid, did, count, reason){
+  const D = M58.DISEASES[did];
+  if(!D) return 0;
+  const sObj = listSettlements().find(s => s.id === sid);
+  if(!sObj) return 0;
+  const sh = ensureSet(sid);
+  const n = Math.max(1, count || 2);
+  let comp = sh.seir[did];
+  const virgin = !sh.exposedHist[did] && herdImmuneFrac(sid, did) < 0.12 && D.r0 >= 1.5;
+  if(!comp){
+    const initV = Math.round(sObj.pop * cl(sh.vaxCov * (D.treat.mass_vaccine || D.treat.vaccine_ind ? 0.9 : 0.2), 0, 0.9));
+    comp = sh.seir[did] = {
+      s: Math.max(0, sObj.pop - initV - n), e: 0, i: n, r: 0, v: initV,
+      cases: n, deaths: 0, waveLoss: 0, virgin: virgin ? 1 : 0, active: 1
+    };
+  } else {
+    const add = Math.min(comp.s, n);
+    comp.s -= add; comp.i += add; comp.cases += add; comp.active = 1;
+  }
+  sh.exposedHist[did] = 1;
+
+  // Also infect 1-3 live citizens in that settlement
+  let liveInf = 0;
+  const cands = S.cit.filter(c => citSid(c) === sid && (!c.bd || !c.bd.dz[did]));
+  for(const c of cands){
+    if(liveInf >= Math.min(3, n)) break;
+    if(hasImmunity(c, did) > 0.5 && reason !== 'god') continue;
+    if(catchDisease(c, did, reason === 'god')){
+      liveInf++;
+    }
+  }
+  if(n >= 2 || liveInf > 0){
+    sh.outbreak = { id: did, n: D.n, cases: Math.round(comp.i + liveInf), virgin: !!comp.virgin, t: S.clock || 0 };
+    st().notice = { sid, town: sObj.name, id: did, n: D.n, virgin: !!comp.virgin, t: S.clock || 0 };
+    if(typeof chron === 'function' && (S.clock || 0) - (st().lastChron || 0) > 40){
+      st().lastChron = S.clock || 0;
+      chron('🤒 ' + D.n + ' ' + (comp.virgin ? '(virgin-soil outbreak) ' : '') + 'reported in ' + sObj.name + (reason ? ' (' + reason + ')' : '') + '.', 1);
+    }
+  }
+  return liveInf || n;
+}
+
+function catchDisease(c, did, force){
+  const D = M58.DISEASES[did];
+  if(!D || !c) return false;
+  if(!force){
+    const im = hasImmunity(c, did);
+    if(im > 0 && Math.random() < im) return false;
+    // Strong innate immunity lowers chance of catching mild/moderate pathogens
+    const inn = immScore(c);
+    if(inn > 0.9 && Math.random() < (inn - 0.85) * 0.45) return false;
+  }
+  M58.syncDZ();
+  if(typeof bodyCatch === 'function'){
+    const ok = bodyCatch(c, did, force ? 1 : 0);
+    if(ok){
+      M58.stat.infections++;
+      // Adjust fatality probability by innate immunity & care
+      if(c.bd && c.bd.dz && c.bd.dz[did]){
+        const z = c.bd.dz[did];
+        const inn = immScore(c);
+        z.p = cl((D.cfr[c.age < 10 ? 0 : c.age < 55 ? 1 : 2] || 0.05) * (1.25 - inn * 0.45), 0.001, 0.72);
+      }
+      return true;
+    }
+  }
+  return false;
+}
+
+function stepSEIR(dd){
+  const era = curEra();
+  const sets = listSettlements();
+  const win = typeof SEASON !== 'undefined' && SEASON === 3;
+  const sum = typeof SEASON !== 'undefined' && SEASON === 1;
+  const wet = (typeof LIFE !== 'undefined' && LIFE.env && (LIFE.env.water || LIFE.env.river)) ? 1.35 : 1.0;
+
+  for(const sObj of sets){
+    const sid = sObj.id;
+    const sh = ensureSet(sid);
+    const pop = Math.max(1, sObj.pop);
+    const wn = waterNet(sid);
+    const waterMult = wn ? cl(2.6 - wn.quality * 2.2 + (wn.diseaseContam || 0) * 3.0, 0.18, 4.5) : 1.25;
+    const care = settlementCareBoost(sid);
+
+    // Count doctors/healers & vaccination coverage
+    let docN = 0, vaxN = 0, liveN = 0;
+    for(const c of S.cit){
+      if(citSid(c) !== sid) continue;
+      liveN++;
+      if(st().healers[c.id]) docN++;
+      if(c.m58vax && Object.keys(c.m58vax).length > 0) vaxN++;
+    }
+    sh.doctors = docN;
+
+    // Auto-vaccination campaigns in Era 3+
+    const vaxTech = eraKnows('m58_mrna', 5) ? 'mrna_antiviral' : eraKnows('m58_antibiotics', 4) ? 'mass_vaccine' : eraKnows('m58_variolation', 3) ? 'vaccine_ind' : null;
+    if(vaxTech && dd > 0){
+      const tr = M58.TREATMENTS[vaxTech];
+      const rate = (era >= 4 ? 0.14 : 0.07) * care * dd;
+      sh.vaxCov = cl(sh.vaxCov + (0.94 - sh.vaxCov) * rate * 0.35, 0, 0.96);
+      for(const c of S.cit){
+        if(citSid(c) !== sid || c.age < 0.4) continue;
+        if(Math.random() < rate){
+          for(const tgt of (tr.vaxTargets || [])){
+            if(!c.m58vax || !c.m58vax[tgt]) vaccinate(c, tgt, era >= 4 ? 0.95 : 0.85);
+          }
+        }
+      }
+    } else if(liveN > 0){
+      sh.vaxCov = cl(vaxN / liveN, 0, 1);
+    }
+
+    // Active infectious total for quarantine decision
+    let totalI = 0;
+    for(const did in sh.seir) totalI += (sh.seir[did].i || 0);
+    if(eraKnows('m58_quarantine', 1)){
+      if(totalI / pop >= M58.cfg.quarantineThresh) sh.quar = 1;
+      else if(totalI / pop < M58.cfg.quarantineThresh * 0.35) sh.quar = 0;
+    } else {
+      sh.quar = 0;
+    }
+    const quarMult = sh.quar ? 0.38 : 1.0;
+
+    // Advance each active SEIR compartment
+    let worstOutbreak = null;
+    for(const did of M58.DISEASE_IDS){
+      const D = M58.DISEASES[did];
+      const comp = sh.seir[did];
+      if(!comp || (!comp.e && !comp.i)) continue;
+      const effR0 = D.r0 * quarMult
+        * (D.route === 'water' ? waterMult : 1)
+        * (D.route === 'vector' ? (sum ? 1.45 : win ? 0.25 : 1.0) * wet : 1)
+        * (D.route === 'air' && win ? 1.3 : 1)
+        * (comp.virgin ? 1.35 : 1.0);
+      const gamma = 1 / Math.max(2, D.dur);
+      const sigma = 1 / Math.max(0.5, D.inc || 1);
+      const beta = effR0 * gamma;
+      const herdK = herdFactor(sid, did);
+      const newE = Math.min(comp.s, beta * comp.s * (comp.i / pop) * herdK * dd);
+      const newI = Math.min(comp.e, sigma * comp.e * dd);
+      const leavingI = Math.min(comp.i, gamma * comp.i * dd);
+
+      // Fatality mitigated by era care & treatments, capped so no civilization death spiral
+      let cfr = D.cfr[1] * (comp.virgin ? 1.25 : 1.0) / Math.max(1, care * 0.85);
+      if(D.kind === 'bact' && eraKnows('m58_antibiotics', 4)) cfr *= (0.18 + sh.amr * 0.55);
+      if(eraKnows('m58_mrna', 5)) cfr *= 0.35;
+      const maxLoss = pop * M58.cfg.seirCapLoss;
+      const room = Math.max(0, maxLoss - (comp.waveLoss || 0));
+      const dDeaths = Math.min(room, leavingI * cl(cfr, 0.001, 0.55));
+      const dRec = Math.max(0, leavingI - dDeaths);
+
+      comp.s = Math.max(0, comp.s - newE);
+      comp.e = Math.max(0, comp.e + newE - newI);
+      comp.i = Math.max(0, comp.i + newI - leavingI);
+      comp.r = Math.max(0, comp.r + dRec);
+      comp.cases += newI;
+      comp.deaths += dDeaths;
+      comp.waveLoss = (comp.waveLoss || 0) + dDeaths;
+
+      // Apply macro population losses safely
+      if(dDeaths >= 0.5 && sObj.ref && sObj.ref.macroPop > 2){
+        const take = Math.min(sObj.ref.macroPop - 2, dDeaths * 0.6);
+        if(take > 0){
+          sObj.ref.macroPop -= take;
+          M58.stat.deaths += take;
+        }
+      }
+      if(comp.e + comp.i < 0.25){
+        comp.e = 0; comp.i = 0; comp.active = 0; comp.virgin = 0; comp.waveLoss = 0;
+      } else if(!worstOutbreak || comp.i > worstOutbreak.cases){
+        worstOutbreak = { id: did, n: D.n, cases: Math.ceil(comp.i), virgin: !!comp.virgin, t: S.clock || 0 };
+      }
+    }
+    sh.outbreak = worstOutbreak;
+
+    // Era-appropriate spontaneous emergence (low background rate)
+    for(const did of M58.DISEASE_IDS){
+      const D = M58.DISEASES[did];
+      if(D.era > era || pop < (D.minPop || 1)) continue;
+      if(sh.seir[did] && sh.seir[did].active) continue;
+      let p = 0;
+      if(D.route === 'water') p = 0.0012 * waterMult * (sum ? 1.5 : 1);
+      else if(D.route === 'vector') p = 0.0009 * wet * (sum ? 1.6 : win ? 0.1 : 1);
+      else if(D.route === 'air') p = 0.0007 * (win ? 1.5 : 1) * (1 - sh.vaxCov * 0.85);
+      else if(D.route === 'contact') p = 0.0004;
+      if(did === 'amr_bug') p *= (0.4 + sh.amr * 2.5);
+      if(p > 0 && Math.random() < p * dd){
+        seedOutbreak(sid, did, Math.max(1, Math.round(Math.min(4, pop * 0.02))), 'local');
+      }
+    }
+
+    // Compute realistic Life Expectancy & Infant Mortality
+    const watQ = wn ? cl(wn.quality || 0.7, 0, 1) : 0.65;
+    const baseLE = [29, 36, 40, 56, 76, 89][cl(era, 0, 5)];
+    const leBonus = (watQ - 0.5) * 8 + (care - 1) * 4.5 + sh.vaxCov * 7 + Math.min(3, docN) * 1.2 - (sh.outbreak ? 2.5 : 0);
+    sh.lifeExp = Math.round(cl(baseLE + leBonus, 24, 98));
+    const baseIM = [0.38, 0.30, 0.25, 0.14, 0.015, 0.004][cl(era, 0, 5)];
+    sh.infMort = +cl(baseIM * (1.25 - watQ * 0.45) * (1 - sh.vaxCov * 0.4), 0.002, 0.50).toFixed(3);
+  }
+
+  // Spread infectious diseases along active v52 trade routes!
+  if(S.x52 && S.x52.trades && S.x52.trades.length){
+    for(const tr of S.x52.trades){
+      const pairs = [[tr.a, tr.b], [tr.b, tr.a]];
+      for(const [from, to] of pairs){
+        const shF = ensureSet(from), shT = ensureSet(to);
+        const qTrade = (shF.quar || shT.quar) ? 0.15 : 1.0;
+        for(const did in shF.seir){
+          const comp = shF.seir[did];
+          const D = M58.DISEASES[did];
+          if(!D || !comp || !comp.active || comp.i < 1 || D.r0 < 1) continue;
+          if(shT.seir[did] && shT.seir[did].active) continue;
+          if(Math.random() < 0.12 * qTrade * herdFactor(to, did) * dd){
+            seedOutbreak(to, did, 2, 'trade caravan');
+            M58.stat.tradeSpreads++;
+          }
+        }
+      }
+    }
+  }
+}
+
+/* ---------- 4. Hook bodyEpi, Wound Infection, & Disease God ---------- */
+if(typeof bodyEpi === 'function'){
+  const _oldEpi = bodyEpi;
+  bodyEpi = function(dd){
+    if(M58.off) return _oldEpi.apply(this, arguments);
+    try {
+      const t0 = performance.now();
+      M58.syncDZ();
+      stepSEIR(dd);
+      // Individual live citizen proximity & water/vector spread
+      const n = S.cit.length;
+      if(n > M58.cfg.minLivePop){
+        const era = curEra();
+        const infBySet = {};
+        for(const c of S.cit){
+          if(!c.bd || !c.bd.dz) continue;
+          const sid = citSid(c);
+          for(const did in c.bd.dz){
+            const z = c.bd.dz[did];
+            if(z.on || z.d > z.inc * 0.6){
+              const k = sid + ':' + did;
+              infBySet[k] = (infBySet[k] || 0) + 1;
+            }
+          }
+        }
+        for(const c of S.cit){
+          const sid = citSid(c);
+          const sh = ensureSet(sid);
+          const qK = sh.quar ? 0.35 : 1.0;
+          // Proximity transmission from infected citizens in same settlement
+          for(const did of M58.DISEASE_IDS){
+            const D = M58.DISEASES[did];
+            if(D.era > era || D.r0 <= 0) continue;
+            const cnt = infBySet[sid + ':' + did] || 0;
+            if(!cnt) continue;
+            if(c.bd && c.bd.dz && c.bd.dz[did]) continue;
+            const p = 1 - Math.exp(-(D.r0 / Math.max(4, D.dur)) * (cnt / Math.max(8, n)) * qK * herdFactor(sid, did) * dd * 0.55);
+            if(Math.random() < p) catchDisease(c, did, false);
+          }
+          // Waterborne exposure via v56 water network
+          const w56m = (window.__w56 && __w56.dysMult) ? __w56.dysMult(c) : 1;
+          const waterDid = era >= 3 ? (Math.random() < 0.5 ? 'cholera' : 'typhoid') : era >= 1 ? 'dysen' : 'parasites';
+          if(Math.random() < 0.0014 * w56m * dd) catchDisease(c, waterDid, false);
+        }
+      }
+      // Sync recoveries into acquired immunity
+      for(const c of S.cit){
+        if(!c.bd || !c.bd.dz) continue;
+        for(const did in c.bd.dz){
+          const z = c.bd.dz[did];
+          if(z.d >= z.inc + z.dur - 0.15){
+            grantImmunity(c, did, 0.92);
+            M58.stat.recoveries++;
+          }
+        }
+      }
+      const ms = performance.now() - t0;
+      M58.stat.tickMs += ms; M58.stat.tickN++;
+      M58.stat.avgMs = +(M58.stat.tickMs / M58.stat.tickN).toFixed(3);
+    } catch(e){ err('epi', e); }
+  };
+}
+
+// Hook bodyHit: wound sepsis risk depends on era antisepsis
+if(typeof bodyHit === 'function'){
+  const _bh58 = bodyHit;
+  bodyHit = function(c, src, opt){
+    const res = _bh58.apply(this, arguments);
+    try {
+      if(on() && c && c.bd && c.bd.inj && c.bd.inj.length){
+        const era = curEra();
+        const anti = eraKnows('m58_antibiotics', 4) ? 0.12 : eraKnows('m58_antisepsis', 3) ? 0.22 : eraKnows('m58_humoral', 2) ? 0.55 : eraKnows('m58_physicians', 1) ? 0.72 : 1.0;
+        for(const inj of c.bd.inj){
+          if(inj.open) inj.cont = cl((inj.cont || 0.25) * anti, 0.02, 0.95);
+        }
+      }
+    } catch(e){ err('hit', e); }
+    return res;
+  };
+}
+
+// Hook Disease God Pestilence power to pick an era-appropriate disease!
+function eraPestilenceDisease(era){
+  const e = era != null ? era : curEra();
+  const pools = [
+    ['sepsis', 'parasites'],
+    ['smallpox', 'dysen', 'measles'],
+    ['plague', 'typhus'],
+    ['cholera', 'typhoid'],
+    ['polio', 'influenza'],
+    ['amr_bug', 'novel_resp']
+  ];
+  const pool = pools[cl(e, 0, 5)];
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+if(typeof GCF !== 'undefined' && GCF.pestilence){
+  const _gp58 = GCF.pestilence;
+  GCF.pestilence = function(x, y){
+    if(M58.off) return _gp58.apply(this, arguments);
+    try {
+      M58.stat.godCasts++;
+      if(typeof classify === 'function' && classify(x, y) === 'rival'){
+        return _gp58.apply(this, arguments);
+      }
+      const did = eraPestilenceDisease(curEra());
+      const D = M58.DISEASES[did];
+      // Find nearest settlement
+      const sets = listSettlements();
+      let best = sets[0], bd2 = 1e9;
+      for(const s of sets){
+        const d = hyp(s.x - x, s.y - y);
+        if(d < bd2){ bd2 = d; best = s; }
+      }
+      let n = 0;
+      if(typeof gcNear === 'function'){
+        const cs = gcNear(x, y, 4.5);
+        for(const c of cs) if(Math.random() < 0.72 && catchDisease(c, did, true)) n++;
+      }
+      if(best) seedOutbreak(best.id, did, Math.max(3, n), 'Pestilence');
+      return (n || 3) + ' struck with ' + D.n + '.';
+    } catch(e){ err('pestilence', e); return _gp58.apply(this, arguments); }
+  };
+}
+
+Object.assign(M58, {
+  on, st, curEra, hasTech, eraKnows, citSid, listSettlements, ensureSet,
+  immScore, hasImmunity, grantImmunity, vaccinate,
+  bestTreatments, evalTreatment, applyTreatment, settlementCareBoost,
+  herdImmuneFrac, herdFactor, seedOutbreak, catchDisease, stepSEIR,
+  eraPestilenceDisease
+});
+})();
+
+/* ============ v58: Historical Diseases, Immunity & Medicine — NPCs, Herbs & 3D Buildings ============
+   Wild medicinal plants, 27-bone healers/doctors/patients/builders, era tools,
+   autonomous NPC site selection with mandatory v57 site clearing, and 6 real-scale
+   AoE3-style 3D medical buildings with procedural albedo/bump textures, merged
+   MeshBuilder geometry, vertex-color AO/weathering, and slope-seated foundations. */
+(function(){
+'use strict';
+
+const M58 = window.__m58;
+if(!M58) return;
+const err = M58._err;
+const cl = (v, a, b) => v < a ? a : v > b ? b : v;
+const hyp = Math.hypot;
+const lerp = (a, b, t) => a + (b - a) * t;
+const M2W = 1 / 3;
+const has3d = () => typeof THREE !== 'undefined' && typeof R3S !== 'undefined' && R3S && R3S.scene && R3S.hv;
+const gnd = (x, y) => {
+  try {
+    if(typeof r3Hg === 'function') return r3Hg(x, y);
+    if(typeof r3H === 'function') return r3H(x, y);
+  } catch(e){}
+  return 0;
+};
+const GX = x => (typeof MAP !== 'undefined' && MAP && MAP.gx0 != null ? MAP.gx0 : 0) + x;
+const GY = y => (typeof MAP !== 'undefined' && MAP && MAP.gy0 != null ? MAP.gy0 : 0) + y;
+const LX = gx => gx - (typeof MAP !== 'undefined' && MAP && MAP.gx0 != null ? MAP.gx0 : 0);
+const LY = gy => gy - (typeof MAP !== 'undefined' && MAP && MAP.gy0 != null ? MAP.gy0 : 0);
+
+const WORKERS = new Map(); // cid -> healer/builder worker record
+const PATIENTS = new Map(); // cid -> lying/seated patient visual record
+const BLD_MESHES = new Map(); // bldId -> THREE.Group
+const HERB_MESHES = new Map(); // herbId -> THREE.Group
+const TEX_CACHE = {};
+let ROOT = null;
+
+function ensureRoot(){
+  if(!has3d()) return null;
+  if(ROOT && ROOT.parent === R3S.scene) return ROOT;
+  ROOT = new THREE.Group();
+  ROOT.name = 'm58_root';
+  R3S.scene.add(ROOT);
+  BLD_MESHES.clear();
+  HERB_MESHES.clear();
+  for(const w of WORKERS.values()){ w.body = null; w.g = null; w.to = null; }
+  for(const p of PATIENTS.values()){ p.body = null; p.g = null; }
+  return ROOT;
+}
+
+/* Floor elevation helper so healers standing on stepped platforms or paved aprons never sink */
+const FLOOR_H = {
+  healer_hut:     { hw: 0.90, hd: 0.90, y: 0.04 },
+  heal_temple:    { hw: 0.96, hd: 0.82, y: 0.20 },
+  valetudinarium: { hw: 1.28, hd: 1.45, y: 0.08 },
+  ind_hospital:   { hw: 1.55, hd: 1.32, y: 0.08 },
+  mod_hospital:   { hw: 1.65, hd: 1.20, y: 0.08 },
+  adv_medcenter:  { hw: 1.72, hd: 1.30, y: 0.08 }
+};
+function floorYAt(x, y){
+  let h = gnd(x, y);
+  const Q = M58.st();
+  if(Q && Q.blds){
+    for(const b of Q.blds){
+      if(!b.done && (b.prog || 0) < 0.2) continue;
+      const bx = LX(b.gx), by = LY(b.gy);
+      const fh = FLOOR_H[b.k];
+      if(!fh) continue;
+      if(Math.abs(x - bx) <= fh.hw && Math.abs(y - by) <= fh.hd){
+        const bh = gnd(bx, by) + fh.y;
+        if(bh > h) h = bh;
+      }
+    }
+  }
+  return h;
+}
+
+/* ---------- 1. Procedural 256x256 Albedo + Bump CanvasTextures (v56 style) ---------- */
+function mHash(x, y){
+  const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+  return n - Math.floor(n);
+}
+
+function makeProcTex(kind){
+  if(TEX_CACHE[kind]) return TEX_CACHE[kind];
+  const S_ = 256;
+  const c = document.createElement('canvas'); c.width = S_; c.height = S_;
+  const ctx = c.getContext('2d');
+  const bc = document.createElement('canvas'); bc.width = S_; bc.height = S_;
+  const bctx = bc.getContext('2d');
+  bctx.fillStyle = '#808080'; bctx.fillRect(0, 0, S_, S_);
+
+  if(kind === 'thatch'){
+    ctx.fillStyle = '#977b44'; ctx.fillRect(0, 0, S_, S_);
+    for(let row = 0; row < 16; row++){
+      const y0 = row * 16;
+      ctx.fillStyle = 'rgba(42,30,14,0.22)'; ctx.fillRect(0, y0 + 13, S_, 3);
+      bctx.fillStyle = '#404040'; bctx.fillRect(0, y0 + 13, S_, 3);
+    }
+    for(let i = 0; i < 1400; i++){
+      const x = mHash(i, 1) * S_, y = mHash(i, 2) * S_;
+      const len = 10 + mHash(i, 3) * 18;
+      const v = mHash(i, 4);
+      ctx.fillStyle = v < 0.35 ? '#7a5f2f' : v < 0.72 ? '#a98c51' : '#bfa56a';
+      ctx.fillRect(x, y, 2, len);
+      bctx.fillStyle = v < 0.4 ? '#555' : '#b8b8b8';
+      bctx.fillRect(x, y, 2, len);
+    }
+  } else if(kind === 'daub'){
+    ctx.fillStyle = '#bfa67e'; ctx.fillRect(0, 0, S_, S_);
+    for(let i = 0; i < 900; i++){
+      const x = mHash(i, 5) * S_, y = mHash(i, 6) * S_;
+      const rw = 4 + mHash(i, 7) * 14, rh = 3 + mHash(i, 8) * 10;
+      const v = mHash(i, 9);
+      ctx.fillStyle = v < 0.5 ? 'rgba(92,70,46,0.14)' : 'rgba(242,228,198,0.16)';
+      ctx.fillRect(x, y, rw, rh);
+      bctx.fillStyle = v < 0.5 ? '#666' : '#9c9c9c';
+      bctx.fillRect(x, y, rw, rh);
+    }
+    // Subtle straw flecks
+    for(let i = 0; i < 240; i++){
+      const x = mHash(i, 11) * S_, y = mHash(i, 12) * S_;
+      ctx.fillStyle = '#d3be88'; ctx.fillRect(x, y, 5, 1.3);
+    }
+  } else if(kind === 'limestone'){
+    ctx.fillStyle = '#b4a58a'; ctx.fillRect(0, 0, S_, S_);
+    bctx.fillStyle = '#383838'; bctx.fillRect(0, 0, S_, S_);
+    const rows = 8, rh = S_ / rows;
+    for(let r = 0; r < rows; r++){
+      const cols = 4, cw = S_ / cols, off = (r % 2) * (cw * 0.5);
+      for(let cl_ = -1; cl_ <= cols; cl_++){
+        const x = cl_ * cw + off, y = r * rh;
+        const n = mHash(cl_ + 3, r + 7);
+        const R = 212 + (n - 0.5) * 26, G = 198 + (n - 0.5) * 24, B = 170 + (n - 0.5) * 22;
+        ctx.fillStyle = 'rgb(' + (R|0) + ',' + (G|0) + ',' + (B|0) + ')';
+        ctx.fillRect(x + 2, y + 2, cw - 4, rh - 4);
+        ctx.fillStyle = 'rgba(255,250,238,0.14)'; ctx.fillRect(x + 2, y + 2, cw - 4, 3);
+        ctx.fillStyle = 'rgba(65,55,40,0.14)'; ctx.fillRect(x + 2, y + rh - 5, cw - 4, 3);
+        bctx.fillStyle = '#c4c4c4'; bctx.fillRect(x + 2, y + 2, cw - 4, rh - 4);
+      }
+    }
+    for(let i = 0; i < 650; i++){
+      const x = mHash(i, 15) * S_, y = mHash(i, 16) * S_;
+      ctx.fillStyle = mHash(i, 17) < 0.5 ? 'rgba(60,50,35,0.10)' : 'rgba(255,250,235,0.09)';
+      ctx.fillRect(x, y, 3, 2);
+    }
+  } else if(kind === 'stucco'){
+    ctx.fillStyle = '#dfd1b6'; ctx.fillRect(0, 0, S_, S_);
+    for(let i = 0; i < 1100; i++){
+      const x = mHash(i, 21) * S_, y = mHash(i, 22) * S_;
+      const v = mHash(i, 23);
+      ctx.fillStyle = v < 0.5 ? 'rgba(135,112,84,0.10)' : 'rgba(255,250,240,0.12)';
+      ctx.fillRect(x, y, 8 + v * 10, 5 + v * 8);
+      bctx.fillStyle = v < 0.5 ? '#707070' : '#949494';
+      bctx.fillRect(x, y, 6, 4);
+    }
+  } else if(kind === 'terracotta'){
+    ctx.fillStyle = '#9c462b'; ctx.fillRect(0, 0, S_, S_);
+    const cols = 16, cw = S_ / cols, rows = 8, rh = S_ / rows;
+    for(let r = 0; r < rows; r++){
+      for(let cl_ = 0; cl_ < cols; cl_++){
+        const x = cl_ * cw, y = r * rh;
+        const n = mHash(cl_ + 1, r + 9);
+        const R = 168 + (n - 0.5) * 32, G = 76 + (n - 0.5) * 18, B = 48 + (n - 0.5) * 14;
+        ctx.fillStyle = 'rgb(' + (R|0) + ',' + (G|0) + ',' + (B|0) + ')';
+        ctx.fillRect(x + 1, y + 1, cw - 2, rh - 2);
+        ctx.fillStyle = 'rgba(255,210,175,0.22)'; ctx.fillRect(x + 3, y + 1, cw * 0.35, rh - 2);
+        ctx.fillStyle = 'rgba(42,14,8,0.28)'; ctx.fillRect(x, y + rh - 3, cw, 3);
+        ctx.fillRect(x + cw - 2, y, 2, rh);
+        bctx.fillStyle = '#d4d4d4'; bctx.fillRect(x + 2, y + 1, cw - 5, rh - 3);
+        bctx.fillStyle = '#303030'; bctx.fillRect(x + cw - 2, y, 2, rh); bctx.fillRect(x, y + rh - 2, cw, 2);
+      }
+    }
+  } else if(kind === 'brick'){
+    ctx.fillStyle = '#c4b8a6'; ctx.fillRect(0, 0, S_, S_);
+    bctx.fillStyle = '#343434'; bctx.fillRect(0, 0, S_, S_);
+    const rows = 16, rh = S_ / rows, cols = 8, cw = S_ / cols;
+    for(let r = 0; r < rows; r++){
+      const off = (r % 2) * (cw * 0.5);
+      for(let cl_ = -1; cl_ <= cols; cl_++){
+        const x = cl_ * cw + off, y = r * rh;
+        const n = mHash(cl_ + 5, r + 13);
+        const R = 148 + (n - 0.5) * 34, G = 64 + (n - 0.5) * 18, B = 48 + (n - 0.5) * 14;
+        ctx.fillStyle = 'rgb(' + (R|0) + ',' + (G|0) + ',' + (B|0) + ')';
+        ctx.fillRect(x + 1.5, y + 1.5, cw - 3, rh - 3);
+        bctx.fillStyle = '#c6c6c6'; bctx.fillRect(x + 1.5, y + 1.5, cw - 3, rh - 3);
+      }
+    }
+  } else if(kind === 'slate'){
+    ctx.fillStyle = '#3f4954'; ctx.fillRect(0, 0, S_, S_);
+    const rows = 14, rh = S_ / rows, cols = 10, cw = S_ / cols;
+    for(let r = 0; r < rows; r++){
+      const off = (r % 2) * (cw * 0.5);
+      for(let cl_ = -1; cl_ <= cols; cl_++){
+        const x = cl_ * cw + off, y = r * rh;
+        const n = mHash(cl_ + 2, r + 19);
+        const v = (66 + (n - 0.5) * 18) | 0;
+        ctx.fillStyle = 'rgb(' + (v - 4) + ',' + (v + 3) + ',' + (v + 12) + ')';
+        ctx.fillRect(x + 1, y + 1, cw - 2, rh - 2);
+        ctx.fillStyle = 'rgba(18,22,28,0.38)'; ctx.fillRect(x, y + rh - 2, cw, 2);
+        bctx.fillStyle = '#bcbcbc'; bctx.fillRect(x + 1, y + 1, cw - 2, rh - 3);
+        bctx.fillStyle = '#363636'; bctx.fillRect(x, y + rh - 2, cw, 2);
+      }
+    }
+  } else if(kind === 'concrete'){
+    ctx.fillStyle = '#cfd4d8'; ctx.fillRect(0, 0, S_, S_);
+    // Architectural precast panels + subtle form-tie dots
+    ctx.strokeStyle = 'rgba(72,78,86,0.28)'; ctx.lineWidth = 2;
+    bctx.strokeStyle = '#484848'; bctx.lineWidth = 2;
+    for(let y = 0; y < S_; y += 64){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(S_,y); ctx.stroke(); bctx.beginPath(); bctx.moveTo(0,y); bctx.lineTo(S_,y); bctx.stroke(); }
+    for(let x = 0; x < S_; x += 64){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,S_); ctx.stroke(); bctx.beginPath(); bctx.moveTo(x,0); bctx.lineTo(x,S_); bctx.stroke(); }
+    for(let i = 0; i < 800; i++){
+      const x = mHash(i, 31) * S_, y = mHash(i, 32) * S_, v = mHash(i, 33);
+      ctx.fillStyle = v < 0.5 ? 'rgba(65,70,76,0.08)' : 'rgba(255,255,255,0.10)';
+      ctx.fillRect(x, y, 4, 3);
+      bctx.fillStyle = v < 0.5 ? '#727272' : '#929292';
+      bctx.fillRect(x, y, 3, 2);
+    }
+  } else if(kind === 'glass'){
+    const gr = ctx.createLinearGradient(0, 0, 0, S_);
+    gr.addColorStop(0, '#7ab0cf'); gr.addColorStop(0.45, '#427396'); gr.addColorStop(1, '#294c68');
+    ctx.fillStyle = gr; ctx.fillRect(0, 0, S_, S_);
+    ctx.fillStyle = 'rgba(195,232,255,0.14)';
+    for(let i = 0; i < 8; i++) ctx.fillRect(i * 34 + 6, 0, 8, S_);
+    ctx.strokeStyle = 'rgba(210,224,236,0.34)'; ctx.lineWidth = 3;
+    for(let x = 0; x < S_; x += 32){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,S_); ctx.stroke(); }
+    for(let y = 0; y < S_; y += 64){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(S_,y); ctx.stroke(); }
+  } else if(kind === 'future'){
+    ctx.fillStyle = '#e7edf3'; ctx.fillRect(0, 0, S_, S_);
+    ctx.strokeStyle = 'rgba(130,150,170,0.30)'; ctx.lineWidth = 2;
+    for(let y = 0; y < S_; y += 48){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(S_,y); ctx.stroke(); }
+    for(let x = 0; x < S_; x += 64){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,S_); ctx.stroke(); }
+    ctx.fillStyle = 'rgba(56,189,248,0.08)'; ctx.fillRect(0, 44, S_, 4);
+  } else if(kind === 'wood'){
+    ctx.fillStyle = '#6f4e2e'; ctx.fillRect(0, 0, S_, S_);
+    for(let i = 0; i < 420; i++){
+      const y = mHash(i, 41) * S_, v = mHash(i, 42);
+      ctx.fillStyle = v < 0.5 ? 'rgba(42,26,12,0.22)' : 'rgba(165,124,78,0.18)';
+      ctx.fillRect(0, y, S_, 1 + v * 2.5);
+      bctx.fillStyle = v < 0.5 ? '#5c5c5c' : '#9e9e9e';
+      bctx.fillRect(0, y, S_, 2);
+    }
+  } else if(kind === 'stonePlinth'){
+    ctx.fillStyle = '#7c776e'; ctx.fillRect(0, 0, S_, S_);
+    bctx.fillStyle = '#3c3c3c'; bctx.fillRect(0, 0, S_, S_);
+    const rows = 6, rh = S_ / rows, cols = 4, cw = S_ / cols;
+    for(let r = 0; r < rows; r++){
+      const off = (r % 2) * (cw * 0.5);
+      for(let cl_ = -1; cl_ <= cols; cl_++){
+        const x = cl_ * cw + off, y = r * rh, n = mHash(cl_ + 4, r + 8);
+        const v = (122 + (n - 0.5) * 30) | 0;
+        ctx.fillStyle = 'rgb(' + (v + 4) + ',' + v + ',' + (v - 6) + ')';
+        ctx.fillRect(x + 2, y + 2, cw - 4, rh - 4);
+        bctx.fillStyle = '#c8c8c8'; bctx.fillRect(x + 2, y + 2, cw - 4, rh - 4);
+      }
+    }
+  } else if(kind === 'earth'){
+    ctx.fillStyle = '#7d684c'; ctx.fillRect(0, 0, S_, S_);
+    for(let i = 0; i < 900; i++){
+      const x = mHash(i, 51) * S_, y = mHash(i, 52) * S_, v = mHash(i, 53);
+      ctx.fillStyle = v < 0.45 ? 'rgba(65,50,34,0.24)' : v < 0.8 ? 'rgba(155,134,100,0.20)' : 'rgba(102,118,68,0.18)';
+      ctx.fillRect(x, y, 4 + v * 6, 4 + v * 5);
+      bctx.fillStyle = v < 0.5 ? '#5c5c5c' : '#a8a8a8';
+      bctx.fillRect(x, y, 4, 4);
+    }
+  } else if(kind === 'solar'){
+    ctx.fillStyle = '#14243b'; ctx.fillRect(0, 0, S_, S_);
+    ctx.strokeStyle = '#3b6496'; ctx.lineWidth = 2;
+    for(let x = 0; x < S_; x += 16){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,S_); ctx.stroke(); }
+    for(let y = 0; y < S_; y += 32){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(S_,y); ctx.stroke(); }
+  } else if(kind === 'greenRoof'){
+    ctx.fillStyle = '#4c7538'; ctx.fillRect(0, 0, S_, S_);
+    for(let i = 0; i < 800; i++){
+      const x = mHash(i, 61) * S_, y = mHash(i, 62) * S_, v = mHash(i, 63);
+      ctx.fillStyle = v < 0.4 ? '#3a5d29' : v < 0.8 ? '#5e8c44' : '#7ea858';
+      ctx.fillRect(x, y, 4, 4);
+      bctx.fillStyle = v < 0.5 ? '#585858' : '#b4b4b4';
+      bctx.fillRect(x, y, 4, 4);
+    }
+  }
+
+  const map = new THREE.CanvasTexture(c);
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.colorSpace = THREE.SRGBColorSpace;
+  const bump = new THREE.CanvasTexture(bc);
+  bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
+  TEX_CACHE[kind] = { map, bump };
+  return TEX_CACHE[kind];
+}
+
+function getMats(){
+  if(TEX_CACHE._mats) return TEX_CACHE._mats;
+  const mk = (k, rough, metal, bumpScale) => {
+    const tx = makeProcTex(k);
+    return new THREE.MeshStandardMaterial({
+      map: tx.map, bumpMap: tx.bump, bumpScale: bumpScale != null ? bumpScale : 0.025,
+      roughness: rough != null ? rough : 0.86, metalness: metal != null ? metal : 0.04,
+      vertexColors: true
+    });
+  };
+  const flat = (col, rough, metal, emissive) => new THREE.MeshStandardMaterial({
+    color: col, roughness: rough != null ? rough : 0.8, metalness: metal != null ? metal : 0.05,
+    emissive: emissive || 0x000000, vertexColors: true
+  });
+  const m = {
+    thatch:      mk('thatch',      0.95, 0.02, 0.040),
+    daub:        mk('daub',        0.92, 0.02, 0.028),
+    limestone:   mk('limestone',   0.86, 0.04, 0.032),
+    stucco:      mk('stucco',      0.88, 0.02, 0.020),
+    terracotta:  mk('terracotta',  0.80, 0.04, 0.045),
+    brick:       mk('brick',       0.86, 0.04, 0.036),
+    slate:       mk('slate',       0.76, 0.08, 0.030),
+    concrete:    mk('concrete',    0.78, 0.06, 0.022),
+    glass:       mk('glass',       0.16, 0.45, 0.008),
+    future:      mk('future',      0.28, 0.24, 0.010),
+    wood:        mk('wood',        0.88, 0.03, 0.028),
+    stonePlinth: mk('stonePlinth', 0.92, 0.04, 0.040),
+    earth:       mk('earth',       0.96, 0.01, 0.035),
+    solar:       mk('solar',       0.22, 0.52, 0.012),
+    greenRoof:   mk('greenRoof',   0.92, 0.02, 0.030),
+    linen:       flat(0xefeae0, 0.86, 0.02),
+    metal:       flat(0xb9c4ce, 0.34, 0.68),
+    bronze:      flat(0x8e6b3a, 0.42, 0.62),
+    terracottaJar: flat(0xb8623b, 0.76, 0.04),
+    darkInt:     flat(0x1b1816, 0.96, 0.02),
+    redCross:    flat(0xc62828, 0.42, 0.08, 0x2a0606),
+    cyan:        flat(0x38bdf8, 0.22, 0.25, 0x0e587a),
+    ember:       flat(0xe8641c, 0.55, 0.05, 0xb83808),
+    water:       flat(0x3992ab, 0.16, 0.18),
+    herb:        flat(0x567c35, 0.90, 0.02),
+    herbDry:     flat(0x7c7440, 0.92, 0.02),
+    signWhite:   flat(0xf4f6f9, 0.48, 0.06)
+  };
+  TEX_CACHE._mats = m;
+  return m;
+}
+
+/* ---------- 2. Merged MeshBuilder with Vertex-Color AO & Weathering ---------- */
+class MeshBuilder {
+  constructor(){
+    this.buckets = new Map();
+    this._m = new THREE.Matrix4();
+    this._e = new THREE.Euler();
+    this._q = new THREE.Quaternion();
+    this._v = new THREE.Vector3();
+    this._s = new THREE.Vector3();
+  }
+  add(geo, mat, x, y, z, rx, ry, rz, sx, sy, sz, shade){
+    let bk = this.buckets.get(mat);
+    if(!bk){ bk = { pos: [], nor: [], uv: [], col: [] }; this.buckets.set(mat, bk); }
+    const g = geo.index ? geo.toNonIndexed() : geo;
+    const p = g.attributes.position.array;
+    const nAttr = g.attributes.normal;
+    if(!nAttr) g.computeVertexNormals();
+    const n = g.attributes.normal.array;
+    const u = g.attributes.uv ? g.attributes.uv.array : null;
+    this._v.set(x || 0, y || 0, z || 0);
+    this._e.set(rx || 0, ry || 0, rz || 0);
+    this._q.setFromEuler(this._e);
+    this._s.set(sx != null ? sx : 1, sy != null ? sy : 1, sz != null ? sz : 1);
+    this._m.compose(this._v, this._q, this._s);
+    const nm = new THREE.Matrix3().getNormalMatrix(this._m);
+    const tv = new THREE.Vector3(), tn = new THREE.Vector3();
+    const sh = shade != null ? shade : 1.0;
+    for(let i = 0; i < p.length; i += 3){
+      tv.set(p[i], p[i+1], p[i+2]).applyMatrix4(this._m);
+      tn.set(n[i], n[i+1], n[i+2]).applyMatrix3(nm).normalize();
+      bk.pos.push(tv.x, tv.y, tv.z);
+      bk.nor.push(tn.x, tn.y, tn.z);
+      const ui = (i / 3) * 2;
+      bk.uv.push(u ? u[ui] : 0, u ? u[ui+1] : 0);
+      // Grounding AO near base + directional top lift for AoE3 sculptural depth
+      const baseAO = tv.y < 0.24 ? (0.80 + cl((tv.y + 0.08) / 0.32, 0, 1) * 0.20) : 1.0;
+      const topLift = 0.94 + Math.max(0, tn.y) * 0.08;
+      const k = cl(sh * baseAO * topLift, 0.55, 1.08);
+      bk.col.push(k, k, k);
+    }
+    if(g !== geo) g.dispose();
+    return this;
+  }
+  box(w, h, d, mat, x, y, z, rx, ry, rz, shade){
+    const g = new THREE.BoxGeometry(w, h, d);
+    // Scale UVs proportionally to world size so bricks/stones/tiles stay crisp & unstretched
+    const uv = g.attributes.uv;
+    const p = g.attributes.position;
+    const nr = g.attributes.normal;
+    for(let i = 0; i < uv.count; i++){
+      const ax = Math.abs(nr.getX(i)), ay = Math.abs(nr.getY(i));
+      if(ay > 0.5) uv.setXY(i, (p.getX(i) + w * 0.5) * 1.4, (p.getZ(i) + d * 0.5) * 1.4);
+      else if(ax > 0.5) uv.setXY(i, (p.getZ(i) + d * 0.5) * 1.4, (p.getY(i) + h * 0.5) * 1.4);
+      else uv.setXY(i, (p.getX(i) + w * 0.5) * 1.4, (p.getY(i) + h * 0.5) * 1.4);
+    }
+    this.add(g, mat, x, y, z, rx, ry, rz, 1, 1, 1, shade);
+    g.dispose();
+    return this;
+  }
+  cyl(rt, rb, h, seg, mat, x, y, z, rx, ry, rz, shade){
+    const g = new THREE.CylinderGeometry(rt, rb, h, seg || 12);
+    this.add(g, mat, x, y, z, rx, ry, rz, 1, 1, 1, shade);
+    g.dispose();
+    return this;
+  }
+  build(targetGroup){
+    const grp = targetGroup || new THREE.Group();
+    for(const [mat, bk] of this.buckets){
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(bk.pos, 3));
+      g.setAttribute('normal', new THREE.Float32BufferAttribute(bk.nor, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(bk.uv, 2));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(bk.col, 3));
+      const m = new THREE.Mesh(g, mat);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      grp.add(m);
+    }
+    return grp;
+  }
+}
+
+/* Architectural custom geometries */
+function makeGableRoofGeo(w, h, d){
+  const hw = w * 0.5, hd = d * 0.5, s = 1.5;
+  const pos = [], uvs = [];
+  const tri = (ax,ay,az, bx,by,bz, cx,cy,cz, ua,va, ub,vb, uc,vc) => {
+    pos.push(ax,ay,az, bx,by,bz, cx,cy,cz);
+    uvs.push(ua,va, ub,vb, uc,vc);
+  };
+  // Front slope (+Z)
+  tri(-hw,0,hd, hw,0,hd, hw,h,0, 0,0, w*s,0, w*s,hd*s);
+  tri(-hw,0,hd, hw,h,0, -hw,h,0, 0,0, w*s,hd*s, 0,hd*s);
+  // Back slope (-Z)
+  tri(hw,0,-hd, -hw,0,-hd, -hw,h,0, 0,0, w*s,0, w*s,hd*s);
+  tri(hw,0,-hd, -hw,h,0, hw,h,0, 0,0, w*s,hd*s, 0,hd*s);
+  // Gables (+X, -X)
+  tri(hw,0,hd, hw,0,-hd, hw,h,0, 0,0, d*s,0, hd*s,h*s);
+  tri(-hw,0,-hd, -hw,0,hd, -hw,h,0, 0,0, d*s,0, hd*s,h*s);
+  // Underside
+  tri(-hw,0,-hd, hw,0,-hd, hw,0,hd, 0,0, 1,0, 1,1);
+  tri(-hw,0,-hd, hw,0,hd, -hw,0,hd, 0,0, 1,1, 0,1);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  g.computeVertexNormals();
+  return g;
+}
+
+/* Shed/mono-pitch roof prism: length w along X, depth d along Z, height hBack at -Z, hFront at +Z */
+function makeShedRoofGeo(w, d, hFront, hBack){
+  const hw = w * 0.5, hd = d * 0.5, s = 1.6;
+  const pos = [], uvs = [];
+  const quad = (ax,ay,az, bx,by,bz, cx,cy,cz, dx,dy,dz, u0,v0, u1,v1) => {
+    pos.push(ax,ay,az, bx,by,bz, cx,cy,cz, ax,ay,az, cx,cy,cz, dx,dy,dz);
+    uvs.push(u0,v0, u1,v0, u1,v1, u0,v0, u1,v1, u0,v1);
+  };
+  // Top sloped surface
+  quad(-hw,hFront,hd, hw,hFront,hd, hw,hBack,-hd, -hw,hBack,-hd, 0,0, w*s,d*s);
+  // Front face (+Z)
+  quad(-hw,0,hd, hw,0,hd, hw,hFront,hd, -hw,hFront,hd, 0,0, w*s,hFront*s);
+  // Back face (-Z)
+  quad(hw,0,-hd, -hw,0,-hd, -hw,hBack,-hd, hw,hBack,-hd, 0,0, w*s,hBack*s);
+  // Right (+X)
+  quad(hw,0,hd, hw,0,-hd, hw,hBack,-hd, hw,hFront,hd, 0,0, d*s,Math.max(hFront,hBack)*s);
+  // Left (-X)
+  quad(-hw,0,-hd, -hw,0,hd, -hw,hFront,hd, -hw,hBack,-hd, 0,0, d*s,Math.max(hFront,hBack)*s);
+  // Bottom
+  quad(-hw,0,-hd, hw,0,-hd, hw,0,hd, -hw,0,hd, 0,0, 1,1);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  g.computeVertexNormals();
+  return g;
+}
+
+/* Curved architectural curtain-wall arc segment */
+function makeCurvedWallGeo(r, h, thick, a0, a1, segs){
+  const rOut = r + thick * 0.5, rIn = r - thick * 0.5;
+  const pos = [], uvs = [];
+  const quad = (ax,ay,az, bx,by,bz, cx,cy,cz, dx,dy,dz, u0,v0, u1,v1) => {
+    pos.push(ax,ay,az, bx,by,bz, cx,cy,cz, ax,ay,az, cx,cy,cz, dx,dy,dz);
+    uvs.push(u0,v0, u1,v0, u1,v1, u0,v0, u1,v1, u0,v1);
+  };
+  for(let i = 0; i < segs; i++){
+    const t0 = i / segs, t1 = (i + 1) / segs;
+    const th0 = lerp(a0, a1, t0), th1 = lerp(a0, a1, t1);
+    const c0 = Math.cos(th0), s0 = Math.sin(th0), c1 = Math.cos(th1), s1 = Math.sin(th1);
+    const u0 = t0 * 2.4, u1 = t1 * 2.4, vh = h * 1.4;
+    // Outer face
+    quad(c0*rOut,0,s0*rOut, c1*rOut,0,s1*rOut, c1*rOut,h,s1*rOut, c0*rOut,h,s0*rOut, u0,0, u1,vh);
+    // Inner face
+    quad(c1*rIn,0,s1*rIn, c0*rIn,0,s0*rIn, c0*rIn,h,s0*rIn, c1*rIn,h,s1*rIn, u0,0, u1,vh);
+    // Top rim
+    quad(c0*rOut,h,s0*rOut, c1*rOut,h,s1*rOut, c1*rIn,h,s1*rIn, c0*rIn,h,s0*rIn, u0,0, u1,0.3);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  g.computeVertexNormals();
+  return g;
+}
+
+/* Simple unmerged helpers for small dynamic tools / herbs */
+function addBox(g, w, h, d, mat, x, y, z, rx, ry, rz){
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  m.position.set(x||0, y||0, z||0);
+  if(rx) m.rotation.x = rx;
+  if(ry) m.rotation.y = ry;
+  if(rz) m.rotation.z = rz;
+  m.castShadow = m.receiveShadow = true;
+  g.add(m);
+  return m;
+}
+function addCyl(g, rt, rb, h, seg, mat, x, y, z){
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg||10), mat);
+  m.position.set(x||0, y||0, z||0);
+  m.castShadow = m.receiveShadow = true;
+  g.add(m);
+  return m;
+}
+
+/* Merged cot helper */
+function mbCot(mb, x, y, z, ry, mats){
+  const c = Math.cos(ry || 0), s = Math.sin(ry || 0);
+  const pt = (lx, ly, lz) => [x + lx * c + lz * s, y + ly, z - lx * s + lz * c];
+  const [fx, fy, fz] = pt(0, 0.13, 0);
+  mb.box(0.28, 0.05, 0.68, mats.wood, fx, fy, fz, 0, ry, 0);
+  const [mx, my, mz] = pt(0, 0.18, 0);
+  mb.box(0.24, 0.06, 0.62, mats.linen, mx, my, mz, 0, ry, 0);
+  const [px, py, pz] = pt(0, 0.215, -0.22);
+  mb.box(0.22, 0.045, 0.14, mats.linen, px, py, pz, 0, ry, 0, 1.04);
+  for(const lx of [-0.11, 0.11]) for(const lz of [-0.28, 0.28]){
+    const [gx, gy, gz] = pt(lx, 0.065, lz);
+    mb.box(0.032, 0.13, 0.032, mats.wood, gx, gy, gz, 0, ry, 0, 0.9);
+  }
+}
+
+/* ---------- 3. Build Realistic 3D Medical Buildings (6 Eras, Real Scale, Staged) ---------- */
+function buildMedBldMesh(b){
+  const m = getMats();
+  const root = new THREE.Group();
+  const mbF = new MeshBuilder(); // Stage 1: Foundation / Plinth (prog 0..0.3)
+  const mbW = new MeshBuilder(); // Stage 2: Walls / Columns (prog 0.25..0.65)
+  const mbR = new MeshBuilder(); // Stage 3: Roofs / Pediments (prog 0.55..0.88)
+  const mbD = new MeshBuilder(); // Stage 4: Details / Cots / Props (prog 0.78..1.0)
+
+  if(b.k === 'healer_hut'){
+    /* === ERA 0: STONE AGE — Wattle-and-Daub Healer's Hut === */
+    // Natural compacted earth & cobble ring pad seated into slope (no grey concrete slab!)
+    mbF.cyl(0.95, 1.04, 0.36, 16, m.earth, 0, -0.14, 0.08);
+    for(let i = 0; i < 14; i++){
+      const a = (i / 14) * Math.PI * 2;
+      mbF.cyl(0.07, 0.09, 0.09, 6, m.stonePlinth, Math.cos(a) * 0.92, 0.02, 0.08 + Math.sin(a) * 0.92, 0, a, 0, 0.92);
+    }
+    // Round wattle-and-daub wall with exposed vertical timber posts
+    const hx = -0.14, hz = -0.10;
+    mbW.cyl(0.53, 0.57, 0.56, 16, m.daub, hx, 0.32, hz);
+    for(let i = 0; i < 10; i++){
+      const a = (i / 10) * Math.PI * 2 + 0.15;
+      mbW.cyl(0.028, 0.032, 0.60, 6, m.wood, hx + Math.cos(a) * 0.55, 0.34, hz + Math.sin(a) * 0.55, 0, 0, 0, 0.9);
+    }
+    // Recessed doorway with dark interior, timber jambs, lintel & hide awning
+    mbW.box(0.24, 0.44, 0.08, m.darkInt, hx, 0.26, hz + 0.53);
+    mbW.box(0.045, 0.48, 0.10, m.wood, hx - 0.14, 0.28, hz + 0.54);
+    mbW.box(0.045, 0.48, 0.10, m.wood, hx + 0.14, 0.28, hz + 0.54);
+    mbW.box(0.36, 0.055, 0.12, m.wood, hx, 0.51, hz + 0.55);
+    mbW.box(0.38, 0.04, 0.26, m.thatch, hx, 0.54, hz + 0.66, 0.22, 0, 0);
+
+    // Layered conical thatch roof with exposed timber rafters & smoke-hole crown
+    mbR.cyl(0.34, 0.78, 0.36, 18, m.thatch, hx, 0.74, hz);
+    mbR.cyl(0.06, 0.42, 0.30, 16, m.thatch, hx, 1.01, hz, 0, 0.2, 0, 1.03);
+    mbR.cyl(0.09, 0.10, 0.06, 10, m.wood, hx, 1.16, hz);
+    for(let i = 0; i < 10; i++){
+      const a = (i / 10) * Math.PI * 2;
+      mbR.box(0.028, 0.028, 0.24, m.wood, hx + Math.cos(a) * 0.66, 0.58, hz + Math.sin(a) * 0.66, 0, -a + Math.PI/2, 0, 0.88);
+    }
+
+    // Timber A-frame herb drying rack (+X side) with hanging bundles
+    const rx = 0.56, rz = -0.05;
+    mbD.box(0.036, 0.54, 0.036, m.wood, rx - 0.08, 0.29, rz - 0.26, 0, 0, -0.18);
+    mbD.box(0.036, 0.54, 0.036, m.wood, rx + 0.08, 0.29, rz - 0.26, 0, 0, 0.18);
+    mbD.box(0.036, 0.54, 0.036, m.wood, rx - 0.08, 0.29, rz + 0.22, 0, 0, -0.18);
+    mbD.box(0.036, 0.54, 0.036, m.wood, rx + 0.08, 0.29, rz + 0.22, 0, 0, 0.18);
+    mbD.box(0.04, 0.04, 0.58, m.wood, rx, 0.54, rz - 0.02);
+    for(let i = 0; i < 4; i++){
+      const bz = rz - 0.18 + i * 0.11;
+      mbD.cyl(0.025, 0.055, 0.18, 7, i % 2 ? m.herb : m.herbDry, rx, 0.42, bz);
+    }
+    // Ring-of-stones fire pit (-X, +Z) with glowing embers & simmering pot on tripod
+    const fx = -0.60, fz = 0.46;
+    for(let i = 0; i < 8; i++){
+      const a = (i / 8) * Math.PI * 2;
+      mbD.cyl(0.055, 0.068, 0.08, 6, m.stonePlinth, fx + Math.cos(a) * 0.18, 0.06, fz + Math.sin(a) * 0.18);
+    }
+    mbD.cyl(0.14, 0.16, 0.04, 10, m.ember, fx, 0.05, fz);
+    mbD.box(0.24, 0.03, 0.035, m.wood, fx, 0.07, fz, 0, 0.5, 0, 0.72);
+    mbD.box(0.24, 0.03, 0.035, m.wood, fx, 0.07, fz, 0, -0.7, 0, 0.72);
+    for(let i = 0; i < 3; i++){
+      const a = (i / 3) * Math.PI * 2 + 0.3;
+      mbD.cyl(0.014, 0.018, 0.44, 6, m.wood, fx + Math.cos(a) * 0.10, 0.24, fz + Math.sin(a) * 0.10, Math.sin(a)*0.34, 0, -Math.cos(a)*0.34);
+    }
+    mbD.cyl(0.075, 0.06, 0.10, 10, m.terracottaJar, fx, 0.18, fz);
+    // Stone mortar & pestle beside entrance
+    mbD.cyl(0.10, 0.12, 0.18, 8, m.stonePlinth, 0.42, 0.12, 0.32);
+    mbD.cyl(0.018, 0.022, 0.14, 6, m.wood, 0.44, 0.24, 0.32, 0.25, 0, 0.2);
+    mbCot(mbD, 0.22, 0.04, 0.62, Math.PI / 2, m);
+
+  } else if(b.k === 'heal_temple'){
+    /* === ERA 1: BRONZE AGE — Classical Temple of Healing === */
+    // Three-tier stepped limestone crepidoma platform seated deep into slope
+    mbF.box(2.26, 0.40, 1.96, m.stonePlinth, 0, -0.14, 0);
+    mbF.box(2.08, 0.07, 1.78, m.limestone, 0, 0.095, 0);
+    mbF.box(1.92, 0.07, 1.62, m.limestone, 0, 0.165, 0);
+    // Front ceremonial entrance steps (+Z)
+    mbF.box(0.84, 0.07, 0.24, m.limestone, 0, 0.03, 0.96);
+    mbF.box(0.76, 0.07, 0.16, m.limestone, 0, 0.10, 0.88);
+
+    // Dressed limestone cella sanctuary with recessed dark doorway
+    mbW.box(1.26, 0.78, 0.88, m.limestone, 0, 0.59, -0.24);
+    mbW.box(0.36, 0.56, 0.08, m.darkInt, 0, 0.48, 0.18);
+    mbW.box(0.06, 0.60, 0.10, m.limestone, -0.21, 0.50, 0.19, 0, 0, 0, 1.05);
+    mbW.box(0.06, 0.60, 0.10, m.limestone, 0.21, 0.50, 0.19, 0, 0, 0, 1.05);
+    mbW.box(0.52, 0.07, 0.12, m.limestone, 0, 0.81, 0.20, 0, 0, 0, 1.06);
+    // Peristyle columns with plinth bases, tapered shafts, echinus & abacus capitals
+    const colPts = [
+      [-0.78, 0.64], [-0.26, 0.64], [0.26, 0.64], [0.78, 0.64],
+      [-0.78, 0.16], [0.78, 0.16], [-0.78, -0.62], [0.78, -0.62]
+    ];
+    for(const [cx, cz] of colPts){
+      mbW.box(0.18, 0.05, 0.18, m.limestone, cx, 0.225, cz);
+      mbW.cyl(0.082, 0.088, 0.04, 12, m.limestone, cx, 0.265, cz);
+      mbW.cyl(0.060, 0.076, 0.62, 12, m.limestone, cx, 0.595, cz);
+      mbW.cyl(0.088, 0.062, 0.05, 12, m.limestone, cx, 0.925, cz, 0, 0, 0, 1.04);
+      mbW.box(0.19, 0.045, 0.19, m.limestone, cx, 0.97, cz, 0, 0, 0, 1.06);
+    }
+
+    // Classical entablature (architrave, frieze with bronze triglyphs, projecting cornice)
+    mbR.box(1.88, 0.08, 1.56, m.limestone, 0, 1.03, 0);
+    mbR.box(1.84, 0.09, 1.52, m.stucco, 0, 1.115, 0, 0, 0, 0, 0.96);
+    for(const tx of [-0.78, -0.26, 0.26, 0.78]){
+      mbR.box(0.07, 0.08, 0.04, m.bronze, tx, 1.115, 0.76);
+    }
+    mbR.box(2.04, 0.06, 1.72, m.limestone, 0, 1.19, 0, 0, 0, 0, 1.06);
+    // Triangular pediment & pitched terracotta gable roof (ridge along Z so pediment faces +Z!)
+    const pedGeo = makeGableRoofGeo(1.70, 0.34, 1.98);
+    mbR.add(pedGeo, m.limestone, 0, 1.22, 0, 0, Math.PI / 2, 0, 0.96, 0.96, 0.96);
+    pedGeo.dispose();
+    const roofGeo = makeGableRoofGeo(1.84, 0.38, 2.12);
+    mbR.add(roofGeo, m.terracotta, 0, 1.24, 0, 0, Math.PI / 2, 0, 1, 1, 1);
+    roofGeo.dispose();
+    mbR.box(0.09, 0.06, 1.88, m.terracotta, 0, 1.63, 0, 0, 0, 0, 1.06);
+
+    // Carved altar & bronze brazier with glowing embers + purification basin + herb amphorae
+    mbD.box(0.24, 0.22, 0.24, m.limestone, -0.52, 0.31, 0.44);
+    mbD.cyl(0.11, 0.06, 0.09, 10, m.bronze, -0.52, 0.46, 0.44);
+    mbD.cyl(0.085, 0.085, 0.03, 10, m.ember, -0.52, 0.51, 0.44);
+    // Sacred water basin
+    mbD.cyl(0.20, 0.16, 0.16, 12, m.limestone, -0.52, 0.28, 0.06);
+    mbD.cyl(0.16, 0.16, 0.03, 12, m.water, -0.52, 0.36, 0.06);
+    // Clustered terracotta herb jars on porch & step corner
+    for(const [jx, jy, jz, jh] of [[0.76, 0.20, 0.40, 0.18], [0.85, 0.20, 0.26, 0.14], [-0.82, 0.13, 0.80, 0.16], [-0.70, 0.13, 0.84, 0.12]]){
+      mbD.cyl(0.035, 0.055, jh, 8, m.terracottaJar, jx, jy + jh * 0.5, jz);
+      mbD.cyl(0.028, 0.032, 0.04, 8, m.terracottaJar, jx, jy + jh + 0.02, jz, 0, 0, 0, 1.06);
+    }
+    // Porch treatment cot + hinted interior sanctuary cot
+    mbCot(mbD, 0.32, 0.20, 0.36, 0, m);
+    mbCot(mbD, 0, 0.20, -0.10, 0, m);
+
+  } else if(b.k === 'valetudinarium'){
+    /* === ERA 2: IRON AGE — Roman Military Hospital (Valetudinarium) === */
+    // Stone plinth seated deep into slope + front entry apron
+    mbF.box(2.60, 0.44, 2.28, m.stonePlinth, 0, -0.10, 0);
+    mbF.box(1.40, 0.36, 0.66, m.stonePlinth, 0, -0.10, 1.24);
+
+    // 4 stuccoed ward wings around central peristyle courtyard (stone dado base + warm lime stucco)
+    // North wing
+    mbW.box(2.48, 0.16, 0.48, m.stonePlinth, 0, 0.20, -0.84);
+    mbW.box(2.46, 0.52, 0.46, m.stucco, 0, 0.54, -0.84);
+    // West & East wings
+    for(const sx of [-1, 1]){
+      mbW.box(0.48, 0.16, 1.24, m.stonePlinth, sx * 1.00, 0.20, 0);
+      mbW.box(0.46, 0.52, 1.22, m.stucco, sx * 1.00, 0.54, 0);
+    }
+    // South wing split around monumental Roman entrance gate
+    for(const sx of [-1, 1]){
+      mbW.box(0.96, 0.16, 0.48, m.stonePlinth, sx * 0.76, 0.20, 0.84);
+      mbW.box(0.94, 0.52, 0.46, m.stucco, sx * 0.76, 0.54, 0.84);
+    }
+    // Monumental arched entrance gatehouse (+Z center)
+    mbW.box(0.64, 0.76, 0.54, m.limestone, 0, 0.50, 0.86);
+    mbW.box(0.36, 0.52, 0.56, m.darkInt, 0, 0.38, 0.86);
+    mbW.box(0.08, 0.72, 0.08, m.limestone, -0.26, 0.48, 1.13, 0, 0, 0, 1.05);
+    mbW.box(0.08, 0.72, 0.08, m.limestone, 0.26, 0.48, 1.13, 0, 0, 0, 1.05);
+    mbW.box(0.72, 0.08, 0.62, m.limestone, 0, 0.90, 0.86, 0, 0, 0, 1.06);
+    // Semicircular Roman voussoir arch stones above gate opening
+    for(let ai = 0; ai < 7; ai++){
+      const th = (ai / 6) * Math.PI;
+      mbW.box(0.08, 0.06, 0.09, m.limestone, Math.cos(th) * 0.19, 0.60 + Math.sin(th) * 0.16, 1.14, 0, 0, th - Math.PI / 2, 1.06);
+    }
+
+    // Small high clerestory ward windows along outer walls + ward doors facing courtyard
+    for(const wx of [-0.96, -0.56, 0.56, 0.96]){
+      mbW.box(0.14, 0.14, 0.04, m.darkInt, wx, 0.60, 1.07);
+      mbW.box(0.18, 0.03, 0.06, m.limestone, wx, 0.52, 1.08);
+      mbW.box(0.14, 0.14, 0.04, m.darkInt, wx, 0.60, -1.07);
+    }
+    for(const wz of [-0.42, 0, 0.42]){
+      for(const sx of [-1, 1]){
+        mbW.box(0.04, 0.14, 0.14, m.darkInt, sx * 1.23, 0.60, wz);
+        mbW.box(0.06, 0.03, 0.18, m.limestone, sx * 1.24, 0.52, wz);
+        // Ward doors opening onto the peristyle courtyard
+        mbW.box(0.05, 0.38, 0.18, m.darkInt, sx * 0.76, 0.31, wz);
+        mbW.box(0.06, 0.04, 0.22, m.wood, sx * 0.76, 0.51, wz);
+      }
+    }
+    // Courtyard peristyle colonnade (8 columns with capitals ringing the garden)
+    const pCols = [
+      [-0.58, -0.44], [0, -0.44], [0.58, -0.44],
+      [-0.58, 0], [0.58, 0],
+      [-0.58, 0.44], [0, 0.44], [0.58, 0.44]
+    ];
+    for(const [cx, cz] of pCols){
+      mbW.box(0.11, 0.04, 0.11, m.limestone, cx, 0.14, cz);
+      mbW.cyl(0.036, 0.044, 0.44, 8, m.limestone, cx, 0.38, cz);
+      mbW.box(0.11, 0.04, 0.11, m.limestone, cx, 0.61, cz);
+    }
+
+    // Inward-sloping pitched terracotta roofs (impluvium drainage toward central courtyard, zero overlap!)
+    const nRoof = makeShedRoofGeo(2.58, 0.66, 0.05, 0.24); // slopes down toward +Z (courtyard)
+    mbR.add(nRoof, m.terracotta, 0, 0.78, -0.78); nRoof.dispose();
+    const sRoof = makeShedRoofGeo(2.58, 0.66, 0.24, 0.05); // slopes down toward -Z (courtyard)
+    mbR.add(sRoof, m.terracotta, 0, 0.78, 0.78); sRoof.dispose();
+    const wRoof = makeShedRoofGeo(1.06, 0.64, 0.05, 0.24);
+    mbR.add(wRoof, m.terracotta, -0.94, 0.78, 0, 0, Math.PI / 2, 0); wRoof.dispose();
+    const eRoof = makeShedRoofGeo(1.06, 0.64, 0.24, 0.05);
+    mbR.add(eRoof, m.terracotta, 0.94, 0.78, 0, 0, Math.PI / 2, 0); eRoof.dispose();
+    // Gatehouse pediment roof cap
+    const gRoof = makeGableRoofGeo(0.76, 0.22, 0.64);
+    mbR.add(gRoof, m.terracotta, 0, 0.94, 0.86, 0, Math.PI / 2, 0); gRoof.dispose();
+
+    // Central courtyard impluvium basin + raised medicinal herb garden beds + front triage cot
+    mbD.box(0.46, 0.10, 0.36, m.limestone, 0, 0.17, 0);
+    mbD.box(0.36, 0.04, 0.26, m.water, 0, 0.21, 0);
+    mbD.box(0.28, 0.08, 0.56, m.greenRoof, -0.38, 0.16, 0);
+    mbD.box(0.28, 0.08, 0.56, m.greenRoof, 0.38, 0.16, 0);
+    mbCot(mbD, 0.30, 0.08, 1.24, Math.PI / 2, m);
+
+  } else if(b.k === 'ind_hospital'){
+    /* === ERA 3: INDUSTRIAL AGE — Nightingale Pavilion Hospital === */
+    // Dressed limestone foundation plinth + front courtyard apron
+    mbF.box(3.16, 0.46, 1.56, m.stonePlinth, 0, -0.10, -0.04);
+    mbF.box(2.50, 0.36, 0.76, m.stonePlinth, 0, -0.10, 0.96);
+
+    // Central 2-story Administration Block + 2 long symmetrical Nightingale Ward Wings
+    mbW.box(1.06, 1.44, 1.40, m.brick, 0, 0.85, -0.04);
+    mbW.box(1.08, 0.07, 1.42, m.limestone, 0, 0.84, -0.04); // belt course
+    mbW.box(1.12, 0.08, 1.46, m.limestone, 0, 1.58, -0.04); // cornice
+    for(const sx of [-1, 1]){
+      const wx = sx * 1.02;
+      mbW.box(1.02, 1.10, 1.10, m.brick, wx, 0.68, -0.04);
+      mbW.box(1.04, 0.06, 1.12, m.limestone, wx, 0.68, -0.04);
+      mbW.box(1.08, 0.07, 1.16, m.limestone, wx, 1.24, -0.04);
+      // Alternating limestone corner quoins on outer corners
+      for(let q = 0; q < 7; q++){
+        const qy = 0.22 + q * 0.145;
+        const qw = q % 2 ? 0.11 : 0.07;
+        mbW.box(qw, 0.11, 0.08, m.limestone, sx * 1.52, qy, 0.50);
+        mbW.box(qw, 0.11, 0.08, m.limestone, sx * 1.52, qy, -0.58);
+      }
+      // Tall Nightingale sash ward windows (3 per floor on front & back)
+      for(const dx of [-0.30, 0.02, 0.34]){
+        const wpx = wx + dx * sx;
+        for(const wy of [0.42, 0.96]){
+          mbW.box(0.17, 0.34, 0.05, m.darkInt, wpx, wy, 0.50);
+          mbW.box(0.15, 0.31, 0.03, m.glass, wpx, wy, 0.52);
+          mbW.box(0.21, 0.035, 0.07, m.limestone, wpx, wy - 0.18, 0.52);
+          mbW.box(0.21, 0.04, 0.07, m.limestone, wpx, wy + 0.18, 0.52);
+          // Rear windows
+          mbW.box(0.15, 0.31, 0.04, m.glass, wpx, wy, -0.60);
+        }
+      }
+    }
+    // Central block corner quoins + upper windows + grand entrance portico
+    for(let q = 0; q < 9; q++){
+      const qy = 0.22 + q * 0.15;
+      for(const sx of [-1, 1]) mbW.box(0.08, 0.11, 0.09, m.limestone, sx * 0.53, qy, 0.65);
+    }
+    for(const cx of [-0.28, 0.28]){
+      mbW.box(0.18, 0.36, 0.05, m.darkInt, cx, 1.18, 0.65);
+      mbW.box(0.16, 0.33, 0.03, m.glass, cx, 1.18, 0.67);
+      mbW.box(0.22, 0.04, 0.07, m.limestone, cx, 1.37, 0.67);
+    }
+    // Portico with steps, 4 stone columns, entablature & dark double doors
+    mbW.box(0.32, 0.52, 0.08, m.darkInt, 0, 0.40, 0.65);
+    mbW.box(0.76, 0.08, 0.42, m.limestone, 0, 0.80, 0.84);
+    for(const px of [-0.32, -0.14, 0.14, 0.32]){
+      mbW.cyl(0.035, 0.042, 0.66, 8, m.limestone, px, 0.44, 0.99);
+    }
+
+    // Pitched slate gable roofs (two long ward roofs + prominent front-gabled central admin roof)
+    const wingRoof = makeGableRoofGeo(1.10, 0.40, 1.20);
+    mbR.add(wingRoof, m.slate, -1.02, 1.27, -0.04);
+    mbR.add(wingRoof, m.slate, 1.02, 1.27, -0.04);
+    wingRoof.dispose();
+    const midRoof = makeGableRoofGeo(1.52, 0.48, 1.16);
+    mbR.add(midRoof, m.slate, 0, 1.61, -0.04, 0, Math.PI / 2, 0);
+    midRoof.dispose();
+    // Ventilation cupola + 4 tall brick chimneys with stone caps
+    mbR.box(0.26, 0.24, 0.26, m.limestone, 0, 2.12, -0.04);
+    mbR.cyl(0.02, 0.22, 0.18, 4, m.slate, 0, 2.32, -0.04, 0, Math.PI / 4, 0);
+    for(const [cx, cz] of [[-1.34, -0.34], [-0.72, -0.34], [0.72, -0.34], [1.34, -0.34]]){
+      mbR.box(0.16, 0.56, 0.16, m.brick, cx, 1.66, cz);
+      mbR.box(0.20, 0.05, 0.20, m.limestone, cx, 1.95, cz);
+    }
+
+    // Red Cross medallion in front gable + courtyard triage cot
+    mbD.box(0.32, 0.32, 0.04, m.signWhite, 0, 1.80, 0.72);
+    mbD.box(0.075, 0.22, 0.05, m.redCross, 0, 1.80, 0.74);
+    mbD.box(0.22, 0.075, 0.05, m.redCross, 0, 1.80, 0.74);
+    mbCot(mbD, 0.72, 0.08, 1.04, Math.PI / 2, m);
+
+  } else if(b.k === 'mod_hospital'){
+    /* === ERA 4: ATOMIC AGE — Modern Hospital & Vaccination Clinic (L-Plan) === */
+    // Concrete plinth & paved arrival plaza seated into slope
+    mbF.box(3.32, 0.42, 2.34, m.stonePlinth, 0, -0.13, 0.04);
+
+    // L-Plan Massing: 4-story main clinical tower (-Z, -X) + 2-story outpatient/vaccine clinic wing (+Z, +X)
+    mbW.box(2.38, 1.96, 1.10, m.concrete, -0.34, 1.06, -0.44);
+    mbW.box(1.18, 1.06, 1.24, m.concrete, 0.90, 0.61, 0.40);
+    // Glazed ground-floor lobby connector
+    mbW.box(1.16, 0.58, 0.42, m.glass, -0.42, 0.37, 0.28);
+
+    // Real 3D recessed ribbon windows with projecting floor-slab spandrels & mullions
+    for(const fy of [0.56, 1.00, 1.44, 1.84]){
+      // Tower ribbon glass band (front, back, sides)
+      mbW.box(2.24, 0.25, 1.14, m.glass, -0.34, fy, -0.44);
+      // Projecting concrete floor-slab ledge below each ribbon
+      mbW.box(2.44, 0.06, 1.18, m.concrete, -0.34, fy - 0.15, -0.44, 0, 0, 0, 1.05);
+      // Vertical aluminum mullions
+      for(let mx = -1.30; mx <= 0.66; mx += 0.32){
+        mbW.box(0.03, 0.27, 1.16, m.metal, mx, fy, -0.44);
+      }
+    }
+    // 2-story Outpatient/Clinic wing ribbon windows
+    for(const fy of [0.46, 0.88]){
+      mbW.box(1.22, 0.24, 1.10, m.glass, 0.90, fy, 0.40);
+      mbW.box(1.24, 0.055, 1.30, m.concrete, 0.90, fy - 0.14, 0.40, 0, 0, 0, 1.05);
+      for(const mz of [0.02, 0.38, 0.74]){
+        mbW.box(1.24, 0.26, 0.03, m.metal, 0.90, fy, mz);
+      }
+    }
+    // Cantilevered Entrance Canopy (-X, +Z)
+    mbW.box(1.36, 0.09, 0.74, m.concrete, -0.42, 0.64, 0.88, 0, 0, 0, 1.06);
+    mbW.cyl(0.038, 0.038, 0.56, 8, m.metal, -1.02, 0.36, 1.18);
+    mbW.cyl(0.038, 0.038, 0.56, 8, m.metal, 0.18, 0.36, 1.18);
+
+    // Dedicated Ambulance Bay porte-cochere (+X, +Z) with emergency bollards
+    mbW.box(1.06, 0.09, 0.58, m.concrete, 0.92, 0.64, 1.24, 0, 0, 0, 1.04);
+    mbW.box(0.10, 0.56, 0.10, m.concrete, 1.40, 0.36, 1.46);
+    mbW.box(0.10, 0.56, 0.10, m.concrete, 0.46, 0.36, 1.46);
+    for(const bx of [0.58, 1.28]) mbD.cyl(0.03, 0.03, 0.22, 8, m.redCross, bx, 0.19, 1.48);
+
+    // Rooftop parapets & mechanical plant equipment (elevator penthouse, twin cooling towers, HVAC chiller)
+    mbR.box(2.42, 0.12, 1.14, m.concrete, -0.34, 2.08, -0.44);
+    mbR.box(1.22, 0.10, 1.28, m.concrete, 0.90, 1.18, 0.40);
+    mbR.box(0.76, 0.34, 0.62, m.concrete, -0.88, 2.24, -0.46, 0, 0, 0, 0.94);
+    mbR.cyl(0.16, 0.17, 0.28, 12, m.metal, 0.06, 2.20, -0.52);
+    mbR.cyl(0.16, 0.17, 0.28, 12, m.metal, 0.44, 2.20, -0.52);
+    mbR.box(0.56, 0.18, 0.34, m.metal, 0.90, 1.28, 0.32);
+
+    // Architectural Hospital Signage (upper facade Red Cross + entrance totem)
+    mbD.box(0.52, 0.52, 0.06, m.signWhite, -1.06, 1.66, 0.14);
+    mbD.box(0.12, 0.36, 0.07, m.redCross, -1.06, 1.66, 0.16);
+    mbD.box(0.36, 0.12, 0.07, m.redCross, -1.06, 1.66, 0.16);
+    // Clinic canopy red accent stripe + freestanding sign pylon
+    mbD.box(1.36, 0.035, 0.03, m.redCross, -0.42, 0.65, 1.25);
+    mbD.box(0.24, 0.54, 0.06, m.signWhite, -1.28, 0.35, 1.06);
+    mbD.box(0.05, 0.16, 0.07, m.redCross, -1.28, 0.46, 1.08);
+    mbD.box(0.16, 0.05, 0.07, m.redCross, -1.28, 0.46, 1.08);
+    mbCot(mbD, -0.42, 0.08, 0.94, Math.PI / 2, m);
+
+  } else {
+    /* === ERA 5: SPACE AGE — Advanced Medical Center === */
+    // Sculpted dark-granite & composite terraced base seated into slope
+    mbF.box(3.46, 0.42, 2.52, m.stonePlinth, 0, -0.13, 0.04);
+
+    // Layered futuristic architectural massing (sweeping podium + cantilevered mid-wing + upper research pavilion)
+    mbW.box(2.36, 0.64, 1.48, m.future, -0.38, 0.40, -0.20);
+    mbW.box(2.40, 0.30, 1.50, m.glass, -0.38, 0.40, -0.20);
+    // Curved panoramic glass curtain-wall atrium facing +Z!
+    const curveGlass = makeCurvedWallGeo(0.76, 1.18, 0.07, 0.15, Math.PI - 0.15, 18);
+    mbW.add(curveGlass, m.glass, -0.35, 0.10, 0.24);
+    curveGlass.dispose();
+    // Sleek horizontal titanium brise-soleil louvers wrapping the curved glass facade
+    for(const ly of [0.46, 0.84, 1.22]){
+      const louver = makeCurvedWallGeo(0.81, 0.045, 0.09, 0.10, Math.PI - 0.10, 18);
+      mbW.add(louver, m.future, -0.35, ly, 0.24, 0, 0, 0, 1, 1, 1, 1.05);
+      louver.dispose();
+    }
+    // Cantilevered mid-level surgical wing + upper research pavilion
+    mbW.box(2.10, 0.60, 1.14, m.future, -0.46, 1.02, -0.34);
+    mbW.box(2.14, 0.28, 1.16, m.glass, -0.46, 1.04, -0.34);
+    mbW.box(1.36, 0.50, 0.88, m.future, -0.56, 1.58, -0.40);
+    mbW.box(1.40, 0.22, 0.90, m.glass, -0.56, 1.60, -0.40);
+
+    // Aerodynamic sloped roof + angled photovoltaic solar array + lush green roof terraces
+    const sRoof = makeShedRoofGeo(1.46, 0.98, 0.16, 0.04);
+    mbR.add(sRoof, m.future, -0.56, 1.83, -0.40); sRoof.dispose();
+    // Angled solar panels on upper roof
+    for(const sx of [-0.90, -0.22]){
+      mbR.box(0.56, 0.035, 0.48, m.solar, sx, 2.00, -0.44, 0.22, 0, 0);
+    }
+    // Green roof terrace planters on stepped decks
+    mbR.box(0.64, 0.08, 0.84, m.greenRoof, 0.24, 1.36, -0.34);
+    mbR.box(0.58, 0.08, 0.52, m.greenRoof, -1.16, 0.76, 0.16);
+    // Low glass terrace balustrades
+    mbR.box(0.68, 0.12, 0.025, m.glass, 0.24, 1.40, 0.10);
+
+    // Elevated Med-Evac VTOL Landing Pad / Transit Stop (+X side) + glazed skybridge
+    mbR.cyl(0.56, 0.50, 0.10, 16, m.concrete, 1.18, 0.57, 0.22);
+    mbR.cyl(0.58, 0.58, 0.024, 16, m.cyan, 1.18, 0.632, 0.22);
+    mbR.cyl(0.48, 0.48, 0.018, 16, m.stonePlinth, 1.18, 0.654, 0.22);
+    // Structural support struts under landing pad
+    mbW.cyl(0.08, 0.12, 0.50, 8, m.future, 1.18, 0.31, 0.22);
+    mbW.box(0.06, 0.50, 0.06, m.metal, 0.88, 0.31, 0.48, 0, 0, -0.22);
+    mbW.box(0.06, 0.50, 0.06, m.metal, 1.48, 0.31, -0.04, 0, 0, 0.22);
+    // Glazed transit skybridge connecting pad to main atrium
+    mbW.box(0.64, 0.28, 0.34, m.glass, 0.66, 0.74, 0.14);
+    mbW.box(0.66, 0.05, 0.38, m.future, 0.66, 0.89, 0.14);
+
+    // Integrated cyan medical emblem on sculptural vertical fin + H-pad marking + arrival cot
+    mbD.box(0.14, 1.24, 0.34, m.future, -1.26, 0.70, 0.56, 0, 0, 0, 1.04);
+    mbD.box(0.10, 0.34, 0.05, m.cyan, -1.26, 0.92, 0.75);
+    mbD.box(0.34, 0.10, 0.05, m.cyan, -1.26, 0.92, 0.75);
+    // Landing pad H emblem
+    mbD.box(0.05, 0.016, 0.34, m.signWhite, 1.06, 0.672, 0.22);
+    mbD.box(0.05, 0.016, 0.34, m.signWhite, 1.30, 0.672, 0.22);
+    mbD.box(0.24, 0.016, 0.05, m.signWhite, 1.18, 0.672, 0.22);
+    mbCot(mbD, 0.48, 0.08, 1.08, Math.PI / 2, m);
+  }
+
+  const gF = mbF.build(new THREE.Group()); gF.name = 'st_fnd';
+  const gW = mbW.build(new THREE.Group()); gW.name = 'st_wall';
+  const gR = mbR.build(new THREE.Group()); gR.name = 'st_roof';
+  const gD = mbD.build(new THREE.Group()); gD.name = 'st_det';
+  root.add(gF, gW, gR, gD);
+  root.userData.stages = { gF, gW, gR, gD };
+  return root;
+}
+
+/* ---------- 4. Wild Medicinal Herb Patches (Natural Leafy Clusters & Blossoms) ---------- */
+function spawnHerbPatches(){
+  const Q = M58.st();
+  if(Q.herbs.length >= 10 || typeof MAP === 'undefined' || !MAP || !MAP.T) return;
+  const sets = M58.listSettlements();
+  const c0 = sets[0] || { x: VX || 32, y: VY || 32 };
+  let tries = 0;
+  while(Q.herbs.length < M58.cfg.herbPatches && tries < 240){
+    tries++;
+    const ang = (tries * 2.39996) % (Math.PI * 2);
+    const rad = 4.5 + (tries % 15) * 1.1;
+    const x = Math.round(c0.x + Math.cos(ang) * rad);
+    const y = Math.round(c0.y + Math.sin(ang) * rad);
+    if(x < 2 || y < 2 || x >= N - 2 || y >= N - 2) continue;
+    const t = MAP.T[y * N + x];
+    if(t !== 0 && t !== 3 && t !== 4) continue;
+    if(Q.herbs.some(h => hyp(LX(h.gx) - x, LY(h.gy) - y) < 3.0)) continue;
+    const k = M58.HERB_IDS[Q.herbs.length % M58.HERB_IDS.length];
+    Q.herbs.push({ id: Q.nid++, k, gx: GX(x + 0.5), gy: GY(y + 0.5), qty: 6, maxQty: 6 });
+  }
+}
+
+function syncHerbMeshes(){
+  const root = ensureRoot();
+  if(!root) return;
+  const Q = M58.st();
+  for(const h of Q.herbs){
+    const lx = LX(h.gx), ly = LY(h.gy);
+    const vis = h.qty > 0 && lx >= 0 && ly >= 0 && lx < N && ly < N;
+    let g = HERB_MESHES.get(h.id);
+    if(!g && vis){
+      const def = M58.HERBS[h.k] || M58.HERBS.willow;
+      const mb = new MeshBuilder();
+      const leafM = new THREE.MeshStandardMaterial({ color: def.col, roughness: 0.90, vertexColors: true });
+      const flwM = new THREE.MeshStandardMaterial({ color: def.accent, roughness: 0.72, vertexColors: true });
+      // Natural low leafy herb rosettes with angled foliage blades and tiny blossom buds
+      for(let i = 0; i < 6; i++){
+        const a = i * 1.05 + (h.id % 5) * 0.3;
+        const r = 0.06 + (i % 3) * 0.055;
+        const px = Math.cos(a) * r, pz = Math.sin(a) * r;
+        const bh = 0.09 + (i % 2) * 0.04;
+        mb.box(0.035, bh, 0.014, leafM, px, bh * 0.45, pz, 0.35 * Math.sin(a), a, -0.35 * Math.cos(a), 0.9 + (i % 3) * 0.06);
+        mb.box(0.030, bh * 0.85, 0.014, leafM, px + 0.02, bh * 0.38, pz - 0.015, -0.30, a + 1.1, 0.30, 0.85);
+        if(i % 2 === 0){
+          mb.cyl(0.018, 0.012, 0.025, 6, flwM, px * 1.1, bh + 0.015, pz * 1.1);
+        }
+      }
+      g = mb.build(new THREE.Group());
+      root.add(g);
+      HERB_MESHES.set(h.id, g);
+    }
+    if(g){
+      g.visible = vis;
+      if(vis) g.position.set(lx, gnd(lx, ly), ly);
+    }
+  }
+}
+
+/* ---------- 4b. NPC Autonomous Medical Building Site Selection + v57 Clearing ---------- */
+function chooseMedSite(sObj, kind){
+  const def = M58.MED_BLDS[kind];
+  if(!def || typeof MAP === 'undefined' || !MAP || !MAP.T) return null;
+  let best = null, bestSc = 1e9, bestWhy = '';
+  const Q = M58.st();
+  for(let r = 3; r <= 14; r += 1.5){
+    for(let a = 0; a < 16; a++){
+      const ang = a * (Math.PI * 2 / 16) + r * 0.3;
+      const x = Math.round(sObj.x + Math.cos(ang) * r) + 0.5;
+      const y = Math.round(sObj.y + Math.sin(ang) * r) + 0.5;
+      const ix = x | 0, iy = y | 0;
+      if(ix < 2 || iy < 2 || ix >= N - 2 || iy >= N - 2) continue;
+      const t = MAP.T[iy * N + ix];
+      if(t !== 0 && t !== 3 && t !== 4) continue;
+      if(typeof OCC !== 'undefined' && OCC[iy * N + ix]) continue;
+      // Stay clear of existing buildings, earthworks, water works, roads, and other medical buildings
+      if(window.__d55 && __d55.reserved && __d55.reserved(x, y, def.rad + 0.5)) continue;
+      if(window.__w56 && __w56.reserved && __w56.reserved(x, y, def.rad + 0.5)) continue;
+      let blocked = false;
+      for(const b of (S.bld || [])) if(hyp(b.x - x, b.y - y) < def.rad + 1.4){ blocked = true; break; }
+      if(blocked) continue;
+      for(const b of Q.blds) if(hyp(LX(b.gx) - x, LY(b.gy) - y) < def.rad + 2.2){ blocked = true; break; }
+      if(blocked) continue;
+      if(S.x52 && S.x52.roads){
+        for(const rd of S.x52.roads) if(hyp(rd.x - x, rd.y - y) < def.rad + 0.8){ blocked = true; break; }
+        if(blocked) continue;
+      }
+      const cc = (window.__c57 && __c57.siteClearCost) ? __c57.siteClearCost(x, y, def.rad) : { count: 0, laborSec: 0, summary: 'open ground' };
+      const slope = Math.abs(gnd(x + 0.5, y) - gnd(x - 0.5, y)) + Math.abs(gnd(x, y + 0.5) - gnd(x, y - 0.5));
+      const sc = r * 0.65 + cc.laborSec * 0.14 + slope * 4.0;
+      if(sc < bestSc){
+        bestSc = sc;
+        best = { x, y };
+        bestWhy = cc.count === 0
+          ? 'Chose level open ground near ' + sObj.name + ' for rapid patient access.'
+          : 'Selected site near ' + sObj.name + ' (' + cc.summary + ' to clear first) for clean air & level grade.';
+      }
+    }
+  }
+  return best ? { x: best.x, y: best.y, why: bestWhy } : null;
+}
+
+function launchMedBld(sid, forceKind){
+  const Q = M58.st();
+  const era = M58.curEra();
+  const sets = M58.listSettlements();
+  const sObj = sets.find(s => s.id === (sid || 0)) || sets[0];
+  if(!sObj) return null;
+  const kind = forceKind || M58.MED_BLD_BY_ERA[cl(era, 0, 5)];
+  const def = M58.MED_BLDS[kind];
+  if(!def) return null;
+  const existing = Q.blds.filter(b => b.sid === sObj.id && b.k === kind);
+  if(existing.length >= 1) return existing[0];
+  const spot = chooseMedSite(sObj, kind);
+  if(!spot) return null;
+  const lead = S.cit.find(c => !c.dead && M58.citSid(c) === sObj.id && c.age >= 16) || S.cit[0];
+  const id = Q.nid++;
+  const key = 'm58bld:' + id;
+  let c57Key = null;
+  if(window.__c57 && __c57.registerSite){
+    const job = __c57.registerSite({
+      key, kind: 'bld', refId: id, label: def.n, sid: sObj.id,
+      x: spot.x, y: spot.y, rad: def.rad, why: spot.why
+    });
+    if(job) c57Key = job.key;
+  }
+  const b = {
+    id, k: kind, sid: sObj.id, gx: GX(spot.x), gy: GY(spot.y),
+    prog: 0, done: 0, c57Key, why: spot.why,
+    how: 'Built by ' + (M58.ERA_TOOLS[cl(era,0,5)].role) + ' & town builders with era tools',
+    lead: lead ? lead.n : 'Master Builder', town: sObj.name, era: def.era, beds: def.beds
+  };
+  Q.blds.push(b);
+  M58.stat.bldsStarted++;
+  return b;
+}
+
+function syncBldMeshes(){
+  const root = ensureRoot();
+  if(!root) return;
+  const Q = M58.st();
+  for(const b of Q.blds){
+    const lx = LX(b.gx), ly = LY(b.gy);
+    let g = BLD_MESHES.get(b.id);
+    if(!g){
+      g = buildMedBldMesh(b);
+      root.add(g);
+      BLD_MESHES.set(b.id, g);
+    }
+    const pr = b.done ? 1 : (b.prog || 0);
+    const vis = lx >= 0 && ly >= 0 && lx < N && ly < N && (b.done || pr > 0.02);
+    g.visible = vis;
+    if(vis){
+      g.position.set(lx, gnd(lx, ly), ly);
+      const st = g.userData.stages;
+      if(st){
+        st.gF.visible = true;
+        st.gW.visible = pr >= 0.22;
+        if(st.gW.visible) st.gW.scale.set(1, pr >= 0.65 ? 1 : cl((pr - 0.20) / 0.45, 0.15, 1), 1);
+        st.gR.visible = pr >= 0.58;
+        if(st.gR.visible) st.gR.scale.set(1, pr >= 0.88 ? 1 : cl((pr - 0.55) / 0.33, 0.2, 1), 1);
+        st.gD.visible = pr >= 0.82;
+      }
+    }
+  }
+}
+
+/* ---------- 5. 27-Bone Healer / Doctor / Patient Bodies & Era Tools ---------- */
+const _V = (x,y,z) => new THREE.Vector3(x,y,z);
+const _mX = new THREE.Vector3(), _mY = new THREE.Vector3(), _mZ = new THREE.Vector3();
+const _mM = new THREE.Matrix4(), _mQ = new THREE.Quaternion(), _mT = new THREE.Vector3(), _mF = new THREE.Vector3();
+const _mG1 = new THREE.Vector3(), _mPoleL = new THREE.Vector3(0.4, -0.3, -1), _mPoleR = new THREE.Vector3(-0.4, -0.3, -1);
+
+function bodyOK(){
+  return !!(window.__cb47 && __cb47.K && window.__loco48 && window.__s3 && __s3.ready && __s3.crewBody && window.__s3Anim);
+}
+
+function m58BasisXY(f, a, out){
+  _mY.copy(a).normalize();
+  _mZ.copy(f).addScaledVector(_mY, -f.dot(_mY));
+  if(_mZ.lengthSq() < 1e-6) _mZ.set(0, 0, 1);
+  _mZ.normalize();
+  _mX.crossVectors(_mY, _mZ);
+  return out.setFromRotationMatrix(_mM.makeBasis(_mX, _mY, _mZ));
+}
+
+function m58HandTo(K, h, G, F, A, pole){
+  m58BasisXY(F, A, _mQ).multiply(h.qi);
+  _mT.copy(h.off).applyQuaternion(_mQ).negate().add(G);
+  K.ik(h.b - 2, _mT, pole);
+  K.setW(h.b, _mQ);
+}
+
+function makeToolMesh(toolId){
+  const g = new THREE.Group();
+  const wood = new THREE.MeshStandardMaterial({ color: 0x6f4d2d, roughness: 0.85 });
+  const metal = new THREE.MeshStandardMaterial({ color: 0xbec7d1, roughness: 0.3, metalness: 0.75 });
+  const herb = new THREE.MeshStandardMaterial({ color: 0x558438, roughness: 0.88 });
+  const white = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.4 });
+  const cyan = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0d5070, roughness: 0.2 });
+  if(toolId === 'mortar'){
+    addCyl(g, 0.08, 0.055, 0.11, 10, new THREE.MeshStandardMaterial({ color: 0x7c7972, roughness: 0.9 }), 0, 0.02, 0);
+    addCyl(g, 0.022, 0.028, 0.18, 8, wood, 0.02, 0.10, 0);
+    addCyl(g, 0.05, 0.05, 0.03, 8, herb, 0, 0.07, 0);
+  } else if(toolId === 'poultice'){
+    addCyl(g, 0.055, 0.05, 0.12, 10, new THREE.MeshStandardMaterial({ color: 0xb56d3d, roughness: 0.75 }), 0, 0.02, 0);
+    addBox(g, 0.02, 0.18, 0.02, new THREE.MeshStandardMaterial({ color: 0xb8863c, metalness: 0.6, roughness: 0.35 }), 0.05, 0.08, 0);
+  } else if(toolId === 'scalpel'){
+    addBox(g, 0.015, 0.18, 0.015, metal, 0, 0.08, 0);
+    addBox(g, 0.028, 0.07, 0.006, metal, 0, 0.18, 0);
+  } else if(toolId === 'stethoscope'){
+    addCyl(g, 0.045, 0.045, 0.025, 10, metal, 0, 0.02, 0);
+    addCyl(g, 0.012, 0.012, 0.24, 6, new THREE.MeshStandardMaterial({ color: 0x22252a, roughness: 0.7 }), 0, 0.14, 0);
+  } else if(toolId === 'syringe'){
+    addCyl(g, 0.022, 0.022, 0.16, 8, white, 0, 0.08, 0);
+    addCyl(g, 0.004, 0.002, 0.09, 6, metal, 0, 0.20, 0);
+  } else {
+    addBox(g, 0.08, 0.16, 0.03, white, 0, 0.08, 0);
+    addBox(g, 0.06, 0.08, 0.035, cyan, 0, 0.10, 0);
+  }
+  return g;
+}
+
+const ERA_OUTFITS = ['#7d5f3c', '#c9b48a', '#dfd9c8', '#334155', '#f1f5f9', '#e2e8f0'];
+
+function makeHealerBody(w){
+  if(!bodyOK() || !has3d()) return;
+  const root = ensureRoot();
+  if(!root) return;
+  const era = M58.curEra();
+  const isF = !!(w.c && (w.c.g === 'f' || w.c.g === 'F'));
+  const H = isF ? 1.65 : 1.775;
+  const outfit = ERA_OUTFITS[cl(era, 0, 5)];
+  const skin = ['#d8a984', '#c59069', '#8c5a3c', '#e2bc9b'][w.seed % 4];
+  let B = null;
+  if(era >= 3 && window.__mk && __mk.ready && __mk.crewBody){
+    B = __mk.crewBody(isF ? 'out_worker_f' : 'out_worker_m');
+  }
+  if(!B){
+    B = __s3.crewBody(isF ? 'w_casual' : 'm_farmer', outfit, skin, w.seed);
+  }
+  if(!B || !B.obj) return;
+  const g = new THREE.Group();
+  g.add(B.obj);
+  const to = makeToolMesh(w.tool || M58.ERA_TOOLS[cl(era,0,5)].id);
+  const toolWrap = new THREE.Group();
+  toolWrap.scale.setScalar(M2W);
+  toolWrap.add(to);
+  g.add(toolWrap);
+  root.add(g);
+  w.body = B;
+  w.g = g;
+  w.to = toolWrap;
+  w.bl = __s3Anim.createBlendState('h_idle');
+  w.rec = { p: {}, c: { id: w.seed }, x: w.x, y: w.y, hd: w.hd || 0, c48clock: 0, c48own: false, B: { H } };
+}
+
+function poseHealer(w, dt, now){
+  const B = w.body, K = __cb47.K, LOCO = __loco48, A = __s3Anim, q = B.quat, rig = B.rig;
+  const moving = (w.st === 'go_herb' || w.st === 'go_prep' || w.st === 'go_pat' || w.st === 'go_bld');
+  const r = w.rec;
+  r.x = w.x; r.y = w.y; r.c48clock = now;
+  r.hd = Math.atan2(Math.cos(w.hd), Math.sin(w.hd));
+  r.p.mv = moving;
+  const lo = LOCO.solo(r, now);
+  const clip = moving ? 'h_walk' : 'h_idle';
+  A.stepBlend(w.bl, clip, now, moving ? LOCO.rate(lo, 'walk', r) : 0.85, q, B.hip, { hipScale: 0.48 });
+  A.applyHumanProcedural(q, now, w.seed, { moving, run: false, attack: false, turn: 0 });
+  for(let i=21;i<27;i++) q[i].identity();
+  K.begin(rig, q);
+  const P = rig.P, s = 1 / (B.H * 3), sc = (B.H * 3) / 1.775;
+  const ph = (now * 1.4 + (w.seed % 7) * 0.2) % 1;
+  const cyc = Math.sin(ph * Math.PI * 2);
+  const working = !moving && (w.st === 'gather' || w.st === 'prep' || w.st === 'treat' || w.st === 'build');
+  const lean = working ? (0.28 + Math.max(0, cyc) * 0.14) : 0;
+  if(lean > 0.01){
+    K.rot(q, 2, 1, 0, 0, lean * 0.5);
+    K.rot(q, 3, 1, 0, 0, lean * 0.5);
+    K.rot(q, 6, 1, 0, 0, -lean * 0.45);
+    K.fk(2);
+  }
+  const shY = P[8].y / s, shZ = P[8].z / s, cx = P[4].x / s;
+  const G = (o, x, y, z) => o.set(x * s, y * s, z * s);
+  const tp = _V(cx - 0.06 + (working ? cyc * 0.07 : 0), working ? (shY - 0.28 + Math.abs(cyc) * 0.08) : (shY - 0.42), shZ + (working ? 0.34 : 0.18));
+  const ta = _V(0, working ? 0.7 : 0.45, working ? 0.7 : 0.88).normalize();
+  const tf = _V(1, 0, 0);
+  m58HandTo(K, rig.Rh, G(_mG1, tp.x, tp.y, tp.z), tf, ta, _mPoleR);
+  if(working){
+    m58HandTo(K, rig.L, G(_mG1, cx + 0.12, tp.y - 0.04, tp.z + 0.04), _V(-1, 0, 0), ta, _mPoleL);
+  }
+  if(B.u) B.u.uGrip.value.set(working ? 1 : 0, 1, 0, 0);
+  const ev = B.eval();
+  const dx = (ev[12] - P[1].x) / s, dy = (ev[13] - P[1].y) / s, dz = (ev[14] - P[1].z) / s;
+  if(w.to){
+    w.to.visible = true;
+    w.to.position.set((tp.x + dx) * M2W, (tp.y + dy) * M2W, (tp.z + dz) * M2W);
+    m58BasisXY(tf, ta, w.to.quaternion);
+  }
+  w.g.position.set(w.x, floorYAt(w.x, w.y), w.y);
+  w.g.rotation.y = w.hd;
+}
+
+/* ---------- 6. Healer & Builder Autonomous AI Loop ---------- */
+function stepNPCs(dt){
+  if(!M58.on() || M58.hold) return;
+  const Q = M58.st();
+  Q.t += dt;
+  const era = M58.curEra();
+  spawnHerbPatches();
+
+  // Auto-launch era medical building when tech is known (or in normal progression)
+  const sets = M58.listSettlements();
+  for(const sObj of sets){
+    const wantKind = M58.MED_BLD_BY_ERA[cl(era, 0, 5)];
+    const def = M58.MED_BLDS[wantKind];
+    if(def && (M58.eraKnows(def.tech, def.era) || Q.t > 45) && !Q.blds.some(b => b.sid === sObj.id && b.k === wantKind)){
+      launchMedBld(sObj.id, wantKind);
+    }
+  }
+
+  // Enlist healers (1-3 per settlement)
+  for(const sObj of sets){
+    let cur = 0;
+    for(const w of WORKERS.values()) if(w.sid === sObj.id) cur++;
+    const want = cl(1 + Math.floor(sObj.pop / 35), 1, M58.cfg.maxHealersPerSet);
+    if(cur < want){
+      for(const c of S.cit){
+        if(cur >= want) break;
+        if(c.dead || c.age < 15 || c.away || c.d55w || c.w56w || c.c57w || c.m58w || c.x52t) continue;
+        if(M58.citSid(c) !== sObj.id) continue;
+        const p = (typeof cPos === 'function') ? cPos(c) : [sObj.x, sObj.y];
+        const tool = M58.ERA_TOOLS[cl(era, 0, 5)].id;
+        c.m58w = 1;
+        Q.healers[c.id] = Q.healers[c.id] || { skill: 0.28, treated: 0, cured: 0, role: M58.ERA_TOOLS[cl(era,0,5)].role };
+        WORKERS.set(c.id, {
+          cid: c.id, c, sid: sObj.id, seed: (c.id * 97 + 13) & 0xffff,
+          x: p[0], y: p[1], hd: 0, st: 'idle', timer: 0, tool,
+          targetBld: null, targetHerb: null, targetPat: null
+        });
+        cur++;
+      }
+    }
+  }
+
+  // Advance each healer / medical builder worker
+  for(const [cid, w] of WORKERS.entries()){
+    if(!w.c || w.c.dead || !S.cit.includes(w.c)){
+      if(w.g && w.g.parent) w.g.parent.remove(w.g);
+      WORKERS.delete(cid);
+      continue;
+    }
+    const sh = M58.ensureSet(w.sid);
+    w.tool = M58.ERA_TOOLS[cl(era, 0, 5)].id;
+
+    if(w.st === 'idle'){
+      // Priority 1: Build an unfinished medical building whose site is cleared by v57!
+      const unfin = Q.blds.find(b => b.sid === w.sid && !b.done && (!b.c57Key || !window.__c57 || __c57.isClear(b.c57Key)));
+      if(unfin){
+        w.targetBld = unfin; w.st = 'go_bld';
+      } else {
+        // Priority 2: Treat a sick or injured citizen
+        const pat = S.cit.find(c => !c.dead && c !== w.c && M58.citSid(c) === w.sid && c.bd && (Object.keys(c.bd.dz||{}).length > 0 || (c.bd.inj && c.bd.inj.length > 0)));
+        if(pat && (sh.remedies > 0 || era >= 2)){
+          w.targetPat = pat; w.st = 'go_pat';
+        } else if(sh.herbs < 4 && Q.herbs.some(h => h.qty > 0)){
+          // Priority 3: Gather real medicinal plants from the world!
+          let bestH = null, bd2 = 1e9;
+          for(const h of Q.herbs){
+            if(h.qty <= 0) continue;
+            const d = hyp(LX(h.gx) - w.x, LY(h.gy) - w.y);
+            if(d < bd2){ bd2 = d; bestH = h; }
+          }
+          if(bestH){ w.targetHerb = bestH; w.st = 'go_herb'; }
+        } else if(sh.herbs > 0 && sh.remedies < 6){
+          // Priority 4: Grind herbs into remedies with mortar & pestle
+          w.targetBld = Q.blds.find(b => b.sid === w.sid && b.done) || null;
+          w.st = 'go_prep';
+        }
+      }
+    }
+
+    // Move or perform action
+    const moveTo = (tx, ty, nextSt, dur) => {
+      const dx = tx - w.x, dy = ty - w.y, d = hyp(dx, dy);
+      if(d < 0.65){
+        w.st = nextSt; w.timer = dur || 3.5;
+      } else {
+        const sp = M58.cfg.walkSpd * dt;
+        w.x += (dx / d) * Math.min(sp, d);
+        w.y += (dy / d) * Math.min(sp, d);
+        w.hd = Math.atan2(dx, dy);
+      }
+    };
+
+    if(w.st === 'go_bld' && w.targetBld){
+      if(w.targetBld.done){ w.st = 'idle'; w.targetBld = null; }
+      else moveTo(LX(w.targetBld.gx) + 0.9, LY(w.targetBld.gy) + 0.9, 'build', 2.0);
+    } else if(w.st === 'build' && w.targetBld){
+      const b = w.targetBld;
+      if(b.c57Key && window.__c57 && !__c57.isClear(b.c57Key)){ w.st = 'idle'; }
+      else {
+        b.prog = cl((b.prog || 0) + dt / M58.cfg.workSecBase, 0, 1);
+        if(b.prog >= 1){
+          b.done = 1; b.prog = 1;
+          M58.stat.bldsDone++;
+          w.st = 'idle'; w.targetBld = null;
+        }
+      }
+    } else if(w.st === 'go_herb' && w.targetHerb){
+      moveTo(LX(w.targetHerb.gx), LY(w.targetHerb.gy), 'gather', 3.0);
+    } else if(w.st === 'gather'){
+      w.timer -= dt;
+      if(w.timer <= 0){
+        if(w.targetHerb && w.targetHerb.qty > 0){
+          w.targetHerb.qty--;
+          sh.herbs += 2;
+          M58.stat.herbsGathered += 2;
+        }
+        w.targetHerb = null;
+        w.st = 'idle';
+      }
+    } else if(w.st === 'go_prep'){
+      const tx = w.targetBld ? LX(w.targetBld.gx) + 0.5 : (sets[0] ? sets[0].x + 1 : w.x);
+      const ty = w.targetBld ? LY(w.targetBld.gy) + 0.6 : (sets[0] ? sets[0].y + 1 : w.y);
+      moveTo(tx, ty, 'prep', 3.2);
+    } else if(w.st === 'prep'){
+      w.timer -= dt;
+      if(w.timer <= 0){
+        if(sh.herbs > 0){ sh.herbs--; sh.remedies += 2; M58.stat.remediesMade += 2; }
+        w.st = 'idle';
+      }
+    } else if(w.st === 'go_pat' && w.targetPat){
+      const p = (typeof cPos === 'function') ? cPos(w.targetPat) : [w.x, w.y];
+      moveTo(p[0] + 0.35, p[1], 'treat', 3.5);
+    } else if(w.st === 'treat'){
+      w.timer -= dt;
+      if(w.timer <= 0){
+        if(w.targetPat && !w.targetPat.dead) M58.applyTreatment(w.c, w.targetPat);
+        w.targetPat = null;
+        w.st = 'idle';
+      }
+    }
+  }
+}
+
+/* ---------- 7. Hook lifeTick, r3dDraw, lifeThink, personUpdate ---------- */
+if(typeof lifeTick === 'function'){
+  const _lt58 = lifeTick;
+  lifeTick = function(dt, offl){
+    const r = _lt58.apply(this, arguments);
+    try { if(M58.on() && !offl && dt > 0) stepNPCs(dt); } catch(e){ err('npc_tick', e); }
+    return r;
+  };
+}
+
+if(typeof r3dDraw === 'function'){
+  const _rd58 = r3dDraw;
+  let _last58 = 0;
+  r3dDraw = function(dt){
+    try {
+      if(has3d() && M58.on() && typeof VIEW !== 'undefined' && VIEW === 'local'){
+        const now = performance.now() * 0.001;
+        const d = _last58 ? cl(now - _last58, 0, 0.1) : 0.016;
+        _last58 = now;
+        syncHerbMeshes();
+        syncBldMeshes();
+        let ren = 0;
+        for(const w of WORKERS.values()){
+          if(ren >= 10) break;
+          ren++;
+          if(!w.body) makeHealerBody(w);
+          if(w.body && w.g) poseHealer(w, d, now);
+        }
+      }
+    } catch(e){ err('r3d', e); }
+    return _rd58.apply(this, arguments);
+  };
+}
+
+if(typeof lifeThink === 'function'){
+  const _th58 = lifeThink;
+  lifeThink = function(c, p){
+    if(c && c.m58w && WORKERS.has(c.id)){
+      c.lt = (S.clock || 0) + 20;
+      return true;
+    }
+    return _th58.apply(this, arguments);
+  };
+}
+
+if(typeof personUpdate === 'function'){
+  const _pu58 = personUpdate;
+  personUpdate = function(p, dt){
+    if(WORKERS.size && p && p.cid != null && !p.cb28 && !p.held){
+      const w = WORKERS.get(p.cid);
+      if(w){ p.x = w.x; p.y = w.y; p.mv = false; p.hidden = !!w.body; return; }
+    }
+    return _pu58.apply(this, arguments);
+  };
+}
+
+
+const COT_OFF = {
+  healer_hut:     { x: 0.22, y: 0.20, z: 0.62, ry: Math.PI/2 },
+  heal_temple:    { x: 0.32, y: 0.36, z: 0.36, ry: 0 },
+  valetudinarium: { x: 0.30, y: 0.24, z: 1.24, ry: Math.PI/2 },
+  ind_hospital:   { x: 0.72, y: 0.24, z: 1.04, ry: Math.PI/2 },
+  mod_hospital:   { x: -0.42,y: 0.24, z: 0.94, ry: Math.PI/2 },
+  adv_medcenter:  { x: 0.48, y: 0.24, z: 1.08, ry: Math.PI/2 }
+};
+
+function placePatientOnCot(bld, cid){
+  if(!bodyOK() || !has3d() || !bld) return null;
+  const root = ensureRoot();
+  if(!root) return null;
+  const era = M58.curEra();
+  const c = (typeof citById === 'function' ? citById(cid) : null) || S.cit[0];
+  const isF = !!(c && (c.g === 'f' || c.g === 'F'));
+  const seed = ((cid || 7) * 53 + 11) & 0xffff;
+  let B = null;
+  if(era >= 3 && window.__mk && __mk.ready && __mk.crewBody){
+    B = __mk.crewBody(isF ? 'out_worker_f' : 'out_worker_m');
+  }
+  if(!B){
+    B = __s3.crewBody(isF ? 'w_casual' : 'm_farmer', '#a89f8d', '#d4a27a', seed);
+  }
+  if(!B || !B.obj) return null;
+  const g = new THREE.Group();
+  const inner = new THREE.Group();
+  inner.add(B.obj);
+  // Lie supine along the cot
+  inner.rotation.x = -Math.PI / 2;
+  inner.position.set(0, 0.085, 0.28);
+  g.add(inner);
+  root.add(g);
+  const off = COT_OFF[bld.k] || COT_OFF.healer_hut;
+  const lx = LX(bld.gx) + off.x, ly = LY(bld.gy) + off.z;
+  g.position.set(lx, gnd(LX(bld.gx), LY(bld.gy)) + off.y, ly);
+  g.rotation.y = off.ry;
+  const rec = { bldId: bld.id, body: B, g, bl: __s3Anim.createBlendState('h_idle'), seed: (cid||7)*53 };
+  // Pose calm lying posture
+  __s3Anim.stepBlend(rec.bl, 'h_idle', 0, 0.1, B.quat, B.hip, { hipScale: 0 });
+  B.eval();
+  PATIENTS.set(bld.id, rec);
+  return rec;
+}
+
+Object.assign(M58, {
+  WORKERS, BLD_MESHES, HERB_MESHES,
+  spawnHerbPatches, launchMedBld, syncBldMeshes, syncHerbMeshes,
+  makeHealerBody, poseHealer, stepNPCs, placePatientOnCot, PATIENTS, COT_OFF,
+  completeBld: id => {
+    const b = M58.st().blds.find(q => q.id === id);
+    if(!b) return null;
+    b.prog = 1; b.done = 1; M58.stat.bldsDone++;
+    syncBldMeshes();
+    return b;
+  }
+});
+})();
+
+/* ============ v58: Historical Diseases, Immunity & Medicine — Compact v53 UI ============
+   Compact health & immunity line in citizen inspector, medical building card,
+   settlement health status in Settlements & Trade sheet, and subtle outbreak notice. */
+(function(){
+'use strict';
+
+const M58 = window.__m58;
+if(!M58) return;
+const err = M58._err;
+const E_ = s => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const LX = gx => gx - (typeof MAP !== 'undefined' && MAP && MAP.gx0 != null ? MAP.gx0 : 0);
+const LY = gy => gy - (typeof MAP !== 'undefined' && MAP && MAP.gy0 != null ? MAP.gy0 : 0);
+
+function citizenHealthLine(c){
+  if(!c || !M58.on()) return '';
+  const immPct = Math.round(Math.min(100, M58.immScore(c) * 85));
+  const dzKeys = (c.bd && c.bd.dz) ? Object.keys(c.bd.dz) : [];
+  const dzTxt = dzKeys.length
+    ? dzKeys.map(k => (M58.DISEASES[k] ? M58.DISEASES[k].n : k)).join(', ')
+    : 'Healthy';
+  const vaxN = c.m58vax ? Object.keys(c.m58vax).length : 0;
+  const immN = c.m58im ? Object.keys(c.m58im).length : 0;
+  const hRec = M58.st().healers[c.id];
+  const roleTxt = hRec ? (' · ⚕️ ' + E_(hRec.role) + ' (' + Math.round(hRec.skill * 100) + '%)') : '';
+  return (dzKeys.length ? '🤒 ' : '💚 ') + E_(dzTxt) + ' · 🛡️ ' + immPct + '% imm' +
+    (vaxN ? ' · 💉 ' + vaxN + ' vax' : '') +
+    (immN ? ' · 🧠 ' + immN + ' mem' : '') + roleTxt;
+}
+
+function settlementHealthHTML(sid){
+  if(!M58.on()) return 'Healthy';
+  const sh = M58.ensureSet(sid || 0);
+  const ob = sh.outbreak;
+  const status = ob
+    ? ('🤒 ' + E_(ob.n) + ' (' + ob.cases + (ob.virgin ? ', virgin-soil' : '') + ')')
+    : '💚 No outbreak';
+  const vax = Math.round((sh.vaxCov || 0) * 100);
+  const qTxt = sh.quar ? ' · 🚧 Quarantine' : '';
+  const amrTxt = sh.amr > 0.12 ? (' · ⚠️ AMR ' + Math.round(sh.amr * 100) + '%') : '';
+  const docN = sh.doctors || 0;
+  const docTxt = docN + (docN === 1 ? ' doc' : ' docs');
+  return status + ' · 💉 ' + vax + '% vax · ⚕️ ' + docTxt + ' · ⏳ ' + (sh.lifeExp || 30) + 'y' + qTxt + amrTxt;
+}
+
+function medBldCard(id){
+  const b = M58.st().blds.find(q => q.id === id);
+  if(!b) return null;
+  const def = M58.MED_BLDS[b.k] || M58.MED_BLDS.healer_hut;
+  const sh = M58.ensureSet(b.sid);
+  const R_ = typeof ins15R === 'function' ? ins15R : (k,v) => '<div class="ir"><span>'+k+'</span><div>'+v+'</div></div>';
+  const html =
+    R_('Status', b.done ? '✅ Operational (' + b.beds + (b.beds === 1 ? ' bed)' : ' beds)') : '🚧 ' + Math.round((b.prog||0)*100) + '% built') +
+    R_('Site Choice', E_(b.why)) +
+    R_('Built By', E_(b.how)) +
+    R_('Stores', '🌿 ' + (sh.herbs||0) + ((sh.herbs||0) === 1 ? ' herb' : ' herbs') + ' · ⚗️ ' + (sh.remedies||0) + ((sh.remedies||0) === 1 ? ' remedy' : ' remedies')) +
+    R_('Town Health', settlementHealthHTML(b.sid));
+  return { ic: def.ic, title: E_(def.n), sub: 'Medicine · ' + E_(b.town), html, pos: [LX(b.gx), LY(b.gy), 0.8] };
+}
+
+if(typeof ins15Build === 'function'){
+  const _ib58 = ins15Build;
+  ins15Build = function(h){
+    try {
+      if(h && h.kind === 'm58bld') return medBldCard(h.ref);
+      const r = _ib58.apply(this, arguments);
+      if(!r || !h || !M58.on()) return r;
+      const R_ = typeof ins15R === 'function' ? ins15R : (k,v) => '<div class="ir"><span>'+k+'</span><div>'+v+'</div></div>';
+      if((h.kind === 'cit' || h.kind === 'person') && h.ref){
+        const c = (typeof h.ref === 'object' && h.ref.id != null) ? h.ref : (typeof citById === 'function' ? citById(h.ref.cid != null ? h.ref.cid : h.ref) : null);
+        if(c) r.html = R_('Health', citizenHealthLine(c)) + (r.html || '');
+      } else if(h.kind === 'x52' && h.ref != null){
+        r.html = (r.html || '') + R_('Health', settlementHealthHTML(h.ref));
+      }
+      return r;
+    } catch(e){ err('ins_build', e); return _ib58.apply(this, arguments); }
+  };
+}
+
+if(typeof ins15Pick === 'function'){
+  const _ip58 = ins15Pick;
+  ins15Pick = function(sx, sy){
+    const r = _ip58.apply(this, arguments);
+    try {
+      if(!M58.on() || typeof VIEW !== 'undefined' && VIEW !== 'local') return r;
+      if(r && !['tile','tree','bush','g19','dep'].includes(r.kind)) return r;
+      if(typeof t2s === 'function'){
+        for(const b of M58.st().blds){
+          const q = t2s(LX(b.gx), LY(b.gy), 0.5);
+          if(Math.hypot(q[0] - sx, q[1] - sy) < 26) return { kind: 'm58bld', ref: b.id };
+        }
+      }
+    } catch(e){ err('ins_pick', e); }
+    return r;
+  };
+}
+
+if(typeof lifeProfile === 'function'){
+  const _lp58 = lifeProfile;
+  lifeProfile = function(c){
+    let h = _lp58.apply(this, arguments);
+    try {
+      if(M58.on() && c){
+        h = '<div class="card" style="margin:6px 0;font-size:12px"><b>⚕️ Health & Immunity</b><br>' + citizenHealthLine(c) + '</div>' + h;
+      }
+    } catch(e){ err('profile', e); }
+    return h;
+  };
+}
+
+// Subtle non-intrusive outbreak pill (only visible during active outbreak, zero UI bloat)
+let _pill = null;
+function anyOverlayOpen(){
+  if(window.__ui53 && (__ui53.pure || __ui53.menu)) return true;
+  if(typeof UI14 !== 'undefined' && UI14 && UI14.open) return true;
+  if(typeof INS !== 'undefined' && INS && INS.on) return true;
+  const sels = ['#w14','#insp15','#el37Box','#civ40Panel','#realm41Panel','#g53','#u53menu','#modal','.modal.on'];
+  for(const sel of sels){
+    const el = document.querySelector(sel);
+    if(!el) continue;
+    const cs = getComputedStyle(el);
+    if(cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) < 0.05) continue;
+    const r = el.getBoundingClientRect();
+    if(r.width > 40 && r.height > 40) return true;
+  }
+  return false;
+}
+
+function updateOutbreakPill(){
+  if(typeof document === 'undefined' || !M58.on()) return;
+  const sets = M58.listSettlements();
+  let ob = null, town = '';
+  for(const s of sets){
+    const sh = M58.ensureSet(s.id);
+    if(sh.outbreak){ ob = sh.outbreak; town = s.name; break; }
+  }
+  if(!ob || anyOverlayOpen()){
+    if(_pill && _pill.style.display !== 'none') _pill.style.display = 'none';
+    return;
+  }
+  if(!_pill){
+    _pill = document.createElement('div');
+    _pill.id = 'm58-pill';
+    _pill.style.cssText = 'position:fixed;bottom:74px;left:10px;z-index:22;background:rgba(28,16,18,.82);color:#ffd7d7;border:1px solid rgba(248,113,113,.55);border-radius:999px;padding:4px 10px;font:600 11px/1.2 system-ui,sans-serif;pointer-events:none;backdrop-filter:blur(6px);max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
+    document.body.appendChild(_pill);
+  }
+  if(_pill.style.display !== 'block') _pill.style.display = 'block';
+  _pill.textContent = '🤒 ' + ob.n + ' in ' + town + ' (' + ob.cases + ')';
+}
+
+if(typeof lifeTick === 'function'){
+  const _lt58u = lifeTick;
+  let _acc = 0;
+  lifeTick = function(dt, offl){
+    const r = _lt58u.apply(this, arguments);
+    if(!offl && dt > 0){
+      _acc += dt;
+      if(_acc >= 0.2){ _acc = 0; try { updateOutbreakPill(); } catch(e){} }
+    }
+    return r;
+  };
+}
+
+Object.assign(M58, {
+  citizenHealthLine, settlementHealthHTML, medBldCard, updateOutbreakPill
+});
 })();
 
 loadLegacy();showStart();requestAnimationFrame(frame);
