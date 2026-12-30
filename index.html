@@ -49046,7 +49046,7 @@ if(typeof ins15Build === 'function'){
   ins15Build = function(h){
     try {
       if(h && h.kind === 'm58bld') return medBldCard(h.ref);
-      const r = _ib58.apply(this, arguments);
+      const r = _ib58.apply(this, arguments); if(_pill && _pill.style.display !== 'none') _pill.style.display = 'none';
       if(!r || !h || !M58.on()) return r;
       const R_ = typeof ins15R === 'function' ? ins15R : (k,v) => '<div class="ir"><span>'+k+'</span><div>'+v+'</div></div>';
       if((h.kind === 'cit' || h.kind === 'person') && h.ref){
@@ -49081,7 +49081,7 @@ if(typeof ins15Pick === 'function'){
 if(typeof lifeProfile === 'function'){
   const _lp58 = lifeProfile;
   lifeProfile = function(c){
-    let h = _lp58.apply(this, arguments);
+    let h = _lp58.apply(this, arguments); if(_pill && _pill.style.display !== 'none') _pill.style.display = 'none';
     try {
       if(M58.on() && c){
         h = '<div class="card" style="margin:6px 0;font-size:12px"><b>⚕️ Health & Immunity</b><br>' + citizenHealthLine(c) + '</div>' + h;
@@ -49095,9 +49095,10 @@ if(typeof lifeProfile === 'function'){
 let _pill = null;
 function anyOverlayOpen(){
   if(window.__ui53 && (__ui53.pure || __ui53.menu)) return true;
+  if(typeof document !== 'undefined' && document.documentElement && document.documentElement.classList.contains('pure')) return true;
   if(typeof UI14 !== 'undefined' && UI14 && UI14.open) return true;
   if(typeof INS !== 'undefined' && INS && INS.on) return true;
-  const sels = ['#w14','#insp15','#el37Box','#civ40Panel','#realm41Panel','#g53','#u53menu','#modal','.modal.on'];
+  const sels = ['#w14','#insp15','#el37Box','#civ40Panel','#realm41Panel','#g53','#u53menu','#modal','.modal.on','.box'];
   for(const sel of sels){
     const el = document.querySelector(sel);
     if(!el) continue;
@@ -49144,9 +49145,3309 @@ if(typeof lifeTick === 'function'){
   };
 }
 
+if(typeof r3dDraw === 'function'){
+  const _rd58u = r3dDraw;
+  r3dDraw = function(){
+    try { updateOutbreakPill(); } catch(e){}
+    return _rd58u.apply(this, arguments);
+  };
+}
+if(typeof document !== 'undefined'){
+  document.addEventListener('click', () => { try { updateOutbreakPill(); } catch(e){} }, false);
+  document.addEventListener('pointerup', () => { try { updateOutbreakPill(); } catch(e){} }, false);
+}
+
 Object.assign(M58, {
   citizenHealthLine, settlementHealthHTML, medBldCard, updateOutbreakPill
 });
+})();
+
+/* ============ v59: Historical Infrastructure — Data Catalog & Tech Registration ============ */
+(function(){
+'use strict';
+
+const I59 = window.__i59 = {
+  v: 59,
+  err: 0,
+  lastErr: '',
+  off: false,
+  stat: { tickMs: 0, tickN: 0, avgMs: 0, renderMs: 0, renderN: 0, avgRenderMs: 0 },
+  _err(tag, e){ this.err++; this.lastErr = tag + ': ' + (e && e.message ? e.message : String(e)); }
+};
+
+/* ---------- 1. Infrastructure Technologies (registered in TECH & TECHK) ---------- */
+const I59_TECHS = {
+  trails:      { e:0, i:'🥾', n:'Cleared Footpaths & Corduroy', p:['tools'], x:['wood','stone'], b:.0022,
+    d:'Clearing brush into footpaths and laying split logs across wet marsh.',
+    f:'Unlocks Footpaths & Corduroy Log Roads (+12–18% travel speed)',
+    h:['{n} lashed split logs across the bog so hunters would not sink to their knees','{n} tramped and cleared a direct path between camp and the hunting ridge'] },
+  log_bridge:  { e:0, i:'🪵', n:'Log & Clapper Bridges', p:['tools'], x:['wood','water'], b:.0018,
+    d:'Felling trunks and hoisting flat slabs across streams on boulder piers.',
+    f:'Unlocks Log & Clapper Bridges over streams',
+    h:['{n} rolled two long trunks across the creek and wedged flat stones beneath them'] },
+  palisades:   { e:0, i:'🪵', n:'Timber Palisades', p:['shelter'], x:['wood','raid'], b:.0018,
+    d:'Setting sharpened logs shoulder-to-shoulder in a perimeter trench.',
+    f:'Unlocks Timber Palisades (-25% raid losses)',
+    h:['{n} drove sharpened stakes into a ring trench around the huts after a night raid'] },
+  dirt_roads:  { e:1, i:'🛤️', n:'Graded Dirt Roads', p:['wheel'], x:['wood','stone'], b:.0020,
+    d:'Crowned earth roadbeds with side drainage ditches for wheeled carts.',
+    f:'Unlocks Graded Dirt Roads (+25% travel & trade)',
+    h:['{n} dug ditches along both sides of the cart track so rain ran off instead of turning it to mud'] },
+  piping:      { e:1, i:'🚰', n:'Buried Water Mains', p:['pottery'], x:['clay','water'], b:.0019,
+    d:'Joining fired terracotta and metal pipe sections inside backfilled trenches.',
+    f:'Unlocks Buried Water Mains & physical pipe-laying crews',
+    h:['{n} fitted clay tubes mouth-to-collar inside a narrow trench to carry spring water downhill'] },
+  granary_tech:{ e:1, i:'🌾', n:'Raised Granaries', p:['agri'], x:['food','wood'], b:.0020,
+    d:'Elevating grain bins on staddle stones to defeat dampness and rodents.',
+    f:'Unlocks Raised Granaries (-35% food spoilage)',
+    h:['{n} set the grain bin on flat-capped stones so neither floodwater nor mice could reach the harvest'] },
+  harbors:     { e:1, i:'⚓', n:'Harbors & Breakwaters', p:['sailing'], x:['water','wood'], b:.0018,
+    d:'Stone rubble breakwaters and timber piling piers for safe mooring.',
+    f:'Unlocks Harbors & Docks (+25% coastal trade)',
+    h:['{n} piled boulders out into the cove to calm the surf and drove timber pilings for a pier'] },
+  beacons:     { e:1, i:'🔥', n:'Signal Beacon Towers', p:['firemk'], x:['wood','hill'], b:.0018,
+    d:'Elevated fire braziers on ridge towers to flash warnings across valleys.',
+    f:'Unlocks Signal Beacon Towers (+12% comms & diplomacy)',
+    h:['{n} lit green pine boughs atop a timber tower and watched the next ridge answer in smoke'] },
+  kilns:       { e:1, i:'🏺', n:'Brick Kilns & Foundries', p:['copper'], x:['clay','stone'], b:.0018,
+    d:'Domed brick kilns and stone furnaces for firing tile, brick and metal.',
+    f:'Unlocks Kilns & Foundries (+15% build material output)',
+    h:['{n} arched mudbrick over a hearth until the trapped heat vitrified clay into hard brick'] },
+  paved_roads: { e:2, i:'🏛️', n:'Layered Stone Roads', p:['masonry','dirt_roads'], x:['stone'], b:.0018,
+    d:'Deep-trenched statumen boulders, rubble, gravel and fitted flagstones with curbs.',
+    f:'Unlocks Roman Layered Paved Roads (+45% travel & trade)',
+    h:['{n} layered boulders, crushed rubble and fitted paving slabs between stone curbs that outlasted floods'] },
+  arch_bridge: { e:2, i:'🌉', n:'Stone Arch Bridges', p:['masonry','log_bridge'], x:['stone','water'], b:.0017,
+    d:'Wedged voussoir stone arches built over temporary timber centering.',
+    f:'Unlocks Stone Arch Bridges (heavy all-weather river crossings)',
+    h:['{n} locked a wedge-shaped keystone at the crown of a timber frame and watched the arch stand alone'] },
+  mills:       { e:2, i:'⚙️', n:'Watermills & Windmills', p:['engin'], x:['water','wood'], b:.0018,
+    d:'Harnessing flowing streams and steady wind to turn heavy millstones.',
+    f:'Unlocks Watermills & Windmills (+18–20% food & craft output)',
+    h:['{n} geared a wooden paddlewheel to a stone runner so the river ground a day of grain in an hour'] },
+  lighthouses: { e:2, i:'🗼', n:'Coastal Lighthouses', p:['masonry','harbors'], x:['stone','water'], b:.0017,
+    d:'Tall masonry towers crowning headlands with mirrors and signal fires.',
+    f:'Unlocks Lighthouses (+15% maritime trade & coastal safety)',
+    h:['{n} raised a stone tower on the rocky point with polished bronze behind the flame to guide night ships'] },
+  stone_walls: { e:2, i:'🧱', n:'Stone Curtain Walls', p:['masonry','palisades'], x:['stone'], b:.0017,
+    d:'Dressed ashlar walls with rubble cores and crenellated parapets.',
+    f:'Unlocks Stone Curtain Walls (-45% raid losses)',
+    h:['{n} dressed limestone blocks into twin faces packed with rubble and crowned them with battlements'] },
+  macadam:     { e:3, i:'🛣️', n:'Macadam Gravel Roads', p:['engin','dirt_roads'], x:['stone'], b:.0019,
+    d:'Compacted layers of angular crushed stone forming a self-draining camber.',
+    f:'Unlocks Macadam Gravel Roads (+35% travel & trade)',
+    h:['{n} laid broken granite smaller than a fist and rolled it tight until carriage wheels packed it solid'] },
+  truss_bridge:{ e:3, i:'🏗️', n:'Iron Truss Bridges', p:['iron','engin'], x:['iron','water'], b:.0017,
+    d:'Riveted triangulated iron spans crossing wide valleys and rivers.',
+    f:'Unlocks Iron Truss Bridges (heavy rail & road spans)',
+    h:['{n} riveted iron diagonals into rigid triangles that carried heavy locomotives across the gorge'] },
+  telegraph:   { e:3, i:'📡', n:'Electric Telegraph', p:['steam'], x:['iron'], b:.0019,
+    d:'Overhead iron wires on glass-insulated timber poles pulsing coded signals.',
+    f:'Unlocks Telegraph Lines (+20% tech diffusion & trade orders)',
+    h:['{n} strung iron wire across glass-capped poles and tapped a message faster than any horse could gallop'] },
+  rail_depots: { e:3, i:'🚉', n:'Railway Depots', p:['rail'], x:['iron','stone'], b:.0018,
+    d:'Passenger platforms, iron-truss canopies and freight yards for steam trains.',
+    f:'Unlocks Railway Stations (+20% inter-settlement trade)',
+    h:['{n} roofed a brick platform beside the iron rails so freight and travelers could board in any weather'] },
+  power_gen:   { e:3, i:'🏭', n:'Steam Power Plants', p:['steam'], x:['iron'], b:.0018,
+    d:'Coal-fired boilers driving dynamos to generate municipal electricity.',
+    f:'Unlocks Steam Power Plants (electrifies settlements)',
+    h:['{n} coupled a high-pressure steam engine to a copper-wound dynamo and lit a whole street of lamps'] },
+  grain_silos: { e:3, i:'🏢', n:'Steel Grain Silos', p:['iron','granary_tech'], x:['iron','food'], b:.0018,
+    d:'Tall cylindrical steel and concrete silos with bucket elevators.',
+    f:'Unlocks Steel Grain Silos (-55% food spoilage)',
+    h:['{n} riveted curved iron sheets into tall cylinders that kept thousands of bushels dry all winter'] },
+  asphalt_roads:{ e:4, i:'🛣️', n:'Asphalt Highways', p:['elec','macadam'], x:['stone'], b:.0019,
+    d:'Hot-mix bitumen asphalt laid over graded aggregate by mechanical pavers and rollers.',
+    f:'Unlocks Asphalt Highways (+60% travel & trade)',
+    h:['{n} rolled steaming bitumen aggregate over crushed stone into a smooth black highway for motor traffic'] },
+  power_grid:  { e:4, i:'⚡', n:'Electrical Power Grid', p:['elec','power_gen'], x:['iron'], b:.0020,
+    d:'Transmission poles, steel pylons, substations and overhead conductors.',
+    f:'Unlocks Power Lines & Substations (enables streetlights & modern buildings)',
+    h:['{n} hoisted crossarmed poles with porcelain insulators and strung three-phase copper lines across town'] },
+  radio_towers:{ e:4, i:'📻', n:'Radio & TV Broadcast Towers', p:['radio'], x:['iron'], b:.0018,
+    d:'Guyed steel lattice masts broadcasting wireless voice and news.',
+    f:'Unlocks Radio Towers (+25% tech spread & diplomacy)',
+    h:['{n} bolted a red-and-white lattice mast skyward and broadcast voices to every settlement on the map'] },
+  susp_bridge: { e:4, i:'🌉', n:'Suspension Bridges', p:['elec','truss_bridge'], x:['iron'], b:.0017,
+    d:'Tall steel towers carrying spun wire cables and suspended decks.',
+    f:'Unlocks Suspension Bridges (long deep-water crossings)',
+    h:['{n} spun thousands of steel wires between twin towers to hang a roadway high above the channel'] },
+  nuclear_pwr: { e:4, i:'☢️', n:'Nuclear Power Stations', p:['atom','power_grid'], x:['iron'], b:.0016,
+    d:'Reinforced concrete containment domes and cooling towers for baseload fission power.',
+    f:'Unlocks Nuclear Power Plants (high clean grid capacity)',
+    h:['{n} sealed a fission reactor inside a concrete dome to power an entire metropolis without coal smoke'] },
+  airports:    { e:4, i:'✈️', n:'Airports & Runways', p:['elec','asphalt_roads'], x:['iron'], b:.0017,
+    d:'Paved runways, steel hangars and control towers for aviation.',
+    f:'Unlocks Airports (+30% long-distance trade & diplomacy)',
+    h:['{n} graded and paved a long straight runway beside a steel hangar and control tower'] },
+  maglev:      { e:5, i:'🚄', n:'Maglev Transitways', p:['comp','asphalt_roads'], x:['iron'], b:.0017,
+    d:'Elevated concrete guideways with linear electromagnetic stator rails.',
+    f:'Unlocks Maglev Transitways (+85% travel & trade)',
+    h:['{n} aligned linear stator coils along concrete piers so silent pods glided without friction'] },
+  fiber_net:   { e:5, i:'🌐', n:'Fiber Optic Conduits', p:['comp','radio_towers'], x:['iron'], b:.0018,
+    d:'Buried HDPE ducts carrying laser-pulsed glass fiber between towns.',
+    f:'Unlocks Fiber Optic Conduits (+35% research & tech spread)',
+    h:['{n} pulled hair-thin glass strands through buried orange ducts to link towns at the speed of light'] },
+  renewables:  { e:5, i:'☀️', n:'Solar & Wind Farms', p:['comp','power_grid'], x:['iron'], b:.0018,
+    d:'Photovoltaic arrays and tall three-blade turbines feeding clean power.',
+    f:'Unlocks Solar & Wind Farms (clean renewable grid power)',
+    h:['{n} tilted silicon solar racks toward the sun beside a towering three-blade wind turbine'] },
+  sat_ground:  { e:5, i:'🛰️', n:'Satellite Ground Stations', p:['space','fiber_net'], x:['iron'], b:.0017,
+    d:'Steerable parabolic dishes and radomes relaying orbital communications.',
+    f:'Unlocks Satellite Ground Stations (+35% global diplomacy & research)',
+    h:['{n} aimed a gleaming parabolic dish at orbit to bounce signals across the entire continent'] },
+  spaceports:  { e:5, i:'🚀', n:'Spaceport Launch Complexes', p:['rocket','airports'], x:['iron'], b:.0016,
+    d:'Blast-trench concrete pads, umbilical gantries and cryogenic propellant farms.',
+    f:'Unlocks Spaceports (orbital prestige & research)',
+    h:['{n} poured a flame-trench launch pad and raised a steel umbilical gantry pointing at the stars'] }
+};
+
+function registerInfraTechs(){
+  if(typeof TECH === 'undefined' || typeof TECHK === 'undefined') return;
+  let added = false;
+  for(const id in I59_TECHS){
+    if(TECH[id]) continue;
+    const t = Object.assign({}, I59_TECHS[id]);
+    t.p = (t.p || []).filter(q => !!TECH[q] || !!I59_TECHS[q]);
+    TECH[id] = t;
+    if(!TECHK.includes(id)){ TECHK.push(id); added = true; }
+  }
+  if(added) TECHK.sort((a,b) => (TECH[a] ? TECH[a].e : 0) - (TECH[b] ? TECH[b].e : 0));
+}
+registerInfraTechs();
+
+/* ---------- 2. Data-Driven Infrastructure Definitions ---------- */
+// Each step: { id, label, anim, tool, prop, terrain, dur }
+// anim: 'stake'|'dig_shovel'|'swing_pick'|'tamp'|'lay_stone'|'carry_pipe'|'raise_pole'|'string_wire'|'spike_hammer'|'build_wood'|'weld_bolt'
+const I59_ITEMS = {
+  // === LINEAR NETWORKS (14) ===
+  footpath: { id:'footpath', n:'Footpath Trail', ic:'🥾', kind:'linear', cat:'Transport', era:0, tech:'trails',
+    crew:2, segLen:2.0, width:0.55, mat:'Packed earth & cleared brush', fx:{ speed:0.12 },
+    steps:[
+      { id:'stake', label:'Stake route', anim:'stake', tool:'stake', prop:null, terrain:null, dur:4 },
+      { id:'grade', label:'Scrape & pack earth', anim:'dig_shovel', tool:'shovel', prop:null, terrain:'flatten', dur:6 }
+    ] },
+  corduroy_road: { id:'corduroy_road', n:'Corduroy Log Road', ic:'🪵', kind:'linear', cat:'Transport', era:0, tech:'trails',
+    crew:3, segLen:2.0, width:0.78, mat:'Split timber logs & stakes', fx:{ speed:0.18 },
+    steps:[
+      { id:'bed', label:'Level marsh bed', anim:'dig_shovel', tool:'shovel', prop:null, terrain:'flatten', dur:4 },
+      { id:'logs', label:'Lay transverse logs', anim:'build_wood', tool:'trowel', prop:'beam_carry', terrain:null, dur:6 },
+      { id:'pack', label:'Stake & earth-pack', anim:'tamp', tool:'tamper', prop:null, terrain:null, dur:4 }
+    ] },
+  dirt_road: { id:'dirt_road', n:'Graded Dirt Road', ic:'🛤️', kind:'linear', cat:'Transport', era:1, tech:'dirt_roads',
+    upgrades:'footpath', crew:3, segLen:2.0, width:0.88, mat:'Compacted soil & drainage ditches', fx:{ speed:0.25 },
+    steps:[
+      { id:'stake', label:'Stake & crown line', anim:'stake', tool:'stake', prop:null, terrain:null, dur:3 },
+      { id:'grade', label:'Grade & dig ditches', anim:'dig_shovel', tool:'shovel', prop:null, terrain:'flatten', dur:6 },
+      { id:'pick', label:'Break hardpan', anim:'swing_pick', tool:'pick', prop:null, terrain:null, dur:4 },
+      { id:'tamp', label:'Tamp & form ruts', anim:'tamp', tool:'tamper', prop:null, terrain:null, dur:4 }
+    ] },
+  gravel_road: { id:'gravel_road', n:'Macadam Gravel Road', ic:'🛣️', kind:'linear', cat:'Transport', era:3, tech:'macadam',
+    upgrades:'dirt_road', crew:3, segLen:2.0, width:0.96, mat:'Crushed angular stone & gravel', fx:{ speed:0.35 },
+    machine:'roller',
+    steps:[
+      { id:'grade', label:'Grade roadbed', anim:'dig_shovel', tool:'shovel', prop:null, terrain:'flatten', dur:4 },
+      { id:'stone', label:'Spread coarse stone', anim:'lay_stone', tool:'shovel', prop:'barrow', terrain:null, dur:5 },
+      { id:'roll', label:'Compact & roll camber', anim:'tamp', tool:'tamper', prop:null, terrain:null, dur:5 }
+    ] },
+  roman_road: { id:'roman_road', n:'Roman Layered Paved Road', ic:'🏛️', kind:'linear', cat:'Transport', era:2, tech:'paved_roads',
+    upgrades:'dirt_road', crew:4, segLen:2.0, width:1.05, mat:'Statumen boulders, rubble, gravel & flagstones', fx:{ speed:0.45 },
+    steps:[
+      { id:'trench', label:'Dig foundation trench', anim:'swing_pick', tool:'pick', prop:null, terrain:'trench', dur:5 },
+      { id:'statumen', label:'Lay statumen boulders', anim:'lay_stone', tool:'trowel', prop:'barrow', terrain:null, dur:5 },
+      { id:'rubble', label:'Ram rubble & gravel', anim:'tamp', tool:'tamper', prop:null, terrain:null, dur:4 },
+      { id:'pave', label:'Fit flagstones & curbs', anim:'lay_stone', tool:'trowel', prop:null, terrain:null, dur:6 }
+    ] },
+  asphalt_road: { id:'asphalt_road', n:'Asphalt Highway', ic:'🛣️', kind:'linear', cat:'Transport', era:4, tech:'asphalt_roads',
+    upgrades:'roman_road', crew:4, segLen:2.2, width:1.25, mat:'Aggregate base, hot-mix asphalt & markings', fx:{ speed:0.60 },
+    machine:'grader',
+    steps:[
+      { id:'grade', label:'Grade aggregate base', anim:'dig_shovel', tool:'shovel', prop:null, terrain:'flatten', dur:4 },
+      { id:'pave', label:'Lay hot-mix asphalt', anim:'tamp', tool:'shovel', prop:null, terrain:null, dur:5 },
+      { id:'roll', label:'Roll & stripe lanes', anim:'tamp', tool:'tamper', prop:null, terrain:null, dur:4 }
+    ] },
+  maglev_line: { id:'maglev_line', n:'Maglev Transitway', ic:'🚄', kind:'linear', cat:'Transport', era:5, tech:'maglev',
+    upgrades:'asphalt_road', crew:4, segLen:2.4, width:1.1, mat:'Prestressed concrete piers & stator coils', fx:{ speed:0.85 },
+    machine:'crane',
+    steps:[
+      { id:'piers', label:'Pour guideway piers', anim:'dig_shovel', tool:'wrench', prop:null, terrain:null, dur:4 },
+      { id:'deck', label:'Hoist concrete beams', anim:'weld_bolt', tool:'wrench', prop:'beam_carry', terrain:null, dur:5 },
+      { id:'coils', label:'Align stator rails', anim:'weld_bolt', tool:'wrench', prop:'wire_spool', terrain:null, dur:5 }
+    ] },
+  railway: { id:'railway', n:'Steam Railway', ic:'🚂', kind:'linear', cat:'Transport', era:3, tech:'rail',
+    crew:4, segLen:2.2, width:0.95, mat:'Crushed ballast, timber ties & steel I-rails', fx:{ speed:0.70, trade:0.25 },
+    steps:[
+      { id:'grade', label:'Grade rail bed', anim:'dig_shovel', tool:'shovel', prop:null, terrain:'flatten', dur:4 },
+      { id:'ballast', label:'Spread & tamp ballast', anim:'tamp', tool:'shovel', prop:'barrow', terrain:null, dur:4 },
+      { id:'ties', label:'Lay timber sleepers', anim:'build_wood', tool:'trowel', prop:'beam_carry', terrain:null, dur:4 },
+      { id:'rails', label:'Align & spike steel rails', anim:'spike_hammer', tool:'sledge', prop:null, terrain:null, dur:6 }
+    ] },
+  water_main: { id:'water_main', n:'Buried Water Main', ic:'🚰', kind:'linear', cat:'Water', era:1, tech:'piping',
+    crew:3, segLen:2.0, width:0.55, mat:'Terracotta / cast-iron pipe sections & gaskets', fx:{ water:0.20 },
+    steps:[
+      { id:'trench', label:'Dig pipe trench', anim:'dig_shovel', tool:'shovel', prop:null, terrain:'trench', dur:5 },
+      { id:'carry', label:'Carry pipe sections', anim:'carry_pipe', tool:'pipe_carry', prop:'pipe_carry', terrain:null, dur:5 },
+      { id:'join', label:'Lower & join pipes', anim:'lay_stone', tool:'wrench', prop:null, terrain:null, dur:4 },
+      { id:'backfill', label:'Backfill & tamp trench', anim:'dig_shovel', tool:'shovel', prop:null, terrain:'flatten', dur:4 }
+    ] },
+  telegraph_line: { id:'telegraph_line', n:'Telegraph Line', ic:'📡', kind:'linear', cat:'Communication', era:3, tech:'telegraph',
+    crew:3, segLen:2.6, width:0.4, mat:'Timber poles, glass insulators & iron wire', fx:{ comm:0.20 },
+    steps:[
+      { id:'hole', label:'Dig post holes', anim:'dig_shovel', tool:'shovel', prop:null, terrain:null, dur:4 },
+      { id:'pole', label:'Raise telegraph poles', anim:'raise_pole', tool:'pike', prop:'beam_carry', terrain:null, dur:4 },
+      { id:'wire', label:'String & tension wire', anim:'string_wire', tool:'wire_spool', prop:'wire_spool', terrain:null, dur:5 }
+    ] },
+  power_line: { id:'power_line', n:'Electrical Power Line', ic:'⚡', kind:'linear', cat:'Energy', era:4, tech:'power_grid',
+    crew:4, segLen:2.6, width:0.5, mat:'Creosoted poles, crossarms, insulators & copper wire', fx:{ power:1, grid:1 },
+    machine:'boom_truck',
+    steps:[
+      { id:'hole', label:'Dig pole footings', anim:'dig_shovel', tool:'shovel', prop:null, terrain:null, dur:4 },
+      { id:'pole', label:'Raise poles & crossarms', anim:'raise_pole', tool:'pike', prop:'beam_carry', terrain:null, dur:5 },
+      { id:'wire', label:'Carry spool & string conductors', anim:'string_wire', tool:'wire_spool', prop:'wire_spool', terrain:null, dur:6 },
+      { id:'tension', label:'Tension & energize line', anim:'weld_bolt', tool:'wrench', prop:null, terrain:null, dur:3 }
+    ] },
+  fiber_line: { id:'fiber_line', n:'Fiber Optic Conduit', ic:'🌐', kind:'linear', cat:'Communication', era:5, tech:'fiber_net',
+    crew:3, segLen:2.4, width:0.45, mat:'HDPE orange duct, glass fiber & splice vaults', fx:{ comm:0.35 },
+    steps:[
+      { id:'trench', label:'Cut narrow conduit trench', anim:'dig_shovel', tool:'shovel', prop:null, terrain:'trench', dur:4 },
+      { id:'pull', label:'Pull fiber from reel', anim:'string_wire', tool:'wire_spool', prop:'wire_spool', terrain:null, dur:5 },
+      { id:'backfill', label:'Backfill & cap vaults', anim:'tamp', tool:'tamper', prop:null, terrain:'flatten', dur:4 }
+    ] },
+  palisade: { id:'palisade', n:'Timber Palisade', ic:'🪵', kind:'linear', cat:'Defense', era:0, tech:'palisades',
+    crew:3, segLen:1.8, width:0.5, mat:'Sharpened vertical logs & earthen berm', fx:{ defense:0.25 },
+    steps:[
+      { id:'trench', label:'Dig post trench', anim:'dig_shovel', tool:'shovel', prop:null, terrain:'trench', dur:4 },
+      { id:'posts', label:'Haul & plant sharpened logs', anim:'build_wood', tool:'pike', prop:'beam_carry', terrain:null, dur:6 },
+      { id:'brace', label:'Backfill & lash rails', anim:'tamp', tool:'tamper', prop:null, terrain:null, dur:4 }
+    ] },
+  stone_wall: { id:'stone_wall', n:'Stone Curtain Wall', ic:'🧱', kind:'linear', cat:'Defense', era:2, tech:'stone_walls',
+    upgrades:'palisade', crew:4, segLen:2.0, width:0.75, mat:'Dressed ashlar blocks, rubble core & parapet', fx:{ defense:0.45 },
+    steps:[
+      { id:'footing', label:'Excavate wall footing', anim:'swing_pick', tool:'pick', prop:null, terrain:'trench', dur:5 },
+      { id:'ashlar', label:'Lay ashlar courses', anim:'lay_stone', tool:'trowel', prop:'barrow', terrain:null, dur:6 },
+      { id:'parapet', label:'Crown battlements', anim:'lay_stone', tool:'trowel', prop:null, terrain:null, dur:5 }
+    ] },
+
+  // === NODE STRUCTURES (22) ===
+  log_bridge: { id:'log_bridge', n:'Log & Clapper Bridge', ic:'🪵', kind:'node', cat:'Transport', era:0, tech:'log_bridge',
+    crew:3, rad:1.4, mat:'Felled trunks & flat boulder piers', fx:{ bridge:1, speed:0.10 },
+    steps:[
+      { id:'abut', label:'Seat boulder abutments', anim:'lay_stone', tool:'pick', prop:null, terrain:null, dur:5 },
+      { id:'span', label:'Haul & lash timber span', anim:'build_wood', tool:'pike', prop:'beam_carry', terrain:null, dur:6 }
+    ] },
+  arch_bridge: { id:'arch_bridge', n:'Stone Arch Bridge', ic:'🌉', kind:'node', cat:'Transport', era:2, tech:'arch_bridge',
+    upgrades:'log_bridge', crew:4, rad:1.8, mat:'Dressed voussoirs, mortar & timber centering', fx:{ bridge:2, speed:0.20 },
+    steps:[
+      { id:'piers', label:'Build stone piers', anim:'lay_stone', tool:'trowel', prop:'barrow', terrain:null, dur:5 },
+      { id:'center', label:'Erect timber centering', anim:'build_wood', tool:'trowel', prop:'beam_carry', terrain:null, dur:5 },
+      { id:'arch', label:'Set voussoirs & parapet', anim:'lay_stone', tool:'trowel', prop:null, terrain:null, dur:6 }
+    ] },
+  truss_bridge: { id:'truss_bridge', n:'Iron Truss Bridge', ic:'🏗️', kind:'node', cat:'Transport', era:3, tech:'truss_bridge',
+    crew:4, rad:2.0, mat:'Stone abutments & riveted wrought-iron truss', fx:{ bridge:3, speed:0.28 },
+    steps:[
+      { id:'abut', label:'Masonry abutments', anim:'lay_stone', tool:'trowel', prop:null, terrain:null, dur:5 },
+      { id:'truss', label:'Rivet iron truss spans', anim:'spike_hammer', tool:'sledge', prop:'beam_carry', terrain:null, dur:7 },
+      { id:'deck', label:'Lay timber & rail deck', anim:'weld_bolt', tool:'wrench', prop:null, terrain:null, dur:4 }
+    ] },
+  susp_bridge: { id:'susp_bridge', n:'Suspension Bridge', ic:'🌉', kind:'node', cat:'Transport', era:4, tech:'susp_bridge',
+    crew:5, rad:2.4, mat:'Steel towers, spun wire cables & box deck', fx:{ bridge:4, speed:0.35 }, machine:'crane',
+    steps:[
+      { id:'towers', label:'Erect steel towers', anim:'weld_bolt', tool:'wrench', prop:null, terrain:null, dur:6 },
+      { id:'cables', label:'Spin main suspension cables', anim:'string_wire', tool:'wire_spool', prop:'wire_spool', terrain:null, dur:6 },
+      { id:'deck', label:'Hang suspenders & deck', anim:'weld_bolt', tool:'wrench', prop:null, terrain:null, dur:5 }
+    ] },
+  granary: { id:'granary', n:'Raised Granary', ic:'🌾', kind:'node', cat:'Storage', era:1, tech:'granary_tech',
+    crew:3, rad:1.3, mat:'Staddle stones, timber frame & thatch roof', fx:{ spoilage:0.35 },
+    steps:[
+      { id:'stones', label:'Set staddle stones', anim:'lay_stone', tool:'pick', prop:null, terrain:null, dur:4 },
+      { id:'frame', label:'Frame raised bins', anim:'build_wood', tool:'trowel', prop:'beam_carry', terrain:null, dur:6 },
+      { id:'roof', label:'Thatch roof', anim:'build_wood', tool:'trowel', prop:null, terrain:null, dur:4 }
+    ] },
+  grain_silo: { id:'grain_silo', n:'Steel Grain Silo', ic:'🏢', kind:'node', cat:'Storage', era:3, tech:'grain_silos',
+    upgrades:'granary', crew:4, rad:1.5, mat:'Corrugated steel cylinders & bucket elevator', fx:{ spoilage:0.55 },
+    steps:[
+      { id:'pad', label:'Pour concrete plinth', anim:'lay_stone', tool:'shovel', prop:null, terrain:null, dur:4 },
+      { id:'cyl', label:'Rivet corrugated steel rings', anim:'spike_hammer', tool:'wrench', prop:null, terrain:null, dur:6 },
+      { id:'head', label:'Mount headhouse & elevator', anim:'weld_bolt', tool:'wrench', prop:null, terrain:null, dur:4 }
+    ] },
+  market_depot: { id:'market_depot', n:'Covered Market Depot', ic:'🏪', kind:'node', cat:'Storage', era:1, tech:'trade',
+    crew:3, rad:1.5, mat:'Timber frame, stalls, awning & storehouse', fx:{ trade:0.15 },
+    steps:[
+      { id:'level', label:'Level market square', anim:'dig_shovel', tool:'shovel', prop:null, terrain:'flatten', dur:4 },
+      { id:'stalls', label:'Frame timber stalls & roof', anim:'build_wood', tool:'trowel', prop:'beam_carry', terrain:null, dur:6 }
+    ] },
+  harbor: { id:'harbor', n:'Harbor & Pier', ic:'⚓', kind:'node', cat:'Transport', era:1, tech:'harbors',
+    crew:4, rad:1.9, mat:'Stone breakwater, timber pilings & cargo crane', fx:{ trade:0.25 },
+    steps:[
+      { id:'mole', label:'Dump stone breakwater', anim:'lay_stone', tool:'pick', prop:'barrow', terrain:null, dur:5 },
+      { id:'piles', label:'Drive timber pilings', anim:'spike_hammer', tool:'sledge', prop:'beam_carry', terrain:null, dur:5 },
+      { id:'deck', label:'Plank pier & bollards', anim:'build_wood', tool:'trowel', prop:null, terrain:null, dur:5 }
+    ] },
+  lighthouse: { id:'lighthouse', n:'Coastal Lighthouse', ic:'🗼', kind:'node', cat:'Transport', era:2, tech:'lighthouses',
+    crew:4, rad:1.3, mat:'Ashlar stone tower, lantern room & beacon', fx:{ trade:0.15 },
+    steps:[
+      { id:'base', label:'Cut bedrock foundation', anim:'swing_pick', tool:'pick', prop:null, terrain:null, dur:4 },
+      { id:'shaft', label:'Build masonry tower on scaffolding', anim:'lay_stone', tool:'trowel', prop:'barrow', terrain:null, dur:7 },
+      { id:'lantern', label:'Mount lantern & light beacon', anim:'weld_bolt', tool:'wrench', prop:null, terrain:null, dur:4 }
+    ] },
+  beacon_tower: { id:'beacon_tower', n:'Signal Beacon Tower', ic:'🔥', kind:'node', cat:'Communication', era:1, tech:'beacons',
+    crew:3, rad:1.1, mat:'Stone plinth, timber watchtower & iron brazier', fx:{ comm:0.12 },
+    steps:[
+      { id:'base', label:'Lay stone plinth', anim:'lay_stone', tool:'pick', prop:null, terrain:null, dur:4 },
+      { id:'tower', label:'Raise timber watchtower', anim:'build_wood', tool:'pike', prop:'beam_carry', terrain:null, dur:5 },
+      { id:'brazier', label:'Hoist & light fire brazier', anim:'build_wood', tool:'trowel', prop:null, terrain:null, dur:3 }
+    ] },
+  kiln_foundry: { id:'kiln_foundry', n:'Kiln & Foundry', ic:'🏺', kind:'node', cat:'Industry', era:1, tech:'kilns',
+    crew:3, rad:1.4, mat:'Refractory brick dome, chimney & bellows', fx:{ prod:0.15 },
+    steps:[
+      { id:'hearth', label:'Dig & line fire pit', anim:'dig_shovel', tool:'shovel', prop:null, terrain:null, dur:4 },
+      { id:'dome', label:'Arch brick kiln & flue', anim:'lay_stone', tool:'trowel', prop:'barrow', terrain:null, dur:6 }
+    ] },
+  watermill: { id:'watermill', n:'Watermill', ic:'⚙️', kind:'node', cat:'Energy', era:2, tech:'mills',
+    crew:4, rad:1.5, mat:'Stone race, timber millhouse & wooden waterwheel', fx:{ prod:0.20 },
+    steps:[
+      { id:'race', label:'Dig mill race & footing', anim:'dig_shovel', tool:'shovel', prop:null, terrain:null, dur:4 },
+      { id:'house', label:'Frame millhouse', anim:'build_wood', tool:'trowel', prop:'beam_carry', terrain:null, dur:5 },
+      { id:'wheel', label:'Mount waterwheel & stones', anim:'build_wood', tool:'wrench', prop:null, terrain:null, dur:5 }
+    ] },
+  windmill: { id:'windmill', n:'Windmill', ic:'🌬️', kind:'node', cat:'Energy', era:2, tech:'mills',
+    crew:4, rad:1.4, mat:'Stone plinth, tapered tower & canvas sails', fx:{ prod:0.18 },
+    steps:[
+      { id:'plinth', label:'Lay stone plinth', anim:'lay_stone', tool:'trowel', prop:null, terrain:null, dur:4 },
+      { id:'tower', label:'Build tapered mill tower', anim:'lay_stone', tool:'trowel', prop:'barrow', terrain:null, dur:6 },
+      { id:'sails', label:'Mount rotating cap & sails', anim:'build_wood', tool:'pike', prop:'beam_carry', terrain:null, dur:5 }
+    ] },
+  rail_station: { id:'rail_station', n:'Railway Station', ic:'🚉', kind:'node', cat:'Transport', era:3, tech:'rail_depots',
+    crew:4, rad:1.8, mat:'Brick depot, iron canopy & stone platform', fx:{ trade:0.20, speed:0.10 },
+    steps:[
+      { id:'plat', label:'Build stone platform', anim:'lay_stone', tool:'trowel', prop:'barrow', terrain:null, dur:5 },
+      { id:'hall', label:'Raise brick ticket hall', anim:'lay_stone', tool:'trowel', prop:null, terrain:null, dur:6 },
+      { id:'canopy', label:'Bolt iron platform canopy', anim:'weld_bolt', tool:'wrench', prop:null, terrain:null, dur:4 }
+    ] },
+  steam_plant: { id:'steam_plant', n:'Steam Power Plant', ic:'🏭', kind:'node', cat:'Energy', era:3, tech:'power_gen',
+    crew:4, rad:1.9, mat:'Red brick turbine hall, tall smokestack & dynamos', fx:{ power:2 },
+    steps:[
+      { id:'found', label:'Pour heavy machinery slab', anim:'dig_shovel', tool:'shovel', prop:null, terrain:'flatten', dur:4 },
+      { id:'hall', label:'Build brick boiler hall & stack', anim:'lay_stone', tool:'trowel', prop:'barrow', terrain:null, dur:7 },
+      { id:'dynamo', label:'Install boilers & dynamos', anim:'weld_bolt', tool:'wrench', prop:null, terrain:null, dur:5 }
+    ] },
+  substation: { id:'substation', n:'Electrical Substation', ic:'⚡', kind:'node', cat:'Energy', era:4, tech:'power_grid',
+    crew:3, rad:1.4, mat:'Transformer banks, ceramic bushings & steel busbars', fx:{ power:1, grid:2 },
+    steps:[
+      { id:'pad', label:'Pour equipment pad', anim:'dig_shovel', tool:'shovel', prop:null, terrain:'flatten', dur:4 },
+      { id:'xfmr', label:'Set transformers & gantry', anim:'weld_bolt', tool:'wrench', prop:null, terrain:null, dur:5 },
+      { id:'wire', label:'Wire busbars & feeders', anim:'string_wire', tool:'wire_spool', prop:'wire_spool', terrain:null, dur:4 }
+    ] },
+  radio_tower: { id:'radio_tower', n:'Radio Broadcast Tower', ic:'📻', kind:'node', cat:'Communication', era:4, tech:'radio_towers',
+    crew:4, rad:1.4, mat:'Steel lattice mast, guy wires & transmitter shack', fx:{ comm:0.25 },
+    steps:[
+      { id:'anchors', label:'Pour mast & guy anchors', anim:'dig_shovel', tool:'shovel', prop:null, terrain:null, dur:4 },
+      { id:'mast', label:'Bolt steel lattice sections', anim:'weld_bolt', tool:'wrench', prop:'beam_carry', terrain:null, dur:6 },
+      { id:'guys', label:'Tension guy wires & antenna', anim:'string_wire', tool:'wire_spool', prop:'wire_spool', terrain:null, dur:4 }
+    ] },
+  nuclear_plant: { id:'nuclear_plant', n:'Nuclear Power Station', ic:'☢️', kind:'node', cat:'Energy', era:4, tech:'nuclear_pwr',
+    crew:5, rad:2.4, mat:'Concrete containment dome & hyperbolic cooling tower', fx:{ power:5 }, machine:'crane',
+    steps:[
+      { id:'slab', label:'Pour reinforced containment slab', anim:'dig_shovel', tool:'shovel', prop:null, terrain:'flatten', dur:5 },
+      { id:'dome', label:'Form dome & cooling tower', anim:'lay_stone', tool:'trowel', prop:null, terrain:null, dur:7 },
+      { id:'core', label:'Install turbines & grid tie', anim:'weld_bolt', tool:'wrench', prop:null, terrain:null, dur:5 }
+    ] },
+  airport: { id:'airport', n:'Airport & Runway', ic:'✈️', kind:'node', cat:'Transport', era:4, tech:'airports',
+    crew:4, rad:2.6, mat:'Paved runway, steel hangar & control tower', fx:{ trade:0.30, comm:0.15 }, machine:'grader',
+    steps:[
+      { id:'runway', label:'Grade & pave airstrip', anim:'dig_shovel', tool:'shovel', prop:null, terrain:'flatten', dur:6 },
+      { id:'hangar', label:'Erect steel hangar & tower', anim:'weld_bolt', tool:'wrench', prop:'beam_carry', terrain:null, dur:6 }
+    ] },
+  solar_wind: { id:'solar_wind', n:'Solar & Wind Farm', ic:'☀️', kind:'node', cat:'Energy', era:5, tech:'renewables',
+    crew:4, rad:2.0, mat:'Photovoltaic panel arrays & 3-blade wind turbine', fx:{ power:4 }, machine:'crane',
+    steps:[
+      { id:'pads', label:'Grade mounting pads', anim:'dig_shovel', tool:'shovel', prop:null, terrain:'flatten', dur:4 },
+      { id:'racks', label:'Bolt PV racks & hoist turbine', anim:'weld_bolt', tool:'wrench', prop:'beam_carry', terrain:null, dur:6 },
+      { id:'tie', label:'Wire inverters to grid', anim:'string_wire', tool:'wire_spool', prop:'wire_spool', terrain:null, dur:4 }
+    ] },
+  sat_station: { id:'sat_station', n:'Satellite Ground Station', ic:'🛰️', kind:'node', cat:'Communication', era:5, tech:'sat_ground',
+    crew:4, rad:1.6, mat:'Concrete pedestal, steerable parabolic dish & radome', fx:{ comm:0.35 }, machine:'crane',
+    steps:[
+      { id:'ped', label:'Pour dish pedestal', anim:'dig_shovel', tool:'shovel', prop:null, terrain:null, dur:4 },
+      { id:'dish', label:'Assemble parabolic dish', anim:'weld_bolt', tool:'wrench', prop:null, terrain:null, dur:6 },
+      { id:'align', label:'Calibrate orbital transceiver', anim:'string_wire', tool:'wire_spool', prop:'wire_spool', terrain:null, dur:4 }
+    ] },
+  spaceport: { id:'spaceport', n:'Spaceport Launch Complex', ic:'🚀', kind:'node', cat:'Transport', era:5, tech:'spaceports',
+    crew:5, rad:2.6, mat:'Blast-trench pad, umbilical gantry & cryo tanks', fx:{ trade:0.35, comm:0.25 }, machine:'crane',
+    steps:[
+      { id:'pad', label:'Pour flame-trench launch pad', anim:'dig_shovel', tool:'shovel', prop:null, terrain:'flatten', dur:5 },
+      { id:'gantry', label:'Erect steel umbilical gantry', anim:'weld_bolt', tool:'wrench', prop:'beam_carry', terrain:null, dur:7 },
+      { id:'cryo', label:'Install cryo tanks & telemetry', anim:'weld_bolt', tool:'wrench', prop:null, terrain:null, dur:5 }
+    ] }
+};
+
+// Catalog-only items documented in RESEARCH.md (not separately modeled in 3D yet)
+const I59_CATALOG_ONLY = [
+  { n:'Cobblestone Street', cat:'Transport', era:2, note:'Merged into Layered Stone / Paved Road tier' },
+  { n:'Cut-and-Cover / Bored Tunnel', cat:'Transport', era:2, note:'v55 road cuts cover hill grading' },
+  { n:'Ford & Ferry Landing', cat:'Transport', era:0, note:'Cataloged; log/arch bridges cover river crossings' },
+  { n:'Navigation Canal & Pound Lock', cat:'Transport', era:1, note:'v55 irrigation canals exist' },
+  { n:'Hearth & Charcoal Pit', cat:'Energy', era:0, note:'Base game campfire covers early hearth' },
+  { n:'Hydroelectric Dam', cat:'Energy', era:4, note:'Cataloged; steam, nuclear & solar/wind cover grid power' },
+  { n:'Fusion Reactor Complex', cat:'Energy', era:5, note:'Cataloged future concept' },
+  { n:'Courier & Relay Station', cat:'Communication', era:1, note:'Cataloged; roads & beacons cover early messaging' },
+  { n:'Optical Semaphore Tower', cat:'Communication', era:3, note:'Cataloged; telegraph covers era 3 comms' },
+  { n:'Telephone Line & Exchange', cat:'Communication', era:4, note:'Covered by telegraph -> radio -> fiber progression' },
+  { n:'Microwave Relay Tower', cat:'Communication', era:4, note:'Cataloged; radio & satellite cover wireless links' },
+  { n:'Defensive Moat & Rampart', cat:'Defense', era:1, note:'Covered by v55 bank-and-ditch earthworks' },
+  { n:'Middens & Latrines', cat:'Waste', era:0, note:'Cataloged; v56 covers sewers & sanitation' },
+  { n:'Sanitary Landfill & Recycling', cat:'Waste', era:4, note:'Cataloged' },
+  { n:'Fences & Hedgerows', cat:'Agriculture', era:1, note:'Cataloged; v55 covers irrigation & terraces' },
+  { n:'Quarries & Mines', cat:'Industry', era:0, note:'Covered by v55 stepped quarries' }
+];
+
+const ROAD_CHAIN = ['footpath', 'dirt_road', 'gravel_road', 'roman_road', 'asphalt_road', 'maglev_line'];
+
+Object.assign(I59, {
+  TECHS: I59_TECHS,
+  ITEMS: I59_ITEMS,
+  CATALOG_ONLY: I59_CATALOG_ONLY,
+  ROAD_CHAIN,
+  registerInfraTechs
+});
+})();
+
+/* ============ v59: Historical Infrastructure — Simulation, Routing, Tech Gating & Effects ============ */
+(function(){
+'use strict';
+
+const I59 = window.__i59;
+if(!I59) return;
+const err = (t,e) => I59._err(t,e);
+const LX = gx => gx - (typeof MAP !== 'undefined' && MAP && MAP.gx0 != null ? MAP.gx0 : 0);
+const LY = gy => gy - (typeof MAP !== 'undefined' && MAP && MAP.gy0 != null ? MAP.gy0 : 0);
+const GX = lx => lx + (typeof MAP !== 'undefined' && MAP && MAP.gx0 != null ? MAP.gx0 : 0);
+const GY = ly => ly + (typeof MAP !== 'undefined' && MAP && MAP.gy0 != null ? MAP.gy0 : 0);
+const hyp = (a,b) => Math.hypot(a,b);
+const cl = (v,a,b) => v < a ? a : v > b ? b : v;
+
+function groundY(lx, ly){
+  if(typeof r3Hg === 'function') return r3Hg(lx, ly);
+  if(typeof r3H === 'function') return r3H(lx, ly);
+  return 0;
+}
+
+function isWaterTile(lx, ly){
+  if(typeof MAP === 'undefined' || !MAP || !MAP.T || typeof N === 'undefined') return false;
+  const x = Math.floor(lx), y = Math.floor(ly);
+  if(x < 0 || y < 0 || x >= N || y >= N) return true;
+  const i = y * N + x;
+  if(MAP.T[i] === 1) return true;
+  if(MAP.B){
+    const b = MAP.B[i];
+    if((typeof B_OCEAN !== 'undefined' && b === B_OCEAN) || (typeof B_LAKE !== 'undefined' && b === B_LAKE) || (typeof B_RIVER !== 'undefined' && b === B_RIVER)) return true;
+  }
+  return !!(MAP.RIV && MAP.RIV[i] > 0.25);
+}
+
+function tileElev(lx, ly){
+  if(typeof MAP === 'undefined' || !MAP || !MAP.H || typeof N === 'undefined') return 0.3;
+  const x = cl(Math.floor(lx), 0, N - 1), y = cl(Math.floor(ly), 0, N - 1);
+  return MAP.H[y * N + x] || 0.3;
+}
+
+function on(){
+  return !I59.off && typeof S !== 'undefined' && !!S && typeof MAP !== 'undefined' && !!MAP;
+}
+
+function st(){
+  if(!S.i59){
+    S.i59 = { projects: [], nextId: 1, lastPlan: 0, stats: { built: 0, segs: 0, upgrades: 0 } };
+  }
+  if(!Array.isArray(S.i59.projects)) S.i59.projects = [];
+  if(!S.i59.stats) S.i59.stats = { built: 0, segs: 0, upgrades: 0 };
+  return S.i59;
+}
+
+function hasTech(techId){
+  if(!techId) return true;
+  if(typeof kn === 'function') return !!kn(techId);
+  return !!(S && S.kn && S.kn[techId] && S.kn[techId].st === 1);
+}
+
+function listSettlements(){
+  if(S && S.x52 && Array.isArray(S.x52.sets) && S.x52.sets.length){
+    return S.x52.sets.map(s => {
+      const c = (window.__x52 && __x52.ctr) ? __x52.ctr(s) : [LX(s.gx), LY(s.gy)];
+      return { id: s.id, name: s.name || (s.id === 0 ? (S.name || 'Capital') : ('Town ' + s.id)), lx: c[0], ly: c[1], gx: s.gx != null ? s.gx : GX(c[0]), gy: s.gy != null ? s.gy : GY(c[1]), rad: s.rad || 8 };
+    });
+  }
+  const vx = typeof VX !== 'undefined' ? VX : (typeof N !== 'undefined' ? N * 0.5 : 32);
+  const vy = typeof VY !== 'undefined' ? VY : (typeof N !== 'undefined' ? N * 0.5 : 32);
+  return [{ id: 0, name: (S && S.name) || 'Capital', lx: vx, ly: vy, gx: GX(vx), gy: GY(vy), rad: 8 }];
+}
+
+function hitsBuilding(lx, ly, margin){
+  const m = margin == null ? 1.5 : margin;
+  if(S && Array.isArray(S.blds)){
+    for(const b of S.blds){
+      if(b && hyp(b.x - lx, b.y - ly) < m) return true;
+    }
+  }
+  const Q = st();
+  for(const p of Q.projects){
+    if(p.kind === 'node' && !p.superseded && hyp(LX(p.gx) - lx, LY(p.gy) - ly) < m + 0.5) return true;
+  }
+  return false;
+}
+
+/* ---------- Terrain-Aware, Building-Avoiding A* Route Planner ---------- */
+function planRoute(ax, ay, bx, by, opts){
+  opts = opts || {};
+  const NN = typeof N !== 'undefined' ? N : 64;
+  const sx = cl(Math.round(ax), 1, NN - 2), sy = cl(Math.round(ay), 1, NN - 2);
+  const ex = cl(Math.round(bx), 1, NN - 2), ey = cl(Math.round(by), 1, NN - 2);
+  const allowWater = !!opts.allowWater;
+  const maxNodes = 900;
+
+  // Precompute building obstacle grid for fast A* lookups
+  const blocked = new Uint8Array(NN * NN);
+  if(S && Array.isArray(S.blds)){
+    for(const b of S.blds){
+      if(!b) continue;
+      const bx0 = Math.round(b.x), by0 = Math.round(b.y);
+      for(let dy = -1; dy <= 1; dy++) for(let dx = -1; dx <= 1; dx++){
+        const nx = bx0 + dx, ny = by0 + dy;
+        if(nx >= 0 && ny >= 0 && nx < NN && ny < NN){
+          if(hyp(nx - sx, ny - sy) > 1.8 && hyp(nx - ex, ny - ey) > 1.8) blocked[ny * NN + nx] = 1;
+        }
+      }
+    }
+  }
+
+  const key = (x,y) => y * NN + x;
+  const gScore = new Float32Array(NN * NN);
+  gScore.fill(1e9);
+  const came = new Int32Array(NN * NN);
+  came.fill(-1);
+  const closed = new Uint8Array(NN * NN);
+  const open = [key(sx, sy)];
+  gScore[key(sx, sy)] = 0;
+
+  const dirs = [[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.414],[1,-1,1.414],[-1,1,1.414],[-1,-1,1.414]];
+  let bestK = key(sx, sy), bestDist = hyp(ex - sx, ey - sy), iter = 0;
+
+  while(open.length && iter++ < maxNodes){
+    let bi = 0, bf = 1e9;
+    for(let i = 0; i < open.length; i++){
+      const k = open[i], cx = k % NN, cy = (k / NN) | 0;
+      const f = gScore[k] + hyp(ex - cx, ey - cy);
+      if(f < bf){ bf = f; bi = i; }
+    }
+    const cur = open.splice(bi, 1)[0];
+    if(closed[cur]) continue;
+    closed[cur] = 1;
+    const cx = cur % NN, cy = (cur / NN) | 0;
+    const dEnd = hyp(ex - cx, ey - cy);
+    if(dEnd < bestDist){ bestDist = dEnd; bestK = cur; }
+    if(dEnd <= 1.5) { bestK = cur; break; }
+
+    const h0 = tileElev(cx, cy);
+    for(const d of dirs){
+      const nx = cx + d[0], ny = cy + d[1];
+      if(nx < 1 || ny < 1 || nx >= NN - 1 || ny >= NN - 1) continue;
+      const nk = key(nx, ny);
+      if(closed[nk]) continue;
+      const wet = isWaterTile(nx, ny);
+      if(wet && !allowWater) continue;
+      let cost = d[2];
+      if(blocked[nk]) cost += 40; // strongly avoid buildings
+      if(wet) cost += 6;
+      const slope = Math.abs(tileElev(nx, ny) - h0);
+      cost += slope * 8;
+      const ng = gScore[cur] + cost;
+      if(ng < gScore[nk]){
+        gScore[nk] = ng;
+        came[nk] = cur;
+        open.push(nk);
+      }
+    }
+  }
+
+  // Reconstruct raw path
+  const raw = [];
+  let k = bestK;
+  while(k >= 0){
+    raw.push([k % NN + 0.5, ((k / NN) | 0) + 0.5]);
+    k = came[k];
+  }
+  raw.reverse();
+  if(raw.length < 2) raw.push([ax, ay], [bx, by]);
+
+  // Resample into uniform segments of segLen
+  const segLen = opts.segLen || 2.0;
+  const pts = [raw[0]];
+  let acc = 0;
+  for(let i = 1; i < raw.length; i++){
+    let x0 = raw[i-1][0], y0 = raw[i-1][1], x1 = raw[i][0], y1 = raw[i][1];
+    let d = hyp(x1 - x0, y1 - y0);
+    while(acc + d >= segLen && d > 0.001){
+      const t = (segLen - acc) / d;
+      x0 += (x1 - x0) * t;
+      y0 += (y1 - y0) * t;
+      pts.push([+x0.toFixed(2), +y0.toFixed(2)]);
+      d = hyp(x1 - x0, y1 - y0);
+      acc = 0;
+    }
+    acc += d;
+  }
+  const last = raw[raw.length - 1];
+  if(hyp(last[0] - pts[pts.length - 1][0], last[1] - pts[pts.length - 1][1]) > 0.6){
+    pts.push([+last[0].toFixed(2), +last[1].toFixed(2)]);
+  }
+  return pts;
+}
+
+function waterSurfY(lx, ly){
+  if(typeof r3WaterH === 'function'){
+    const w = r3WaterH(lx, ly);
+    if(w > -1e5) return w;
+  }
+  return groundY(lx, ly) + 0.15;
+}
+
+const BRIDGE_IDS = ['log_bridge','arch_bridge','truss_bridge','susp_bridge'];
+
+/* ---------- Real River / Ravine Crossing Picker for Bridges ---------- */
+function pickBridgeSite(set, def){
+  const NN = typeof N !== 'undefined' ? N : 64;
+  const prefSpan = def.id === 'susp_bridge' ? 6.2 : def.id === 'truss_bridge' ? 4.8 : def.id === 'arch_bridge' ? 4.2 : 3.2;
+  const minSpan = def.id === 'susp_bridge' ? 3.2 : 2.0;
+  const maxSpan = def.id === 'susp_bridge' ? 11.5 : 8.5;
+  let best = null, bestScore = -1e9;
+
+  // Scan local grid around settlement for water tiles (rivers/streams/inlets) or real ravines
+  const rMax = Math.min(30, Math.floor(NN * 0.46));
+  for(let dy = -rMax; dy <= rMax; dy += 1){
+    for(let dx = -rMax; dx <= rMax; dx += 1){
+      const dist = hyp(dx, dy);
+      if(dist < 2.2 || dist > rMax) continue;
+      const wx = Math.floor(set.lx) + dx + 0.5;
+      const wy = Math.floor(set.ly) + dy + 0.5;
+      if(wx < 4 || wy < 4 || wx > NN - 4 || wy > NN - 4) continue;
+      const overWater = isWaterTile(wx, wy);
+      const midY = groundY(wx, wy);
+      if(!overWater && best && best.crossesWater) continue; // prefer real water crossings
+
+      // Test 4 crossing axes (0, 45, 90, 135 deg)
+      for(let ai = 0; ai < 4; ai++){
+        const ang = ai * Math.PI * 0.25;
+        const ux = Math.cos(ang), uy = Math.sin(ang);
+        let dPos = -1, dNeg = -1;
+        for(let s = 0.5; s <= maxSpan * 0.55; s += 0.45){
+          if(dPos < 0 && !isWaterTile(wx + ux * s, wy + uy * s)) dPos = s + 0.35;
+          if(dNeg < 0 && !isWaterTile(wx - ux * s, wy - uy * s)) dNeg = s + 0.35;
+          if(dPos > 0 && dNeg > 0) break;
+        }
+        if(dPos < 0 || dNeg < 0) continue;
+        const ax = wx - ux * dNeg, ay = wy - uy * dNeg;
+        const bx = wx + ux * dPos, by = wy + uy * dPos;
+        if(ax < 2 || ay < 2 || ax > NN - 2 || ay > NN - 2) continue;
+        if(bx < 2 || by < 2 || bx > NN - 2 || by > NN - 2) continue;
+        if(isWaterTile(ax, ay) || isWaterTile(bx, by)) continue;
+
+        const span = hyp(bx - ax, by - ay);
+        if(span < minSpan || span > maxSpan) continue;
+        const mx = (ax + bx) * 0.5, my = (ay + by) * 0.5;
+        if(hitsBuilding(ax, ay, 1.3) || hitsBuilding(bx, by, 1.3) || hitsBuilding(mx, my, 1.4)) continue;
+
+        // Verify water width or ravine dip
+        let wSamples = 0, totSamples = 7;
+        for(let k = 1; k < totSamples; k++){
+          const f = k / totSamples;
+          if(isWaterTile(ax + (bx - ax) * f, ay + (by - ay) * f)) wSamples++;
+        }
+        const gA = groundY(ax, ay), gB = groundY(bx, by);
+        const bankDiff = Math.abs(gA - gB);
+        if(bankDiff > 1.2) continue;
+        const ravineDip = Math.min(gA, gB) - midY;
+        const isRealWater = overWater && wSamples >= 1;
+        if(!isRealWater && ravineDip < 0.35) continue;
+
+        let sc = (isRealWater ? 40 : 0) + wSamples * 2.5 - Math.abs(span - prefSpan) * 2.5 - dist * 0.55 - bankDiff * 8;
+        if(window.__c57 && __c57.siteClearCost){
+          try {
+            const cA = __c57.siteClearCost(ax, ay, 1.2), cB = __c57.siteClearCost(bx, by, 1.2);
+            const nA = typeof cA === 'number' ? cA : (cA && typeof cA.cost === 'number' ? cA.cost : 0);
+            const nB = typeof cB === 'number' ? cB : (cB && typeof cB.cost === 'number' ? cB.cost : 0);
+            if(Number.isFinite(nA + nB)) sc -= (nA + nB) * 0.1;
+          } catch(e){}
+        }
+        if(sc > bestScore){
+          bestScore = sc;
+          best = {
+            lx: +mx.toFixed(2), ly: +my.toFixed(2),
+            yaw: +Math.atan2(bx - ax, by - ay).toFixed(3),
+            bridgeSpan: +span.toFixed(2),
+            bankA: [+ax.toFixed(2), +ay.toFixed(2)],
+            bankB: [+bx.toFixed(2), +by.toFixed(2)],
+            crossesWater: isRealWater,
+            waterY: isRealWater ? +waterSurfY(mx, my).toFixed(3) : +midY.toFixed(3)
+          };
+        }
+      }
+    }
+  }
+  return best;
+}
+
+/* ---------- Smart Node Site Picker ---------- */
+function pickNodeSite(set, def){
+  if(BRIDGE_IDS.includes(def.id)) return pickBridgeSite(set, def);
+  const NN = typeof N !== 'undefined' ? N : 64;
+  const needWater = ['harbor','lighthouse','watermill'].includes(def.id);
+  const needHigh = ['windmill','beacon_tower','radio_tower','sat_station'].includes(def.id);
+  let best = null, bestScore = -1e9;
+  const maxR = needWater ? 20 : 14;
+
+  for(let r = 3.5; r <= maxR; r += 1.5){
+    for(let a = 0; a < 16; a++){
+      const ang = (a / 16) * Math.PI * 2 + (r * 0.37);
+      const lx = set.lx + Math.cos(ang) * r;
+      const ly = set.ly + Math.sin(ang) * r;
+      if(lx < 3 || ly < 3 || lx > NN - 3 || ly > NN - 3) continue;
+      if(isWaterTile(lx, ly)) continue;
+      if(hitsBuilding(lx, ly, (def.rad || 1.5) + 0.6)) continue;
+
+      let nearW = false, wAng = 0;
+      for(let wa = 0; wa < 8; wa++){
+        const wth = wa * Math.PI / 4;
+        if(isWaterTile(lx + Math.cos(wth) * 1.9, ly + Math.sin(wth) * 1.9)){
+          nearW = true;
+          wAng = Math.atan2(Math.cos(wth), Math.sin(wth)); // +Z local points toward water!
+          break;
+        }
+      }
+      const h = tileElev(lx, ly);
+      const slope = Math.abs(tileElev(lx + 1, ly) - h) + Math.abs(tileElev(lx, ly + 1) - h);
+      let sc = -Math.abs(r - 7.5) * 0.55 - slope * 8;
+      if(needWater) sc += nearW ? 28 : -18;
+      if(needHigh) sc += h * 15;
+      if(window.__c57 && __c57.siteClearCost){
+        try {
+          const c0 = __c57.siteClearCost(lx, ly, def.rad || 1.5);
+          const n0 = typeof c0 === 'number' ? c0 : (c0 && typeof c0.cost === 'number' ? c0.cost : 0);
+          if(Number.isFinite(n0)) sc -= n0 * 0.2;
+        } catch(e){}
+      }
+      if(sc > bestScore){ bestScore = sc; best = { lx: +lx.toFixed(2), ly: +ly.toFixed(2), yaw: nearW ? +wAng.toFixed(3) : +(ang + Math.PI * 0.5).toFixed(2) }; }
+    }
+  }
+  return best || { lx: +(set.lx + 5).toFixed(2), ly: +(set.ly + 2).toFixed(2), yaw: 0 };
+}
+
+/* ---------- Project Creation & Mandatory v57 Clearing ---------- */
+function createProject(defId, sid, opts){
+  opts = opts || {};
+  const def = I59.ITEMS[defId];
+  if(!def) return null;
+  if(!opts.bypassTech && !hasTech(def.tech)) return null;
+
+  const Q = st();
+  const id = Q.nextId++;
+  const p = {
+    id,
+    defId,
+    kind: def.kind,
+    sid: sid || 0,
+    toSid: opts.toSid != null ? opts.toSid : null,
+    reason: opts.reason || ('Build ' + def.n + ' for settlement growth'),
+    era: S.era || 0,
+    done: false,
+    superseded: false,
+    clearing: false,
+    clearKey: 'i59:' + id,
+    curSeg: 0,
+    curStep: 0,
+    stepProg: 0,
+    prog: 0,
+    segs: [],
+    gx: 0, gy: 0, yaw: 0,
+    upgradesId: opts.upgradesId || null,
+    w56Id: opts.w56Id || null,
+    createdAt: S.clock || 0
+  };
+
+  if(def.kind === 'linear'){
+    const pts = opts.pts || planRoute(opts.ax, opts.ay, opts.bx, opts.by, { segLen: def.segLen, allowWater: def.id === 'power_line' });
+    if(!pts || pts.length < 2) return null;
+    for(let i = 0; i < pts.length - 1; i++){
+      p.segs.push({
+        ax: GX(pts[i][0]), ay: GY(pts[i][1]),
+        bx: GX(pts[i+1][0]), by: GY(pts[i+1][1]),
+        step: 0, prog: 0, done: false
+      });
+    }
+    p.gx = p.segs[0].ax;
+    p.gy = p.segs[0].ay;
+  } else {
+    const sets = listSettlements();
+    const set = sets.find(s => s.id === p.sid) || sets[0];
+    const site = opts.lx != null
+      ? { lx: opts.lx, ly: opts.ly, yaw: opts.yaw || 0, bridgeSpan: opts.bridgeSpan, bankA: opts.bankA, bankB: opts.bankB, crossesWater: opts.crossesWater, waterY: opts.waterY }
+      : pickNodeSite(set, def);
+    if(!site) return null; // no valid river/ravine crossing found for bridge
+    p.gx = GX(site.lx);
+    p.gy = GY(site.ly);
+    p.yaw = site.yaw || 0;
+    if(site.bridgeSpan != null) p.bridgeSpan = site.bridgeSpan;
+    if(site.bankA) p.bankA = [GX(site.bankA[0]), GY(site.bankA[1])];
+    if(site.bankB) p.bankB = [GX(site.bankB[0]), GY(site.bankB[1])];
+    if(site.crossesWater != null) p.crossesWater = !!site.crossesWater;
+    if(site.waterY != null) p.waterY = site.waterY;
+  }
+
+  // Mandatory v57 site clearing before construction starts
+  if(window.__c57 && typeof __c57.registerSite === 'function' && !opts.skipClear){
+    try {
+      const clx = LX(p.gx), cly = LY(p.gy);
+      const rad = def.kind === 'linear' ? 1.8 : (def.rad || 1.6);
+      __c57.registerSite(p.clearKey, clx, cly, rad, def.n);
+      p.clearing = !__c57.isClear(p.clearKey);
+    } catch(e){ err('c57_reg', e); }
+  }
+
+  Q.projects.push(p);
+  return p;
+}
+
+/* ---------- Intercept Instant Roads from expand52 & Sync with water56 Pipes ---------- */
+function syncExternalSystems(){
+  // 1. Intercept any instant S.x52.roads not built by i59
+  if(S && S.x52 && Array.isArray(S.x52.roads)){
+    const Q = st();
+    for(let i = S.x52.roads.length - 1; i >= 0; i--){
+      const r = S.x52.roads[i];
+      if(r._i59) continue;
+      const roadDef = bestUnlockedRoad();
+      if(!roadDef) continue; // no road tech yet
+      const exists = Q.projects.some(p => !p.superseded && I59.ROAD_CHAIN.includes(p.defId) && ((p.sid === r.a && p.toSid === r.b) || (p.sid === r.b && p.toSid === r.a)));
+      if(!exists && Array.isArray(r.path) && r.path.length >= 2){
+        const pts = r.path.map(q => [LX(q[0]), LY(q[1])]);
+        createProject(roadDef, r.a, { toSid: r.b, pts, reason: 'Physically build ' + I59.ITEMS[roadDef].n + ' linking trade settlements' });
+      }
+      // Remove instant unbuilt road so it only becomes active once crews finish it
+      S.x52.roads.splice(i, 1);
+    }
+  }
+
+  // 2. Link physical pipe-laying crews to v56 linear pipes/mains/sewers
+  if(S && S.w56 && Array.isArray(S.w56.works) && hasTech('piping')){
+    const Q = st();
+    for(const w of S.w56.works){
+      if(!w || w.prog >= 1) continue;
+      if(!['clay_pipe','lead_pipe','cast_iron_main','sewer'].includes(w.k)) continue;
+      if(Q.projects.some(p => p.w56Id === w.id)) continue;
+      if(Array.isArray(w.pts) && w.pts.length >= 2){
+        const pts = w.pts.map(q => [LX(q[0]), LY(q[1])]);
+        createProject('water_main', w.sid || 0, { pts, w56Id: w.id, reason: 'Trench & lay buried ' + w.k.replace(/_/g,' ') + ' for town water supply' });
+      }
+    }
+  }
+}
+
+function bestUnlockedRoad(){
+  let best = null;
+  for(const id of I59.ROAD_CHAIN){
+    if(hasTech(I59.ITEMS[id].tech)) best = id;
+  }
+  return best;
+}
+
+/* ---------- NPC Leader Decision Engine ---------- */
+function planSettlementInfra(){
+  const Q = st();
+  const active = Q.projects.filter(p => !p.done && !p.superseded);
+  if(active.length >= 4) return; // keep crew workload realistic
+
+  const sets = listSettlements();
+  const bestRoad = bestUnlockedRoad();
+
+  for(const set of sets){
+    if(Q.projects.filter(p => !p.done && !p.superseded).length >= 4) break;
+    const owned = Q.projects.filter(p => p.sid === set.id && !p.superseded);
+    const hasDef = id => owned.some(p => p.defId === id);
+
+    // 1. Inter-settlement road or road upgrade
+    if(bestRoad){
+      // Check road upgrade first
+      const curRoad = owned.find(p => p.done && I59.ROAD_CHAIN.includes(p.defId) && I59.ROAD_CHAIN.indexOf(p.defId) < I59.ROAD_CHAIN.indexOf(bestRoad));
+      if(curRoad){
+        const pts = curRoad.segs.map(sg => [LX(sg.ax), LY(sg.ay)]);
+        const last = curRoad.segs[curRoad.segs.length - 1];
+        if(last) pts.push([LX(last.bx), LY(last.by)]);
+        createProject(bestRoad, set.id, {
+          toSid: curRoad.toSid, pts, upgradesId: curRoad.id,
+          reason: 'Upgrade ' + I59.ITEMS[curRoad.defId].n + ' to ' + I59.ITEMS[bestRoad].n + ' after tech discovery'
+        });
+        continue;
+      }
+      // Build new local or inter-settlement road
+      const hasAnyRoad = owned.some(p => I59.ROAD_CHAIN.includes(p.defId));
+      if(!hasAnyRoad){
+        const other = sets.find(o => o.id !== set.id);
+        const bx = other ? other.lx : cl(set.lx + 9, 4, (typeof N !== 'undefined' ? N : 64) - 4);
+        const by = other ? other.ly : cl(set.ly + 4, 4, (typeof N !== 'undefined' ? N : 64) - 4);
+        createProject(bestRoad, set.id, {
+          toSid: other ? other.id : null, ax: set.lx + 1.5, ay: set.ly + 1.5, bx, by,
+          reason: other ? ('Connect ' + set.name + ' & ' + other.name + ' for trade') : ('Build ' + I59.ITEMS[bestRoad].n + ' out from ' + set.name)
+        });
+        continue;
+      }
+    }
+
+    // 2. Priority linear & node infrastructure based on unlocked tech and town needs
+    const priorities = [
+      ['granary', 'Protect ' + set.name + ' grain harvest from spoilage'],
+      ['water_main', 'Trench & lay buried water main through ' + set.name],
+      ['log_bridge', 'Span stream crossing near ' + set.name],
+      ['palisade', 'Raise timber palisade around ' + set.name + ' perimeter'],
+      ['harbor', 'Build harbor breakwater & pier for coastal trade'],
+      ['beacon_tower', 'Erect signal beacon tower on high ground'],
+      ['kiln_foundry', 'Construct brick kiln & foundry for building materials'],
+      ['market_depot', 'Build covered market depot to boost trade'],
+      ['arch_bridge', 'Build stone arch bridge for heavy carts'],
+      ['watermill', 'Harness river flow with a timber watermill'],
+      ['windmill', 'Capture ridge winds to mill grain'],
+      ['lighthouse', 'Raise coastal lighthouse to guide ships'],
+      ['stone_wall', 'Upgrade town defenses to dressed stone curtain wall'],
+      ['railway', 'Lay iron rails & sleepers for steam freight'],
+      ['rail_station', 'Build brick railway depot along the line'],
+      ['telegraph_line', 'String telegraph wire to speed dispatches'],
+      ['steam_plant', 'Build steam power plant to generate electricity'],
+      ['grain_silo', 'Upgrade grain storage to corrugated steel silo'],
+      ['truss_bridge', 'Span river with riveted iron truss bridge'],
+      ['power_line', 'Raise utility poles & string electrical conductors'],
+      ['substation', 'Build electrical substation to distribute grid power'],
+      ['radio_tower', 'Raise steel radio broadcast tower'],
+      ['susp_bridge', 'Construct suspension bridge across wide channel'],
+      ['nuclear_plant', 'Build nuclear power station for modern grid baseload'],
+      ['airport', 'Grade paved runway & hangar for air transport'],
+      ['fiber_line', 'Trench & pull fiber optic conduit for high-speed data'],
+      ['solar_wind', 'Install solar arrays & wind turbine for clean power'],
+      ['sat_station', 'Build satellite ground station for global comms'],
+      ['spaceport', 'Construct spaceport launch pad & umbilical gantry']
+    ];
+
+    for(const [defId, reason] of priorities){
+      const def = I59.ITEMS[defId];
+      if(!def || !hasTech(def.tech) || hasDef(defId)) continue;
+      if(def.kind === 'linear'){
+        const ang = (Q.nextId * 1.1) % (Math.PI * 2);
+        const ax = set.lx + Math.cos(ang) * 3, ay = set.ly + Math.sin(ang) * 3;
+        const bx = cl(set.lx + Math.cos(ang) * 11, 4, (typeof N !== 'undefined' ? N : 64) - 4);
+        const by = cl(set.ly + Math.sin(ang) * 11, 4, (typeof N !== 'undefined' ? N : 64) - 4);
+        if(createProject(defId, set.id, { ax, ay, bx, by, reason })) break;
+      } else {
+        if(createProject(defId, set.id, { reason })) break;
+      }
+    }
+  }
+}
+
+/* ---------- Step Progression & Terrain Grading ---------- */
+function applyStepTerrain(seg, mode){
+  if(!mode || typeof MAP === 'undefined' || !MAP || !MAP.H || typeof N === 'undefined') return;
+  const mx = (LX(seg.ax) + LX(seg.bx)) * 0.5, my = (LY(seg.ay) + LY(seg.by)) * 0.5;
+  if(hitsBuilding(mx, my, 2.0)) return;
+  const ix = cl(Math.floor(mx), 1, N - 2), iy = cl(Math.floor(my), 1, N - 2);
+  const idx = iy * N + ix;
+  if(MAP.T && (MAP.T[idx] === 1 || MAP.T[idx] === 2)) return;
+  if(mode === 'flatten'){
+    const avg = (MAP.H[idx] + MAP.H[idx-1] + MAP.H[idx+1] + MAP.H[idx-N] + MAP.H[idx+N]) / 5;
+    MAP.H[idx] = MAP.H[idx] * 0.6 + avg * 0.4;
+  }
+}
+
+function advanceProject(p, dt, workerRate){
+  if(p.done || p.superseded) return;
+  // Wait for mandatory v57 clearing
+  if(p.clearing){
+    if(window.__c57 && typeof __c57.isClear === 'function'){
+      if(!__c57.isClear(p.clearKey)){
+        if(typeof __c57.assistJob === 'function' && workerRate > 1.5) __c57.assistJob(p.clearKey, dt, workerRate);
+        return;
+      }
+    }
+    p.clearing = false;
+  }
+
+  const def = I59.ITEMS[p.defId];
+  if(!def) return;
+  const steps = def.steps;
+  const rate = Math.max(0.15, workerRate || 0);
+
+  if(def.kind === 'linear'){
+    const seg = p.segs[p.curSeg];
+    if(!seg){ finishProject(p); return; }
+    const stDef = steps[seg.step] || steps[steps.length - 1];
+    seg.prog += (dt * rate) / Math.max(1, stDef.dur);
+    if(seg.prog >= 1){
+      if(stDef.terrain) applyStepTerrain(seg, stDef.terrain);
+      seg.step++;
+      seg.prog = 0;
+      if(seg.step >= steps.length){
+        seg.done = true;
+        st().stats.segs++;
+        p.curSeg++;
+        p.curStep = 0;
+        if(p.curSeg >= p.segs.length) finishProject(p);
+      } else {
+        p.curStep = seg.step;
+      }
+    }
+    const doneSteps = p.segs.reduce((a, sg) => a + (sg.done ? steps.length : sg.step + sg.prog), 0);
+    p.prog = cl(doneSteps / Math.max(1, p.segs.length * steps.length), 0, 1);
+  } else {
+    const stDef = steps[p.curStep] || steps[steps.length - 1];
+    p.stepProg += (dt * rate) / Math.max(1, stDef.dur);
+    if(p.stepProg >= 1){
+      p.curStep++;
+      p.stepProg = 0;
+      if(p.curStep >= steps.length) finishProject(p);
+    }
+    p.prog = cl((p.curStep + p.stepProg) / Math.max(1, steps.length), 0, 1);
+  }
+}
+
+function finishProject(p){
+  if(p.done) return;
+  p.done = true;
+  p.prog = 1;
+  const Q = st();
+  Q.stats.built++;
+  if(p.upgradesId){
+    const old = Q.projects.find(q => q.id === p.upgradesId);
+    if(old){ old.superseded = true; Q.stats.upgrades++; }
+  }
+  // Register completed inter-settlement road in S.x52.roads
+  if(I59.ROAD_CHAIN.includes(p.defId) && p.toSid != null && S && S.x52 && Array.isArray(S.x52.roads)){
+    const has = S.x52.roads.some(r => (r.a === p.sid && r.b === p.toSid) || (r.a === p.toSid && r.b === p.sid));
+    if(!has && p.segs.length){
+      const path = p.segs.map(sg => [sg.ax, sg.ay]);
+      const last = p.segs[p.segs.length - 1];
+      path.push([last.bx, last.by]);
+      S.x52.roads.push({ a: p.sid, b: p.toSid, path, use: 0, _i59: p.id });
+    }
+  }
+}
+
+/* ---------- Functional Effects ---------- */
+function getSettlementFx(sid){
+  const fx = { speedMul: 1, tradeMul: 1, hasPower: false, powerCap: 0, commBonus: 0, spoilageMul: 1, defenseMul: 1, prodMul: 1, count: 0 };
+  if(!on()) return fx;
+  const Q = st();
+  let maxRoadSpd = 0, maxSpoil = 0, maxDef = 0;
+  for(const p of Q.projects){
+    if(!p.done || p.superseded) continue;
+    if(sid != null && p.sid !== sid && p.toSid !== sid) continue;
+    const def = I59.ITEMS[p.defId];
+    if(!def || !def.fx) continue;
+    fx.count++;
+    if(def.fx.speed) maxRoadSpd = Math.max(maxRoadSpd, def.fx.speed);
+    if(def.fx.trade) fx.tradeMul = Math.min(1.8, +(fx.tradeMul + def.fx.trade).toFixed(2));
+    if(def.fx.power){ fx.powerCap += def.fx.power; fx.hasPower = true; }
+    if(def.fx.comm) fx.commBonus = Math.min(0.6, +(fx.commBonus + def.fx.comm).toFixed(2));
+    if(def.fx.spoilage) maxSpoil = Math.max(maxSpoil, def.fx.spoilage);
+    if(def.fx.defense) maxDef = Math.max(maxDef, def.fx.defense);
+    if(def.fx.prod) fx.prodMul = Math.min(1.4, +(fx.prodMul + def.fx.prod).toFixed(2));
+  }
+  fx.speedMul = +(1 + maxRoadSpd).toFixed(2);
+  fx.spoilageMul = +(1 - maxSpoil).toFixed(2);
+  fx.defenseMul = +(1 - maxDef).toFixed(2);
+  return fx;
+}
+
+/* ---------- Simulation Tick ---------- */
+function tickSim(dt){
+  if(!on() || dt <= 0) return;
+  const t0 = performance.now();
+  try {
+    const Q = st();
+    syncExternalSystems();
+    const now = S.clock || 0;
+    if(now - (Q.lastPlan || 0) >= 18){
+      Q.lastPlan = now;
+      planSettlementInfra();
+    }
+    for(const p of Q.projects){
+      if(p.done || p.superseded) continue;
+      // Worker presence rate comes from NPC crew controller (chunk_infra59_npc.js); fallback minimal progress only if worker is on site
+      const rate = (I59._crewRate && I59._crewRate(p.id)) || 0;
+      if(rate > 0) advanceProject(p, dt, rate);
+    }
+  } catch(e){ err('tick', e); }
+  const ms = performance.now() - t0;
+  I59.stat.tickMs += ms; I59.stat.tickN++;
+  I59.stat.avgMs = +(I59.stat.tickMs / I59.stat.tickN).toFixed(3);
+}
+
+if(typeof lifeTick === 'function'){
+  const _lt59 = lifeTick;
+  lifeTick = function(dt, offl){
+    const r = _lt59.apply(this, arguments);
+    if(!offl && dt > 0) tickSim(Math.min(dt, 0.25));
+    return r;
+  };
+}
+
+// Modest functional hook: granary/silo cuts food spoilage & comm boosts discovery slightly
+if(typeof step === 'function'){
+  const _st59 = step;
+  step = function(dt){
+    const prevFood = (typeof S !== 'undefined' && S && S.res) ? S.res.food : null;
+    const r = _st59.apply(this, arguments);
+    try {
+      if(on() && prevFood != null && S.res && S.res.food < prevFood){
+        const fx = getSettlementFx(0);
+        if(fx.spoilageMul < 1){
+          const loss = prevFood - S.res.food;
+          S.res.food += loss * (1 - fx.spoilageMul) * 0.25;
+        }
+      }
+    } catch(e){ err('step_fx', e); }
+    return r;
+  };
+}
+
+Object.assign(I59, {
+  on, st, hasTech, listSettlements, hitsBuilding, groundY, isWaterTile,
+  LX, LY, GX, GY,
+  planRoute, pickNodeSite, pickBridgeSite, waterSurfY, createProject, planSettlementInfra,
+  advanceProject, finishProject, getSettlementFx, bestUnlockedRoad,
+  assistProject(id, dt, rate){
+    const p = st().projects.find(q => q.id === id);
+    if(p) advanceProject(p, dt || 1, rate || 4);
+    return p;
+  }
+});
+})();
+
+/* ============ v59: Historical Infrastructure — Procedural PBR Materials, Vertex-AO Merged Builder & Continuous Ribbons ============ */
+(function(){
+'use strict';
+
+const I59 = window.__i59;
+if(!I59 || typeof THREE === 'undefined') return;
+const T = THREE;
+const LX = x => I59.LX(x), LY = y => I59.LY(y);
+const gy = (x,z) => I59.groundY(x, z);
+
+function h2(x, y){
+  let n = Math.imul((x|0) * 374761393 + (y|0) * 668265263, 1274126177);
+  n = (n ^ (n >>> 13)) >>> 0;
+  return (n & 65535) / 65535;
+}
+
+/* ---------- 128x128 Procedural Albedo + Bump Texture Generator ---------- */
+let MATS = null;
+function makeTexPair(fn){
+  const sz = 128;
+  const c = document.createElement('canvas'); c.width = c.height = sz;
+  const bc = document.createElement('canvas'); bc.width = bc.height = sz;
+  const g = c.getContext('2d'), bg = bc.getContext('2d');
+  bg.fillStyle = '#808080'; bg.fillRect(0, 0, sz, sz);
+  fn(g, bg, sz);
+  const map = new T.CanvasTexture(c);
+  map.wrapS = map.wrapT = T.RepeatWrapping;
+  map.colorSpace = T.SRGBColorSpace;
+  const bump = new T.CanvasTexture(bc);
+  bump.wrapS = bump.wrapT = T.RepeatWrapping;
+  return { map, bump };
+}
+
+function speckle(g, bg, sz, seed, amt, step){
+  for(let y = 0; y < sz; y += step) for(let x = 0; x < sz; x += step){
+    const v = h2(x + seed * 17, y + seed * 31) - 0.5;
+    const a = v * amt;
+    g.fillStyle = a > 0 ? 'rgba(255,248,236,' + a.toFixed(2) + ')' : 'rgba(20,16,12,' + (-a).toFixed(2) + ')';
+    g.fillRect(x, y, step, step);
+    if(bg){
+      const bv = Math.max(0, Math.min(255, (128 + v * 90) | 0));
+      bg.fillStyle = 'rgb(' + bv + ',' + bv + ',' + bv + ')';
+      bg.fillRect(x, y, step, step);
+    }
+  }
+}
+
+function getMats(){
+  if(MATS) return MATS;
+
+  const tDirt = makeTexPair((g, bg, s) => {
+    g.fillStyle = '#7c6244'; g.fillRect(0, 0, s, s);
+    speckle(g, bg, s, 1, 0.24, 4);
+    // Twin cart wheel ruts + soft outer shoulder blend
+    g.fillStyle = 'rgba(56,40,24,0.42)'; g.fillRect(24, 0, 14, s); g.fillRect(90, 0, 14, s);
+    bg.fillStyle = '#505050'; bg.fillRect(26, 0, 10, s); bg.fillRect(92, 0, 10, s);
+    g.fillStyle = 'rgba(130,108,76,0.28)'; g.fillRect(52, 0, 24, s);
+  });
+
+  const tGravel = makeTexPair((g, bg, s) => {
+    g.fillStyle = '#8b877d'; g.fillRect(0, 0, s, s);
+    speckle(g, bg, s, 2, 0.36, 3);
+    for(let i = 0; i < 160; i++){
+      const x = h2(i, 7) * s, y = h2(i, 19) * s, r = 1.5 + h2(i, 3) * 2.5;
+      g.fillStyle = i % 2 ? 'rgba(215,210,198,0.34)' : 'rgba(62,58,52,0.34)';
+      g.fillRect(x, y, r, r);
+    }
+  });
+
+  const tRoman = makeTexPair((g, bg, s) => {
+    g.fillStyle = '#565045'; g.fillRect(0, 0, s, s);
+    bg.fillStyle = '#363636'; bg.fillRect(0, 0, s, s);
+    const rows = 6, rh = s / rows;
+    for(let r = 0; r < rows; r++){
+      const cols = 4, cw = s / cols, off = (r % 2) * (cw * 0.5);
+      for(let k = -1; k <= cols; k++){
+        const j = h2(k + r * 11, r * 5);
+        const R = (138 + j * 34)|0, G = (131 + j * 30)|0, B = (116 + j * 26)|0;
+        g.fillStyle = 'rgb(' + R + ',' + G + ',' + B + ')';
+        g.fillRect(k * cw + off + 2, r * rh + 2, cw - 4, rh - 4);
+        const bv = (165 + j * 45)|0;
+        bg.fillStyle = 'rgb(' + bv + ',' + bv + ',' + bv + ')';
+        bg.fillRect(k * cw + off + 2, r * rh + 2, cw - 4, rh - 4);
+      }
+    }
+    speckle(g, null, s, 3, 0.14, 4);
+  });
+
+  const tAsphalt = makeTexPair((g, bg, s) => {
+    g.fillStyle = '#35383e'; g.fillRect(0, 0, s, s);
+    speckle(g, bg, s, 4, 0.18, 2);
+    // Subtle tire wear tracks
+    g.fillStyle = 'rgba(22,24,28,0.28)'; g.fillRect(22, 0, 18, s); g.fillRect(88, 0, 18, s);
+    // Crisp dashed yellow centerline + solid white edge lines
+    g.fillStyle = '#dfc04b'; g.fillRect(61, 10, 6, 40); g.fillRect(61, 74, 6, 40);
+    g.fillStyle = '#d4d8dc'; g.fillRect(7, 0, 4, s); g.fillRect(117, 0, 4, s);
+  });
+
+  const tRunway = makeTexPair((g, bg, s) => {
+    g.fillStyle = '#2f3338'; g.fillRect(0, 0, s, s);
+    speckle(g, bg, s, 5, 0.14, 2);
+    g.fillStyle = '#e4e6e8'; g.fillRect(60, 8, 8, 44); g.fillRect(60, 72, 8, 44);
+    g.fillStyle = '#d8dce0'; g.fillRect(6, 0, 4, s); g.fillRect(118, 0, 4, s);
+  });
+
+  const tAshlar = makeTexPair((g, bg, s) => {
+    g.fillStyle = '#6c6457'; g.fillRect(0, 0, s, s);
+    bg.fillStyle = '#3a3a3a'; bg.fillRect(0, 0, s, s);
+    const rows = 6, rh = s / rows;
+    for(let r = 0; r < rows; r++){
+      const cols = 3, bw = s / cols, off = (r % 2) * (bw * 0.5);
+      for(let k = -1; k <= cols; k++){
+        const j = h2(k + r * 13, r * 7);
+        const R = (172 + j * 30)|0, G = (161 + j * 28)|0, B = (138 + j * 24)|0;
+        g.fillStyle = 'rgb(' + R + ',' + G + ',' + B + ')';
+        g.fillRect(k * bw + off + 1.5, r * rh + 1.5, bw - 3, rh - 3);
+        const bv = (150 + j * 50)|0;
+        bg.fillStyle = 'rgb(' + bv + ',' + bv + ',' + bv + ')';
+        bg.fillRect(k * bw + off + 2, r * rh + 2, bw - 4, rh - 4);
+      }
+    }
+    speckle(g, null, s, 6, 0.14, 4);
+  });
+
+  const tStoneDk = makeTexPair((g, bg, s) => {
+    g.fillStyle = '#4e4940'; g.fillRect(0, 0, s, s);
+    bg.fillStyle = '#343434'; bg.fillRect(0, 0, s, s);
+    const rows = 8, rh = s / rows;
+    for(let r = 0; r < rows; r++){
+      const cols = 4, bw = s / cols, off = (r % 2) * (bw * 0.5);
+      for(let k = -1; k <= cols; k++){
+        const j = h2(k + r * 19, r * 3);
+        const R = (108 + j * 28)|0, G = (102 + j * 26)|0, B = (91 + j * 22)|0;
+        g.fillStyle = 'rgb(' + R + ',' + G + ',' + B + ')';
+        g.fillRect(k * bw + off + 1.5, r * rh + 1.5, bw - 3, rh - 3);
+        const bv = (145 + j * 55)|0;
+        bg.fillStyle = 'rgb(' + bv + ',' + bv + ',' + bv + ')';
+        bg.fillRect(k * bw + off + 2, r * rh + 2, bw - 4, rh - 4);
+      }
+    }
+    speckle(g, null, s, 7, 0.15, 4);
+  });
+
+  const tBrick = makeTexPair((g, bg, s) => {
+    g.fillStyle = '#bfb5a4'; g.fillRect(0, 0, s, s);
+    bg.fillStyle = '#383838'; bg.fillRect(0, 0, s, s);
+    const rows = 10, rh = s / rows, cols = 4, bw = s / cols;
+    for(let r = 0; r < rows; r++){
+      const off = (r % 2) * (bw * 0.5);
+      for(let k = -1; k <= cols; k++){
+        const j = h2(k + r * 17, r * 9);
+        const R = (132 + j * 38)|0, G = (58 + j * 22)|0, B = (40 + j * 16)|0;
+        g.fillStyle = 'rgb(' + R + ',' + G + ',' + B + ')';
+        g.fillRect(k * bw + off + 1.4, r * rh + 1.4, bw - 2.8, rh - 2.8);
+        const bv = (165 + j * 40)|0;
+        bg.fillStyle = 'rgb(' + bv + ',' + bv + ',' + bv + ')';
+        bg.fillRect(k * bw + off + 1.8, r * rh + 1.8, bw - 3.6, rh - 3.6);
+      }
+    }
+    speckle(g, null, s, 8, 0.12, 4);
+  });
+
+  const tWood = makeTexPair((g, bg, s) => {
+    g.fillStyle = '#755333'; g.fillRect(0, 0, s, s);
+    const planks = 6, pw = s / planks;
+    for(let p = 0; p < planks; p++){
+      const j = h2(p, 11);
+      g.fillStyle = 'rgb(' + ((104 + j * 28)|0) + ',' + ((72 + j * 20)|0) + ',' + ((43 + j * 14)|0) + ')';
+      g.fillRect(p * pw + 1.2, 0, pw - 2, s);
+      g.fillStyle = 'rgba(32,20,10,0.5)'; g.fillRect(p * pw, 0, 1.5, s);
+      bg.fillStyle = '#383838'; bg.fillRect(p * pw, 0, 1.5, s);
+    }
+    speckle(g, bg, s, 9, 0.10, 4);
+  });
+
+  const tConc = makeTexPair((g, bg, s) => {
+    g.fillStyle = '#b4b0a7'; g.fillRect(0, 0, s, s);
+    speckle(g, bg, s, 10, 0.15, 4);
+    g.fillStyle = 'rgba(72,68,62,0.22)';
+    for(let y = 0; y < s; y += 32) g.fillRect(0, y, s, 1.5);
+  });
+
+  const tSteel = makeTexPair((g, bg, s) => {
+    g.fillStyle = '#737c86'; g.fillRect(0, 0, s, s);
+    speckle(g, bg, s, 11, 0.14, 4);
+    g.fillStyle = 'rgba(35,40,46,0.35)';
+    for(let y = 0; y < s; y += 32) g.fillRect(0, y, s, 2);
+    for(let x = 0; x < s; x += 32) g.fillRect(x, 0, 2, s);
+    for(let y = 8; y < s; y += 32) for(let x = 8; x < s; x += 16){
+      g.fillStyle = 'rgba(210,220,230,0.35)'; g.fillRect(x, y, 2, 2);
+      bg.fillStyle = '#d8d8d8'; bg.fillRect(x, y, 2, 2);
+    }
+  });
+
+  const tRoofTile = makeTexPair((g, bg, s) => {
+    g.fillStyle = '#9e4c30'; g.fillRect(0, 0, s, s);
+    const rows = 8, rh = s / rows;
+    for(let r = 0; r < rows; r++){
+      for(let c = 0; c < 8; c++){
+        const j = h2(c * 7, r * 13);
+        g.fillStyle = 'rgb(' + ((146 + j * 34)|0) + ',' + ((68 + j * 22)|0) + ',' + ((42 + j * 14)|0) + ')';
+        g.fillRect(c * 16 + 1, r * rh + 1, 14, rh - 2);
+      }
+      bg.fillStyle = '#404040'; bg.fillRect(0, r * rh, s, 2);
+    }
+  });
+
+  const tSolar = makeTexPair((g, bg, s) => {
+    g.fillStyle = '#162f52'; g.fillRect(0, 0, s, s);
+    g.strokeStyle = '#7ba8d4'; g.lineWidth = 1.5;
+    for(let i = 0; i <= s; i += 16){
+      g.beginPath(); g.moveTo(i, 0); g.lineTo(i, s); g.stroke();
+      g.beginPath(); g.moveTo(0, i); g.lineTo(s, i); g.stroke();
+    }
+    bg.fillStyle = '#b0b0b0'; bg.fillRect(0, 0, s, s);
+  });
+
+  const std = (col, r, m, tp, bScale, vc) => new T.MeshStandardMaterial({
+    color: col, roughness: r, metalness: m || 0,
+    map: tp ? tp.map : null,
+    bumpMap: tp ? tp.bump : null,
+    bumpScale: tp ? (bScale || 0.025) : 0,
+    vertexColors: !!vc
+  });
+
+  // Dual-mode: MATS for MB (no vertexColors) and MATS_VC for MB2 (vertexColors: true for AO)
+  const defs = {
+    dirt:     [0xffffff, 0.94, 0.00, tDirt, 0.026],
+    trench:   [0x4b3824, 0.96, 0.00, null, 0],
+    gravel:   [0xffffff, 0.92, 0.00, tGravel, 0.030],
+    roman:    [0xffffff, 0.86, 0.02, tRoman, 0.032],
+    asphalt:  [0xffffff, 0.84, 0.02, tAsphalt, 0.018],
+    runway:   [0xffffff, 0.84, 0.02, tRunway, 0.016],
+    ashlar:   [0xffffff, 0.86, 0.02, tAshlar, 0.032],
+    stoneDk:  [0xffffff, 0.90, 0.02, tStoneDk, 0.034],
+    brick:    [0xffffff, 0.86, 0.02, tBrick, 0.030],
+    wood:     [0xffffff, 0.86, 0.02, tWood, 0.024],
+    woodDk:   [0x62452a, 0.90, 0.02, tWood, 0.024],
+    thatch:   [0xb29458, 0.95, 0.00, tWood, 0.020],
+    roofTile: [0xffffff, 0.82, 0.03, tRoofTile, 0.028],
+    concrete: [0xffffff, 0.84, 0.02, tConc, 0.020],
+    steel:    [0xffffff, 0.44, 0.52, tSteel, 0.020],
+    steelDk:  [0x65707d, 0.46, 0.42, tSteel, 0.022],
+    iron:     [0x646a72, 0.48, 0.44, tSteel, 0.024],
+    rustRed:  [0x7f3a2c, 0.62, 0.34, tSteel, 0.020],
+    pipeClay: [0xa55c3c, 0.78, 0.05, null, 0],
+    pipeIron: [0x3c434a, 0.50, 0.64, tSteel, 0.018],
+    copper:   [0x8f5b3a, 0.44, 0.62, null, 0],
+    white:    [0xe4e0d8, 0.72, 0.04, tConc, 0.012],
+    red:      [0x9e3428, 0.64, 0.14, tConc, 0.014],
+    orange:   [0xd26a1c, 0.58, 0.12, null, 0],
+    cyan:     [0x3c89a6, 0.36, 0.35, null, 0],
+    glass:    [0x628ba4, 0.16, 0.52, null, 0],
+    solar:    [0xffffff, 0.24, 0.38, tSolar, 0.010],
+    sail:     [0xdcd2bc, 0.90, 0.00, null, 0]
+  };
+  MATS = { _vc: {} };
+  for(const k in defs){
+    const d = defs[k];
+    MATS[k] = std(d[0], d[1], d[2], d[3], d[4], false);
+    MATS._vc[k] = std(d[0], d[1], d[2], d[3], d[4], true);
+  }
+  MATS.glow = new T.MeshStandardMaterial({ color: 0xffb84d, emissive: 0xff8c1a, emissiveIntensity: 1.3, roughness: 0.4 });
+  MATS._vc.glow = new T.MeshStandardMaterial({ color: 0xffb84d, emissive: 0xff8c1a, emissiveIntensity: 1.3, roughness: 0.4, vertexColors: true });
+  MATS.beaconRed = new T.MeshStandardMaterial({ color: 0xff2c24, emissive: 0xff2218, emissiveIntensity: 1.4, roughness: 0.3 });
+  MATS._vc.beaconRed = new T.MeshStandardMaterial({ color: 0xff2c24, emissive: 0xff2218, emissiveIntensity: 1.4, roughness: 0.3, vertexColors: true });
+  MATS.wire = new T.LineBasicMaterial({ color: 0x22262a });
+  return MATS;
+}
+
+/* ---------- Legacy Simple Builder (used by small NPC tools & machines) ---------- */
+function MB(grp){
+  const M = getMats();
+  const add = (geo, matKey, x, y, z, rx, ry, rz) => {
+    const m = new T.Mesh(geo, M[matKey] || M.stoneDk);
+    m.position.set(x, y, z);
+    if(rx || ry || rz) m.rotation.set(rx || 0, ry || 0, rz || 0);
+    m.castShadow = true; m.receiveShadow = true;
+    grp.add(m); return m;
+  };
+  return {
+    M, grp,
+    box:(k,w,h,d,x,y,z,rx,ry,rz)=>add(new T.BoxGeometry(w,h,d),k,x,y,z,rx,ry,rz),
+    cyl:(k,rt,rb,h,s,x,y,z,rx,ry,rz)=>add(new T.CylinderGeometry(rt,rb,h,s||8),k,x,y,z,rx,ry,rz),
+    cone:(k,r,h,s,x,y,z,rx,ry,rz)=>add(new T.ConeGeometry(r,h,s||8),k,x,y,z,rx,ry,rz),
+    sph:(k,r,x,y,z)=>add(new T.SphereGeometry(r,10,8),k,x,y,z),
+    wire:(pts, matKey)=>{
+      const l = new T.Line(new T.BufferGeometry().setFromPoints(pts), M[matKey || 'wire']);
+      grp.add(l); return l;
+    }
+  };
+}
+
+/* ---------- Merged-Geometry + Vertex-AO Builder (MB2) ---------- */
+function MB2(){
+  const buckets = new Map();
+  const lines = [];
+  const push = (k, rawGeo, x, y, z, rx, ry, rz, aoBase) => {
+    let g = rawGeo.index ? rawGeo.toNonIndexed() : rawGeo.clone();
+    if(!g.attributes.normal) g.computeVertexNormals();
+    if(!g.attributes.uv){
+      const n = g.attributes.position.count;
+      g.setAttribute('uv', new T.BufferAttribute(new Float32Array(n * 2), 2));
+    }
+    const m = new T.Matrix4().compose(
+      new T.Vector3(x || 0, y || 0, z || 0),
+      new T.Quaternion().setFromEuler(new T.Euler(rx || 0, ry || 0, rz || 0, 'YXZ')),
+      new T.Vector3(1, 1, 1)
+    );
+    g.applyMatrix4(m);
+    // Vertex AO: ground-contact darkening + subtle upward skylight brightening
+    const pos = g.attributes.position, nrm = g.attributes.normal;
+    const col = new Float32Array(pos.count * 3);
+    const base = aoBase != null ? aoBase : 0;
+    for(let i = 0; i < pos.count; i++){
+      const py = pos.getY(i) - base;
+      const ny = nrm ? nrm.getY(i) : 0.5;
+      const gAO = Math.max(0.72, Math.min(1.0, 0.78 + Math.max(0, py) * 0.22));
+      const nAO = 0.88 + Math.max(-0.3, Math.min(1.0, ny)) * 0.14;
+      const v = Math.min(1.04, gAO * nAO);
+      col[i*3] = v; col[i*3+1] = v; col[i*3+2] = v;
+    }
+    g.setAttribute('color', new T.BufferAttribute(col, 3));
+    if(!buckets.has(k)) buckets.set(k, []);
+    buckets.get(k).push(g);
+  };
+
+  return {
+    push,
+    box(k, w, h, d, x, y, z, rx, ry, rz){
+      const g = new T.BoxGeometry(w, h, d);
+      const uv = g.attributes.uv, p = g.attributes.position, n = g.attributes.normal;
+      for(let i = 0; i < uv.count; i++){
+        const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i));
+        if(ay > 0.7) uv.setXY(i, p.getX(i) * 1.25, p.getZ(i) * 1.25);
+        else if(ax > 0.7) uv.setXY(i, p.getZ(i) * 1.25, p.getY(i) * 1.25);
+        else uv.setXY(i, p.getX(i) * 1.25, p.getY(i) * 1.25);
+      }
+      push(k, g, x, y, z, rx, ry, rz); g.dispose();
+    },
+    cyl(k, rt, rb, h, seg, x, y, z, rx, ry, rz){
+      const g = new T.CylinderGeometry(rt, rb, h, seg || 10);
+      const uv = g.attributes.uv, rad = Math.max(rt, rb);
+      const su = Math.max(1, Math.round(rad * 6.28 * 1.1)), sv = Math.max(0.5, h * 1.2);
+      for(let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * su, uv.getY(i) * sv);
+      push(k, g, x, y, z, rx, ry, rz); g.dispose();
+    },
+    cone(k, r, h, seg, x, y, z, rx, ry, rz){
+      const g = new T.ConeGeometry(r, h, seg || 10);
+      push(k, g, x, y, z, rx, ry, rz); g.dispose();
+    },
+    sph(k, r, x, y, z, ws, hs){
+      const g = new T.SphereGeometry(r, ws || 12, hs || 9);
+      push(k, g, x, y, z); g.dispose();
+    },
+    lathe(k, pts2, seg, x, y, z, rx, ry, rz){
+      const v2 = pts2.map(p => new T.Vector2(p[0], p[1]));
+      const g = new T.LatheGeometry(v2, seg || 18);
+      push(k, g, x, y, z, rx, ry, rz); g.dispose();
+    },
+    strut(k, r, x1, y1, z1, x2, y2, z2, seg){
+      const dx = x2 - x1, dy = y2 - y1, dz = z2 - z1;
+      const len = Math.hypot(dx, dy, dz);
+      if(len < 0.01) return;
+      const g = new T.CylinderGeometry(r, r, len, seg || 6);
+      const q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(dx/len, dy/len, dz/len));
+      const e = new T.Euler().setFromQuaternion(q, 'YXZ');
+      push(k, g, (x1+x2)*0.5, (y1+y2)*0.5, (z1+z2)*0.5, e.x, e.y, e.z); g.dispose();
+    },
+    archWall(k, spanW, topY, depth, archR, archCY, segs, x, y, z, ry){
+      const sg = segs || 12, hd = depth * 0.5, s = 1.25;
+      const pos = [], uvs = [];
+      const tri = (ax,ay,az,bx,by,bz,cx,cy,cz,ua,va,ub,vb,uc,vc) => {
+        pos.push(ax,ay,az,bx,by,bz,cx,cy,cz); uvs.push(ua,va,ub,vb,uc,vc);
+      };
+      const quad = (ax,ay,az,bx,by,bz,cx,cy,cz,dx,dy,dz,ua,va,ub,vb,uc,vc,ud,vd) => {
+        tri(ax,ay,az,bx,by,bz,cx,cy,cz,ua,va,ub,vb,uc,vc);
+        tri(ax,ay,az,cx,cy,cz,dx,dy,dz,ua,va,uc,vc,ud,vd);
+      };
+      for(let i = 0; i < sg; i++){
+        const a0 = (i / sg) * Math.PI, a1 = ((i + 1) / sg) * Math.PI;
+        const ix0 = Math.cos(a0) * archR, iy0 = archCY + Math.sin(a0) * archR;
+        const ix1 = Math.cos(a1) * archR, iy1 = archCY + Math.sin(a1) * archR;
+        // Front spandrel (+Z)
+        quad(ix0,iy0,hd, ix0,topY,hd, ix1,topY,hd, ix1,iy1,hd, ix0*s,iy0*s, ix0*s,topY*s, ix1*s,topY*s, ix1*s,iy1*s);
+        // Back spandrel (-Z)
+        quad(ix1,iy1,-hd, ix1,topY,-hd, ix0,topY,-hd, ix0,iy0,-hd, ix1*s,iy1*s, ix1*s,topY*s, ix0*s,topY*s, ix0*s,iy0*s);
+        // Arch barrel soffit (underside)
+        quad(ix0,iy0,-hd, ix0,iy0,hd, ix1,iy1,hd, ix1,iy1,-hd, i*0.25,0, i*0.25,depth*s, (i+1)*0.25,depth*s, (i+1)*0.25,0);
+      }
+      const g = new T.BufferGeometry();
+      g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+      g.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2));
+      g.computeVertexNormals();
+      push(k, g, x, y, z, 0, ry || 0, 0); g.dispose();
+    },
+    wire(pts, matKey){ lines.push({ pts, matKey: matKey || 'wire' }); },
+    flush(parent){
+      const M = getMats();
+      for(const [k, list] of buckets.entries()){
+        if(!list.length) continue;
+        const merged = T.mergeGeometries(list, false);
+        for(const g of list) g.dispose();
+        if(!merged) continue;
+        const mesh = new T.Mesh(merged, M._vc[k] || M._vc.stoneDk);
+        mesh.castShadow = true; mesh.receiveShadow = true;
+        parent.add(mesh);
+      }
+      buckets.clear();
+      for(const l of lines){
+        parent.add(new T.Line(new T.BufferGeometry().setFromPoints(l.pts), M[l.matKey] || M.wire));
+      }
+      lines.length = 0;
+    }
+  };
+}
+
+function addScaffolding(mb, rad, h, prog){
+  const posts = 4, scH = Math.max(0.6, h * Math.min(1, prog + 0.25));
+  for(let i = 0; i < posts; i++){
+    const a = (i / posts) * Math.PI * 2 + Math.PI * 0.25;
+    mb.cyl('woodDk', 0.03, 0.035, scH + 0.35, 6, Math.cos(a) * rad, scH * 0.5 - 0.15, Math.sin(a) * rad);
+  }
+  const levels = Math.max(1, Math.floor(scH / 0.65));
+  for(let l = 1; l <= levels; l++){
+    const ly = l * 0.58;
+    mb.box('wood', rad * 1.6, 0.04, 0.18, 0, ly, rad * 0.72);
+    mb.box('wood', rad * 1.6, 0.04, 0.18, 0, ly, -rad * 0.72);
+  }
+}
+
+/* ---------- Continuous Terrain-Conforming Ribbon Helper ---------- */
+// Samples a smooth polyline from p.segs and extrudes any cross-section profile [(u, dy, vCoord)] with zero gaps
+function sampleLinearStations(p, stepDist){
+  const def = I59.ITEMS[p.defId];
+  const maxIdx = p.done ? p.segs.length - 1 : Math.min(p.segs.length - 1, p.curSeg + 1);
+  if(maxIdx < 0) return [];
+  // Build raw vertices with per-segment step
+  const raw = [];
+  for(let i = 0; i <= maxIdx; i++){
+    const sg = p.segs[i];
+    const stp = sg.done ? def.steps.length : sg.step;
+    if(i === 0) raw.push({ x: LX(sg.ax), z: LY(sg.ay), stp, segIdx: i });
+    raw.push({ x: LX(sg.bx), z: LY(sg.by), stp, segIdx: i });
+  }
+  // Smooth corners by subdividing with quadratic Bezier corner blending
+  const dense = [];
+  let sAcc = 0;
+  for(let i = 0; i < raw.length - 1; i++){
+    const A = raw[i], B = raw[i + 1];
+    const prev = i > 0 ? raw[i - 1] : null;
+    const next = i + 2 < raw.length ? raw[i + 2] : null;
+    const len = Math.max(0.05, Math.hypot(B.x - A.x, B.z - A.z));
+    const nSub = Math.max(2, Math.ceil(len / (stepDist || 0.35)));
+    for(let k = (i === 0 ? 0 : 1); k <= nSub; k++){
+      const t = k / nSub;
+      let x = A.x + (B.x - A.x) * t;
+      let z = A.z + (B.z - A.z) * t;
+      // Gentle corner smoothing near joints so roads curve organically with zero kinks
+      if(prev && t < 0.25){
+        const w = (0.25 - t) * 0.55;
+        const px = A.x + (prev.x - A.x) * 0.25, pz = A.z + (prev.z - A.z) * 0.25;
+        x = x * (1 - w) + px * w; z = z * (1 - w) + pz * w;
+      }
+      if(next && t > 0.75){
+        const w = (t - 0.75) * 0.55;
+        const nx = B.x + (next.x - B.x) * 0.25, nz = B.z + (next.z - B.z) * 0.25;
+        x = x * (1 - w) + nx * w; z = z * (1 - w) + nz * w;
+      }
+      if(dense.length){
+        const l = dense[dense.length - 1];
+        sAcc += Math.hypot(x - l.x, z - l.z);
+      }
+      dense.push({ x, z, s: sAcc, stp: B.stp, segIdx: B.segIdx });
+    }
+  }
+  // Compute smooth tangents & right normals
+  for(let i = 0; i < dense.length; i++){
+    const a = dense[Math.max(0, i - 1)], b = dense[Math.min(dense.length - 1, i + 1)];
+    const dx = b.x - a.x, dz = b.z - a.z, d = Math.max(1e-4, Math.hypot(dx, dz));
+    dense[i].tx = dx / d; dense[i].tz = dz / d;
+    dense[i].rx = -dz / d; dense[i].rz = dx / d;
+    dense[i].y = gy(dense[i].x, dense[i].z);
+  }
+  return dense;
+}
+
+// Extrude a continuous terrain-conforming ribbon across a slice of stations [i0..i1]
+// profile: array of [uOffset, yOffset, uTex, groundRelative(default true)]
+function addTerrainRibbon(mb, matKey, stations, i0, i1, profile, vScale){
+  if(i1 <= i0) return;
+  const pos = [], uvs = [];
+  const vs = vScale || 0.75;
+  const ring = (st) => profile.map(pr => {
+    const wx = st.x + st.rx * pr[0], wz = st.z + st.rz * pr[0];
+    const baseY = pr[3] === false ? st.y : gy(wx, wz);
+    return [wx, baseY + pr[1], wz, pr[2], st.s * vs];
+  });
+  let prev = ring(stations[i0]);
+  for(let i = i0 + 1; i <= i1; i++){
+    const cur = ring(stations[i]);
+    for(let j = 0; j < profile.length - 1; j++){
+      const a = prev[j], b = prev[j + 1], c = cur[j + 1], d = cur[j];
+      pos.push(a[0],a[1],a[2], b[0],b[1],b[2], c[0],c[1],c[2]);
+      uvs.push(a[3],a[4], b[3],b[4], c[3],c[4]);
+      pos.push(a[0],a[1],a[2], c[0],c[1],c[2], d[0],d[1],d[2]);
+      uvs.push(a[3],a[4], c[3],c[4], d[3],d[4]);
+    }
+    prev = cur;
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2));
+  g.computeVertexNormals();
+  mb.push(matKey, g, 0, 0, 0, 0, 0, 0, stations[i0].y);
+  g.dispose();
+}
+
+/* ---------- Continuous Linear Project Mesh Builder ---------- */
+function buildLinearProject(p){
+  const g = new T.Group();
+  const st = sampleLinearStations(p, 0.36);
+  if(st.length < 2) return g;
+  const mb = MB2();
+  const id = p.defId;
+
+  // Helper: find contiguous runs where stp >= minStp (or exact step)
+  const forRuns = (pred, fn) => {
+    let i = 0;
+    while(i < st.length){
+      if(!pred(st[i])){ i++; continue; }
+      const i0 = Math.max(0, i - 1);
+      while(i < st.length && pred(st[i])) i++;
+      const i1 = Math.min(st.length - 1, i - 1);
+      if(i1 > i0) fn(i0, i1);
+    }
+  };
+
+  // Unbuilt stakeout (step === 0)
+  forRuns(q => q.stp === 0, (i0, i1) => {
+    for(let i = i0; i <= i1; i += 3){
+      const q = st[i];
+      for(const s of [-0.38, 0.38]){
+        const sx = q.x + q.rx * s, sz = q.z + q.rz * s;
+        mb.cyl('wood', 0.022, 0.028, 0.42, 5, sx, gy(sx, sz) + 0.10, sz);
+      }
+    }
+    if(id === 'water_main' || id === 'fiber_line' || id === 'roman_road' || id === 'stone_wall'){
+      addTerrainRibbon(mb, 'trench', st, i0, i1, [[-0.45,-0.04,0],[-0.32,0.01,0.2],[0.32,0.01,0.8],[0.45,-0.04,1]], 0.8);
+    }
+  });
+
+  if(id === 'footpath'){
+    forRuns(q => q.stp >= 1, (i0, i1) => {
+      addTerrainRibbon(mb, 'dirt', st, i0, i1, [[-0.36,-0.05,0],[-0.24,0.03,0.18],[0,0.045,0.5],[0.24,0.03,0.82],[0.36,-0.05,1]], 0.85);
+    });
+  } else if(id === 'corduroy_road'){
+    forRuns(q => q.stp >= 1, (i0, i1) => {
+      addTerrainRibbon(mb, 'dirt', st, i0, i1, [[-0.56,-0.06,0],[-0.42,0.03,0.15],[0.42,0.03,0.85],[0.56,-0.06,1]], 0.8);
+      let nextS = st[i0].s;
+      for(let i = i0; i <= i1; i++){
+        const q = st[i];
+        if(q.s < nextS) continue;
+        nextS = q.s + 0.17;
+        const lx = q.x - q.rx * 0.42, lz = q.z - q.rz * 0.42;
+        const rx = q.x + q.rx * 0.42, rz = q.z + q.rz * 0.42;
+        mb.strut('wood', 0.062, lx, gy(lx, lz) + 0.055, lz, rx, gy(rx, rz) + 0.055, rz, 6);
+      }
+    });
+  } else if(id === 'dirt_road'){
+    forRuns(q => q.stp >= 1, (i0, i1) => {
+      addTerrainRibbon(mb, 'trench', st, i0, i1, [[-0.72,-0.05,0],[-0.60,0.005,0.5],[-0.48,-0.04,1]], 0.8);
+      addTerrainRibbon(mb, 'trench', st, i0, i1, [[0.48,-0.04,0],[0.60,0.005,0.5],[0.72,-0.05,1]], 0.8);
+      addTerrainRibbon(mb, 'dirt', st, i0, i1, [[-0.54,-0.06,0],[-0.44,0.04,0.1],[0,0.075,0.5],[0.44,0.04,0.9],[0.54,-0.06,1]], 0.8);
+    });
+  } else if(id === 'gravel_road'){
+    forRuns(q => q.stp >= 1, (i0, i1) => {
+      addTerrainRibbon(mb, 'stoneDk', st, i0, i1, [[-0.64,-0.07,0],[-0.56,0.06,0.4],[-0.48,0.06,0.7],[-0.46,-0.04,1]], 1.0);
+      addTerrainRibbon(mb, 'stoneDk', st, i0, i1, [[0.46,-0.04,0],[0.48,0.06,0.3],[0.56,0.06,0.6],[0.64,-0.07,1]], 1.0);
+      addTerrainRibbon(mb, 'gravel', st, i0, i1, [[-0.50,-0.04,0],[-0.46,0.055,0.08],[0,0.095,0.5],[0.46,0.055,0.92],[0.50,-0.04,1]], 0.9);
+    });
+  } else if(id === 'roman_road'){
+    forRuns(q => q.stp === 1, (i0, i1) => {
+      addTerrainRibbon(mb, 'trench', st, i0, i1, [[-0.68,-0.06,0],[-0.54,0.01,0.15],[0.54,0.01,0.85],[0.68,-0.06,1]], 0.8);
+      addTerrainRibbon(mb, 'stoneDk', st, i0, i1, [[-0.48,-0.04,0],[-0.42,0.04,0.1],[0.42,0.04,0.9],[0.48,-0.04,1]], 1.0);
+    });
+    forRuns(q => q.stp === 2, (i0, i1) => {
+      addTerrainRibbon(mb, 'gravel', st, i0, i1, [[-0.60,-0.06,0],[-0.50,0.06,0.1],[0,0.09,0.5],[0.50,0.06,0.9],[0.60,-0.06,1]], 0.9);
+    });
+    forRuns(q => q.stp >= 3, (i0, i1) => {
+      // Drainage ditches + raised dressed ashlar curbs + cambered fitted polygonal paving
+      addTerrainRibbon(mb, 'trench', st, i0, i1, [[-0.84,-0.05,0],[-0.74,0.005,0.5],[-0.64,-0.05,1]], 0.8);
+      addTerrainRibbon(mb, 'trench', st, i0, i1, [[0.64,-0.05,0],[0.74,0.005,0.5],[0.84,-0.05,1]], 0.8);
+      addTerrainRibbon(mb, 'ashlar', st, i0, i1, [[-0.68,-0.08,0],[-0.64,0.11,0.35],[-0.52,0.11,0.75],[-0.50,0.04,1]], 1.1);
+      addTerrainRibbon(mb, 'ashlar', st, i0, i1, [[0.50,0.04,0],[0.52,0.11,0.25],[0.64,0.11,0.65],[0.68,-0.08,1]], 1.1);
+      addTerrainRibbon(mb, 'roman', st, i0, i1, [[-0.52,0.04,0],[-0.48,0.085,0.08],[0,0.13,0.5],[0.48,0.085,0.92],[0.52,0.04,1]], 0.85);
+    });
+  } else if(id === 'asphalt_road'){
+    forRuns(q => q.stp === 1, (i0, i1) => {
+      addTerrainRibbon(mb, 'gravel', st, i0, i1, [[-0.74,-0.07,0],[-0.62,0.06,0.1],[0.62,0.06,0.9],[0.74,-0.07,1]], 0.9);
+    });
+    forRuns(q => q.stp >= 2, (i0, i1) => {
+      addTerrainRibbon(mb, 'concrete', st, i0, i1, [[-0.76,-0.08,0],[-0.70,0.10,0.35],[-0.60,0.10,0.75],[-0.58,0.05,1]], 1.0);
+      addTerrainRibbon(mb, 'concrete', st, i0, i1, [[0.58,0.05,0],[0.60,0.10,0.25],[0.70,0.10,0.65],[0.76,-0.08,1]], 1.0);
+      addTerrainRibbon(mb, 'asphalt', st, i0, i1, [[-0.60,0.05,0],[-0.56,0.075,0.04],[0,0.095,0.5],[0.56,0.075,0.96],[0.60,0.05,1]], 0.65);
+    });
+  } else if(id === 'railway'){
+    forRuns(q => q.stp >= 1, (i0, i1) => {
+      // Sloped gravel ballast embankment
+      addTerrainRibbon(mb, 'gravel', st, i0, i1, [[-0.70,-0.08,0],[-0.46,0.09,0.22],[0.46,0.09,0.78],[0.70,-0.08,1]], 1.0);
+    });
+    forRuns(q => q.stp >= 2, (i0, i1) => {
+      // Evenly spaced timber sleepers following curve & terrain slope
+      let nextS = st[i0].s;
+      for(let i = i0; i <= i1; i++){
+        const q = st[i];
+        if(q.s < nextS) continue;
+        nextS = q.s + 0.25;
+        const lx = q.x - q.rx * 0.40, lz = q.z - q.rz * 0.40;
+        const rx = q.x + q.rx * 0.40, rz = q.z + q.rz * 0.40;
+        mb.strut('woodDk', 0.042, lx, gy(lx, lz) + 0.11, lz, rx, gy(rx, rz) + 0.11, rz, 4);
+      }
+    });
+    forRuns(q => q.stp >= 3, (i0, i1) => {
+      // Continuous twin steel rails
+      for(const u of [-0.23, 0.23]){
+        addTerrainRibbon(mb, 'steel', st, i0, i1, [[u-0.025,0.12,0],[u-0.022,0.175,0.3],[u+0.022,0.175,0.7],[u+0.025,0.12,1]], 1.2);
+      }
+    });
+  } else if(id === 'maglev_line'){
+    forRuns(q => q.stp >= 1, (i0, i1) => {
+      let nextS = st[i0].s;
+      for(let i = i0; i <= i1; i++){
+        const q = st[i];
+        if(q.s < nextS && i !== i1) continue;
+        nextS = q.s + 1.85;
+        mb.cyl('concrete', 0.18, 0.26, 1.35, 10, q.x, q.y + 0.30, q.z);
+        mb.box('concrete', 0.96, 0.14, 0.44, q.x, q.y + 0.92, q.z, 0, Math.atan2(q.tx, q.tz), 0);
+      }
+    });
+    forRuns(q => q.stp >= 2, (i0, i1) => {
+      // Smooth continuous elevated box-girder guideway + side containment rails + stator strips
+      addTerrainRibbon(mb, 'concrete', st, i0, i1, [[-0.46,0.92,0],[-0.46,1.16,0.15],[-0.38,1.16,0.22],[-0.38,1.06,0.30],[0.38,1.06,0.70],[0.38,1.16,0.78],[0.46,1.16,0.85],[0.46,0.92,1]], 0.8);
+      addTerrainRibbon(mb, 'steelDk', st, i0, i1, [[-0.30,1.07,0],[-0.30,1.11,0.5],[-0.20,1.11,1]], 1.0);
+      addTerrainRibbon(mb, 'steelDk', st, i0, i1, [[0.20,1.11,0],[0.30,1.11,0.5],[0.30,1.07,1]], 1.0);
+      addTerrainRibbon(mb, 'cyan', st, i0, i1, [[-0.08,1.07,0],[0,1.09,0.5],[0.08,1.07,1]], 1.2);
+    });
+  } else if(id === 'water_main' || id === 'fiber_line'){
+    const isFiber = id === 'fiber_line';
+    const openMax = isFiber ? 1 : 2;
+    forRuns(q => q.stp >= 1 && q.stp <= openMax, (i0, i1) => {
+      const w = isFiber ? 0.22 : 0.34;
+      addTerrainRibbon(mb, 'trench', st, i0, i1, [[-w-0.1,-0.04,0],[-w,0.01,0.2],[w,0.01,0.8],[w+0.1,-0.04,1]], 0.9);
+      addTerrainRibbon(mb, 'dirt', st, i0, i1, [[-w-0.36,-0.05,0],[-w-0.20,0.11,0.5],[-w-0.06,-0.02,1]], 0.9);
+      addTerrainRibbon(mb, 'dirt', st, i0, i1, [[w+0.06,-0.02,0],[w+0.20,0.11,0.5],[w+0.36,-0.05,1]], 0.9);
+      const pk = isFiber ? 'orange' : ((typeof S !== 'undefined' && S && S.era >= 3) ? 'pipeIron' : 'pipeClay');
+      const pr = isFiber ? 0.042 : 0.095;
+      for(let i = i0; i < i1; i++){
+        const a = st[i], b = st[i + 1];
+        mb.strut(pk, pr, a.x, a.y + pr * 0.7, a.z, b.x, b.y + pr * 0.7, b.z, 8);
+      }
+    });
+    forRuns(q => q.stp > openMax, (i0, i1) => {
+      const w = isFiber ? 0.24 : 0.36;
+      addTerrainRibbon(mb, 'dirt', st, i0, i1, [[-w,-0.04,0],[0,0.05,0.5],[w,-0.04,1]], 0.9);
+      for(let i = i0; i <= i1; i += 6){
+        const q = st[i];
+        if(isFiber) mb.box('concrete', 0.24, 0.08, 0.24, q.x, q.y + 0.04, q.z);
+        else mb.cyl('pipeIron', 0.12, 0.13, 0.07, 10, q.x, q.y + 0.05, q.z);
+      }
+    });
+  } else if(id === 'telegraph_line' || id === 'power_line'){
+    const isPwr = id === 'power_line';
+    const hPole = isPwr ? 2.45 : 1.65;
+    const poles = [];
+    forRuns(q => q.stp >= 1, (i0, i1) => {
+      let nextS = st[i0].s;
+      for(let i = i0; i <= i1; i++){
+        const q = st[i];
+        if(q.s < nextS && i !== i1) continue;
+        nextS = q.s + (isPwr ? 2.2 : 1.9);
+        const yaw = Math.atan2(q.tx, q.tz);
+        mb.cyl('woodDk', isPwr ? 0.055 : 0.04, isPwr ? 0.085 : 0.06, hPole + 0.55, 8, q.x, q.y + hPole * 0.5 - 0.25, q.z);
+        if(isPwr){
+          mb.box('woodDk', 0.96, 0.065, 0.065, q.x, q.y + hPole - 0.14, q.z, 0, yaw, 0);
+          // Diagonal crossarm braces
+          mb.strut('iron', 0.014, q.x, q.y + hPole - 0.42, q.z, q.x + q.rx * 0.30, q.y + hPole - 0.14, q.z + q.rz * 0.30, 4);
+          mb.strut('iron', 0.014, q.x, q.y + hPole - 0.42, q.z, q.x - q.rx * 0.30, q.y + hPole - 0.14, q.z - q.rz * 0.30, 4);
+          for(const u of [-0.40, 0, 0.40]){
+            mb.cyl('white', 0.028, 0.036, 0.09, 6, q.x + q.rx * u, q.y + hPole - 0.07, q.z + q.rz * u);
+          }
+          if(poles.length % 2 === 1){
+            // Pole-mounted distribution transformer can
+            mb.cyl('steelDk', 0.11, 0.11, 0.32, 8, q.x + q.rx * 0.14, q.y + hPole - 0.55, q.z + q.rz * 0.14);
+          }
+        } else {
+          mb.box('woodDk', 0.44, 0.05, 0.05, q.x, q.y + hPole - 0.10, q.z, 0, yaw, 0);
+          for(const u of [-0.16, 0.16]){
+            mb.cyl('glass', 0.024, 0.028, 0.07, 6, q.x + q.rx * u, q.y + hPole - 0.04, q.z + q.rz * u);
+          }
+        }
+        poles.push(q);
+      }
+    });
+    // Catenary sagging wires between consecutive poles when step >= 2
+    const xs = isPwr ? [-0.40, 0, 0.40] : [-0.16, 0.16];
+    for(let pi = 0; pi < poles.length - 1; pi++){
+      const A = poles[pi], B = poles[pi + 1];
+      if(A.stp < 2 && B.stp < 2) continue;
+      for(const u of xs){
+        const pts = [];
+        for(let k = 0; k <= 8; k++){
+          const f = k / 8;
+          const sag = Math.sin(f * Math.PI) * (isPwr ? 0.22 : 0.15);
+          const wx = (A.x + A.rx * u) * (1 - f) + (B.x + B.rx * u) * f;
+          const wz = (A.z + A.rz * u) * (1 - f) + (B.z + B.rz * u) * f;
+          const wy = (A.y + hPole - 0.03) * (1 - f) + (B.y + hPole - 0.03) * f - sag;
+          pts.push(new T.Vector3(wx, wy, wz));
+        }
+        mb.wire(pts, 'wire');
+      }
+    }
+  } else if(id === 'palisade'){
+    forRuns(q => q.stp >= 1, (i0, i1) => {
+      let nextS = st[i0].s, k = 0;
+      for(let i = i0; i <= i1; i++){
+        const q = st[i];
+        if(q.s < nextS) continue;
+        nextS = q.s + 0.14; k++;
+        const hLog = (q.stp >= 2 ? 0.92 : 0.62) + ((k * 37) % 5) * 0.035;
+        mb.cyl('wood', 0.052, 0.064, hLog + 0.35, 6, q.x, q.y + hLog * 0.5 - 0.18, q.z);
+        mb.cone('wood', 0.052, 0.14, 6, q.x, q.y + hLog + 0.06, q.z);
+        if(q.stp >= 2 && k % 10 === 0){
+          // Corner/interval reinforcement post
+          mb.cyl('woodDk', 0.08, 0.095, hLog + 0.45, 7, q.x, q.y + hLog * 0.5 - 0.15, q.z);
+        }
+      }
+      if(st[i0].stp >= 2){
+        addTerrainRibbon(mb, 'woodDk', st, i0, i1, [[0.04,0.58,0],[0.09,0.58,0.5],[0.09,0.66,0.8],[0.04,0.66,1]], 1.0);
+        addTerrainRibbon(mb, 'woodDk', st, i0, i1, [[0.04,0.28,0],[0.09,0.28,0.5],[0.09,0.36,0.8],[0.04,0.36,1]], 1.0);
+      }
+    });
+  } else if(id === 'stone_wall'){
+    forRuns(q => q.stp >= 1, (i0, i1) => {
+      const hW = st[i0].stp >= 2 ? 1.28 : 0.68;
+      // Continuous battered ashlar curtain wall grounded -0.35 into slope
+      addTerrainRibbon(mb, 'ashlar', st, i0, i1, [
+        [-0.36,-0.35,0], [-0.28,hW,0.28], [0.28,hW,0.72], [0.36,-0.35,1]
+      ], 0.9);
+      if(st[i0].stp >= 2){
+        // Stringcourse molding + realistically scaled crenellations (merlons ~0.26u wide x 0.24u tall)
+        addTerrainRibbon(mb, 'stoneDk', st, i0, i1, [[-0.31,hW-0.06,0],[-0.31,hW+0.02,0.5],[0.31,hW+0.02,1]], 1.0);
+        let nextS = st[i0].s + 0.25;
+        for(let i = i0; i <= i1; i++){
+          const q = st[i];
+          if(q.s < nextS) continue;
+          nextS = q.s + 0.48;
+          const yaw = Math.atan2(q.tx, q.tz);
+          mb.box('ashlar', 0.13, 0.24, 0.26, q.x + q.rx * 0.21, q.y + hW + 0.13, q.z + q.rz * 0.21, 0, yaw, 0);
+          mb.box('stoneDk', 0.15, 0.04, 0.29, q.x + q.rx * 0.21, q.y + hW + 0.26, q.z + q.rz * 0.21, 0, yaw, 0);
+          mb.box('ashlar', 0.11, 0.18, 0.26, q.x - q.rx * 0.21, q.y + hW + 0.10, q.z - q.rz * 0.21, 0, yaw, 0);
+        }
+      }
+    });
+  }
+
+  mb.flush(g);
+  return g;
+}
+
+Object.assign(I59, { getMats, MB, MB2, addScaffolding, buildLinearProject });
+})();
+
+/* ============ v59: Historical Infrastructure — Bridges, Era 0-3 Structures & Scene Sync ============ */
+(function(){
+'use strict';
+
+const I59 = window.__i59;
+if(!I59 || typeof THREE === 'undefined') return;
+const T = THREE;
+const LX = x => I59.LX(x), LY = y => I59.LY(y);
+const gy = (x,z) => I59.groundY(x, z);
+
+/* ---------- Realistic River-Crossing Bridge Builder ---------- */
+function buildBridgeNode(p, mb, gPos){
+  const id = p.defId, prog = p.prog || 0;
+  const yaw = p.yaw || 0;
+  const sinY = Math.sin(yaw), cosY = Math.cos(yaw);
+  const span = p.bridgeSpan || (id === 'susp_bridge' ? 6.0 : id === 'truss_bridge' ? 4.8 : id === 'arch_bridge' ? 4.2 : 3.2);
+  const half = span * 0.5;
+
+  // Compute local elevation of Bank A (-Z), Bank B (+Z), and water surface relative to gPos.y
+  const ax = gPos.x - sinY * half, az = gPos.z - cosY * half;
+  const bx = gPos.x + sinY * half, bz = gPos.z + cosY * half;
+  const bankA = gy(ax, az) - gPos.y;
+  const bankB = gy(bx, bz) - gPos.y;
+  const wY = (p.waterY != null ? p.waterY : (I59.waterSurfY ? I59.waterSurfY(gPos.x, gPos.z) : gPos.y)) - gPos.y;
+  const deckY = Math.max(bankA, bankB, wY + (id === 'susp_bridge' ? 0.95 : id === 'arch_bridge' ? 0.78 : id === 'truss_bridge' ? 0.72 : 0.42)) + 0.08;
+  const bedY = Math.min(-0.85, wY - 0.85);
+
+  if(id === 'log_bridge'){
+    // Dry-stone bank abutments + felled log stringers + cross-planked deck + post-and-rail handrails
+    for(const sz of [-half, half]){
+      const ah = deckY - bedY;
+      mb.box('stoneDk', 1.15, ah, 0.72, 0, bedY + ah * 0.5, sz);
+    }
+    if(prog > 0.30){
+      for(let x = -0.34; x <= 0.35; x += 0.17){
+        mb.strut('wood', 0.072, x, deckY - 0.04, -half, x, deckY - 0.04, half, 7);
+      }
+    }
+    if(prog > 0.62){
+      const nPlank = Math.max(8, Math.floor(span / 0.22));
+      for(let i = 0; i <= nPlank; i++){
+        const z = -half * 0.94 + (i / nPlank) * span * 0.94;
+        mb.box('woodDk', 0.96, 0.055, 0.18, 0, deckY + 0.045, z);
+      }
+      // Side curbs & rustic timber handrails
+      for(const sx of [-0.46, 0.46]){
+        mb.box('wood', 0.07, 0.08, span * 0.96, sx, deckY + 0.09, 0);
+        const posts = Math.max(3, Math.floor(span / 1.1));
+        for(let i = 0; i <= posts; i++){
+          const pz = -half * 0.88 + (i / posts) * span * 0.88;
+          mb.cyl('woodDk', 0.032, 0.038, 0.48, 6, sx, deckY + 0.28, pz);
+        }
+        mb.strut('wood', 0.028, sx, deckY + 0.48, -half * 0.88, sx, deckY + 0.48, half * 0.88, 6);
+      }
+    }
+  } else if(id === 'arch_bridge'){
+    // Roman Multi-Arch Stone Bridge: true open semicircular masonry arches, riverbed piers with cutwaters, voussoirs & parapets
+    const nArches = span >= 4.4 ? 3 : 2;
+    const archSpan = (span * 0.84) / nArches;
+    const archR = archSpan * 0.42;
+    const springY = deckY - archR - 0.22;
+    const wBridge = 1.24;
+
+    // Bank abutments with flared wing-walls
+    for(const dir of [-1, 1]){
+      const az0 = dir * (half + 0.15);
+      const ah = deckY - bedY;
+      mb.box('ashlar', wBridge + 0.22, ah, 0.85, 0, bedY + ah * 0.5, az0);
+      // Flared approach ramp into bank
+      mb.box('roman', wBridge - 0.08, 0.14, 0.85, 0, deckY - 0.04, dir * (half + 0.48));
+    }
+
+    // Riverbed piers with upstream/downstream triangular cutwaters
+    for(let i = 1; i < nArches; i++){
+      const pz = -span * 0.42 + i * archSpan;
+      const ph = springY - bedY + 0.12;
+      mb.box('ashlar', wBridge + 0.08, ph, 0.34, 0, bedY + ph * 0.5, pz);
+      // Cutwaters (+X and -X triangular stone prows)
+      mb.cyl('stoneDk', 0.18, 0.24, ph * 0.85, 3,  wBridge * 0.5 + 0.10, bedY + ph * 0.42, pz, 0, Math.PI * 0.5, 0);
+      mb.cyl('stoneDk', 0.18, 0.24, ph * 0.85, 3, -wBridge * 0.5 - 0.10, bedY + ph * 0.42, pz, 0, -Math.PI * 0.5, 0);
+    }
+
+    // Open semicircular masonry arches (archWall oriented along Z via ry = PI/2)
+    if(prog > 0.28){
+      for(let i = 0; i < nArches; i++){
+        const cz = -span * 0.42 + (i + 0.5) * archSpan;
+        mb.archWall('ashlar', archSpan, deckY, wBridge, archR, springY, 12, 0, 0, cz, Math.PI * 0.5);
+        // Keystone & raised voussoir ring accent on both sides
+        for(const sx of [-wBridge * 0.5 - 0.02, wBridge * 0.5 + 0.02]){
+          mb.box('stoneDk', 0.06, 0.16, 0.16, sx, springY + archR + 0.04, cz);
+        }
+      }
+    }
+
+    // Cambered Roman paved roadway + stone parapets with coping
+    if(prog > 0.62){
+      mb.box('roman', wBridge - 0.16, 0.12, span + 0.85, 0, deckY + 0.04, 0);
+      for(const sx of [-wBridge * 0.46, wBridge * 0.46]){
+        mb.box('ashlar', 0.14, 0.34, span + 0.85, sx, deckY + 0.22, 0);
+        mb.box('stoneDk', 0.18, 0.06, span + 0.90, sx, deckY + 0.41, 0);
+      }
+    }
+  } else if(id === 'truss_bridge'){
+    // Industrial Riveted Iron Warren Truss Bridge on coursed ashlar abutments & center pier
+    const wTruss = 1.24, trussH = 1.05;
+    for(const sz of [-half, half]){
+      const ah = deckY - bedY;
+      mb.box('ashlar', wTruss + 0.32, ah, 0.78, 0, bedY + ah * 0.5, sz);
+      mb.box('stoneDk', wTruss + 0.42, 0.10, 0.86, 0, deckY - 0.02, sz);
+    }
+    if(span > 4.4){
+      const ph = deckY - bedY;
+      mb.box('ashlar', wTruss + 0.16, ph, 0.42, 0, bedY + ph * 0.5, 0);
+      mb.cyl('stoneDk', 0.20, 0.26, ph * 0.82, 3,  wTruss * 0.5 + 0.14, bedY + ph * 0.41, 0, 0, Math.PI * 0.5, 0);
+      mb.cyl('stoneDk', 0.20, 0.26, ph * 0.82, 3, -wTruss * 0.5 - 0.14, bedY + ph * 0.41, 0, 0, -Math.PI * 0.5, 0);
+    }
+    if(prog > 0.28){
+      const bays = Math.max(5, Math.round(span / 0.75));
+      const z0 = -half * 0.94, z1 = half * 0.94, dz = (z1 - z0) / bays;
+      for(const sx of [-wTruss * 0.5, wTruss * 0.5]){
+        // Bottom chord & top chord (tapered end portals)
+        mb.box('iron', 0.10, 0.11, z1 - z0, sx, deckY + 0.06, 0);
+        mb.box('iron', 0.10, 0.11, (z1 - z0) - dz * 1.2, sx, deckY + trussH, 0);
+        // Sloped end posts
+        mb.strut('iron', 0.055, sx, deckY + 0.06, z0, sx, deckY + trussH, z0 + dz * 0.6, 6);
+        mb.strut('iron', 0.055, sx, deckY + 0.06, z1, sx, deckY + trussH, z1 - dz * 0.6, 6);
+        // Warren triangulated web + vertical hangers
+        for(let i = 1; i < bays; i++){
+          const za = z0 + i * dz;
+          mb.strut('steelDk', 0.036, sx, deckY + 0.06, za, sx, deckY + trussH, za, 6);
+          const zb = z0 + (i + 1) * dz;
+          if(i < bays - 1){
+            if(i % 2 === 0) mb.strut('iron', 0.042, sx, deckY + 0.06, za, sx, deckY + trussH, zb, 6);
+            else mb.strut('iron', 0.042, sx, deckY + trussH, za, sx, deckY + 0.06, zb, 6);
+          }
+        }
+      }
+      // Overhead portal & wind bracing
+      for(let i = 1; i < bays; i++){
+        const z = z0 + i * dz;
+        mb.strut('steelDk', 0.036, -wTruss * 0.5, deckY + trussH, z, wTruss * 0.5, deckY + trussH, z, 6);
+        if(i < bays - 1){
+          const zn = z + dz;
+          mb.strut('steelDk', 0.022, -wTruss * 0.5, deckY + trussH, z, wTruss * 0.5, deckY + trussH, zn, 5);
+        }
+      }
+    }
+    if(prog > 0.62){
+      // Floor beams + planked deck + iron curbs
+      mb.box('woodDk', wTruss - 0.14, 0.10, span + 0.45, 0, deckY + 0.08, 0);
+      mb.box('steelDk', 0.08, 0.14, span + 0.45, -wTruss * 0.44, deckY + 0.15, 0);
+      mb.box('steelDk', 0.08, 0.14, span + 0.45,  wTruss * 0.44, deckY + 0.15, 0);
+    }
+  } else if(id === 'susp_bridge'){
+    // Atomic Age Steel Suspension Bridge: weathered steel-grey towers, concrete anchorages, sagging catenary cables & suspenders
+    const wDeck = 1.36, towerH = 2.85, towerZ = half * 0.56;
+    const anchorZ = half + 0.45;
+    // Concrete bank anchorages
+    for(const sz of [-anchorZ, anchorZ]){
+      const ah = deckY - bedY + 0.35;
+      mb.box('concrete', wDeck + 0.48, ah, 0.92, 0, bedY + ah * 0.5, sz);
+    }
+    // Twin concrete caisson piers in water + tall H-frame steel towers with portal cross-beams & X-bracing
+    for(const tz of [-towerZ, towerZ]){
+      const ph = deckY - bedY;
+      mb.box('concrete', wDeck + 0.46, ph, 0.62, 0, bedY + ph * 0.5, tz);
+      for(const sx of [-wDeck * 0.52, wDeck * 0.52]){
+        mb.box('steel', 0.15, towerH, 0.18, sx, deckY + towerH * 0.5, tz);
+        mb.box('steelDk', 0.20, 0.12, 0.24, sx, deckY + towerH + 0.04, tz); // cable saddle
+      }
+      // Portal cross-struts + diagonal X-bracing
+      for(const py of [deckY + 1.15, deckY + 2.00, deckY + towerH - 0.14]){
+        mb.box('steel', wDeck + 0.04, 0.12, 0.14, 0, py, tz);
+      }
+      mb.strut('steelDk', 0.032, -wDeck*0.5, deckY + 1.18, tz,  wDeck*0.5, deckY + 1.98, tz, 6);
+      mb.strut('steelDk', 0.032,  wDeck*0.5, deckY + 1.18, tz, -wDeck*0.5, deckY + 1.98, tz, 6);
+      mb.strut('steelDk', 0.032, -wDeck*0.5, deckY + 2.02, tz,  wDeck*0.5, deckY + towerH - 0.16, tz, 6);
+      mb.strut('steelDk', 0.032,  wDeck*0.5, deckY + 2.02, tz, -wDeck*0.5, deckY + towerH - 0.16, tz, 6);
+    }
+    // True sagging catenary main cables + vertical steel suspenders
+    if(prog > 0.42){
+      const topY = deckY + towerH + 0.06;
+      const midSagY = deckY + 0.42;
+      const cableY = (z) => {
+        if(Math.abs(z) <= towerZ){
+          const u = z / towerZ; // -1..1
+          return midSagY + (topY - midSagY) * u * u;
+        }
+        const u = (Math.abs(z) - towerZ) / Math.max(0.2, anchorZ - towerZ);
+        return topY - (topY - (deckY + 0.25)) * Math.pow(Math.min(1, u), 1.35);
+      };
+      const nSeg = 18;
+      for(const sx of [-wDeck * 0.52, wDeck * 0.52]){
+        let pz = -anchorZ, py = cableY(pz);
+        for(let i = 1; i <= nSeg; i++){
+          const cz = -anchorZ + (i / nSeg) * (anchorZ * 2);
+          const cy = cableY(cz);
+          mb.strut('steelDk', 0.034, sx, py, pz, sx, cy, cz, 6);
+          if(prog > 0.62 && Math.abs(cz) < half * 0.96 && Math.abs(Math.abs(cz) - towerZ) > 0.22){
+            mb.strut('steel', 0.013, sx, deckY + 0.12, cz, sx, cy, cz, 5);
+          }
+          pz = cz; py = cy;
+        }
+      }
+    }
+    // Stiffened box-girder asphalt deck + guardrails
+    if(prog > 0.60){
+      mb.box('steelDk', wDeck + 0.06, 0.16, span + 0.85, 0, deckY - 0.02, 0);
+      mb.box('asphalt', wDeck - 0.06, 0.06, span + 0.92, 0, deckY + 0.08, 0);
+      mb.box('steel', 0.06, 0.18, span + 0.85, -wDeck * 0.48, deckY + 0.18, 0);
+      mb.box('steel', 0.06, 0.18, span + 0.85,  wDeck * 0.48, deckY + 0.18, 0);
+    }
+  }
+}
+
+/* ---------- Era 0-3 Node Structure Models ---------- */
+function buildNodeMesh(p){
+  const g = new T.Group();
+  const lx = LX(p.gx), lz = LY(p.gy);
+  const gPos = new T.Vector3(lx, gy(lx, lz), lz);
+  g.position.copy(gPos);
+  g.rotation.y = p.yaw || 0;
+  const mb = I59.MB2();
+  const id = p.defId, prog = p.prog || 0;
+
+  if(id === 'log_bridge' || id === 'arch_bridge' || id === 'truss_bridge' || id === 'susp_bridge'){
+    buildBridgeNode(p, mb, gPos);
+    if(!p.done) I59.addScaffolding(mb, 1.0, 1.4, prog);
+    mb.flush(g);
+    return g;
+  }
+
+  // Delegate Era 4-5 nodes to chunk_infra59_mesh3.js
+  if(I59.buildModernNode && I59.buildModernNode(p, mb, g)){
+    if(!p.done) I59.addScaffolding(mb, (I59.ITEMS[id].rad || 1.6) * 0.65, 1.8, prog);
+    mb.flush(g);
+    return g;
+  }
+
+  if(id === 'granary'){
+    // Staddle stones with mushroom caps + braced timber barn + pitched gabled thatch roof + steps
+    for(const sx of [-0.48, 0, 0.48]) for(const sz of [-0.58, 0.58]){
+      mb.cyl('stoneDk', 0.08, 0.11, 0.62, 7, sx, 0.02, sz);
+      mb.cyl('ashlar', 0.15, 0.09, 0.08, 8, sx, 0.34, sz);
+    }
+    if(prog > 0.30){
+      mb.box('woodDk', 1.24, 0.09, 1.46, 0, 0.41, 0);
+      mb.box('wood', 1.12, 0.78, 1.32, 0, 0.84, 0);
+      // Timber corner posts & cross-braces
+      for(const sx of [-0.56, 0.56]) for(const sz of [-0.66, 0.66]) mb.box('woodDk', 0.08, 0.82, 0.08, sx, 0.84, sz);
+      mb.box('woodDk', 0.34, 0.54, 0.06, 0, 0.72, 0.67); // grain door
+      mb.box('wood', 0.42, 0.08, 0.28, 0, 0.22, 0.82); // entry step
+    }
+    if(prog > 0.65){
+      // Gabled pitched thatch roof (two sloped eaves + ridge beam)
+      mb.box('thatch', 0.92, 0.09, 1.56, -0.34, 1.42, 0, 0, 0,  0.54);
+      mb.box('thatch', 0.92, 0.09, 1.56,  0.34, 1.42, 0, 0, 0, -0.54);
+      mb.box('woodDk', 0.10, 0.10, 1.60, 0, 1.66, 0);
+    }
+  } else if(id === 'grain_silo'){
+    mb.box('concrete', 1.85, 0.65, 1.25, 0, -0.15, 0);
+    if(prog > 0.25){
+      mb.cyl('steel', 0.42, 0.42, 1.95, 16, -0.44, 1.12, 0);
+      mb.cyl('steel', 0.42, 0.42, 1.95, 16,  0.44, 1.12, 0);
+      // Ribbed horizontal reinforcement bands
+      for(const by of [0.55, 1.10, 1.65]){
+        mb.cyl('steelDk', 0.435, 0.435, 0.04, 16, -0.44, by, 0);
+        mb.cyl('steelDk', 0.435, 0.435, 0.04, 16,  0.44, by, 0);
+      }
+    }
+    if(prog > 0.65){
+      mb.cone('steelDk', 0.44, 0.36, 16, -0.44, 2.27, 0);
+      mb.cone('steelDk', 0.44, 0.36, 16,  0.44, 2.27, 0);
+      mb.box('steelDk', 1.18, 0.28, 0.34, 0, 2.46, 0); // conveyor headhouse
+      mb.strut('steel', 0.05, 0.44, 2.35, 0, 0.88, 0.25, 0.42, 6); // auger chute
+    }
+  } else if(id === 'market_depot'){
+    mb.box('ashlar', 1.95, 0.62, 1.50, 0, -0.14, 0);
+    if(prog > 0.35){
+      for(const sx of [-0.78, 0, 0.78]) for(const sz of [-0.56, 0.56]) mb.cyl('woodDk', 0.055, 0.065, 1.08, 7, sx, 0.68, sz);
+      mb.box('wood', 1.38, 0.34, 0.36, 0, 0.32, -0.26);
+      mb.box('wood', 1.38, 0.34, 0.36, 0, 0.32,  0.28);
+      mb.box('roofTile', 1.12, 0.08, 1.66, -0.46, 1.36, 0, 0, 0,  0.34);
+      mb.box('roofTile', 1.12, 0.08, 1.66,  0.46, 1.36, 0, 0, 0, -0.34);
+      mb.box('woodDk', 0.10, 0.10, 1.70, 0, 1.55, 0);
+    }
+  } else if(id === 'harbor'){
+    // Coursed stone seawall mole on shore (-Z) + timber-piling wharf extending out into water (+Z) + braced jib crane & cargo
+    mb.box('ashlar', 2.25, 0.95, 0.85, 0, -0.05, -0.58);
+    mb.box('stoneDk', 2.32, 0.10, 0.92, 0, 0.45, -0.58);
+    if(prog > 0.30){
+      for(let z = -0.1; z <= 1.85; z += 0.52){
+        mb.cyl('woodDk', 0.065, 0.075, 1.35, 7, -0.48, -0.12, z);
+        mb.cyl('woodDk', 0.065, 0.075, 1.35, 7,  0.48, -0.12, z);
+        mb.box('woodDk', 1.06, 0.08, 0.10, 0, 0.36, z);
+      }
+    }
+    if(prog > 0.60){
+      mb.box('wood', 1.18, 0.10, 2.25, 0, 0.44, 0.78);
+      // Mooring bollards & stacked cargo crates
+      for(const bz of [0.35, 1.25, 1.75]){
+        mb.cyl('iron', 0.045, 0.055, 0.22, 7, -0.48, 0.58, bz);
+        mb.cyl('iron', 0.045, 0.055, 0.22, 7,  0.48, 0.58, bz);
+      }
+      mb.box('wood', 0.28, 0.26, 0.28, -0.22, 0.62, 0.25);
+      mb.box('woodDk', 0.24, 0.22, 0.24, -0.18, 0.86, 0.25);
+      // Braced timber jib crane
+      mb.cyl('woodDk', 0.065, 0.085, 1.25, 7, 0.26, 1.08, 0.88);
+      mb.strut('woodDk', 0.045, 0.26, 1.55, 0.88, 0.26, 1.92, 1.62, 6);
+      mb.strut('woodDk', 0.035, 0.26, 1.02, 0.88, 0.26, 1.62, 1.32, 6);
+      mb.wire([new T.Vector3(0.26, 1.92, 1.62), new T.Vector3(0.26, 1.12, 1.62)], 'wire');
+    }
+  } else if(id === 'lighthouse'){
+    // Era-authentic: Iron Age Pharos/Roman stone tower with fire platform; Era 3+ tall weathered masonry tower with glass lantern & keeper's house
+    const isModern = (p.era || 0) >= 3;
+    if(!isModern){
+      // Stepped Pharos / Roman masonry podium + octagonal tapered ashlar tower + corbeled fire platform + bronze brazier + stone cottage
+      mb.box('stoneDk', 1.48, 0.95, 1.48, 0, 0.02, 0);
+      mb.box('ashlar', 1.22, 0.68, 1.22, 0, 0.82, 0);
+      if(prog > 0.28){
+        mb.cyl('ashlar', 0.44, 0.58, 1.55, 8, 0, 1.92, 0);
+        mb.cyl('stoneDk', 0.52, 0.46, 0.14, 8, 0, 2.74, 0); // corbeled gallery
+        // Adjacent keeper's stone cottage
+        mb.box('ashlar', 0.78, 0.56, 0.64, 0.95, 0.24, 0.25);
+        mb.box('roofTile', 0.86, 0.08, 0.74, 0.95, 0.58, 0.25, 0.22, 0, 0);
+      }
+      if(prog > 0.65){
+        for(let i = 0; i < 6; i++){
+          const a = (i / 6) * Math.PI * 2;
+          mb.cyl('ashlar', 0.045, 0.055, 0.55, 6, Math.cos(a) * 0.34, 3.08, Math.sin(a) * 0.34);
+        }
+        mb.cyl('iron', 0.26, 0.16, 0.22, 8, 0, 2.94, 0);
+        mb.sph('glow', 0.19, 0, 3.14, 0);
+        mb.cone('stoneDk', 0.44, 0.26, 8, 0, 3.48, 0);
+      }
+    } else {
+      // Tall tapered masonry coastal lighthouse + iron gallery + multi-pane lantern room + keeper's brick house
+      mb.cyl('stoneDk', 0.64, 0.78, 0.85, 12, 0, 0.02, 0);
+      if(prog > 0.28){
+        mb.cyl('ashlar', 0.34, 0.56, 2.55, 14, 0, 1.68, 0);
+        mb.box('brick', 0.86, 0.62, 0.68, 0.92, 0.26, 0.22);
+        mb.box('steelDk', 0.94, 0.08, 0.76, 0.92, 0.62, 0.22, 0.20, 0, 0);
+      }
+      if(prog > 0.65){
+        mb.cyl('iron', 0.46, 0.36, 0.14, 14, 0, 3.02, 0);
+        mb.cyl('glass', 0.26, 0.26, 0.42, 12, 0, 3.30, 0);
+        mb.sph('glow', 0.15, 0, 3.30, 0);
+        mb.cone('copper', 0.32, 0.28, 12, 0, 3.65, 0);
+      }
+    }
+  } else if(id === 'beacon_tower'){
+    mb.box('stoneDk', 1.05, 0.75, 1.05, 0, -0.02, 0);
+    if(prog > 0.30){
+      for(const sx of [-0.36, 0.36]) for(const sz of [-0.36, 0.36]) mb.cyl('woodDk', 0.052, 0.065, 1.65, 6, sx, 1.12, sz);
+      mb.strut('woodDk', 0.03, -0.36, 0.45, 0.36, 0.36, 1.25, 0.36, 5);
+      mb.strut('woodDk', 0.03,  0.36, 0.45,-0.36,-0.36, 1.25,-0.36, 5);
+      mb.box('wood', 0.98, 0.09, 0.98, 0, 1.92, 0);
+    }
+    if(prog > 0.68){
+      mb.cyl('iron', 0.28, 0.16, 0.24, 8, 0, 2.08, 0);
+      mb.sph('glow', 0.19, 0, 2.26, 0);
+    }
+  } else if(id === 'kiln_foundry'){
+    mb.box('stoneDk', 1.55, 0.62, 1.42, 0, -0.14, 0);
+    if(prog > 0.35){
+      // Beehive brick kiln + iron tension bands + tapered chimney + covered drying shed
+      mb.cyl('brick', 0.40, 0.60, 0.92, 12, -0.24, 0.62, 0);
+      mb.sph('brick', 0.40, -0.24, 1.08, 0);
+      mb.cyl('iron', 0.54, 0.56, 0.05, 12, -0.24, 0.48, 0);
+      mb.cyl('brick', 0.14, 0.22, 1.55, 10, 0.42, 0.92, -0.25);
+      mb.box('glow', 0.26, 0.24, 0.10, -0.24, 0.34, 0.56);
+      // Timber drying shed
+      mb.cyl('woodDk', 0.04, 0.045, 0.68, 6, 0.48, 0.48, 0.42);
+      mb.box('wood', 0.68, 0.06, 0.58, 0.46, 0.84, 0.36, 0.15, 0, 0);
+    }
+  } else if(id === 'watermill'){
+    mb.box('ashlar', 1.48, 0.78, 1.24, 0, -0.04, 0);
+    if(prog > 0.30){
+      mb.box('wood', 1.26, 0.88, 1.08, 0, 0.76, 0);
+      mb.box('roofTile', 0.86, 0.08, 1.26, -0.34, 1.38, 0, 0, 0,  0.48);
+      mb.box('roofTile', 0.86, 0.08, 1.26,  0.34, 1.38, 0, 0, 0, -0.48);
+    }
+    if(prog > 0.65){
+      const wh = new T.Group(); wh.position.set(0.76, 0.58, 0); wh.name = 'spin_wheel';
+      const wmb = I59.MB2();
+      wmb.cyl('woodDk', 0.46, 0.46, 0.18, 14, 0, 0, 0, 0, 0, Math.PI * 0.5);
+      for(let i = 0; i < 10; i++){
+        const a = (i / 10) * Math.PI * 2;
+        wmb.box('wood', 0.22, 0.05, 0.18, 0, Math.sin(a) * 0.48, Math.cos(a) * 0.48, a, 0, 0);
+      }
+      wmb.flush(wh); g.add(wh);
+    }
+  } else if(id === 'windmill'){
+    // Tapered stone tower mill + timber ogee cap + 4 lattice-framed canvas sails
+    mb.cyl('stoneDk', 0.68, 0.82, 0.75, 12, 0, 0.02, 0);
+    if(prog > 0.30){
+      mb.cyl('ashlar', 0.38, 0.64, 1.78, 12, 0, 1.26, 0);
+      mb.box('woodDk', 0.24, 0.44, 0.08, 0, 0.52, 0.62); // arched doorway
+      mb.lathe('woodDk', [[0.44,0],[0.46,0.16],[0.34,0.40],[0.14,0.56],[0.01,0.62]], 12, 0, 2.12, 0);
+      mb.strut('woodDk', 0.03, 0, 2.24, -0.32, 0, 0.65, -0.95, 5); // tailpole
+    }
+    if(prog > 0.65){
+      const hub = new T.Group(); hub.position.set(0, 2.16, 0.48); hub.name = 'spin_sails';
+      const hmb = I59.MB2();
+      hmb.cyl('woodDk', 0.08, 0.09, 0.28, 8, 0, 0, 0, Math.PI * 0.5, 0, 0);
+      for(let i = 0; i < 4; i++){
+        const a = (i / 4) * Math.PI * 2;
+        const ca = Math.cos(a), sa = Math.sin(a);
+        hmb.box('woodDk', 0.055, 1.22, 0.045, ca * 0.60, sa * 0.60, 0.04, 0, 0, a - Math.PI * 0.5);
+        hmb.box('sail', 0.28, 0.96, 0.02, ca * 0.64 - sa * 0.13, sa * 0.64 + ca * 0.13, 0.05, 0, 0, a - Math.PI * 0.5);
+      }
+      hmb.flush(hub); g.add(hub);
+    }
+  } else if(id === 'rail_station'){
+    // Dressed stone platform + Victorian brick depot + pitched roof + cantilevered cast-iron canopy
+    mb.box('ashlar', 2.75, 0.72, 1.55, 0, -0.06, 0);
+    mb.box('stoneDk', 2.80, 0.08, 0.20, 0, 0.34, 0.70);
+    if(prog > 0.35){
+      mb.box('brick', 2.05, 1.02, 0.92, 0, 0.80, -0.22);
+      mb.box('steelDk', 2.20, 0.10, 0.64, 0, 1.44, -0.44, -0.38, 0, 0);
+      mb.box('steelDk', 2.20, 0.10, 0.64, 0, 1.44,  0.00,  0.38, 0, 0);
+      for(const wx of [-0.62, 0, 0.62]) mb.box('glass', 0.34, 0.42, 0.06, wx, 0.82, 0.25);
+    }
+    if(prog > 0.68){
+      for(const sx of [-1.05, -0.35, 0.35, 1.05]) mb.cyl('iron', 0.04, 0.055, 0.98, 7, sx, 0.78, 0.58);
+      mb.box('steel', 2.65, 0.06, 0.76, 0, 1.24, 0.44, 0.14, 0, 0);
+    }
+  } else if(id === 'steam_plant'){
+    // Red-brick turbine hall + clerestory monitor roof + tall tapered smokestack with crown & bands + coal bunker
+    mb.box('concrete', 2.45, 0.68, 1.85, 0, -0.14, 0);
+    if(prog > 0.30){
+      mb.box('brick', 1.72, 1.24, 1.28, -0.24, 0.80, 0);
+      mb.box('steelDk', 1.84, 0.12, 1.38, -0.24, 1.46, 0);
+      mb.box('steelDk', 1.35, 0.28, 0.58, -0.24, 1.64, 0); // clerestory monitor
+      mb.cyl('brick', 0.18, 0.32, 2.85, 12, 0.82, 1.56, -0.24);
+      mb.cyl('stoneDk', 0.24, 0.20, 0.14, 12, 0.82, 3.00, -0.24);
+      for(const by of [1.1, 1.8, 2.5]) mb.cyl('iron', 0.26 - (by-1)*0.04, 0.26 - (by-1)*0.04, 0.04, 12, 0.82, by, -0.24);
+    }
+    if(prog > 0.65){
+      mb.cyl('copper', 0.14, 0.14, 0.72, 8, -0.62, 1.65, 0.30);
+      for(const wx of [-0.72, -0.24, 0.24]) mb.box('glass', 0.30, 0.56, 0.06, wx, 0.84, 0.65);
+      mb.box('stoneDk', 0.68, 0.45, 0.58, 0.82, 0.40, 0.48); // coal bunker
+    }
+  }
+
+  if(!p.done) I59.addScaffolding(mb, (I59.ITEMS[id].rad || 1.4) * 0.65, 1.6, prog);
+  mb.flush(g);
+  return g;
+}
+
+/* ---------- Incremental Scene Root & Cache ---------- */
+let ROOT = null;
+const CACHE = new Map();
+
+function ensureRoot(){
+  const _sc = (typeof R3S !== 'undefined' && R3S && R3S.scene) || null;
+  if(ROOT && _sc && ROOT.parent === _sc) return ROOT;
+  const sc = _sc || (typeof R3 !== 'undefined' && R3 && R3.scene);
+  if(!sc) return null;
+  ROOT = new T.Group();
+  ROOT.name = 'infra59_root';
+  sc.add(ROOT);
+  return ROOT;
+}
+
+function disposeGrp(grp){
+  if(!grp) return;
+  grp.traverse(o => { if(o.geometry) o.geometry.dispose(); });
+}
+
+function syncMeshes(now){
+  const root = ensureRoot();
+  if(!root || !I59.on()) return;
+  const t0 = performance.now();
+  const seen = new Set();
+  const Q = I59.st();
+
+  for(const p of Q.projects){
+    if(p.superseded) continue;
+    if(p.kind === 'linear'){
+      const k = 'lp:' + p.id;
+      const maxI = p.done ? p.segs.length - 1 : Math.min(p.segs.length - 1, p.curSeg + 1);
+      let sig = p.defId + ':' + (p.done ? 1 : 0) + ':' + maxI + ':';
+      for(let i = 0; i <= maxI; i++) sig += (p.segs[i].done ? 'D' : p.segs[i].step);
+      seen.add(k);
+      const ex = CACHE.get(k);
+      if(!ex || ex.sig !== sig){
+        if(ex){ if(ex.grp.parent) ex.grp.parent.remove(ex.grp); disposeGrp(ex.grp); }
+        const grp = I59.buildLinearProject(p);
+        root.add(grp);
+        CACHE.set(k, { grp, sig });
+      }
+    } else {
+      const k = 'n:' + p.id;
+      const sig = p.defId + ':' + p.curStep + ':' + (p.done ? 1 : 0) + ':' + Math.round((p.prog || 0) * 5) + ':' + (p.bridgeSpan || 0);
+      seen.add(k);
+      const ex = CACHE.get(k);
+      if(!ex || ex.sig !== sig){
+        if(ex){ if(ex.grp.parent) ex.grp.parent.remove(ex.grp); disposeGrp(ex.grp); }
+        const grp = buildNodeMesh(p);
+        root.add(grp);
+        CACHE.set(k, { grp, sig });
+      }
+    }
+  }
+
+  for(const [k, v] of CACHE.entries()){
+    if(!seen.has(k)){
+      if(v.grp.parent) v.grp.parent.remove(v.grp);
+      disposeGrp(v.grp);
+      CACHE.delete(k);
+    } else if(v.grp){
+      for(const ch of v.grp.children){
+        if(ch.name === 'spin_wheel') ch.rotation.x = now * 1.4;
+        else if(ch.name === 'spin_sails') ch.rotation.z = now * 0.9;
+        else if(ch.name === 'spin_turbine') ch.rotation.z = now * 1.6;
+      }
+    }
+  }
+
+  const ms = performance.now() - t0;
+  I59.stat.renderMs += ms; I59.stat.renderN++;
+  I59.stat.avgRenderMs = +(I59.stat.renderMs / I59.stat.renderN).toFixed(3);
+}
+
+Object.assign(I59, { buildBridgeNode, buildNodeMesh, ensureRoot, syncMeshes, _meshCache: CACHE });
+})();
+
+/* ============ v59: Historical Infrastructure — Era 4-5 Modern & Space Age Structures ============ */
+(function(){
+'use strict';
+
+const I59 = window.__i59;
+if(!I59 || typeof THREE === 'undefined') return;
+const T = THREE;
+
+function buildModernNode(p, mb, g){
+  const id = p.defId, prog = p.prog || 0;
+
+  if(id === 'substation'){
+    // Gravel-paved fenced concrete yard + 3 finned transformers + ceramic bushings + steel H-frame gantries + busbar wires
+    mb.box('concrete', 2.25, 0.56, 1.85, 0, -0.14, 0);
+    mb.box('gravel', 2.08, 0.06, 1.68, 0, 0.16, 0);
+    if(prog > 0.35){
+      for(const tx of [-0.62, 0, 0.62]){
+        mb.box('steelDk', 0.42, 0.62, 0.46, tx, 0.48, 0.12);
+        // Cooling radiator fins
+        mb.box('steel', 0.48, 0.46, 0.06, tx, 0.48, 0.38);
+        mb.box('steel', 0.48, 0.46, 0.06, tx, 0.48, -0.14);
+        for(const bx of [-0.11, 0.11]) mb.cyl('white', 0.032, 0.044, 0.38, 7, tx + bx, 0.96, 0.12);
+      }
+      // Twin steel H-frame busbar gantries
+      for(const gx of [-0.88, 0.88]){
+        mb.cyl('steel', 0.045, 0.055, 1.58, 7, gx, 0.94, -0.58);
+        mb.strut('steel', 0.025, gx, 0.52, -0.58, gx * 0.72, 1.48, -0.58, 5);
+      }
+      mb.box('steel', 1.88, 0.08, 0.08, 0, 1.68, -0.58);
+      for(const bx of [-0.62, 0, 0.62]){
+        mb.wire([new T.Vector3(bx, 1.14, 0.12), new T.Vector3(bx, 1.66, -0.58)], 'wire');
+      }
+    }
+    return true;
+  }
+
+  if(id === 'radio_tower'){
+    // Open 4-legged tapered steel lattice mast + concrete transmitter bunker + microwave drum + guy wires
+    mb.box('concrete', 1.45, 0.56, 1.45, 0, -0.14, 0);
+    mb.box('concrete', 0.68, 0.52, 0.56, 0.68, 0.38, 0.42);
+    mb.box('steelDk', 0.72, 0.06, 0.60, 0.68, 0.66, 0.42);
+    if(prog > 0.30){
+      const levels = 6, hTot = 3.85;
+      const rAt = (f) => 0.42 * (1 - f * 0.78);
+      const pts = [];
+      for(let l = 0; l <= levels; l++){
+        const f = l / levels, r = rAt(f), y = 0.14 + f * hTot;
+        pts.push([[ r,y, r], [-r,y, r], [-r,y,-r], [ r,y,-r]]);
+      }
+      for(let l = 0; l < levels; l++){
+        const A = pts[l], B = pts[l + 1];
+        const mk = l % 2 === 0 ? 'rustRed' : 'white';
+        for(let c = 0; c < 4; c++){
+          const cn = (c + 1) % 4;
+          mb.strut(mk, 0.028, A[c][0], A[c][1], A[c][2], B[c][0], B[c][1], B[c][2], 5);
+          mb.strut(mk, 0.018, B[c][0], B[c][1], B[c][2], B[cn][0], B[cn][1], B[cn][2], 4);
+          mb.strut(mk, 0.015, A[c][0], A[c][1], A[c][2], B[cn][0], B[cn][1], B[cn][2], 4);
+        }
+      }
+      mb.cyl('white', 0.14, 0.14, 0.10, 10, 0.22, 2.55, 0, 0, 0, Math.PI * 0.5); // microwave drum
+    }
+    if(prog > 0.68){
+      mb.cyl('steel', 0.02, 0.03, 0.55, 6, 0, 4.22, 0);
+      mb.sph('beaconRed', 0.08, 0, 4.52, 0);
+      for(let i = 0; i < 3; i++){
+        const a = (i / 3) * Math.PI * 2 + 0.4;
+        mb.box('concrete', 0.22, 0.22, 0.22, Math.cos(a) * 1.45, 0.06, Math.sin(a) * 1.45);
+        mb.wire([new T.Vector3(0, 3.25, 0), new T.Vector3(Math.cos(a) * 1.45, 0.16, Math.sin(a) * 1.45)], 'wire');
+      }
+    }
+    return true;
+  }
+
+  if(id === 'nuclear_plant'){
+    // Realistic Nuclear Power Station: twin tall hyperbolic cooling towers (LatheGeometry), domed containment building, turbine hall & switchyard
+    mb.box('concrete', 4.4, 0.72, 3.4, 0, -0.18, 0);
+    mb.box('gravel', 4.2, 0.05, 3.2, 0, 0.20, 0);
+    if(prog > 0.28){
+      // Reinforced concrete containment cylinder + hemispherical dome + vertical buttress ribs
+      mb.cyl('concrete', 0.74, 0.78, 1.48, 20, -1.05, 0.94, 0.15);
+      mb.sph('concrete', 0.74, -1.05, 1.68, 0.15, 18, 12);
+      for(let i = 0; i < 8; i++){
+        const a = (i / 8) * Math.PI * 2;
+        mb.box('stoneDk', 0.08, 1.42, 0.12, -1.05 + Math.cos(a) * 0.76, 0.92, 0.15 + Math.sin(a) * 0.76, 0, -a, 0);
+      }
+      // Twin TRUE hyperbolic cooling towers (~4.2 world units = ~12.6m visual scale) on diagonal concrete stilts
+      const hypProfile = [];
+      for(let k = 0; k <= 12; k++){
+        const f = k / 12; // 0..1
+        const r = 0.42 * Math.sqrt(1 + Math.pow((f - 0.68) * 2.15, 2));
+        hypProfile.push([r, 0.35 + f * 3.65]);
+      }
+      for(const [cx, cz] of [[0.92, -0.62], [1.18, 0.88]]){
+        mb.lathe('concrete', hypProfile, 22, cx, 0.18, cz);
+        // Inner dark throat rim
+        mb.cyl('steelDk', 0.48, 0.48, 0.08, 18, cx, 4.14, cz);
+        // Diagonal concrete support stilts at base
+        for(let s = 0; s < 10; s++){
+          const a0 = (s / 10) * Math.PI * 2, a1 = ((s + 0.5) / 10) * Math.PI * 2;
+          mb.strut('concrete', 0.036, cx + Math.cos(a0) * 0.82, 0.18, cz + Math.sin(a0) * 0.82, cx + Math.cos(a1) * 0.74, 0.56, cz + Math.sin(a1) * 0.74, 5);
+        }
+      }
+    }
+    if(prog > 0.62){
+      // Steel-clad turbine hall + steam pipe bridge + switchyard gantry + outgoing transmission lines
+      mb.box('steel', 1.65, 0.92, 0.98, -0.62, 0.66, 1.18);
+      mb.box('steelDk', 1.72, 0.08, 1.04, -0.62, 1.14, 1.18);
+      mb.strut('steel', 0.09, -1.05, 1.15, 0.45, -0.62, 1.02, 0.85, 8);
+      // Electrical switchyard & transmission gantry
+      mb.box('steelDk', 0.36, 0.48, 0.34, -1.75, 0.44, -0.95);
+      mb.box('steelDk', 0.36, 0.48, 0.34, -1.15, 0.44, -0.95);
+      for(const gx of [-1.92, -0.98]) mb.cyl('steel', 0.04, 0.05, 1.45, 6, gx, 0.92, -1.32);
+      mb.box('steel', 1.08, 0.07, 0.07, -1.45, 1.58, -1.32);
+      mb.wire([new T.Vector3(-1.75, 0.68, -0.95), new T.Vector3(-1.75, 1.56, -1.32), new T.Vector3(-2.65, 1.28, -2.15)], 'wire');
+      mb.wire([new T.Vector3(-1.15, 0.68, -0.95), new T.Vector3(-1.15, 1.56, -1.32), new T.Vector3(-2.05, 1.28, -2.15)], 'wire');
+    }
+    return true;
+  }
+
+  if(id === 'airport'){
+    // Long paved runway with threshold markings + parallel taxiway + arched corrugated hangar + glass terminal + ATC tower + parked aircraft
+    mb.box('concrete', 3.4, 0.56, 6.2, 0.15, -0.22, 0);
+    // Main runway strip (-X side)
+    mb.box('runway', 1.38, 0.10, 6.0, -0.78, 0.08, 0);
+    // White threshold piano-key bars at both ends
+    for(const ez of [-2.72, 2.72]){
+      for(const bx of [-1.22, -1.00, -0.56, -0.34]) mb.box('white', 0.12, 0.02, 0.36, bx, 0.14, ez);
+    }
+    // Parallel taxiway + two angled connectors
+    mb.box('asphalt', 0.48, 0.08, 4.4, 0.32, 0.07, 0);
+    mb.box('asphalt', 0.68, 0.08, 0.44, -0.15, 0.07, -1.65);
+    mb.box('asphalt', 0.68, 0.08, 0.44, -0.15, 0.07,  1.65);
+
+    if(prog > 0.40){
+      // Arched corrugated-steel aircraft hangar (+X, -Z) with framed open doors & structural ribs
+      mb.box('concrete', 1.48, 0.12, 1.65, 1.12, 0.10, -1.15);
+      mb.box('steel', 1.36, 0.62, 1.52, 1.12, 0.45, -1.15);
+      mb.cyl('steel', 0.68, 0.68, 1.54, 16, 1.12, 0.76, -1.15, Math.PI * 0.5, 0, 0);
+      mb.box('steelDk', 0.08, 0.64, 1.12, 0.44, 0.46, -1.15); // open hangar door bay
+      // Terminal building with glass concourse (+X, +Z)
+      mb.box('white', 1.12, 0.68, 1.55, 1.18, 0.48, 0.85);
+      mb.box('glass', 0.06, 0.46, 1.32, 0.61, 0.52, 0.85);
+      mb.box('steelDk', 1.24, 0.08, 1.64, 1.18, 0.86, 0.85);
+      // Tapered concrete ATC control tower + angled glass cab + rooftop radar
+      mb.cyl('concrete', 0.22, 0.32, 1.75, 10, 1.12, 0.98, 2.08);
+      mb.cyl('glass', 0.42, 0.30, 0.36, 10, 1.12, 1.98, 2.08);
+      mb.cyl('white', 0.46, 0.42, 0.10, 10, 1.12, 2.20, 2.08);
+      mb.cyl('steel', 0.04, 0.04, 0.22, 6, 1.12, 2.34, 2.08);
+      mb.box('white', 0.32, 0.10, 0.06, 1.12, 2.44, 2.08);
+      // Parked regional aircraft on apron for clear real-world scale
+      mb.cyl('white', 0.08, 0.10, 0.96, 8, 0.32, 0.24, -0.35, Math.PI * 0.5, 0, 0);
+      mb.box('white', 1.05, 0.03, 0.22, 0.32, 0.24, -0.30);
+      mb.box('steel', 0.34, 0.03, 0.12, 0.32, 0.28, -0.76);
+      mb.box('rustRed', 0.03, 0.24, 0.18, 0.32, 0.36, -0.76);
+    }
+    return true;
+  }
+
+  if(id === 'solar_wind'){
+    // Gravel utility pad + 3 rows of racked photovoltaic solar panels + 2 tall slender 3-blade wind turbines
+    mb.box('concrete', 3.2, 0.54, 2.5, 0, -0.16, 0);
+    mb.box('gravel', 3.0, 0.05, 2.3, 0, 0.13, 0);
+    if(prog > 0.28){
+      for(let r = 0; r < 3; r++){
+        const rz = -0.72 + r * 0.72;
+        for(const sx of [-0.95, -0.22]){
+          mb.box('solar', 0.64, 0.04, 0.48, sx, 0.42, rz, 0.44, 0, 0);
+          mb.box('steel', 0.66, 0.03, 0.50, sx, 0.39, rz, 0.44, 0, 0);
+          mb.strut('steelDk', 0.024, sx - 0.24, 0.14, rz + 0.14, sx - 0.24, 0.34, rz + 0.08, 5);
+          mb.strut('steelDk', 0.024, sx + 0.24, 0.14, rz + 0.14, sx + 0.24, 0.34, rz + 0.08, 5);
+          mb.strut('steelDk', 0.024, sx - 0.24, 0.14, rz - 0.14, sx - 0.24, 0.46, rz - 0.10, 5);
+          mb.strut('steelDk', 0.024, sx + 0.24, 0.14, rz - 0.14, sx + 0.24, 0.46, rz - 0.10, 5);
+        }
+      }
+      // Inverter cabinet
+      mb.box('steel', 0.36, 0.44, 0.28, -1.32, 0.36, 0.85);
+
+      // Two tall tapered 3-blade wind turbines with aerodynamic blades & nacelles
+      for(const [tx, tz, th] of [[0.92, -0.52, 3.25], [1.08, 0.78, 2.95]]){
+        mb.cyl('white', 0.075, 0.15, th, 12, tx, 0.14 + th * 0.5, tz);
+        mb.box('white', 0.18, 0.18, 0.46, tx, 0.14 + th, tz - 0.06); // nacelle
+        const hub = new T.Group(); hub.position.set(tx, 0.14 + th, tz + 0.20); hub.name = 'spin_turbine';
+        const hmb = I59.MB2();
+        hmb.cone('white', 0.10, 0.22, 10, 0, 0, 0.08, Math.PI * 0.5, 0, 0);
+        for(let i = 0; i < 3; i++){
+          const a = (i / 3) * Math.PI * 2;
+          const ca = Math.cos(a), sa = Math.sin(a);
+          hmb.box('white', 0.09, 1.18, 0.028, ca * 0.58, sa * 0.58, 0.01, 0, 0, a - Math.PI * 0.5);
+        }
+        hmb.flush(hub); g.add(hub);
+      }
+    }
+    return true;
+  }
+
+  if(id === 'sat_station'){
+    // Concrete operations bunker + azimuth pedestal & steel yoke + TRUE concave parabolic dish (LatheGeometry) + feed horn + geodesic radome
+    mb.box('concrete', 2.45, 0.56, 2.05, 0, -0.14, 0);
+    mb.box('concrete', 0.92, 0.56, 0.76, -0.68, 0.42, 0.55); // ops bunker
+    mb.box('steelDk', 0.26, 0.16, 0.24, -0.82, 0.76, 0.55); // HVAC
+    if(prog > 0.30){
+      // Azimuth pedestal & steel elevation yoke
+      mb.cyl('concrete', 0.32, 0.44, 0.88, 12, -0.22, 0.58, -0.22);
+      mb.box('steelDk', 0.52, 0.14, 0.36, -0.22, 1.06, -0.22);
+      mb.box('steel', 0.08, 0.46, 0.18, -0.44, 1.32, -0.22);
+      mb.box('steel', 0.08, 0.46, 0.18,  0.00, 1.32, -0.22);
+      // True concave parabolic dish bowl via LatheGeometry (tilted skyward at 50 deg)
+      const dishPts = [];
+      for(let k = 0; k <= 10; k++){
+        const r = 0.04 + (k / 10) * 0.92;
+        dishPts.push([r, r * r * 0.38]);
+      }
+      // Double-sided bowl thickness
+      for(let k = 10; k >= 0; k--){
+        const r = 0.04 + (k / 10) * 0.92;
+        dishPts.push([r, r * r * 0.38 - 0.045]);
+      }
+      mb.lathe('white', dishPts, 24, -0.22, 1.54, -0.18, 0.78, 0, 0);
+      // Tripod feed-horn struts & central receiver horn
+      const fx = -0.22, fy = 2.02, fz = 0.28;
+      mb.cyl('steelDk', 0.07, 0.09, 0.18, 8, fx, fy, fz, 0.78, 0, 0);
+      for(let i = 0; i < 3; i++){
+        const a = (i / 3) * Math.PI * 2;
+        mb.strut('steel', 0.018, -0.22 + Math.cos(a) * 0.62, 1.52 + Math.sin(a) * 0.38, -0.05 + Math.sin(a) * 0.35, fx, fy, fz, 5);
+      }
+      // Faceted geodesic radome
+      mb.cyl('concrete', 0.48, 0.52, 0.32, 12, 0.78, 0.30, 0.18);
+      mb.sph('white', 0.50, 0.78, 0.72, 0.18, 10, 7);
+    }
+    return true;
+  }
+
+  if(id === 'spaceport'){
+    // Concrete flame-trench launch pad + open trussed steel umbilical gantry tower + multi-stage rocket + cryo spheres + lightning masts
+    mb.box('concrete', 3.6, 0.72, 3.2, 0, -0.16, 0);
+    mb.box('steelDk', 1.55, 0.24, 1.55, -0.35, 0.30, 0); // flame trench deck
+    mb.box('trench', 0.82, 0.26, 1.58, -0.35, 0.29, 0);  // flame deflector channel
+    if(prog > 0.32){
+      // Open trussed steel umbilical launch tower (realistic steel/muted-rust lattice, NOT a solid red block!)
+      const gx = 0.78, gz = 0, w = 0.30, hG = 3.35, lvls = 6;
+      for(let l = 0; l < lvls; l++){
+        const y0 = 0.20 + (l / lvls) * hG, y1 = 0.20 + ((l + 1) / lvls) * hG;
+        const cs = [[gx-w,gz-w],[gx+w,gz-w],[gx+w,gz+w],[gx-w,gz+w]];
+        for(let c = 0; c < 4; c++){
+          const cn = (c + 1) % 4;
+          mb.strut('steel', 0.032, cs[c][0], y0, cs[c][1], cs[c][0], y1, cs[c][1], 5);
+          mb.strut('steelDk', 0.022, cs[c][0], y1, cs[c][1], cs[cn][0], y1, cs[cn][1], 5);
+          mb.strut('rustRed', 0.018, cs[c][0], y0, cs[c][1], cs[cn][0], y1, cs[cn][1], 4);
+        }
+        if(l % 2 === 1) mb.box('steelDk', w * 2.1, 0.04, w * 2.1, gx, y1, gz); // service platform
+      }
+      // Swing umbilical arms toward rocket
+      mb.box('steel', 0.96, 0.08, 0.14, 0.20, 2.55, 0);
+      mb.box('steel', 0.96, 0.08, 0.14, 0.20, 1.65, 0);
+      // Four perimeter lightning protection masts
+      for(const mx of [-1.55, 1.55]) for(const mz of [-1.35, 1.35]){
+        mb.cyl('steel', 0.02, 0.04, 2.95, 6, mx, 1.62, mz);
+      }
+    }
+    if(prog > 0.62){
+      // Multi-stage launch vehicle with side boosters & payload fairing
+      mb.cyl('white', 0.22, 0.24, 2.45, 16, -0.35, 1.64, 0);
+      mb.cyl('steelDk', 0.23, 0.23, 0.16, 16, -0.35, 1.92, 0); // interstage ring
+      mb.cone('white', 0.22, 0.56, 16, -0.35, 3.14, 0);
+      for(const bz of [-0.36, 0.36]){
+        mb.cyl('white', 0.10, 0.11, 1.48, 10, -0.35, 1.15, bz);
+        mb.cone('white', 0.10, 0.24, 10, -0.35, 2.01, bz);
+      }
+      // Cryogenic propellant spheres with steel support legs & feed pipes
+      for(const cz of [-0.95, 0.95]){
+        mb.sph('white', 0.36, -1.25, 0.66, cz, 14, 10);
+        for(let i = 0; i < 4; i++){
+          const a = (i / 4) * Math.PI * 2 + 0.4;
+          mb.strut('steelDk', 0.025, -1.25 + Math.cos(a) * 0.28, 0.20, cz + Math.sin(a) * 0.28, -1.25 + Math.cos(a) * 0.24, 0.62, cz + Math.sin(a) * 0.24, 5);
+        }
+        mb.strut('steel', 0.035, -1.25, 0.36, cz, -0.65, 0.36, cz * 0.3, 6);
+      }
+    }
+    return true;
+  }
+
+  return false;
+}
+
+I59.buildModernNode = buildModernNode;
+})();
+
+/* ============ v59: Historical Infrastructure — 27-Bone NPC Crews, Tools & Era Machines ============ */
+(function(){
+'use strict';
+
+const I59 = window.__i59;
+if(!I59 || typeof THREE === 'undefined') return;
+const T = THREE;
+const M2W = 1 / 3;
+const LX = x => I59.LX(x), LY = y => I59.LY(y);
+const gy = (x,z) => I59.groundY(x, z);
+const SHIRTS = ['#8e6a4a','#6d7a58','#5c6e82','#8a5846','#7d6c4d','#4e6858'];
+
+const WORKERS = []; // { id, pid, idx, seed, x, y, hd, tx, ty, st, anim, tool, body, g, props, to, bl, rec }
+const MACHINES = new Map(); // pid -> { g, kind }
+const ANIM_SEEN = new Set();
+
+function bodyOK(){
+  return !!(window.__cb47 && __cb47.K && window.__loco48 && window.__s3 && __s3.ready && __s3.crewBody && window.__s3Anim && __s3Anim.ready);
+}
+
+/* ---------- Detailed 3D Tools & Carried Props (in meters, scaled by M2W) ---------- */
+function buildToolMesh(tool){
+  const g = new T.Group();
+  const M = I59.getMats();
+  const add = (geo, k, x, y, z, rx, ry, rz) => {
+    const m = new T.Mesh(geo, M[k] || M.wood);
+    m.position.set(x, y, z);
+    if(rx || ry || rz) m.rotation.set(rx || 0, ry || 0, rz || 0);
+    m.castShadow = true; g.add(m); return m;
+  };
+
+  if(tool === 'shovel'){
+    add(new T.CylinderGeometry(0.022, 0.024, 1.32, 6), 'wood', 0, 0.66, 0);
+    add(new T.BoxGeometry(0.24, 0.28, 0.03), 'steel', 0, 0.04, 0);
+    add(new T.BoxGeometry(0.14, 0.04, 0.04), 'woodDk', 0, 1.32, 0);
+  } else if(tool === 'pick'){
+    add(new T.CylinderGeometry(0.022, 0.025, 1.05, 6), 'wood', 0, 0.52, 0);
+    add(new T.BoxGeometry(0.56, 0.06, 0.05), 'iron', 0, 0.98, 0);
+    add(new T.ConeGeometry(0.032, 0.14, 5), 'steel', -0.32, 0.97, 0, 0, 0, Math.PI * 0.5);
+    add(new T.ConeGeometry(0.032, 0.14, 5), 'steel',  0.32, 0.97, 0, 0, 0, -Math.PI * 0.5);
+  } else if(tool === 'sledge'){
+    add(new T.CylinderGeometry(0.022, 0.025, 0.98, 6), 'wood', 0, 0.49, 0);
+    add(new T.BoxGeometry(0.24, 0.11, 0.11), 'iron', 0, 0.96, 0);
+  } else if(tool === 'tamper'){
+    add(new T.CylinderGeometry(0.024, 0.026, 1.25, 6), 'wood', 0, 0.62, 0);
+    add(new T.BoxGeometry(0.24, 0.12, 0.24), 'iron', 0, 0.06, 0);
+  } else if(tool === 'pike'){
+    add(new T.CylinderGeometry(0.024, 0.028, 2.20, 6), 'wood', 0, 1.10, 0);
+    add(new T.ConeGeometry(0.03, 0.18, 5), 'steel', 0, 2.26, 0);
+  } else if(tool === 'pipe_carry'){
+    // Realistic flanged water main pipe section carried by worker
+    const pk = (typeof S !== 'undefined' && S && S.era >= 3) ? 'pipeIron' : 'pipeClay';
+    add(new T.CylinderGeometry(0.11, 0.11, 1.45, 10), pk, 0, 0, 0, Math.PI * 0.5, 0, 0);
+    add(new T.CylinderGeometry(0.145, 0.145, 0.09, 10), pk, 0, 0, -0.62, Math.PI * 0.5, 0, 0);
+    add(new T.CylinderGeometry(0.145, 0.145, 0.09, 10), pk, 0, 0,  0.62, Math.PI * 0.5, 0, 0);
+  } else if(tool === 'wire_spool'){
+    // Wooden cable drum with wound copper/steel wire
+    add(new T.CylinderGeometry(0.24, 0.24, 0.04, 12), 'wood', 0, 0, -0.14, Math.PI * 0.5, 0, 0);
+    add(new T.CylinderGeometry(0.24, 0.24, 0.04, 12), 'wood', 0, 0,  0.14, Math.PI * 0.5, 0, 0);
+    add(new T.CylinderGeometry(0.17, 0.17, 0.24, 12), 'copper', 0, 0, 0, Math.PI * 0.5, 0, 0);
+  } else if(tool === 'beam_carry'){
+    add(new T.BoxGeometry(0.14, 0.14, 1.65), 'wood', 0, 0, 0);
+  } else if(tool === 'wrench'){
+    add(new T.BoxGeometry(0.05, 0.42, 0.03), 'steel', 0, 0.21, 0);
+    add(new T.BoxGeometry(0.12, 0.08, 0.04), 'steelDk', 0, 0.42, 0);
+  } else {
+    // trowel / stake
+    add(new T.CylinderGeometry(0.018, 0.02, 0.36, 6), 'wood', 0, 0.18, 0);
+    add(new T.ConeGeometry(0.07, 0.16, 4), 'steel', 0, 0.40, 0);
+  }
+  return g;
+}
+
+/* ---------- Era Construction Machines (Detailed Multi-Part Models) ---------- */
+function buildMachineMesh(kind){
+  const g = new T.Group();
+  const mb = I59.MB(g);
+  if(kind === 'roller'){
+    // Steam roller: brass-trimmed boiler, smokestack, wide front iron drum, rear spoked wheels, canopy
+    mb.cyl('iron', 0.26, 0.26, 0.72, 12, 0, 0.26, 0.48, 0, 0, Math.PI * 0.5);
+    mb.cyl('steelDk', 0.28, 0.28, 0.14, 12, -0.40, 0.28, -0.38, 0, 0, Math.PI * 0.5);
+    mb.cyl('steelDk', 0.28, 0.28, 0.14, 12,  0.40, 0.28, -0.38, 0, 0, Math.PI * 0.5);
+    mb.cyl('iron', 0.22, 0.22, 0.85, 10, 0, 0.56, 0.10, Math.PI * 0.5, 0, 0);
+    mb.cyl('copper', 0.06, 0.08, 0.65, 8, 0, 0.95, 0.38);
+    mb.box('woodDk', 0.68, 0.06, 0.55, 0, 1.15, -0.32);
+  } else if(kind === 'grader'){
+    // Motor road grader / asphalt paver
+    mb.box('orange', 0.65, 0.35, 1.35, 0, 0.45, 0);
+    mb.box('glass', 0.52, 0.38, 0.48, 0, 0.80, -0.32);
+    mb.box('steelDk', 1.15, 0.22, 0.08, 0, 0.16, 0.22, 0, 0.25, 0); // angled grader blade
+    for(const sx of [-0.36, 0.36]) for(const sz of [-0.46, 0.46]) mb.cyl('iron', 0.19, 0.19, 0.14, 10, sx, 0.19, sz, 0, 0, Math.PI * 0.5);
+  } else if(kind === 'boom_truck'){
+    // Utility pole & line boom truck (chassis, cab, turret, articulated boom + attached bucket)
+    mb.box('steelDk', 0.68, 0.14, 1.38, 0, 0.26, 0);
+    mb.box('white', 0.66, 0.28, 0.82, 0, 0.46, -0.24);
+    mb.box('white', 0.62, 0.42, 0.44, 0, 0.54, 0.38);
+    mb.box('white', 0.58, 0.24, 0.22, 0, 0.44, 0.66);
+    mb.box('glass', 0.54, 0.20, 0.06, 0, 0.62, 0.59);
+    mb.cyl('orange', 0.14, 0.16, 0.32, 8, 0, 0.74, -0.15);
+    mb.box('orange', 0.12, 0.12, 1.24, 0, 1.16, -0.58, 0.62, 0, 0);
+    mb.box('white', 0.28, 0.26, 0.26, 0, 1.54, -1.08);
+    for(const sx of [-0.35, 0.35]) for(const sz of [-0.44, 0.44]) mb.cyl('iron', 0.18, 0.18, 0.13, 10, sx, 0.18, sz, 0, 0, Math.PI * 0.5);
+  } else if(kind === 'crane'){
+    // Hydraulic tower crane
+    mb.box('concrete', 0.95, 0.30, 0.95, 0, 0.05, 0);
+    mb.box('orange', 0.26, 2.55, 0.26, 0, 1.35, 0);
+    mb.box('orange', 0.20, 0.22, 2.45, 0, 2.55, 0.55);
+    mb.box('concrete', 0.38, 0.32, 0.48, 0, 2.52, -0.58);
+    mb.wire([new T.Vector3(0, 2.45, 1.45), new T.Vector3(0, 1.15, 1.45)], 'wire');
+  }
+  return g;
+}
+
+/* ---------- 27-Bone Worker Lifecycle & Animation ---------- */
+function makeWorkerBody(w){
+  if(!bodyOK()) return;
+  const root = I59.ensureRoot();
+  if(!root) return;
+  try {
+    const f = (w.seed % 3) === 0;
+    const e = (typeof S !== 'undefined' && S && S.era) || 0;
+    let B = null;
+    if(e >= 3 && window.__mk && __mk.ready && __mk.crewBody){
+      B = __mk.crewBody(f ? 'out_worker_f' : 'out_worker_m');
+    }
+    if(!B){
+      B = __s3.crewBody(f ? 'w_casual' : 'm_farmer', SHIRTS[w.seed % SHIRTS.length], '#d8a682', w.seed);
+    }
+    if(!B) return;
+    const g = new T.Group();
+    const props = new T.Group();
+    props.scale.setScalar(M2W);
+    g.add(B.obj, props);
+    root.add(g);
+    w.body = B; w.g = g; w.props = props;
+    w.bl = __s3Anim.createBlendState('h_idle');
+    w.bl.t = (w.seed % 7) * 0.3;
+    w.rec = { p: {}, c: { id: w.seed }, x: w.x, y: w.y, hd: w.hd || 0, c48clock: 0, c48own: false, B: { H: f ? 1.65 : 1.775 } };
+    setWorkerTool(w, w.tool);
+  } catch(e){ I59._err('w_body', e); }
+}
+
+function setWorkerTool(w, tool){
+  if(!w.props) return;
+  if(w.to && w._toolName === tool) return;
+  if(w.to && w.to.parent) w.to.parent.remove(w.to);
+  w._toolName = tool;
+  w.to = buildToolMesh(tool || 'shovel');
+  w.props.add(w.to);
+}
+
+function dropWorker(w){
+  if(w.g && w.g.parent) w.g.parent.remove(w.g);
+  if(w.body && typeof w.body.dispose === 'function'){ try { w.body.dispose(); } catch(e){} }
+  w.g = w.body = w.props = w.to = null;
+}
+
+function poseWorker(w, dt, now){
+  const B = w.body, K = __cb47.K, LOCO = __loco48, A = __s3Anim, q = B.quat, rig = B.rig;
+  const moving = w.st === 'go';
+  const r = w.rec;
+  r.x = w.x; r.y = w.y; r.c48clock = now;
+  r.hd = Math.atan2(Math.cos(w.hd), Math.sin(w.hd));
+  r.p.mv = moving;
+
+  const lo = LOCO.solo(r, now);
+  const clip = moving ? 'h_walk' : 'h_idle';
+  const rate = moving ? LOCO.rate(lo, 'walk', r) : 0.85;
+  A.stepBlend(w.bl, clip, now, rate, q, B.hip, { hipScale: 0.48 });
+  A.applyHumanProcedural(q, now, w.seed, { moving, run: false, attack: false, turn: 0 });
+  for(let i = 21; i < 27; i++) q[i].identity();
+
+  K.begin(rig, q);
+  const ph = ((now * (w.anim === 'spike_hammer' ? 1.5 : 1.15) + (w.seed % 11) * 0.17) % 1);
+  const cyc = Math.sin(ph * Math.PI * 2);
+
+  // Subtle torso work motion + tool placement in worker's hands
+  let crouch = 0, lean = 0, twist = 0;
+  if(!moving){
+    ANIM_SEEN.add(w.anim);
+    if(w.anim === 'dig_shovel' || w.anim === 'lay_stone'){
+      crouch = 0.24 + Math.max(0, -cyc) * 0.14; lean = 0.28 + cyc * 0.12; twist = cyc * 0.25;
+    } else if(w.anim === 'swing_pick' || w.anim === 'spike_hammer'){
+      crouch = 0.16 + Math.max(0, -cyc) * 0.22; lean = 0.14 + Math.max(0, -cyc) * 0.34; twist = cyc * 0.32;
+    } else if(w.anim === 'tamp'){
+      crouch = 0.18 + Math.abs(cyc) * 0.10; lean = 0.16;
+    } else if(w.anim === 'raise_pole' || w.anim === 'string_wire'){
+      crouch = 0.08; lean = -0.10 + cyc * 0.08; twist = cyc * 0.16;
+    } else if(w.anim === 'carry_pipe'){
+      crouch = 0.10; lean = 0.12;
+    } else {
+      crouch = 0.14; lean = 0.18 + cyc * 0.08; twist = cyc * 0.18;
+    }
+  } else if(w.anim === 'carry_pipe' || w.anim === 'string_wire'){
+    ANIM_SEEN.add(w.anim);
+    lean = 0.08;
+  }
+
+  // Position held tool/prop naturally in front/shoulder of worker
+  if(w.to){
+    if(w.tool === 'pipe_carry' || w.tool === 'beam_carry'){
+      w.to.position.set(0.24, 1.38 - crouch * 0.3, 0.10);
+      w.to.rotation.set(moving ? 0.06 : 0.32 + cyc * 0.25, 0, 0);
+    } else if(w.tool === 'wire_spool'){
+      w.to.position.set(0.0, 1.05 - crouch * 0.2, 0.36);
+      w.to.rotation.set(now * 2.0, 0, 0);
+    } else if(w.tool === 'pike'){
+      w.to.position.set(0.18, 0.45, 0.34);
+      w.to.rotation.set(-0.45 + cyc * 0.18, 0, 0);
+    } else if(w.anim === 'swing_pick' || w.anim === 'spike_hammer'){
+      w.to.position.set(0.16, 0.92 - crouch * 0.3, 0.32);
+      w.to.rotation.set(0.35 + cyc * 1.15, 0, 0);
+    } else if(w.anim === 'tamp'){
+      w.to.position.set(0.12, 0.15 + Math.abs(cyc) * 0.35, 0.38);
+      w.to.rotation.set(0.08, 0, 0);
+    } else {
+      w.to.position.set(0.18, 0.28 + Math.max(0, cyc) * 0.22, 0.36 + cyc * 0.12);
+      w.to.rotation.set(0.55 - cyc * 0.38, 0, 0);
+    }
+  }
+
+  if(!moving){
+    const _eul = new T.Euler(lean * 0.85, twist * 0.7, 0);
+    const _dq = new T.Quaternion().setFromEuler(_eul);
+    if(q[2]) q[2].multiply(_dq);
+    const armLift = (w.anim === 'swing_pick' || w.anim === 'spike_hammer') ? (-0.9 - cyc * 0.85)
+      : (w.anim === 'raise_pole' || w.anim === 'string_wire') ? (-1.15 - cyc * 0.25)
+      : (w.anim === 'carry_pipe' || w.anim === 'build_wood') ? (-0.85)
+      : (-0.55 - cyc * 0.35);
+    const _aq = new T.Quaternion().setFromEuler(new T.Euler(armLift, 0, 0));
+    if(q[14]) q[14].multiply(_aq);
+    if(q[10]) q[10].multiply(_aq);
+  }
+  if(B.u && B.u.uGrip) B.u.uGrip.value.set(1, 1, 0, 0);
+  else if(K.setCurl){ K.setCurl(q, 0, 80, 80, 30); K.setCurl(q, 1, 80, 80, 30); }
+  if(typeof B.eval === 'function') B.eval();
+
+  const wy = gy(w.x, w.y);
+  w.g.position.set(w.x, wy, w.y);
+  w.g.rotation.y = moving ? lo.yaw : w.hd;
+}
+
+/* ---------- Project Target & Crew Synchronization ---------- */
+function projectWorkTarget(p){
+  if(p.kind === 'linear'){
+    const sg = p.segs[p.curSeg] || p.segs[p.segs.length - 1];
+    if(!sg) return [LX(p.gx), LY(p.gy)];
+    return [(LX(sg.ax) + LX(sg.bx)) * 0.5, (LY(sg.ay) + LY(sg.by)) * 0.5];
+  }
+  return [LX(p.gx), LY(p.gy)];
+}
+
+function projectCurrentStep(p){
+  const def = I59.ITEMS[p.defId];
+  if(!def) return null;
+  if(p.kind === 'linear'){
+    const sg = p.segs[p.curSeg];
+    return def.steps[sg ? sg.step : 0] || def.steps[0];
+  }
+  return def.steps[p.curStep] || def.steps[0];
+}
+
+function syncCrews(dt, now){
+  if(!I59.on()) return;
+  const Q = I59.st();
+  const active = Q.projects.filter(p => !p.done && !p.superseded && !p.clearing);
+  const activeIds = new Set(active.map(p => p.id));
+
+  // Remove workers & machines from finished projects
+  for(let i = WORKERS.length - 1; i >= 0; i--){
+    if(!activeIds.has(WORKERS[i].pid)){
+      dropWorker(WORKERS[i]);
+      WORKERS.splice(i, 1);
+    }
+  }
+  for(const [pid, m] of MACHINES.entries()){
+    if(!activeIds.has(pid)){
+      if(m.g && m.g.parent) m.g.parent.remove(m.g);
+      MACHINES.delete(pid);
+    }
+  }
+
+  // Spawn workers & era machines for active projects
+  const sets = I59.listSettlements();
+  for(const p of active){
+    const def = I59.ITEMS[p.defId];
+    if(!def) continue;
+    const stepDef = projectCurrentStep(p);
+    const [tx, ty] = projectWorkTarget(p);
+    const curW = WORKERS.filter(w => w.pid === p.id);
+    const want = Math.min(4, def.crew || 3);
+    const set = sets.find(s => s.id === p.sid) || sets[0];
+
+    while(curW.length < want){
+      const idx = curW.length;
+      const w = {
+        id: p.id * 10 + idx, pid: p.id, idx, seed: p.id * 31 + idx * 7,
+        x: set.lx + (idx - 1) * 0.4, y: set.ly + 0.4,
+        hd: 0, tx, ty, st: 'go',
+        anim: stepDef ? stepDef.anim : 'dig_shovel',
+        tool: stepDef ? (stepDef.prop || stepDef.tool) : 'shovel',
+        body: null, g: null, props: null, to: null, bl: null, rec: null
+      };
+      WORKERS.push(w);
+      curW.push(w);
+    }
+
+    // Spawn era machine beside site when defined
+    if(def.machine && !MACHINES.has(p.id)){
+      const root = I59.ensureRoot();
+      if(root){
+        const mg = buildMachineMesh(def.machine);
+        const mx = tx + 1.35, mz = ty + 0.85;
+        mg.position.set(mx, gy(mx, mz), mz);
+        root.add(mg);
+        MACHINES.set(p.id, { g: mg, kind: def.machine });
+      }
+    } else if(def.machine && MACHINES.has(p.id)){
+      const m = MACHINES.get(p.id);
+      const mx = tx + 1.35, mz = ty + 0.85;
+      m.g.position.set(mx, gy(mx, mz), mz);
+    }
+
+    // Update each worker's target, movement & 27-bone pose
+    for(const w of curW){
+      const ang = (w.idx / want) * Math.PI * 2 + 0.5;
+      let ox = tx + Math.cos(ang) * 0.72, oy = ty + Math.sin(ang) * 0.72;
+      if(p.bankA && p.bankB){
+        const bk = (w.idx % 2 === 0) ? p.bankA : p.bankB;
+        ox = LX(bk[0]) + Math.cos(ang) * 0.55;
+        oy = LY(bk[1]) + Math.sin(ang) * 0.55;
+      }
+      w.tx = ox; w.ty = oy;
+      w.anim = stepDef ? stepDef.anim : 'dig_shovel';
+      const wantTool = stepDef ? (stepDef.prop || stepDef.tool) : 'shovel';
+      w.tool = wantTool;
+
+      const dx = ox - w.x, dy = oy - w.y, d = Math.hypot(dx, dy);
+      if(d > 0.25){
+        w.st = 'go';
+        const spd = Math.min(d, dt * 1.85);
+        w.x += (dx / d) * spd;
+        w.y += (dy / d) * spd;
+        w.hd = Math.atan2(dx, dy);
+      } else {
+        w.st = 'work';
+        w.hd = Math.atan2(tx - w.x, ty - w.y);
+      }
+
+      if(!w.body) makeWorkerBody(w);
+      if(w.body && w.g){
+        setWorkerTool(w, wantTool);
+        try { poseWorker(w, dt, now); } catch(e){ I59._err('pose', e); }
+      }
+    }
+  }
+}
+
+I59._crewRate = function(pid){
+  let working = 0;
+  for(const w of WORKERS) if(w.pid === pid && w.st === 'work') working++;
+  return working > 0 ? (0.65 + working * 0.35) : 0;
+};
+
+// Hook into render/tick loop cleanly
+if(typeof lifeTick === 'function'){
+  const _lt59n = lifeTick;
+  lifeTick = function(dt, offl){
+    const r = _lt59n.apply(this, arguments);
+    if(!offl && dt > 0){
+      try {
+        const now = (typeof performance !== 'undefined' ? performance.now() * 0.001 : 0);
+        I59.syncMeshes(now);
+        syncCrews(Math.min(dt, 0.25), now);
+      } catch(e){ I59._err('npc_tick', e); }
+    }
+    return r;
+  };
+}
+
+
+if(typeof r3dDraw === 'function'){
+  const _rd59 = r3dDraw;
+  let _last59 = 0;
+  r3dDraw = function(){
+    try {
+      if(I59.on() && typeof R3S !== 'undefined' && R3S && R3S.scene && typeof VIEW !== 'undefined' && VIEW === 'local'){
+        const now = performance.now() * 0.001;
+        const d = _last59 ? Math.min(0.1, Math.max(0.001, now - _last59)) : 0.016;
+        _last59 = now;
+        I59.syncMeshes(now);
+        syncCrews(d, now);
+      }
+    } catch(e){ I59._err('r3d', e); }
+    return _rd59.apply(this, arguments);
+  };
+}
+
+Object.assign(I59, {
+  workers: WORKERS,
+  machines: MACHINES,
+  animSeen: ANIM_SEEN,
+  syncCrews,
+  projectCurrentStep,
+  projectWorkTarget
+});
+})();
+
+/* ============ v59: Historical Infrastructure — Compact Inspector & Sheet UI ============ */
+(function(){
+'use strict';
+
+const I59 = window.__i59;
+if(!I59) return;
+const E_ = s => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const LX = x => I59.LX(x), LY = y => I59.LY(y);
+const ERAS = ['Stone','Bronze','Iron','Industrial','Atomic','Space'];
+
+function settlementInfraHTML(sid){
+  if(!I59.on()) return 'None';
+  const Q = I59.st();
+  const mine = Q.projects.filter(p => !p.superseded && (sid == null || p.sid === sid || p.toSid === sid));
+  const done = mine.filter(p => p.done).length;
+  const active = mine.filter(p => !p.done);
+  const fx = I59.getSettlementFx(sid);
+  const bits = ['🏗️ ' + done + ' built'];
+  if(active.length) bits.push('🚧 ' + active.length + ' building');
+  if(fx.speedMul > 1) bits.push('🛣️ +' + Math.round((fx.speedMul - 1) * 100) + '% travel');
+  if(fx.hasPower) bits.push('⚡ Grid online');
+  if(fx.commBonus > 0) bits.push('📡 +' + Math.round(fx.commBonus * 100) + '% comms');
+  if(fx.spoilageMul < 1) bits.push('🌾 -' + Math.round((1 - fx.spoilageMul) * 100) + '% spoilage');
+  return bits.join(' · ');
+}
+
+function infraCard(id){
+  const p = I59.st().projects.find(q => q.id === id);
+  if(!p) return null;
+  const def = I59.ITEMS[p.defId];
+  if(!def) return null;
+  const R_ = typeof ins15R === 'function' ? ins15R : (k,v) => '<div class="ir"><span>'+k+'</span><div>'+v+'</div></div>';
+  const stepDef = I59.projectCurrentStep ? I59.projectCurrentStep(p) : def.steps[0];
+  const crew = (I59.workers || []).filter(w => w.pid === p.id);
+  const status = p.done
+    ? '✅ Operational'
+    : p.clearing
+      ? '🪓 Clearing site obstacles (v57)'
+      : ('🚧 ' + Math.round((p.prog || 0) * 100) + '% — ' + (stepDef ? stepDef.label : 'Building'));
+  const fxList = [];
+  if(def.fx.speed) fxList.push('+' + Math.round(def.fx.speed * 100) + '% travel speed');
+  if(def.fx.trade) fxList.push('+' + Math.round(def.fx.trade * 100) + '% trade');
+  if(def.fx.power) fxList.push('+' + def.fx.power + ' grid power');
+  if(def.fx.comm) fxList.push('+' + Math.round(def.fx.comm * 100) + '% tech/comms');
+  if(def.fx.spoilage) fxList.push('-' + Math.round(def.fx.spoilage * 100) + '% spoilage');
+  if(def.fx.defense) fxList.push('-' + Math.round(def.fx.defense * 100) + '% raid losses');
+  if(def.fx.prod) fxList.push('+' + Math.round(def.fx.prod * 100) + '% output');
+
+  const html =
+    R_('Status', status) +
+    R_('Crew & Tools', p.done ? 'Completed by ' + (def.crew || 3) + ' workers' : (crew.length + ' on site · ' + (stepDef ? (stepDef.prop || stepDef.tool) : 'tools'))) +
+    R_('Materials', E_(def.mat)) +
+    R_('Why Built', E_(p.reason)) +
+    R_('Effect', fxList.length ? fxList.join(', ') : 'Civic infrastructure');
+
+  const pos = I59.projectWorkTarget ? I59.projectWorkTarget(p) : [LX(p.gx), LY(p.gy)];
+  return { ic: def.ic, title: E_(def.n), sub: (ERAS[def.era] || 'Era ' + def.era) + ' · ' + def.cat, html, pos: [pos[0], pos[1], 0.8] };
+}
+
+if(typeof ins15Build === 'function'){
+  const _ib59 = ins15Build;
+  ins15Build = function(h){
+    try {
+      if(h && h.kind === 'i59') return infraCard(h.ref);
+      const r = _ib59.apply(this, arguments);
+      if(!r || !h || !I59.on()) return r;
+      const R_ = typeof ins15R === 'function' ? ins15R : (k,v) => '<div class="ir"><span>'+k+'</span><div>'+v+'</div></div>';
+      if(h.kind === 'x52' && h.ref != null){
+        r.html = (r.html || '') + R_('Infrastructure', settlementInfraHTML(h.ref));
+      }
+      return r;
+    } catch(e){ I59._err('ins_build', e); return _ib59.apply(this, arguments); }
+  };
+}
+
+if(typeof ins15Pick === 'function'){
+  const _ip59 = ins15Pick;
+  ins15Pick = function(sx, sy){
+    const r = _ip59.apply(this, arguments);
+    try {
+      if(!I59.on() || (typeof VIEW !== 'undefined' && VIEW !== 'local')) return r;
+      if(r && !['tile','tree','bush','g19','dep'].includes(r.kind)) return r;
+      if(typeof t2s === 'function'){
+        for(const p of I59.st().projects){
+          if(p.superseded) continue;
+          if(p.kind === 'node'){
+            const q = t2s(LX(p.gx), LY(p.gy), 0.5);
+            if(Math.hypot(q[0] - sx, q[1] - sy) < 26) return { kind: 'i59', ref: p.id };
+          } else {
+            for(const sg of p.segs){
+              const mx = (LX(sg.ax) + LX(sg.bx)) * 0.5, my = (LY(sg.ay) + LY(sg.by)) * 0.5;
+              const q = t2s(mx, my, 0.2);
+              if(Math.hypot(q[0] - sx, q[1] - sy) < 18) return { kind: 'i59', ref: p.id };
+            }
+          }
+        }
+      }
+    } catch(e){ I59._err('ins_pick', e); }
+    return r;
+  };
+}
+
+// Compact Infrastructure summary inside Settlements & Trade sheet (x52 panel)
+if(window.__x52 && typeof __x52.renderPanel === 'function'){
+  const _rp59 = __x52.renderPanel;
+  __x52.renderPanel = function(C4){
+    const r = _rp59.apply(this, arguments);
+    try {
+      if(!I59.on() || !C4 || C4.panelTab !== 'x52') return r;
+      const bd = document.querySelector('#civ40Panel #c40Bd');
+      if(bd && !bd.querySelector('.i59-card')){
+        const div = document.createElement('div');
+        div.className = 'card i59-card';
+        div.style.cssText = 'margin-top:6px;font-size:12px';
+        div.innerHTML = '<b>🏗️ Infrastructure</b><div style="margin-top:3px">' + settlementInfraHTML(__x52.sel) + '</div>';
+        bd.appendChild(div);
+      }
+    } catch(e){ I59._err('sheet', e); }
+    return r;
+  };
+}
+
+Object.assign(I59, { settlementInfraHTML, infraCard });
 })();
 
 loadLegacy();showStart();requestAnimationFrame(frame);
