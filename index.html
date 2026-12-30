@@ -4719,7 +4719,7 @@ function bodyEpi(dd){const n=S.cit.length;if(!n)return;const crowd=(1+n/70)*(S.c
  const beta={cold:.1,measles:.34,smallpox:.09,plague:.07,tb:.008};
  for(const c of S.cit){const b=c.bd;
   for(const id in beta){if(!I[id])continue;if(c.im&&c.im[id])continue;if(b&&b.dz[id])continue;const r=1-Math.exp(-beta[id]*I[id]/n*crowd*quar*dd*(id==='cold'&&win?1.5:1));if(Math.random()<r)bodyCatch(c,id)}
-  const pr=dd*(win?.006:.002),dys=dd*.0011*(sum?2:1)*crowd*(K('hygiene')?.3:1)*(K('germ')?.4:1),mal=dd*.0012*(Tm>20?1:Tm>14?.15:0)*wet*(K('germ')?.5:1);
+  const pr=dd*(win?.006:.002),w56m=(window.__w56&&__w56.dysMult?__w56.dysMult(c):1),dys=dd*.0011*(sum?2:1)*crowd*(K('hygiene')?.3:1)*(K('germ')?.4:1)*w56m,mal=dd*.0012*(Tm>20?1:Tm>14?.15:0)*wet*(K('germ')?.5:1);
   if(Math.random()<pr)bodyCatch(c,'cold');if(Math.random()<dys*(c.age<5?3:1))bodyCatch(c,'dysen');if(c.age<2&&Math.random()<dd*.004*(win?2:1)*(K('antibio')?.3:1))bodyCatch(c,'pneu');if(mal&&Math.random()<mal)bodyCatch(c,'malaria');if(n>100&&Math.random()<dd*.00015)bodyCatch(c,'tb');
   if(b&&b.nut<.45&&Math.random()<dd*.01)bodyCatch(c,'scurvy')}
  // crowd diseases need a big enough, connected population to arrive and spread
@@ -8161,7 +8161,7 @@ const GCP={
  seedvision:{n:'Seed Vision',e:'🌱',c:25,cd:300,r:5,own:1},greatharvest:{n:'Great Harvest',e:'🌽',c:45,cd:360},wilds:{n:'Teeming Wilds',e:'🌳',c:40,cd:360},bountiful:{n:'Bountiful Rain',e:'🌦️',c:25,cd:150},feast:{n:'Feast of Plenty',e:'🍖',c:35,cd:360},avatar_harvest:{n:'Horn of Plenty',e:'📯',c:90,cd:1200},
  match:{n:'Matchmaker',e:'💘',c:25,cd:150,r:6,own:1},bond:{n:'Heart Bond',e:'❤️',c:25,cd:150,r:5,own:1},fertility:{n:'Fertility Blessing',e:'👶',c:45,cd:400,r:6,own:1},mend:{n:'Mend Rift',e:'🩹',c:20,cd:120,r:6,own:1},openarms:{n:'Open Arms',e:'🫂',c:40,cd:500},avatar_love:{n:'Eternal Bond',e:'♾️',c:90,cd:1200},
  festival:{n:'Festival',e:'🎉',c:30,cd:300},ferment:{n:"Wine-Maker's Insight",e:'🍇',c:25,cd:300},muse:{n:'Muse',e:'🎨',c:30,cd:240,r:6,own:1},masterpiece:{n:'Masterpiece',e:'🖼️',c:55,cd:600},avatar_pleasure:{n:'Grand Revel',e:'🎊',c:90,cd:1200},
- pestilence:{n:'Pestilence',e:'🦠',c:30,cd:180,r:3},plaguewind:{n:'Plague Wind',e:'🌬️',c:60,cd:600,riv:1},immunity:{n:'Immunity Blessing',e:'🛡️',c:30,cd:240,r:4.5,own:1},cure:{n:'Cure',e:'💊',c:45,cd:300,r:7,own:1},palemark:{n:'Pale Mark',e:'☠️',c:50,cd:500,riv:1},avatar_disease:{n:'Pale Rider',e:'🐎',c:95,cd:1200},
+ pestilence:{n:'Pestilence',e:'🦠',c:30,cd:180,r:3},taintwater:{n:'Contaminate Supply',e:'☣️',c:30,cd:180,r:5},purifywater:{n:'Purify Supply',e:'💧',c:25,cd:150,r:5,own:1,g:1},plaguewind:{n:'Plague Wind',e:'🌬️',c:60,cd:600,riv:1},immunity:{n:'Immunity Blessing',e:'🛡️',c:30,cd:240,r:4.5,own:1},cure:{n:'Cure',e:'💊',c:45,cd:300,r:7,own:1},palemark:{n:'Pale Mark',e:'☠️',c:50,cd:500,riv:1},avatar_disease:{n:'Pale Rider',e:'🐎',c:95,cd:1200},
  reap:{n:'Reap',e:'🌾',c:40,cd:300,riv:1},omendeath:{n:'Omen of Death',e:'🐦‍⬛',c:35,cd:240,riv:1},ancestors:{n:'Ancestor Spirits',e:'👤',c:25,cd:180,r:5,own:1},dread:{n:'Raise Dread',e:'😱',c:35,cd:360},avatar_death:{n:'Lord of the Underworld',e:'👑',c:95,cd:1200}};
 function gcNear(tx,ty,r,f){return S.cit.filter(c=>{const p=cPos(c);return Math.hypot(p[0]-tx,p[1]-ty)<=r&&(!f||f(c))})}
 function gcRiv(){return S.rc&&S.rc.ag&&S.rc.ag.length?S.rc:null}
@@ -8209,6 +8209,8 @@ const GCF={
  immunity:(x,y)=>{const cs=gcNear(x,y,4.5);for(const c of cs){c.im=c.im||{};for(const id in DZ)c.im[id]=1;const b=c.bd;if(b)for(const k in b.dz)if(!b.dz[k].on)delete b.dz[k]}return cs.length+' are protected.'},
  cure:(x,y)=>{const r0=POW_R.heal;POW_R.heal=7;let n=0;try{n=bodyHealCast(x,y)}finally{POW_R.heal=r0}return n?n+' are cured.':'No one there was sick.'},
  palemark:()=>{const R=gcRiv();if(!R)return false;const L=typeof rzLeader==='function'?rzLeader(R):null;if(L)L.sick=S.clock+360;gcSickR(R,.12,0);return'A pale mark falls on the rival leader.'},
+ taintwater:(x,y)=>window.__w56&&__w56.godContaminate?__w56.godContaminate(x,y):'Water supply contaminated',
+ purifywater:(x,y)=>window.__w56&&__w56.godPurify?__w56.godPurify(x,y):'Water supply purified',
  avatar_disease:()=>{const R=gcRiv();if(R)gcSickR(R,.4,.2);for(const c of S.cit){const b=c.bd;if(b)for(const k in b.dz)delete b.dz[k]}return'The Pale Rider passes.'},
  reap:()=>{const R=gcRiv();if(!R)return false;const ws=R.ag.filter(a=>a.age>=16&&a.age<=50).sort(()=>Math.random()-.5).slice(0,Math.random()<.5?1:2);for(const a of ws)rzDie(a,'war');return ws.length+' rival warrior'+(ws.length>1?'s':'')+' fall.'},
  omendeath:()=>{if(!gcRiv())return false;S.gc.omen2=S.clock+480;return'Crows circle the rival camp.'},
@@ -8216,7 +8218,8 @@ const GCF={
  dread:()=>{S.fear=(S.fear||0)+12;const R=gcRiv();if(R)R.aw=Math.max(0,R.aw-.15);S.gc.dread=S.clock+480;return'Dread of you spreads far.'},
  avatar_death:()=>{const R=gcRiv();let n=0;if(R)for(const a of R.ag.slice())if(a.age>=14&&Math.random()<.1){rzDie(a,'war');n++}S.gc.soul3=S.clock+720;return n+' rivals fall; death feeds you.'}};
 function gcPowReg(){/* register unlocked class powers as POW entries so the normal arming flow works */for(const k in POW)if(k.startsWith('c_')&&!(gcDef()&&gcDef().tree.some(n=>n.fx.pow===k.slice(2)&&S.gc.nodes[n.id])))delete POW[k];
- const d=gcDef();if(!d)return;for(const nd of d.tree){const p=nd.fx.pow;if(!p||!S.gc.nodes[nd.id])continue;const P=GCP[p];POW['c_'+p]={n:P.n,e:P.e,c:P.c,g:P.riv?0:1,cd:P.cd,cls:1};if(typeof POW_R!=='undefined')POW_R['c_'+p]=P.r||3}}
+ const d=gcDef();if(!d)return;for(const nd of d.tree){const p=nd.fx.pow;if(!p||!S.gc.nodes[nd.id])continue;const P=GCP[p];POW['c_'+p]={n:P.n,e:P.e,c:P.c,g:P.riv?0:1,cd:P.cd,cls:1};if(typeof POW_R!=='undefined')POW_R['c_'+p]=P.r||3}
+ if(S.gc&&S.gc.id==='disease'){for(const p of['taintwater','purifywater']){const P=GCP[p];if(P)POW['c_'+p]={id:'c_'+p,n:P.n,e:P.e,c:P.c,cd:P.cd,r:P.r||0,cls:1,g:P.g?1:0,riv:P.riv?1:0,own:P.own?1:0,ult:0,desc:p==='taintwater'?'Contaminate a settlement\'s drinking water supply, spiking dysentery risk.':'Purify a settlement\'s drinking water supply, clearing toxins and waterborne disease.'}}}}
 if(typeof cast==='function'){const _c21=cast;cast=function(id,tx,ty){if(id&&String(id).startsWith('c_')&&POW[id]){const p=POW[id],k=id.slice(2);if(!S||S.dead)return false;
   if(S.cd[id]>0){toast(p.n+' recharging ('+Math.ceil(S.cd[id])+'s)');return false}if(S.energy<p.c){toast('⚡ Not enough divine energy');return false}
   if(tx==null){tx=VX;ty=VY}const P=GCP[k];if(P.own&&classify(tx,ty)==='rival'){toast('Use this on your own people.');return false}
@@ -20165,6 +20168,7 @@ function sh37BuildDam(lx,ly,dx,dy,len,mat){
 
 /* Dig a Quarry / Mine Pit with an adjacent Spoil Heap */
 function sh37ClearHuts(lx,ly,r){
+  return; // v56: retired — never teleport huts or buildings
   const rad=r||2.2;
   let moved=false;
   if(S&&S.camp&&S.camp.huts&&typeof VX!=='undefined'){
@@ -20198,6 +20202,7 @@ function sh37ClearHuts(lx,ly,r){
 }
 function sh37ClearTrees(lx,ly,r){
   if(!MAP)return;
+  r=Math.min(Math.max(0,r||0),1); // v56: never clear trees outside worked tile
   for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
     const x=Math.round(lx+dx),y=Math.round(ly+dy);
     if(x<1||y<1||x>=N-1||y>=N-1)continue;
@@ -20335,6 +20340,7 @@ function sh37MarkWorker(cit,prop){
 }
 
 function sh37CitizenStep(){
+
   if(!S||!MAP||!S.cit||!S.cit.length)return;
   if(typeof townIn==='function'&&!townIn())return;
   const e=el37Ensure();
@@ -20445,7 +20451,8 @@ function sh37CitizenStep(){
 }
 
 /* Rivals also shape land around their settlement when inside the loaded window */
-function sh37RivalStep(){
+function sh37RivalStep(){return; // v56: retired
+
   if(!S||!MAP||typeof rivalIn!=='function'||!rivalIn())return;
   const rx=Math.round(RX),ry=Math.round(RY);
   if(rx<4||ry<4||rx>=N-4||ry>=N-4)return;
@@ -20736,7 +20743,7 @@ if(typeof r30Props==='function'){
 }
 
 /* ---- 9. Hook Main Simulation Tick, Terrain Rebuild, and 3D Update ---- */
-if(typeof ph31Tick==='function'){
+if(false&&typeof ph31Tick==='function'){ // v56: retired dead hook
   const _pt37=ph31Tick;
   ph31Tick=function(dt){
     const r=_pt37.apply(this,arguments);
@@ -20760,7 +20767,8 @@ if(typeof ph31Tick==='function'){
   };
 }
 
-function sh37KeepOutOfCanals(){
+function sh37KeepOutOfCanals(){return; // v56: retired
+
   if(!S||!S.cit||!S.e37||!S.e37.d||!MAP)return;
   const gx0=MAP.gx0||0,gy0=MAP.gy0||0,n=N;
   const isCanal=(lx,ly)=>{
@@ -22002,7 +22010,7 @@ const A39_LESSONS=[
   body:(A)=>['The ground is real earth: soil horizons, sediment, bedrock and deeper layers, with groundwater and aquifers beneath.',
    'In ✋ Powers → 🌍 Nature, Raise Land ⛰️ and Lower Land 🕳️ lift or dig the ground, and Divert River 🏞️ moves water. Rain, drought, storms, quakes and volcanoes reshape whole regions.',
    'Land and water changes are permanent and are saved with your world. Dig deep enough and you cut into deeper strata or reach groundwater.',
-   'Your villagers adapt: they dig pits, canals, wells and quarries, build dams, aqueducts and pipes as they discover the tools, and farm the land you shape.',
+   'Your villagers adapt: they dig terraces, quarries and canals, and build era-by-era drinking water networks — wells, qanats, cisterns, gravity aqueducts, steam pumps, water towers, sewers, treatment and desalination plants, and farm the land you shape.',
    'Inspect the ground to open the Earth cross-section and see the layers below.'],
   tip:A=>k39(A,'world')},
  {id:'eras',ic:'🌅',t:'Eras, Quests, Rivals & Help',hi:()=>['#eraBtn','#spdBar','#questBar'],
@@ -22210,7 +22218,7 @@ function a39TabVillagers(A,k){let pop='';try{pop=` Your people: <b>${S.cit?S.cit
  (k?`<h4>👼 ${a39Esc(A.n)} on your people</h4><p>${a39Esc(A.L.villagers||'')}</p>`:'')}
 function a39TabWorld(A,k){return `<h4>Earth layers & groundwater</h4><p>The ground has real layers: organic soil, topsoil, subsoil, sediment, sedimentary rock and deeper bedrock, with groundwater and aquifers below. Inspect the ground to open the Earth cross-section.</p>`+
  `<h4>Land & water shaping</h4><p>Raise Land ⛰️, Lower Land 🕳️ and Divert River 🏞️ permanently reshape terrain and water. Changes are saved with your world. Weather powers (rain, drought, storm, freeze, heat) and disasters (quake, volcano, flood) change whole regions.</p>`+
- `<h4>How villagers adapt</h4><p>Villagers and rivals reshape land themselves as they discover tools: pits, canals, wells, dams, quarries, terraces, aqueducts and water pipes. They settle near water and farm fertile ground.</p>`+
+ `<h4>How villagers adapt</h4><p>Villagers reshape land and build potable water networks era by era: springs and stone-lined wells in the Stone Age, qanats, cisterns and buried clay pipes in the Bronze Age, gravity-fed aqueducts in the Iron Age, steam pumps, water towers, cast-iron mains and brick sewers in the Industrial Age, filtration &amp; chlorination in the Atomic Age, and coastal desalination &amp; recycling in the Space Age.</p>`+
  `<h4>Weather & physics</h4><p>Seasons, day and night, wind, rain and fire all affect your people, plants and buildings.</p>`+
  `<h4>Eras & rivals</h4><p>Your people pass through six eras; tap the top-left badge to check era progress. Event cards appear as banners. A rival people and their god share the world; 🏴 Rival in ✦ → 🧭 World & Layers jumps to their camp.</p>`+
  `<h4>Controls</h4><ul><li><b>Phone:</b> one-finger drag pans · pinch zooms · two-finger twist rotates · two-finger up/down drag tilts · double-tap zooms in · long-press lifts with the Divine Hand.</li><li><b>Computer:</b> WASD / arrows pan · wheel zooms · right-drag, middle-drag or Shift+drag rotates and tilts · Esc drops a held villager.</li><li><b>Camera (✦ → 🧭 World & Layers):</b> 🌍 planet · 🏘️ home · 🏴 rival · ＋ / － zoom.</li><li><b>Speed:</b> tap the top-right pill to cycle 1×, 2×, 4× and pause; more speeds in ✦ → ⚙️ Menu & Audio. 👁 (or H) hides the interface.</li></ul>`+
@@ -39389,7 +39397,7 @@ const myTrades=s=>st().trades.filter(t=>t.a===s.id||t.b===s.id);
 const layoutTx=s=>{if(!s.id){try{return __civ40.CIV40.plan.name||LAYOUTS.organic;}catch(e){}}return LAYOUTS[s.layout];};
 function card(id){const s=byId(id);if(!s)return null;const[x,y]=ctr(s),R_=ins15R,P=partnerRows(s),T_=myTrades(s).slice(0,2),par=byId(s.parent);
  const html=R_('Tier',tierIc(s)+' '+tierName(s))+R_('Population',fmtN(s.pop)+' · '+fmtN(s.births)+' births · '+fmtN(s.mig)+' newcomers')+R_('Housing',fmtN(localCap(s))+' places · '+fmtN(homeCap())+' per '+EC().hn)+R_('Founder',E(s.founder))+R_('Founded for',REASONS[s.reason].ic+' '+REASONS[s.reason].n+'<br><small>'+E(s.why)+'</small>')+
-  R_('Specialty',SPECS[s.spec].ic+' '+SPECS[s.spec].n)+R_('Layout',E(layoutTx(s)))+(par?R_('Parent',E(par.name)):'')+R_('Stores',stockTx(s))+
+  R_('Specialty',SPECS[s.spec].ic+' '+SPECS[s.spec].n)+R_('Layout',E(layoutTx(s)))+(par?R_('Parent',E(par.name)):'')+R_('Stores',stockTx(s))+(window.__w56&&__w56.statusHTML?R_('Water',__w56.statusHTML(s.id)):'')+
   R_('Trade',P.length?P.slice(0,8).map(p=>(p.ok?'✅ ':'🚫 ')+E(p.n)+' ('+p.st+')').join('<br>'):'No partners yet')+(T_.length?R_('Recent',T_.map(tradeTx).join('<br>')):'')+R_('Next',nextTx(s));
  return {ic:tierIc(s),title:E(s.name),sub:tierName(s)+' · '+SPECS[s.spec].n,html,pos:[x,y,1],btn:'<button data-a="x52all">🗺️ All settlements</button>',act:{x52all:()=>{ins15Close();openPanel(s.id);}}};}
 if(typeof ins15Build==='function'){const _ib=ins15Build;ins15Build=function(h){try{if(h&&h.kind==='x52')return card(h.ref);const r=_ib.apply(this,arguments);
@@ -39409,7 +39417,7 @@ function detailHTML(s){const P=partnerRows(s),T_=myTrades(s).slice(0,4),par=byId
   '<div class="card"><b>🧭 Founder</b>'+E(s.founder)+(par?'<br><small>from '+E(par.name)+'</small>':'')+'</div><div class="card"><b>📐 Layout</b>'+E(layoutTx(s))+'</div></div>'+
   '<div class="card" style="margin-bottom:6px"><b>'+REASONS[s.reason].ic+' Founding reason: '+REASONS[s.reason].n+'</b>'+E(s.why)+(s.tools?'<div style="font-size:11px;opacity:.75;margin-top:3px">🛠️ '+E(s.tools.join(', '))+'</div>':'')+'</div>';
  if(site){const i=__c48.info(site);h+='<div style="font-size:11.5px;margin-bottom:6px">🔨 Building a '+E(BLD[site.b.t].n.toLowerCase())+': '+i.stage+' · '+i.placed+'/'+i.total+' pieces</div>';}
- h+='<div class="card" style="margin-bottom:6px"><b>⚖️ Trade</b><div style="margin-bottom:4px">'+stockTx(s)+'</div>'+
+ h+='<div class="card" style="margin-bottom:6px"><b>⚖️ Trade</b><div style="margin-bottom:4px">'+stockTx(s)+'</div>'+(window.__w56&&__w56.statusHTML?'<div style="margin-bottom:4px">💧 <b>Water:</b> '+__w56.statusHTML(s.id)+'</div>':'')+
   (P.length>6?'<div style="font-size:12px;margin-bottom:2px">Trading with '+P.filter(p=>p.ok).length+' of '+P.length+' neighbours</div>':'')+(P.length?(P.length>6?P.slice().sort((a,b)=>(a.ok-b.ok)||b.v-a.v).slice(0,5):P).map(p=>'<div style="font-size:12px">'+(p.ok?'✅':'🚫')+' '+E(p.n)+(p.f?' <small>(other faction)</small>':'')+' — <span style="color:'+(p.ok?'#8fe39a':'#ff9a8a')+'">'+p.st+' ('+(p.v>0?'+':'')+p.v+')'+(p.ok?'':' · no trade')+'</span></div>').join(''):'<small>No neighbours yet.</small>')+
   act.map(t=>'<div style="font-size:11.5px;color:#e6d38a">🛒 '+E(t.who)+' ('+CARRIER[t.era][1]+') '+(t.leg?'returning to '+E(pName(t.from)):'heading to '+E(pName(t.partner)))+'</div>').join('')+
   (T_.length?'<div style="margin-top:4px;font-size:11.5px;opacity:.85">'+T_.map(tradeTx).join('<br>')+'</div>':'')+'</div>'+
@@ -40948,9 +40956,9 @@ function levels(p,cx,cy){const B=(u,v)=>{const o=fromUV(p,u,v);return baseAt(cx+
  else if(p.k==='pond'){let rim=1e9;for(let i=0;i<20;i++){const a=i/20*6.283;rim=Math.min(rim,B(Math.cos(a)*p.a,Math.sin(a)*p.b));}
   L.rim=rim;L.w=rim-p.fb;L.floor=L.w-p.dep;}
  else if(p.k==='canal'){const n=Math.ceil(p.len/.5);L.n=n;L.w=[];let w=null;
-  const src=fromUV(p,-.6,0),si=tile(cx+src[0],cy+src[1]),nw=si>=0?natWater(si):null;
+  let nw=null;for(const du of[-.5,-1.0,-1.5]){const src=fromUV(p,du,0),si=tile(cx+src[0],cy+src[1]);const v=si>=0?natWater(si):null;if(v!=null){nw=v;break;}}
   for(let i=0;i<=n;i++){const u=i/n*p.len,v=canalV(p,u),hw=canalW(p,u)+.25;const g=Math.min(B(u,v),B(u,v-hw),B(u,v+hw));
-   let t=g-p.fb;if(i===0&&nw!=null)t=Math.min(Math.max(t,nw),g-.06);w=w==null?t:Math.min(w,t);L.w.push(w);}
+   let t=g-p.fb;if(i===0&&nw!=null)t=Math.min(nw,g-.05);w=w==null?t:Math.min(w,t);L.w.push(w);}
   // ease drops so the channel steps gently
   for(let i=n-1;i>=0;i--)L.w[i]=Math.min(L.w[i],L.w[i+1]+.16);}
  else if(p.k==='roadcut'||p.k==='causeway'){const h0=B(-p.a,0),h1=B(p.a,0);L.h0=h0;L.h1=h1;L.hm=mean(-p.a*.4,p.a*.4,-.3,.3);}
@@ -40989,12 +40997,14 @@ function shape(p,L,dx,dy,h){OUT[0]=0;OUT[1]=null;OUT[2]=0;const c=Math.cos(p.ang
   else tgt=lerp(rimH+.04,h,ss((q-1)/.45));
   OUT[0]=cl(tgt-h,-1.6,.5);OUT[2]=1;return OUT;}
  case 'canal':{
-  const uc=cl(u,0,p.len),cv=canalV(p,uc),hw=canalW(p,uc);const d=hyp(u-uc,v-cv)+n*.03,q=d/hw;if(q>2.1)return OUT;
-  const w=canalLevel(p,L,uc),bank=Math.max(h,w+.1);let tgt;
+  // v56: extend channel mouth 1.4 units lakeward so no earth strip blocks the inlet
+  const uc=cl(u,-1.4,p.len),uPos=Math.max(0,uc),cv=canalV(p,uPos);
+  const mouthFlare=u<0.4?1+0.35*ss((0.4-u)/1.2):1;
+  const hw=canalW(p,uPos)*mouthFlare;const d=hyp(u-uc,v-cv)+n*.03,q=d/hw;if(q>2.1)return OUT;
+  const w=canalLevel(p,L,uPos),bank=u<0.25?Math.min(h,w+.02):Math.max(h,w+.1);let tgt;
   if(q<1.15){const t=ss((1.15-q)/.75);tgt=lerp(bank,w-p.dep,t);OUT[1]=w;}
-  else{const sp=Math.sin(Math.PI*cl((q-1.15)/.95,0,1))*.07;tgt=lerp(bank,h,ss((q-1.15)/.95))+sp;}
-  // the mouth opens straight into the source
-  OUT[0]=cl(tgt-h,-1.1,.4);OUT[2]=q<1.15?1:4;return OUT;}
+  else{const sp=u<0.35?0:Math.sin(Math.PI*cl((q-1.15)/.95,0,1))*.07;tgt=lerp(bank,h,ss((q-1.15)/.95))+sp;}
+  OUT[0]=cl(tgt-h,-1.25,u<0.25?0:.4);OUT[2]=q<1.15?1:4;return OUT;}
  case 'rampart':{
   // arc centred on the settlement side; u points outward
   const R0=p.rad,ang=Math.atan2(v,u+R0),rad=hyp(u+R0,v)-R0+n*.04,along=ang*R0,end=1-ss((Math.abs(along)-p.b)/.7);if(end<=0)return OUT;
@@ -41015,7 +41025,7 @@ function extent(p){ // bounding half sizes in uv: [u0,u1,v0,v1]
  switch(p.k){case 'terrace':return[-p.a-1,-0+p.a+1,-p.b-.8,p.b+.8];
  case 'quarry':return[-p.a-.4,p.a+.4,-p.b-(p.side<0?1.3:.4),p.b+(p.side<0?.4:1.3)];
  case 'pond':return[-p.a*1.5,p.a*1.5,-p.b*1.5,p.b*1.5];
- case 'canal':{const w=p.b*(1+(p.pool||.9))*2.1,bd=Math.abs(p.bend||0)*1.4;return[-w,p.len+w,-w-bd,w+bd];}
+ case 'canal':{const w=p.b*(1+(p.pool||.9))*2.1,bd=Math.abs(p.bend||0)*1.4;return[-(w+1.6),p.len+w,-w-bd,w+bd];}
  case 'rampart':{const sag=p.rad-Math.sqrt(Math.max(0,p.rad*p.rad-(p.b+.7)**2));return[-p.a-sag-.3,p.a+1.1,-p.b-.9,p.b+.9];}
  default:return[-p.a-.7,p.a+.7,-p.b-.7,p.b+.7];}}
 function boxOf(p,cx,cy){const e=extent(p);let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const u of[e[0],e[1]])for(const v of[e[2],e[3]]){const o=fromUV(p,u,v);x0=Math.min(x0,cx+o[0]);x1=Math.max(x1,cx+o[0]);y0=Math.min(y0,cy+o[1]);y1=Math.max(y1,cy+o[1]);}
@@ -41711,6 +41721,2406 @@ Object.assign(D,{TIERS,TOOLN,KINDS,state:()=>on()?st():null,patches:PATCH,worker
  complete:id=>{const P=PATCH.get(id);if(!P)return;finish(P);if(P.wmesh)P.p.wf=1;flush(0,true);},
  setProgress:(id,v)=>{const P=PATCH.get(id);for(const q of P.act)P.cell[q]=v;save(P);P.dirty=true;flush(0,true);},
  saveAll:()=>{for(const P of PATCH.values())if(!P.p.done)save(P);}});
+})();
+
+/* ============ v56: Era-by-Era Potable Water Network (Real Scale, NPC-Built) ============
+   Replaces the dormant v37 waterworks with a realistic, physics-grounded drinking water network.
+   1 world unit = 3.000 m. Works live in S.w56 in global coordinates and survive save/reload. */
+(function(){
+'use strict';
+
+const W56 = window.__w56 = {
+  err: 0, lastErr: '', off: false, hold: false, speed: 1,
+  cfg: {
+    first: 55, gap: 85, par: 2, maxTotal: 48, perSet: 10,
+    crewMin: 2, crewMax: 3, walkSpd: 1.55,
+    baseWorkSec: 32, marginBld: 2.2, marginWork: 2.4
+  },
+  stat: {
+    started: 0, done: 0, drinks: 0, exports: 0,
+    taints: 0, purifies: 0, tickMs: 0, tickN: 0, avgMs: 0
+  }
+};
+
+function err(where, e){
+  W56.err++;
+  W56.lastErr = where + ': ' + (e && e.message ? e.message : String(e));
+}
+
+/* ---------- 1. Register Water Technologies in TECH & TECHK ---------- */
+const W56_TECHS = {
+  stone_wells:      { e:0, i:'🪣', n:'Stone-Lined Wells', p:['tools'], x:['water','stone','dig'], b:.0026,
+                      d:'Hand-dug shafts lined with dry stone to reach clean groundwater.',
+                      f:'Villagers dig stone-lined wells with rope & bucket frames',
+                      h:['{n} dug into damp gravel and lined the pit with river stones until clear water pooled','{n} lowered a leather bucket down a stone-ringed shaft and drew cool groundwater'] },
+  qanats_cisterns:  { e:1, i:'🏺', n:'Qanats & Cisterns', p:['pottery'], x:['water','clay','stone'], b:.0024,
+                      d:'Underground gravity tunnels with access shafts and plastered rain cisterns.',
+                      f:'Settlements build qanats and covered rainwater cisterns',
+                      h:['{n} traced a hillside seep into a gently sloping tunnel with vertical vent shafts','{n} sealed a stone vault with lime plaster to keep rainwater cool and clean'] },
+  clay_conduits:    { e:1, i:'🧱', n:'Buried Clay Pipes', p:['pottery'], x:['clay','water'], b:.0022,
+                      d:'Fired terracotta pipe sections laid in covered trenches.',
+                      f:'Buried clay conduits carry spring and cistern water into town',
+                      h:['{n} fitted fired clay cylinders end to end in a covered trench from the spring','{n} sealed terracotta pipe joints with pitch so spring water reached the square'] },
+  gravity_aqueducts:{ e:2, i:'🏛️', n:'Gravity Aqueducts', p:['masonry'], x:['stone','water','build'], b:.0022,
+                      d:'Gentle-grade stone channels and arched arcades from upland springs to town castella.',
+                      f:'Towns build Roman-style gravity aqueducts and public basins',
+                      h:['{n} surveyed a steady downhill grade from the upland spring and bridged the hollow on stone arches','{n} built a stone castellum to divide clear mountain water into town fountains'] },
+  lead_plumbing:    { e:2, i:'🔧', n:'Lead Service Pipes', p:['metal'], x:['metal','water'], b:.0018,
+                      d:'Malleable buried lead branch pipes from distribution tanks to fountains.',
+                      f:'Cheaper branch piping, but carries slow lead toxicity risk',
+                      h:['{n} hammered soft lead sheets into sealed pipes branching out from the castellum','{n} soldered buried lead tubes to feed basins across town at half the masonry cost'] },
+  steam_waterworks: { e:3, i:'🏭', n:'Steam Pumps & Water Mains', p:['iron'], x:['metal','water','build'], b:.0022,
+                      d:'Steam-driven pumps, elevated water towers, and buried cast-iron mains with standpipes.',
+                      f:'Water can be pumped uphill and stored under pressure',
+                      h:['{n} coupled a steam piston to a cast-iron pump and drove river water up into an elevated tank','{n} laid bolted cast-iron mains beneath the street to feed public standpipes'] },
+  brick_sewers:     { e:3, i:'🧱', n:'Brick Sewers', p:['masonry'], x:['build','water'], b:.0022,
+                      d:'Vaulted brick drainage sewers carrying waste away from drinking intakes.',
+                      f:'Cuts settlement water contamination by ~65%',
+                      h:['{n} arched a brick drain beneath the lane to carry waste far downslope of the wells','{n} set iron street grates over vaulted brick sewers, keeping the town water sweet'] },
+  water_treatment:  { e:4, i:'🧪', n:'Filtration & Chlorination', p:['hygiene'], x:['water','study','heal'], b:.0024,
+                      d:'Sand filtration basins and chlorination contact tanks.',
+                      f:'Raises drinking water purity near 98% and sharply cuts dysentery',
+                      h:['{n} ran town water through layered sand filters and measured chlorine to stop dysentery','{n} built twin concrete clarifier basins that turned cloudy river water crystal clear'] },
+  desal_recycling:  { e:5, i:'🌊', n:'Desalination & Water Recycling', p:['water_treatment'], x:['water','study'], b:.0024,
+                      d:'Reverse-osmosis coastal desalination and closed-loop recycling.',
+                      f:'Abundant pure water that can be exported to allied settlements',
+                      h:['{n} pressurized seawater across reverse-osmosis membranes to yield pure drinking water','{n} closed the settlement water loop, recycling every drop and exporting surplus to allies'] }
+};
+
+(function registerWaterTechs(){
+  if(typeof TECH === 'undefined' || typeof TECHK === 'undefined') return;
+  let added = false;
+  for(const id in W56_TECHS){
+    if(TECH[id]) continue;
+    const t = Object.assign({}, W56_TECHS[id]);
+    t.p = (t.p || []).filter(q => !!TECH[q] || !!W56_TECHS[q]);
+    TECH[id] = t;
+    if(!TECHK.includes(id)){ TECHK.push(id); added = true; }
+  }
+  if(added) TECHK.sort((a,b) => (TECH[a] ? TECH[a].e : 0) - (TECH[b] ? TECH[b].e : 0));
+})();
+
+/* ---------- 2. Infrastructure Catalog (Real-Life Scale, 1 unit = 3.000 m) ---------- */
+// flow: L/day equivalent capacity (1 citizen needs ~4 L/day drinking+cooking), cap: storage L,
+// clean: purity contribution (0..1), buried: true if pipe/main runs underground
+const KINDS = {
+  spring:          { era:0, n:'Natural Spring',       ic:'💧', tech:null,               flow:55,  cap:80,   clean:.74, rad:.85,  linear:false, gravity:false, pump:false, buried:false, lead:0,  sewer:0,  treat:0,  desal:0 },
+  well:            { era:0, n:'Stone-Lined Well',     ic:'🪣', tech:'stone_wells',      flow:85,  cap:140,  clean:.80, rad:.90,  linear:false, gravity:false, pump:false, buried:false, lead:0,  sewer:0,  treat:0,  desal:0 },
+  qanat:           { era:1, n:'Qanat Channel',        ic:'🕳️', tech:'qanats_cisterns',  flow:150, cap:220,  clean:.86, rad:1.0,  linear:true,  gravity:true,  pump:false, buried:true,  lead:0,  sewer:0,  treat:0,  desal:0 },
+  cistern:         { era:1, n:'Rainwater Cistern',    ic:'🏺', tech:'qanats_cisterns',  flow:95,  cap:420,  clean:.84, rad:1.15, linear:false, gravity:false, pump:false, buried:false, lead:0,  sewer:0,  treat:0,  desal:0 },
+  clay_pipe:       { era:1, n:'Buried Clay Pipe',     ic:'🧱', tech:'clay_conduits',    flow:135, cap:120,  clean:.85, rad:.75,  linear:true,  gravity:true,  pump:false, buried:true,  lead:0,  sewer:0,  treat:0,  desal:0 },
+  aqueduct:        { era:2, n:'Gravity Aqueduct',     ic:'🏛️', tech:'gravity_aqueducts',flow:340, cap:520,  clean:.90, rad:1.25, linear:true,  gravity:true,  pump:false, buried:false, lead:0,  sewer:0,  treat:0,  desal:0 },
+  lead_pipe:       { era:2, n:'Lead Service Pipe',    ic:'🔧', tech:'lead_plumbing',    flow:165, cap:90,   clean:.78, rad:.70,  linear:true,  gravity:true,  pump:false, buried:true,  lead:.32,sewer:0,  treat:0,  desal:0 },
+  steam_pump:      { era:3, n:'Steam Pumping Station',ic:'🏭', tech:'steam_waterworks', flow:420, cap:380,  clean:.85, rad:1.55, linear:false, gravity:false, pump:true,  buried:false, lead:0,  sewer:0,  treat:0,  desal:0 },
+  water_tower:     { era:3, n:'Water Tower',          ic:'🗼', tech:'steam_waterworks', flow:220, cap:1200, clean:.88, rad:1.35, linear:false, gravity:false, pump:false, buried:false, lead:0,  sewer:0,  treat:0,  desal:0 },
+  cast_main:       { era:3, n:'Cast-Iron Water Main', ic:'🚰', tech:'steam_waterworks', flow:360, cap:240,  clean:.90, rad:.75,  linear:true,  gravity:false, pump:false, buried:true,  lead:0,  sewer:0,  treat:0,  desal:0 },
+  sewer:           { era:3, n:'Brick Sewer',          ic:'🧱', tech:'brick_sewers',     flow:0,   cap:0,    clean:.92, rad:.85,  linear:true,  gravity:true,  pump:false, buried:true,  lead:0,  sewer:.65,treat:0,  desal:0 },
+  treatment_plant: { era:4, n:'Treatment Plant',      ic:'🧪', tech:'water_treatment',  flow:680, cap:1600, clean:.98, rad:1.95, linear:false, gravity:false, pump:true,  buried:false, lead:0,  sewer:.25,treat:.92,desal:0 },
+  desal_plant:     { era:5, n:'Desalination Plant',   ic:'🌊', tech:'desal_recycling',  flow:1100,cap:2600, clean:.99, rad:2.10, linear:false, gravity:false, pump:true,  buried:false, lead:0,  sewer:.35,treat:.96,desal:1 }
+};
+
+const ERA_TOOLS = [
+  ['digstick','antler','stone_hammer'],
+  ['bronze_shovel','bronze_pick','chisel'],
+  ['iron_shovel','iron_pick','mason_hammer','trowel'],
+  ['steel_spade','pipe_wrench','trowel','iron_pick'],
+  ['jackhammer','pipe_wrench','trowel'],
+  ['jackhammer','pipe_wrench','laser_level']
+];
+const TOOL_NAMES = {
+  digstick:'Digging stick', antler:'Antler pick', stone_hammer:'Stone hammer',
+  bronze_shovel:'Bronze shovel', bronze_pick:'Bronze pick', chisel:'Bronze chisel',
+  iron_shovel:'Iron shovel', iron_pick:'Iron pick', mason_hammer:"Mason's hammer", trowel:'Masonry trowel',
+  steel_spade:'Steel spade', pipe_wrench:'Pipe wrench', jackhammer:'Pneumatic drill', laser_level:'Laser level'
+};
+const CONTAINERS = ['water skin','pottery jar','clay amphora','tin pail','canteen','insulated flask'];
+
+/* ---------- 3. Helpers & State ---------- */
+const M2W = 1/3, W2M = 3;
+const cl = (v,a,b) => v < a ? a : v > b ? b : v;
+const hyp = (a,b) => Math.hypot(a,b);
+const lerp = (a,b,t) => a + (b - a) * t;
+const era = () => Math.max(0, Math.min(5, (S && S.era) | 0));
+const has3d = () => !!(typeof R3D !== 'undefined' && R3D && R3D.on && typeof R3S !== 'undefined' && R3S && R3S.scene && R3S.ter);
+const on = () => !W56.off && typeof S !== 'undefined' && !!S && !S.dead && typeof MAP !== 'undefined' && !!MAP;
+
+let RS = 1337;
+function R(){ RS = (RS * 1664525 + 1013904223) >>> 0; return RS / 4294967296; }
+
+function st(){
+  if(S.w56) return S.w56;
+  RS = ((S.seed | 0) ^ 0x56a7) | 0;
+  S.w56 = { v:1, t:0, nid:1, next:W56.cfg.first, works:[], nets:{}, log:[] };
+  return S.w56;
+}
+
+function logW(m, imp){
+  const Q = st();
+  Q.log.unshift({ t:Math.round(Q.t), m });
+  if(Q.log.length > 24) Q.log.length = 24;
+  try{ if(typeof chron === 'function') chron(m, imp ? 1 : 0); }catch(e){}
+}
+
+const LX = gx => (typeof wdx === 'function' ? wdx(gx, MAP.gx0) : gx - (MAP.gx0 || 0));
+const LY = gy => gy - (MAP.gy0 || 0);
+const GX = lx => (typeof wmod === 'function' ? wmod((MAP.gx0 || 0) + lx) : (MAP.gx0 || 0) + lx);
+const GY = ly => (MAP.gy0 || 0) + ly;
+const inWin = (x,y,p) => x >= (p||1) && y >= (p||1) && x < N - (p||1) && y < N - (p||1);
+const tile = (x,y) => { const ix = Math.floor(x), iy = Math.floor(y); return ix>=0 && iy>=0 && ix<N && iy<N ? iy*N+ix : -1; };
+
+function gnd(x,y){
+  if(typeof r36Ground === 'function') return r36Ground(x,y);
+  if(typeof r3Hg === 'function') return r3Hg(x,y);
+  const i = tile(x,y);
+  return i >= 0 && MAP.H ? MAP.H[i] : 0;
+}
+
+function isWet(x,y){
+  const i = tile(x,y);
+  if(i < 0) return true;
+  if(MAP.T[i] === 1) return true;
+  const b = MAP.B[i];
+  return (typeof B_OCEAN !== 'undefined' && b === B_OCEAN) || (typeof B_LAKE !== 'undefined' && b === B_LAKE) || (typeof B_RIVER !== 'undefined' && b === B_RIVER);
+}
+
+function isCoast(x,y){
+  const i = tile(x,y);
+  if(i < 0) return false;
+  return typeof B_OCEAN !== 'undefined' && MAP.B[i] === B_OCEAN;
+}
+
+function isFreshWater(x,y){
+  const i = tile(x,y);
+  if(i < 0) return false;
+  const b = MAP.B[i];
+  const oc = typeof B_OCEAN !== 'undefined' && b === B_OCEAN;
+  return !oc && (MAP.T[i] === 1 || (typeof B_LAKE !== 'undefined' && b === B_LAKE) || (typeof B_RIVER !== 'undefined' && b === B_RIVER));
+}
+
+function waterTableAt(x,y){
+  const i = tile(x,y);
+  if(i < 0) return 15;
+  try{
+    if(typeof el37Tile === 'function'){
+      const pr = el37Tile(i);
+      if(pr && isFinite(pr.waterTableM)) return pr.waterTableM;
+    }
+  }catch(e){}
+  return 5.5;
+}
+
+function settlements(){
+  const out = [];
+  try{
+    if(window.__x52 && S.x52 && S.x52.sets && S.x52.sets.length){
+      for(const s of S.x52.sets){
+        const c = __x52.ctr(s);
+        if(inWin(c[0], c[1], 4)) out.push({ id:s.id, name:s.name, x:c[0], y:c[1], gx:GX(c[0]), gy:GY(c[1]), pop:s.pop || 10 });
+      }
+      if(out.length) return out;
+    }
+  }catch(e){}
+  const cx = (typeof VX !== 'undefined' && isFinite(VX)) ? VX : N/2;
+  const cy = (typeof VY !== 'undefined' && isFinite(VY)) ? VY : N/2;
+  out.push({ id:0, name:(S && S.name) || 'Hearth', x:cx, y:cy, gx:GX(cx), gy:GY(cy), pop:(S && S.cit ? S.cit.length : 10) });
+  return out;
+}
+
+function citSettlement(c){
+  if(c && c.st52 != null) return c.st52;
+  if(c && c.home52 != null) return c.home52;
+  return 0;
+}
+
+function hasTech(id){
+  if(!id) return true;
+  if(!S || !S.kn) return false;
+  if(S.kn[id] && !S.kn[id].lost) return true;
+  // Era progression naturally unlocks prior-era water techs if game jumped eras
+  const t = TECH && TECH[id];
+  if(t && era() > t.e) return true;
+  return false;
+}
+
+function obstacles(ignoreId, skipRoads){
+  const O = [];
+  const add = (x,y,r) => { if(isFinite(x) && isFinite(y)) O.push([x,y,r]); };
+  for(const b of (S.bld || [])){
+    const z = (typeof BLD !== 'undefined' && BLD[b.t] && BLD[b.t].sz) || 1;
+    add(b.x + z/2, b.y + z/2, z * .75 + 0.8);
+  }
+  if(S.camp && S.camp.huts && typeof VX !== 'undefined'){
+    for(const h of S.camp.huts) add(VX + h.dx, VY + h.dy, 1.4);
+  }
+  try{
+    const C4 = window.__civ40 && __civ40.CIV40;
+    if(C4 && C4.buildings){
+      for(const b of C4.buildings) if(b && isFinite(b.x)) add(b.x, b.y, (b.r || 1.2) + 0.8);
+    }
+    if(!skipRoads && C4 && C4.edges && C4.nodes){
+      for(const e of C4.edges){
+        const A = C4.nodes[e.a], B = C4.nodes[e.b];
+        if(!A || !B) continue;
+        const l = hyp(B.x - A.x, B.y - A.y);
+        const steps = Math.max(1, Math.ceil(l / 1.1));
+        for(let i = 0; i <= steps; i++) add(lerp(A.x, B.x, i / steps), lerp(A.y, B.y, i / steps), 1.05);
+      }
+    }
+  }catch(e){}
+  try{
+    if(!skipRoads && S.x52 && S.x52.roads){
+      for(const r of S.x52.roads){
+        for(let i = 0; i < r.path.length; i += 2){
+          const q = r.path[i];
+          add(LX(q[0]), LY(q[1]), 0.95);
+        }
+      }
+    }
+  }catch(e){}
+  const Q = st();
+  for(const w of Q.works){
+    if(w.id === ignoreId) continue;
+    const lx = LX(w.gx), ly = LY(w.gy);
+    add(lx, ly, (KINDS[w.k] ? KINDS[w.k].rad : 1.0) + 1.0);
+  }
+  return O;
+}
+
+function clearOf(x, y, rad, O){
+  if(!inWin(x, y, 3) || isWet(x, y)) return false;
+  for(const o of O){
+    if(hyp(x - o[0], y - o[1]) < rad + o[2]) return false;
+  }
+  try{
+    if(window.__d55 && __d55.reserved && __d55.reserved(x, y, rad)) return false;
+  }catch(e){}
+  return true;
+}
+
+/* ---------- 4. Building Avoidance (later buildings keep off water works) ---------- */
+function reserved(x, y, r){
+  if(!on()) return false;
+  const Q = st();
+  r = r || 0.7;
+  for(const w of Q.works){
+    const k = KINDS[w.k];
+    if(!k) continue;
+    const lx = LX(w.gx), ly = LY(w.gy);
+    if(hyp(x - lx, y - ly) < k.rad + r) return true;
+    if(w.pts && !k.buried){
+      for(const pt of w.pts){
+        if(hyp(x - LX(pt[0]), y - LY(pt[1])) < 0.85 + r) return true;
+      }
+    }
+  }
+  return false;
+}
+if(typeof canBuild === 'function'){
+  const _cb56 = canBuild;
+  canBuild = function(type, x, y){
+    try{
+      if(on()){
+        const z = (typeof BLD !== 'undefined' && BLD[type] && BLD[type].sz) || 1;
+        if(reserved(x + z/2, y + z/2, z/2 + 0.35)) return false;
+      }
+    }catch(e){}
+    return _cb56.apply(this, arguments);
+  };
+}
+
+/* ---------- 5. Per-Settlement Water Network Simulation ---------- */
+function ensureNet(sid){
+  const Q = st();
+  if(!Q.nets[sid]){
+    Q.nets[sid] = {
+      supply: 0, storage: 0, demand: 40, coverage: 0.5,
+      quality: 0.65, contamination: 0.25, leadExp: 0,
+      hasPump: false, hasSewer: false, hasTreat: false, hasDesal: false,
+      diseaseContam: 0, diseasePurify: 0, exports: 0, imports: 0,
+      sources: [], primary: 'Natural shore'
+    };
+  }
+  return Q.nets[sid];
+}
+
+function settlementHasPump(sid){
+  const Q = st();
+  return Q.works.some(w => w.sid === sid && w.done && KINDS[w.k] && KINDS[w.k].pump);
+}
+
+function recomputeNetworks(dt){
+  const Q = st();
+  const sets = settlements();
+  const byId = new Map();
+  for(const s of sets) byId.set(s.id, s);
+
+  for(const s of sets){
+    const net = ensureNet(s.id);
+    const pop = Math.max(4, s.pop || (s.id === 0 && S.cit ? S.cit.length : 10));
+    net.demand = Math.round(pop * 4.5);
+    const mine = Q.works.filter(w => w.sid === s.id && w.done);
+    net.hasPump = mine.some(w => KINDS[w.k] && KINDS[w.k].pump);
+    net.hasSewer = mine.some(w => KINDS[w.k] && KINDS[w.k].sewer > 0);
+    net.hasTreat = mine.some(w => KINDS[w.k] && KINDS[w.k].treat > 0);
+    net.hasDesal = mine.some(w => KINDS[w.k] && KINDS[w.k].desal > 0);
+
+    let sup = 0, cap = 0, cleanSum = 0, cleanW = 0, leadMax = 0, sewerRed = 0, treatRed = 0;
+    const srcs = [];
+    let bestFlow = -1, prim = 'Natural shore';
+
+    for(const w of mine){
+      const K = KINDS[w.k];
+      if(!K) continue;
+      // Enforce gravity / pump rule live!
+      let activeFlow = w.flow || K.flow;
+      if(K.gravity && w.h1 >= w.h0 && !net.hasPump){
+        activeFlow = 0;
+      }
+      w.activeFlow = activeFlow;
+      sup += activeFlow;
+      cap += (w.cap || K.cap);
+      if(activeFlow > 0){
+        cleanSum += K.clean * activeFlow;
+        cleanW += activeFlow;
+        if(activeFlow > bestFlow){ bestFlow = activeFlow; prim = K.n; }
+      }
+      if(K.lead > 0) leadMax = Math.max(leadMax, K.lead);
+      if(K.sewer > 0) sewerRed = Math.max(sewerRed, K.sewer);
+      if(K.treat > 0) treatRed = Math.max(treatRed, K.treat);
+      srcs.push(w.k);
+    }
+
+    // Decay Disease god buffs/debuffs gently over time (lasts ~400 s)
+    if(net.diseaseContam > 0) net.diseaseContam = Math.max(0, net.diseaseContam - (dt || 0) / 420);
+    if(net.diseasePurify > 0) net.diseasePurify = Math.max(0, net.diseasePurify - (dt || 0) / 420);
+
+    // Base contamination from crowding & lack of improved supply / sewers
+    const crowdContam = cl((pop - 12) / 140, 0, 0.48) * (1 - sewerRed);
+    const rawPenalty = cleanW > 0 ? (1 - cleanSum / cleanW) : 0.36;
+    const droughtPen = (S.t && S.t.drought > 0) ? 0.14 : 0;
+    let contam = cl(rawPenalty + crowdContam + droughtPen, 0.01, 0.98);
+    if(treatRed > 0) contam *= (1 - treatRed);
+    if(net.diseaseContam > 0) contam = cl(contam + net.diseaseContam * 0.72, 0.01, 0.98);
+    if(net.diseasePurify > 0) contam *= (1 - 0.88 * Math.min(1, net.diseasePurify));
+
+    // Lead exposure mitigated by cast-iron mains or treatment
+    let lead = leadMax;
+    if(mine.some(w => w.k === 'cast_main')) lead *= 0.25;
+    if(net.hasTreat || net.diseasePurify > 0.2) lead *= 0.1;
+
+    net.supply = Math.round(sup + (net.imports || 0) - (net.exports || 0));
+    net.storage = Math.round(cap);
+    net.contamination = +cl(contam, 0.01, 0.98).toFixed(3);
+    net.quality = +cl(1 - net.contamination - lead * 0.25, 0.02, 0.99).toFixed(3);
+    net.leadExp = +lead.toFixed(3);
+    net.coverage = +cl((net.supply + 18) / Math.max(20, net.demand), 0.15, 2.0).toFixed(2);
+    net.sources = srcs;
+    net.primary = prim;
+
+    // Update households served on each finished work
+    const totalHH = Math.max(1, Math.round(pop / 3.5));
+    for(const w of mine){
+      w.served = sup > 0 ? Math.max(1, Math.round(totalHH * (w.activeFlow / Math.max(1, sup)))) : 0;
+      w.qual = net.quality;
+    }
+  }
+
+  // Space Age desalination/recycling water export to allied settlements via v52 trade relations
+  for(const s of sets){
+    const net = ensureNet(s.id);
+    net.exports = 0; net.imports = 0;
+  }
+  for(const s of sets){
+    const net = ensureNet(s.id);
+    if(!net.hasDesal || net.supply <= net.demand * 1.4) continue;
+    let surplus = Math.round(net.supply - net.demand * 1.2);
+    for(const o of sets){
+      if(o.id === s.id || surplus < 30) continue;
+      let canShare = true;
+      try{
+        if(window.__x52 && __x52.canTrade) canShare = !!__x52.canTrade(s.id, o.id);
+      }catch(e){}
+      if(!canShare) continue;
+      const onet = ensureNet(o.id);
+      if(onet.supply < onet.demand * 1.15){
+        const amt = Math.min(surplus, Math.round(onet.demand * 1.2 - onet.supply));
+        if(amt > 10){
+          net.exports += amt;
+          onet.imports += amt;
+          onet.supply += amt;
+          onet.coverage = +cl((onet.supply + 18) / Math.max(20, onet.demand), 0.15, 2.0).toFixed(2);
+          onet.quality = Math.max(onet.quality, 0.92);
+          surplus -= amt;
+          W56.stat.exports++;
+        }
+      }
+    }
+  }
+}
+
+/* ---------- 6. Autonomous NPC Site & Type Choice (with Recorded Reasons) ---------- */
+function findNearWater(cx, cy, maxR, wantCoast){
+  let best = null, bd = 1e9;
+  for(let r = 2; r <= maxR; r += 1.5){
+    for(let a = 0; a < 16; a++){
+      const ang = a / 16 * Math.PI * 2;
+      const x = cx + Math.cos(ang) * r, y = cy + Math.sin(ang) * r;
+      if(!inWin(x, y, 2)) continue;
+      const ok = wantCoast ? isCoast(x, y) : isFreshWater(x, y);
+      if(ok && r < bd){ bd = r; best = [x, y]; }
+    }
+    if(best) break;
+  }
+  return best;
+}
+
+function findHighSource(cx, cy, minR, maxR, targetH, O){
+  let best = null, bestSc = -1e9;
+  for(let k = 0; k < 54; k++){
+    const ang = R() * Math.PI * 2;
+    const r = lerp(minR, maxR, R());
+    const x = cx + Math.cos(ang) * r, y = cy + Math.sin(ang) * r;
+    if(!inWin(x, y, 3) || isWet(x, y)) continue;
+    const h = gnd(x, y) * W2M;
+    const dh = h - targetH;
+    if(dh < 0.35) continue; // Must be uphill for gravity!
+    const distM = r * W2M;
+    const slope = dh / Math.max(6, distM);
+    // Ideal gravity gradient 0.1% - 0.5% (allow up to 4% on hilly maps, clamp channel grade)
+    const slopeScore = slope >= 0.001 && slope <= 0.025 ? 2.5 : (slope > 0.0005 ? 1.0 : -1);
+    const sc = slopeScore - Math.abs(r - (minR + maxR) * 0.48) * 0.12 + dh * 0.25;
+    if(sc > bestSc && clearOf(x, y, 1.0, O)){
+      bestSc = sc;
+      best = { x, y, h, dh, slope };
+    }
+  }
+  return best;
+}
+
+function findBuildSpot(cx, cy, r0, r1, rad, O, preferCoast){
+  let best = null, bestSc = -1e9;
+  for(let k = 0; k < 48; k++){
+    const ang = R() * Math.PI * 2;
+    const r = lerp(r0, r1, R());
+    const x = cx + Math.cos(ang) * r, y = cy + Math.sin(ang) * r;
+    if(!clearOf(x, y, rad, O)) continue;
+    const h = gnd(x, y);
+    // Check flatness around footprint
+    const flat = Math.max(
+      Math.abs(gnd(x + rad, y) - h), Math.abs(gnd(x - rad, y) - h),
+      Math.abs(gnd(x, y + rad) - h), Math.abs(gnd(x, y - rad) - h)
+    );
+    if(flat > 0.65) continue;
+    const wt = waterTableAt(x, y);
+    let sc = 2.0 - flat * 2.2 - r * 0.08 - wt * 0.04;
+    if(preferCoast){
+      const cs = findNearWater(x, y, 5, true);
+      if(cs) sc += 3.5 - hyp(x - cs[0], y - cs[1]) * 0.4;
+    }
+    if(sc > bestSc){ bestSc = sc; best = { x, y, h: h * W2M, wt, flat }; }
+  }
+  return best;
+}
+
+function buildRoutePts(sx, sy, dx, dy, segs){
+  const pts = [];
+  for(let i = 0; i <= segs; i++){
+    const t = i / segs;
+    pts.push([GX(lerp(sx, dx, t)), GY(lerp(sy, dy, t))]);
+  }
+  return pts;
+}
+
+function chooseProject(settle, lead, forceKind){
+  const Q = st();
+  const E = era();
+  const net = ensureNet(settle.id);
+  const mine = Q.works.filter(w => w.sid === settle.id);
+  const countOf = k => mine.filter(w => w.k === k).length;
+  const O = obstacles(-1);
+
+  // Score candidate kinds by settlement need, era, tech, terrain & groundwater
+  const cands = [];
+  const consider = (k, baseSc) => {
+    const K = KINDS[k];
+    if(!K) return;
+    if(!forceKind && (K.era > E || !hasTech(K.tech))) return;
+    if(!forceKind && countOf(k) >= (k === 'well' || k === 'cast_main' ? 2 : 1)) return;
+    cands.push({ k, sc: baseSc });
+  };
+
+  if(forceKind && KINDS[forceKind]){
+    cands.push({ k: forceKind, sc: 100 });
+  } else {
+    const deficit = Math.max(0, 1.15 - net.coverage);
+    const dirty = net.contamination;
+    consider('spring',          0.9 + deficit * 1.6 - (E >= 2 ? 0.5 : 0));
+    consider('well',            1.2 + deficit * 1.8 - (E >= 3 ? 0.3 : 0));
+    consider('cistern',         1.1 + deficit * 1.4 + (S.t && S.t.drought > 0 ? 1.2 : 0));
+    consider('qanat',           1.3 + deficit * 1.6);
+    consider('clay_pipe',       1.15 + deficit * 1.3);
+    consider('aqueduct',        2.1 + deficit * 1.9);
+    consider('lead_pipe',       0.85 + deficit * 1.2);
+    consider('steam_pump',      2.0 + deficit * 1.8);
+    consider('water_tower',     1.6 + deficit * 1.3);
+    consider('cast_main',       1.8 + deficit * 1.5 + (net.leadExp > 0 ? 1.2 : 0));
+    consider('sewer',           1.5 + dirty * 2.8);
+    consider('treatment_plant', 2.6 + dirty * 3.5 + deficit * 1.2);
+    consider('desal_plant',     2.9 + deficit * 1.6);
+  }
+
+  cands.sort((a,b) => b.sc - a.sc);
+  const leadName = lead ? lead.n : 'The elders';
+
+  for(const cand of cands){
+    const k = cand.k, K = KINDS[k];
+    let spot = findBuildSpot(settle.x, settle.y, 3.2, 11.5, K.rad, O, k === 'desal_plant');
+    if(!spot) spot = findBuildSpot(settle.x, settle.y, 6.0, 18.0, K.rad * 0.85, O, k === 'desal_plant');
+    if(!spot) spot = findBuildSpot(settle.x, settle.y, 3.5, 16.0, K.rad * 0.8, obstacles(null, true), k === 'desal_plant');
+    if(!spot) continue;
+
+    let srcX = spot.x, srcY = spot.y, h0 = spot.h, h1 = spot.h, pts = null, slope = 0, needPump = false, why = '', how = '';
+
+    if(K.linear){
+      if(K.gravity && k !== 'sewer'){
+        // Gravity-fed conduit: must find an uphill source!
+        let hi = findHighSource(spot.x, spot.y, k === 'qanat' ? 4.8 : 5.5, k === 'qanat' ? 8.8 : 12.5, spot.h, O);
+        if(!hi && forceKind){
+          // When explicitly forced on a flat map, place source slightly upslope on highest nearby point
+          let bestH = -1e9, bx = spot.x + 7, by = spot.y;
+          for(let a = 0; a < 16; a++){
+            const ang = a / 16 * Math.PI * 2;
+            const tx = spot.x + Math.cos(ang) * 7.5, ty = spot.y + Math.sin(ang) * 7.5;
+            if(!inWin(tx, ty, 3) || isWet(tx, ty)) continue;
+            const th = gnd(tx, ty) * W2M;
+            if(th > bestH){ bestH = th; bx = tx; by = ty; }
+          }
+          hi = { x: bx, y: by, h: Math.max(bestH, spot.h + 0.35), dh: Math.max(0.35, bestH - spot.h), slope: 0.003 };
+        }
+        if(!hi) continue;
+        srcX = hi.x; srcY = hi.y; h0 = hi.h; h1 = spot.h;
+        const lenM = Math.max(6, hyp(srcX - spot.x, srcY - spot.y) * W2M);
+        slope = +cl((h0 - h1) / lenM, 0.001, 0.05).toFixed(4);
+        const segs = k === 'aqueduct' ? Math.max(5, Math.min(10, Math.round(hyp(srcX - spot.x, srcY - spot.y) / 1.50))) : (k === 'qanat' ? Math.max(6, Math.min(9, Math.round(hyp(srcX - spot.x, srcY - spot.y) / 1.15))) : 5);
+        pts = buildRoutePts(srcX, srcY, spot.x, spot.y, segs);
+        const pct = (slope * 100).toFixed(2) + '%';
+        if(k === 'aqueduct'){
+          why = leadName + ' chose an upland spring ' + (h0 - h1).toFixed(1) + ' m above ' + settle.name + ' to feed a plaza castellum and fountain by gravity.';
+          how = 'Stone piers and arched arcade across low ground at a ' + pct + ' grade (' + Math.round(lenM) + ' m long).';
+        } else if(k === 'qanat'){
+          why = leadName + ' tapped piedmont groundwater ' + (h0 - h1).toFixed(1) + ' m upslope of ' + settle.name + ' to deliver cool water without evaporation.';
+          how = 'Underground gravity tunnel dug via ' + (segs - 1) + ' vertical access shafts at ' + pct + ' grade.';
+        } else if(k === 'lead_pipe'){
+          why = leadName + ' laid economical buried lead branch pipes to expand fountain pressure in ' + settle.name + '.';
+          how = 'Covered trench carrying buried lead service pipe (' + Math.round(lenM) + ' m, ' + pct + ' grade).';
+        } else {
+          why = leadName + ' routed buried terracotta pipes from upslope water into ' + settle.name + '.';
+          how = 'Trenched and backfilled clay pipe conduit (' + Math.round(lenM) + ' m, ' + pct + ' grade).';
+        }
+      } else if(k === 'sewer'){
+        // Sewer runs downslope from town away from intakes
+        let loX = spot.x + 6, loY = spot.y, loH = spot.h;
+        for(let a = 0; a < 16; a++){
+          const ang = a / 16 * Math.PI * 2;
+          const tx = spot.x + Math.cos(ang) * 7.0, ty = spot.y + Math.sin(ang) * 7.0;
+          if(!inWin(tx, ty, 3)) continue;
+          const th = gnd(tx, ty) * W2M;
+          if(th < loH){ loH = th; loX = tx; loY = ty; }
+        }
+        srcX = spot.x; srcY = spot.y; h0 = spot.h; h1 = Math.min(loH, spot.h - 0.3);
+        const lenM = Math.max(6, hyp(loX - spot.x, loY - spot.y) * W2M);
+        slope = +cl((h0 - h1) / lenM, 0.002, 0.05).toFixed(4);
+        pts = buildRoutePts(spot.x, spot.y, loX, loY, 5);
+        why = leadName + ' planned a brick drainage sewer to carry waste downslope away from ' + settle.name + "'s drinking water.";
+        how = 'Buried brick-vaulted sewer with street grates and downslope outfall (' + Math.round(lenM) + ' m).';
+      } else {
+        // Cast-iron pressurized main (can run from pump/tower or river into town)
+        const pumpWork = mine.find(w => w.done && (w.k === 'steam_pump' || w.k === 'water_tower'));
+        if(pumpWork){
+          srcX = LX(pumpWork.gx); srcY = LY(pumpWork.gy);
+        } else {
+          const nw = findNearWater(spot.x, spot.y, 12, false);
+          if(nw){ srcX = nw[0]; srcY = nw[1]; } else { srcX = spot.x + 5; srcY = spot.y + 2; }
+        }
+        h0 = gnd(srcX, srcY) * W2M; h1 = spot.h;
+        needPump = h1 > h0;
+        const lenM = Math.max(6, hyp(srcX - spot.x, srcY - spot.y) * W2M);
+        slope = +((h0 - h1) / lenM).toFixed(4);
+        pts = buildRoutePts(srcX, srcY, spot.x, spot.y, 5);
+        why = leadName + ' laid buried cast-iron mains to bring pressurized clean water to public standpipes in ' + settle.name + '.';
+        how = 'Buried cast-iron pipe trench with public iron standpipes (' + Math.round(lenM) + ' m' + (needPump ? ', pump-pressurized' : '') + ').';
+      }
+    } else {
+      // Point infrastructure
+      if(k === 'well'){
+        why = leadName + ' chose level ground with groundwater ' + spot.wt.toFixed(1) + ' m down for a stone-lined well serving ' + settle.name + '.';
+        how = 'Hand-dug 1.3 m stone-curbed shaft with timber A-frame windlass, rope and bucket.';
+      } else if(k === 'spring'){
+        why = leadName + ' improved a clean hillside seep near ' + settle.name + ' so villagers can fill water skins safely.';
+        how = 'Mossy stone catch-basin with stepping stones around the natural springhead.';
+      } else if(k === 'cistern'){
+        why = leadName + ' sited a covered rainwater cistern in ' + settle.name + ' to store clean water through dry spells.';
+        how = 'Excavated stone-and-plaster underground vault with roof rain-catch channels.';
+      } else if(k === 'steam_pump'){
+        const nw = findNearWater(spot.x, spot.y, 10, false);
+        if(nw){ srcX = nw[0]; srcY = nw[1]; h0 = gnd(srcX, srcY) * W2M; }
+        needPump = true;
+        why = leadName + ' built a steam pumping station for ' + settle.name + ' so water can be lifted uphill into mains and towers.';
+        how = 'Brick pump house with boiler stack, flywheel engine and cast-iron suction intake.';
+      } else if(k === 'water_tower'){
+        why = leadName + ' raised an elevated steel water tower to hold steady pressure and reserve storage for ' + settle.name + '.';
+        how = 'Riveted iron tank atop a 9.5 m braced trestle with central riser pipe.';
+      } else if(k === 'treatment_plant'){
+        why = leadName + ' commissioned a filtration and chlorination plant to eliminate waterborne dysentery in ' + settle.name + '.';
+        how = 'Twin concrete clarifier basins, sand-filter building and chlorination contact tank.';
+      } else if(k === 'desal_plant'){
+        why = leadName + ' sited a desalination and closed-loop recycling plant to supply ' + settle.name + ' and export surplus to allies.';
+        how = 'Reverse-osmosis membrane racks, solar collectors and stainless storage spheres.';
+      }
+    }
+
+    const work = {
+      id: Q.nid++, sid: settle.id, town: settle.name, era: Math.max(K.era, E),
+      k, name: K.n, gx: GX(spot.x), gy: GY(spot.y),
+      srcGx: GX(srcX), srcGy: GY(srcY), pts,
+      h0: +h0.toFixed(2), h1: +h1.toFixed(2), slope,
+      needPump, prog: 0, done: 0, why, how,
+      lead: leadName, crew: [], flow: K.flow, activeFlow: 0,
+      cap: K.cap, qual: K.clean, served: 0, t0: Math.round(Q.t), t1: 0,
+      ang: pts ? Math.atan2(spot.y - srcY, spot.x - srcX) : R() * Math.PI * 2
+    };
+    Q.works.push(work);
+    W56.stat.started++;
+    // Clear trees ONLY on the immediate worked center tile
+    const ti = tile(spot.x, spot.y);
+    if(ti >= 0 && MAP.T[ti] === 3){ MAP.T[ti] = 0; if(MAP.T0) MAP.T0[ti] = 0; if(typeof R3S !== 'undefined' && R3S) R3S.sig = -1; }
+    logW(K.ic + ' ' + leadName + ' began building a ' + K.n.toLowerCase() + ' for ' + settle.name + '.', 1);
+    return work;
+  }
+  return null;
+}
+
+/* ---------- 7. Realistic AoE3-Style 3D Geometry (1 unit = 3.000 m) ---------- */
+let ROOT = null;
+const MESHES = new Map(); // work.id -> { grp, stage, waterMats:[] }
+const MATS = {};
+const WMATS = {};
+const WTEX = {};
+
+function mat(key, col, rough, metal, opacity){
+  if(MATS[key]) return MATS[key];
+  const m = new THREE.MeshStandardMaterial({
+    color: col, roughness: rough != null ? rough : 0.85,
+    metalness: metal != null ? metal : 0.05, flatShading: true,
+    transparent: opacity != null && opacity < 1, opacity: opacity != null ? opacity : 1
+  });
+  MATS[key] = m;
+  return m;
+}
+
+/* Deterministic 2D hash for crisp procedural PBR textures */
+function wHash(x, y){
+  const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
+  return n - Math.floor(n);
+}
+
+function makeProcTex(kind){
+  if(WTEX[kind]) return WTEX[kind];
+  const sz = 128;
+  const c = document.createElement('canvas'); c.width = sz; c.height = sz;
+  const g = c.getContext('2d');
+  const bc = document.createElement('canvas'); bc.width = sz; bc.height = sz;
+  const bg = bc.getContext('2d');
+  bg.fillStyle = '#808080'; bg.fillRect(0, 0, sz, sz);
+
+  const fillNoise = (ctx, a, alpha) => {
+    for(let y = 0; y < sz; y += 2){
+      for(let x = 0; x < sz; x += 2){
+        const v = (wHash(x * 0.7 + a, y * 0.7) - 0.5) * alpha;
+        ctx.fillStyle = v > 0 ? 'rgba(255,250,240,' + v.toFixed(3) + ')' : 'rgba(20,18,14,' + (-v).toFixed(3) + ')';
+        ctx.fillRect(x, y, 2, 2);
+      }
+    }
+  };
+
+  if(kind === 'ashlar' || kind === 'stoneDk'){
+    const dark = kind === 'stoneDk';
+    g.fillStyle = dark ? '#7e7668' : '#c4b696';
+    g.fillRect(0, 0, sz, sz);
+    const rows = dark ? 8 : 6;
+    const rh = sz / rows;
+    for(let r = 0; r < rows; r++){
+      const cols = dark ? 4 : 3;
+      const bw = sz / cols;
+      const off = (r % 2) * (bw * 0.5);
+      for(let k = -1; k <= cols; k++){
+        const bx = k * bw + off;
+        const j = wHash(k + r * 13, r * 7);
+        const wrm = wHash(k * 5, r * 19);
+        const R0 = dark ? (112 + j * 28 + wrm * 10) : (182 + j * 30 + wrm * 12);
+        const G0 = dark ? (105 + j * 26 + wrm * 6)  : (169 + j * 28 + wrm * 8);
+        const B0 = dark ? (93  + j * 22)            : (141 + j * 24);
+        g.fillStyle = 'rgb(' + (R0|0) + ',' + (G0|0) + ',' + (B0|0) + ')';
+        g.fillRect(bx + 1.5, r * rh + 1.5, bw - 3, rh - 3);
+        const bv = (140 + j * 55) | 0;
+        bg.fillStyle = 'rgb(' + bv + ',' + bv + ',' + bv + ')';
+        bg.fillRect(bx + 2, r * rh + 2, bw - 4, rh - 4);
+      }
+      // Mortar groove
+      g.fillStyle = dark ? 'rgba(48,44,38,0.68)' : 'rgba(96,86,70,0.52)';
+      g.fillRect(0, r * rh, sz, 2);
+      bg.fillStyle = '#383838';
+      bg.fillRect(0, r * rh, sz, 2.5);
+    }
+    // Weathering & lichen speckles
+    for(let i = 0; i < 90; i++){
+      const sx = wHash(i, 3) * sz, sy = wHash(i, 11) * sz;
+      g.fillStyle = i % 3 === 0 ? 'rgba(92,102,68,0.16)' : 'rgba(62,54,44,0.14)';
+      g.fillRect(sx, sy, 3 + wHash(i, 23) * 5, 2 + wHash(i, 29) * 4);
+    }
+    fillNoise(g, 11, 0.14);
+  } else if(kind === 'brick'){
+    g.fillStyle = '#c8bfb0'; // mortar
+    g.fillRect(0, 0, sz, sz);
+    bg.fillStyle = '#383838'; bg.fillRect(0, 0, sz, sz);
+    const rows = 12, rh = sz / rows, cols = 4, bw = sz / cols;
+    for(let r = 0; r < rows; r++){
+      const off = (r % 2) * (bw * 0.5);
+      for(let k = -1; k <= cols; k++){
+        const j = wHash(k + r * 17, r * 3);
+        const R0 = 132 + j * 42, G0 = 56 + j * 24, B0 = 38 + j * 18;
+        g.fillStyle = 'rgb(' + (R0|0) + ',' + (G0|0) + ',' + (B0|0) + ')';
+        g.fillRect(k * bw + off + 1.2, r * rh + 1.2, bw - 2.4, rh - 2.4);
+        const bv = (165 + j * 40) | 0;
+        bg.fillStyle = 'rgb(' + bv + ',' + bv + ',' + bv + ')';
+        bg.fillRect(k * bw + off + 1.5, r * rh + 1.5, bw - 3, rh - 3);
+      }
+    }
+    fillNoise(g, 21, 0.12);
+  } else if(kind === 'wood'){
+    g.fillStyle = '#795635'; g.fillRect(0, 0, sz, sz);
+    const planks = 6, pw = sz / planks;
+    for(let p = 0; p < planks; p++){
+      const j = wHash(p, 9);
+      g.fillStyle = 'rgb(' + ((108 + j * 30)|0) + ',' + ((74 + j * 22)|0) + ',' + ((44 + j * 16)|0) + ')';
+      g.fillRect(p * pw + 1, 0, pw - 1.5, sz);
+      g.fillStyle = 'rgba(35,22,10,0.45)';
+      g.fillRect(p * pw, 0, 1.5, sz);
+      bg.fillStyle = '#383838'; bg.fillRect(p * pw, 0, 1.5, sz);
+      for(let s = 0; s < 14; s++){
+        const sx = p * pw + 2 + wHash(p * 19 + s, 5) * (pw - 4);
+        g.fillStyle = s % 2 ? 'rgba(42,26,12,0.16)' : 'rgba(175,135,90,0.12)';
+        g.fillRect(sx, 0, 1.2, sz);
+      }
+    }
+    fillNoise(g, 31, 0.08);
+  } else if(kind === 'tile'){
+    g.fillStyle = '#a44d30'; g.fillRect(0, 0, sz, sz);
+    const rows = 8, cols = 8, rh = sz / rows, cw = sz / cols;
+    for(let r = 0; r < rows; r++){
+      for(let k = 0; k < cols; k++){
+        const j = wHash(k * 7, r * 13);
+        g.fillStyle = 'rgb(' + ((152 + j * 38)|0) + ',' + ((68 + j * 24)|0) + ',' + ((42 + j * 16)|0) + ')';
+        g.fillRect(k * cw + 1, r * rh + 1, cw - 2, rh - 2);
+        bg.fillStyle = 'rgb(' + ((150 + j * 60)|0) + ',' + ((150 + j * 60)|0) + ',' + ((150 + j * 60)|0) + ')';
+        bg.fillRect(k * cw + 1.5, r * rh + 1.5, cw - 3, rh - 3);
+      }
+      g.fillStyle = 'rgba(48,20,10,0.42)'; g.fillRect(0, r * rh, sz, 2);
+    }
+  } else if(kind === 'rivetSteel'){
+    g.fillStyle = '#607384'; g.fillRect(0, 0, sz, sz);
+    const rows = 4, cols = 2, rh = sz / rows, cw = sz / cols;
+    for(let r = 0; r < rows; r++){
+      const off = (r % 2) * (cw * 0.5);
+      for(let k = -1; k <= cols; k++){
+        const px = k * cw + off, py = r * rh;
+        const j = wHash(k + r * 7, r * 11);
+        g.fillStyle = 'rgb(' + ((114 + j * 26)|0) + ',' + ((134 + j * 26)|0) + ',' + ((152 + j * 24)|0) + ')';
+        g.fillRect(px + 1.5, py + 1.5, cw - 3, rh - 3);
+        // Subtle rust streak near seams
+        g.fillStyle = 'rgba(128,74,42,0.16)';
+        g.fillRect(px + 4, py + 2, cw - 8, 5);
+        // Rivet rows along top & bottom plate edges
+        for(let rv = 6; rv < cw - 4; rv += 8){
+          g.fillStyle = 'rgba(210,224,236,0.55)';
+          g.fillRect(px + rv, py + 3, 2, 2);
+          g.fillRect(px + rv, py + rh - 5, 2, 2);
+          bg.fillStyle = '#e8e8e8';
+          bg.fillRect(px + rv, py + 3, 2, 2);
+          bg.fillRect(px + rv, py + rh - 5, 2, 2);
+        }
+      }
+      g.fillStyle = 'rgba(30,38,46,0.55)'; g.fillRect(0, r * rh, sz, 1.5);
+      bg.fillStyle = '#363636'; bg.fillRect(0, r * rh, sz, 1.5);
+    }
+    fillNoise(g, 41, 0.10);
+  } else if(kind === 'conc'){
+    g.fillStyle = '#b6b8b0'; g.fillRect(0, 0, sz, sz);
+    const rows = 4, rh = sz / rows;
+    for(let r = 0; r < rows; r++){
+      const j = wHash(r, 17);
+      g.fillStyle = 'rgb(' + ((174 + j * 18)|0) + ',' + ((176 + j * 18)|0) + ',' + ((168 + j * 16)|0) + ')';
+      g.fillRect(0, r * rh + 1, sz, rh - 1.5);
+      g.fillStyle = 'rgba(85,88,82,0.32)'; g.fillRect(0, r * rh, sz, 1.5);
+      bg.fillStyle = '#505050'; bg.fillRect(0, r * rh, sz, 1.5);
+      // Formwork tie holes
+      for(let tx = 16; tx < sz; tx += 32){
+        g.fillStyle = 'rgba(70,74,68,0.42)';
+        g.fillRect(tx, r * rh + rh * 0.5, 2.5, 2.5);
+      }
+    }
+    fillNoise(g, 51, 0.14);
+  } else if(kind === 'metalModern'){
+    g.fillStyle = '#d4dce2'; g.fillRect(0, 0, sz, sz);
+    const rows = 4, cols = 4, rh = sz / rows, cw = sz / cols;
+    for(let r = 0; r < rows; r++){
+      for(let k = 0; k < cols; k++){
+        const j = wHash(k * 3, r * 11);
+        g.fillStyle = 'rgb(' + ((206 + j * 18)|0) + ',' + ((214 + j * 18)|0) + ',' + ((222 + j * 16)|0) + ')';
+        g.fillRect(k * cw + 1, r * rh + 1, cw - 2, rh - 2);
+      }
+    }
+    g.fillStyle = 'rgba(90,104,118,0.35)';
+    for(let r = 0; r < rows; r++) g.fillRect(0, r * rh, sz, 1.2);
+    for(let k = 0; k < cols; k++) g.fillRect(k * cw, 0, 1.2, sz);
+    fillNoise(g, 61, 0.05);
+  } else if(kind === 'glass'){
+    const grd = g.createLinearGradient(0, 0, sz, sz);
+    grd.addColorStop(0, '#5a8eb0');
+    grd.addColorStop(0.5, '#3b6482');
+    grd.addColorStop(1, '#689ec0');
+    g.fillStyle = grd; g.fillRect(0, 0, sz, sz);
+    // Window mullions
+    g.fillStyle = '#253440';
+    for(let k = 0; k < 4; k++) g.fillRect(k * 32, 0, 3, sz);
+    for(let r = 0; r < 2; r++) g.fillRect(0, r * 64, sz, 3);
+    g.fillStyle = 'rgba(220,242,255,0.22)';
+    g.fillRect(5, 5, 22, 14); g.fillRect(37, 69, 22, 14);
+  } else if(kind === 'solar'){
+    g.fillStyle = '#152b4d'; g.fillRect(0, 0, sz, sz);
+    for(let r = 0; r < 8; r++){
+      for(let k = 0; k < 4; k++){
+        const j = wHash(k, r);
+        g.fillStyle = 'rgb(' + ((18 + j * 12)|0) + ',' + ((42 + j * 16)|0) + ',' + ((78 + j * 24)|0) + ')';
+        g.fillRect(k * 32 + 2, r * 16 + 2, 28, 12);
+      }
+    }
+    g.fillStyle = 'rgba(180,206,232,0.55)';
+    for(let k = 0; k < 4; k++) g.fillRect(k * 32, 0, 1.5, sz);
+    for(let r = 0; r < 8; r++) g.fillRect(0, r * 16, sz, 1.2);
+  } else if(kind === 'earth'){
+    g.fillStyle = '#876743'; g.fillRect(0, 0, sz, sz);
+    for(let i = 0; i < 220; i++){
+      const x = wHash(i, 7) * sz, y = wHash(i, 19) * sz;
+      const r = 1.5 + wHash(i, 31) * 4.5;
+      g.fillStyle = i % 3 === 0 ? 'rgba(168,136,92,0.35)' : (i % 3 === 1 ? 'rgba(84,60,36,0.38)' : 'rgba(130,104,70,0.30)');
+      g.fillRect(x, y, r, r * 0.8);
+    }
+    fillNoise(g, 71, 0.16);
+  } else if(kind === 'water'){
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, sz, sz);
+    for(let y = 0; y < sz; y += 4){
+      for(let x = 0; x < sz; x += 8){
+        const v = (128 + Math.sin(x * 0.25 + y * 0.15) * 48 + (wHash(x, y) - 0.5) * 32) | 0;
+        bg.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')';
+        bg.fillRect(x, y, 8, 4);
+      }
+    }
+  } else {
+    g.fillStyle = '#c8c2b4'; g.fillRect(0, 0, sz, sz);
+    fillNoise(g, 81, 0.12);
+  }
+
+  const map = new THREE.CanvasTexture(c);
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.colorSpace = THREE.SRGBColorSpace;
+  const bump = new THREE.CanvasTexture(bc);
+  bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
+  WTEX[kind] = { map, bump };
+  return WTEX[kind];
+}
+
+function wMat(key){
+  if(WMATS[key]) return WMATS[key];
+  const cfg = {
+    ashlar:      { tex: 'ashlar',      col: 0xffffff, r: 0.88, m: 0.02, b: 0.032 },
+    stoneDk:     { tex: 'stoneDk',     col: 0xffffff, r: 0.90, m: 0.03, b: 0.034 },
+    mortar:      { tex: 'conc',        col: 0xe6decb, r: 0.88, m: 0.01, b: 0.015 },
+    brick:       { tex: 'brick',       col: 0xffffff, r: 0.86, m: 0.03, b: 0.030 },
+    wood:        { tex: 'wood',        col: 0xffffff, r: 0.84, m: 0.02, b: 0.022 },
+    tile:        { tex: 'tile',        col: 0xffffff, r: 0.80, m: 0.04, b: 0.028 },
+    rivetSteel:  { tex: 'rivetSteel',  col: 0xffffff, r: 0.48, m: 0.36, b: 0.022 },
+    iron:        { tex: 'rivetSteel',  col: 0x76828d, r: 0.46, m: 0.44, b: 0.016 },
+    conc:        { tex: 'conc',        col: 0xffffff, r: 0.84, m: 0.03, b: 0.020 },
+    metalModern: { tex: 'metalModern', col: 0xffffff, r: 0.30, m: 0.48, b: 0.012 },
+    glass:       { tex: 'glass',       col: 0xffffff, r: 0.14, m: 0.56, b: 0.004 },
+    solar:       { tex: 'solar',       col: 0xffffff, r: 0.22, m: 0.38, b: 0.008 },
+    earth:       { tex: 'earth',       col: 0xffffff, r: 0.96, m: 0.00, b: 0.028 },
+    moss:        { tex: 'earth',       col: 0x7a945c, r: 0.92, m: 0.00, b: 0.025 },
+    clay:        { tex: 'tile',        col: 0xd88862, r: 0.82, m: 0.03, b: 0.020 },
+    lead:        { tex: 'conc',        col: 0x767f88, r: 0.52, m: 0.45, b: 0.012 },
+    brass:       { tex: 'metalModern', col: 0xd8ac48, r: 0.34, m: 0.62, b: 0.008 },
+    rope:        { tex: 'wood',        col: 0xd4ba82, r: 0.92, m: 0.00, b: 0.018 },
+    darkVoid:    { tex: null,          col: 0x1b1e22, r: 0.98, m: 0.00, b: 0.000 },
+    safetyRed:   { tex: null,          col: 0xb83a2e, r: 0.45, m: 0.25, b: 0.000 },
+    safetyYel:   { tex: null,          col: 0xd6a82e, r: 0.52, m: 0.18, b: 0.000 }
+  }[key] || { tex: 'conc', col: 0xc8c8c8, r: 0.85, m: 0.05, b: 0.015 };
+  const t = cfg.tex ? makeProcTex(cfg.tex) : null;
+  const opts = {
+    color: cfg.col, roughness: cfg.r, metalness: cfg.m, vertexColors: true
+  };
+  if(t){ opts.map = t.map; if(cfg.b > 0){ opts.bumpMap = t.bump; opts.bumpScale = cfg.b; } }
+  const m = new THREE.MeshStandardMaterial(opts);
+  WMATS[key] = m;
+  return m;
+}
+
+/* Lightweight per-material geometry merger for low draw calls + per-part vertex color variation */
+const _tmpMat4 = new THREE.Matrix4();
+const _tmpPos = new THREE.Vector3();
+const _tmpQuat = new THREE.Quaternion();
+const _tmpScale = new THREE.Vector3(1, 1, 1);
+const _tmpEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+
+class MeshBuilder {
+  constructor(){ this.buckets = new Map(); }
+  push(matKey, geo, x, y, z, rx, ry, rz, tint){
+    const g = geo.index ? geo.toNonIndexed() : geo.clone();
+    if(!g.attributes.normal) g.computeVertexNormals();
+    if(!g.attributes.uv){
+      const n = g.attributes.position.count;
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(n * 2), 2));
+    }
+    // Transform into builder space
+    _tmpPos.set(x || 0, y || 0, z || 0);
+    _tmpEuler.set(rx || 0, ry || 0, rz || 0, 'YXZ');
+    _tmpQuat.setFromEuler(_tmpEuler);
+    _tmpMat4.compose(_tmpPos, _tmpQuat, _tmpScale);
+    g.applyMatrix4(_tmpMat4);
+    // Vertex color variation (subtle warm/cool stone or panel weathering)
+    const n = g.attributes.position.count;
+    const col = new Float32Array(n * 3);
+    const r = tint ? tint[0] : 1, gr = tint ? tint[1] : 1, b = tint ? tint[2] : 1;
+    const pos = g.attributes.position;
+    for(let i = 0; i < n; i++){
+      // Gentle vertical AO darkening near ground & subtle noise
+      const py = pos.getY(i);
+      const ao = cl(0.88 + py * 0.08, 0.84, 1.04);
+      col[i*3]   = cl(r * ao, 0, 1.15);
+      col[i*3+1] = cl(gr * ao, 0, 1.15);
+      col[i*3+2] = cl(b * ao, 0, 1.15);
+    }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    if(!this.buckets.has(matKey)) this.buckets.set(matKey, []);
+    this.buckets.get(matKey).push(g);
+  }
+  box(matKey, w, h, d, x, y, z, rx, ry, rz, tint){
+    const g = new THREE.BoxGeometry(w, h, d);
+    // World-proportioned UVs so brick/ashlar courses stay crisp on any box size!
+    const uv = g.attributes.uv, pos = g.attributes.position, nrm = g.attributes.normal;
+    for(let i = 0; i < uv.count; i++){
+      const nx = Math.abs(nrm.getX(i)), ny = Math.abs(nrm.getY(i));
+      const px = pos.getX(i), py = pos.getY(i), pz = pos.getZ(i);
+      if(ny > 0.7){ uv.setXY(i, px * 1.4, pz * 1.4); }
+      else if(nx > 0.7){ uv.setXY(i, pz * 1.4, py * 1.4); }
+      else { uv.setXY(i, px * 1.4, py * 1.4); }
+    }
+    this.push(matKey, g, x, y, z, rx, ry, rz, tint);
+    g.dispose();
+  }
+  cyl(matKey, rt, rb, h, seg, x, y, z, rx, ry, rz, tint){
+    const g = new THREE.CylinderGeometry(rt, rb, h, seg || 12);
+    const uv = g.attributes.uv;
+    const rad = Math.max(rt, rb);
+    const su = Math.max(1, Math.round(rad * 6.28 * 1.2)), sv = Math.max(0.5, h * 1.3);
+    for(let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * su, uv.getY(i) * sv);
+    this.push(matKey, g, x, y, z, rx, ry, rz, tint);
+    g.dispose();
+  }
+  strut(matKey, r, x1, y1, z1, x2, y2, z2, seg, tint){
+    const dx = x2 - x1, dy = y2 - y1, dz = z2 - z1;
+    const len = Math.hypot(dx, dy, dz);
+    if(len < 0.01) return;
+    const g = new THREE.CylinderGeometry(r, r, len, seg || 6);
+    const dir = new THREE.Vector3(dx, dy, dz).normalize();
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+    const e = new THREE.Euler().setFromQuaternion(q, 'YXZ');
+    this.push(matKey, g, (x1+x2)*0.5, (y1+y2)*0.5, (z1+z2)*0.5, e.x, e.y, e.z, tint);
+    g.dispose();
+  }
+  flush(parent){
+    for(const [key, list] of this.buckets.entries()){
+      if(!list.length) continue;
+      const merged = THREE.mergeGeometries(list, false);
+      for(const g of list) g.dispose();
+      if(!merged) continue;
+      const mesh = new THREE.Mesh(merged, wMat(key));
+      mesh.castShadow = true; mesh.receiveShadow = true;
+      parent.add(mesh);
+    }
+    this.buckets.clear();
+  }
+}
+
+/* True 3D semicircular Roman masonry arch spandrel wall (open semicircular cutout beneath!) */
+function makeArchWallGeo(spanW, topY, depth, archR, archCenterY, segs){
+  segs = segs || 12;
+  const halfW = spanW * 0.5, hd = depth * 0.5;
+  const pos = [], uvs = [];
+  const tri = (ax,ay,az, bx,by,bz, cx,cy,cz, ua,va, ub,vb, uc,vc) => {
+    pos.push(ax,ay,az, bx,by,bz, cx,cy,cz);
+    uvs.push(ua,va, ub,vb, uc,vc);
+  };
+  const quad = (ax,ay,az, bx,by,bz, cx,cy,cz, dx,dy,dz, ua,va, ub,vb, uc,vc, ud,vd) => {
+    tri(ax,ay,az, bx,by,bz, cx,cy,cz, ua,va, ub,vb, uc,vc);
+    tri(ax,ay,az, cx,cy,cz, dx,dy,dz, ua,va, uc,vc, ud,vd);
+  };
+  const s = 1.4;
+  for(let k = 0; k < segs; k++){
+    const a0 = (k / segs) * Math.PI, a1 = ((k + 1) / segs) * Math.PI;
+    const ix0 = Math.cos(a0) * archR, iy0 = archCenterY + Math.sin(a0) * archR;
+    const ix1 = Math.cos(a1) * archR, iy1 = archCenterY + Math.sin(a1) * archR;
+    // Front face (+Z)
+    quad(ix0,iy0,hd, ix0,topY,hd, ix1,topY,hd, ix1,iy1,hd, ix0*s,iy0*s, ix0*s,topY*s, ix1*s,topY*s, ix1*s,iy1*s);
+    // Back face (-Z)
+    quad(ix1,iy1,-hd, ix1,topY,-hd, ix0,topY,-hd, ix0,iy0,-hd, ix1*s,iy1*s, ix1*s,topY*s, ix0*s,topY*s, ix0*s,iy0*s);
+    // Curved arch intrados (underside vault facing inward)
+    quad(ix0,iy0,hd, ix1,iy1,hd, ix1,iy1,-hd, ix0,iy0,-hd, a0*archR*s,hd*s, a1*archR*s,hd*s, a1*archR*s,-hd*s, a0*archR*s,-hd*s);
+    // Top face (+Y)
+    quad(ix0,topY,hd, ix0,topY,-hd, ix1,topY,-hd, ix1,topY,hd, ix0*s,hd*s, ix0*s,-hd*s, ix1*s,-hd*s, ix1*s,hd*s);
+  }
+  // Side spandrel shoulders if halfW > archR
+  if(halfW > archR + 0.005){
+    // Right shoulder (+X)
+    quad(halfW,archCenterY,hd, halfW,topY,hd, archR,topY,hd, archR,archCenterY,hd, halfW*s,archCenterY*s, halfW*s,topY*s, archR*s,topY*s, archR*s,archCenterY*s);
+    quad(archR,archCenterY,-hd, archR,topY,-hd, halfW,topY,-hd, halfW,archCenterY,-hd, archR*s,archCenterY*s, archR*s,topY*s, halfW*s,topY*s, halfW*s,archCenterY*s);
+    quad(halfW,topY,hd, halfW,topY,-hd, archR,topY,-hd, archR,topY,hd, halfW*s,hd*s, halfW*s,-hd*s, archR*s,-hd*s, archR*s,hd*s);
+    // Left shoulder (-X)
+    quad(-archR,archCenterY,hd, -archR,topY,hd, -halfW,topY,hd, -halfW,archCenterY,hd, -archR*s,archCenterY*s, -archR*s,topY*s, -halfW*s,topY*s, -halfW*s,archCenterY*s);
+    quad(-halfW,archCenterY,-hd, -halfW,topY,-hd, -archR,topY,-hd, -archR,archCenterY,-hd, -halfW*s,archCenterY*s, -halfW*s,topY*s, -archR*s,topY*s, -archR*s,archCenterY*s);
+    quad(-archR,topY,hd, -archR,topY,-hd, -halfW,topY,-hd, -halfW,topY,hd, -archR*s,hd*s, -archR*s,-hd*s, -halfW*s,-hd*s, -halfW*s,hd*s);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  g.computeVertexNormals();
+  return g;
+}
+
+/* Ring-shaped crater spoil mound for qanat shafts */
+function makeSpoilRingGeo(outerR, innerR, height, segs){
+  const pts = [
+    new THREE.Vector2(innerR, -0.06),
+    new THREE.Vector2(innerR, height * 0.65),
+    new THREE.Vector2(innerR + (outerR - innerR) * 0.25, height),
+    new THREE.Vector2(innerR + (outerR - innerR) * 0.56, height * 0.68),
+    new THREE.Vector2(outerR, -0.08)
+  ];
+  return new THREE.LatheGeometry(pts, segs || 16);
+}
+
+/* Pitched triangular gable roof prism (ridge along X, sloped planes facing +Z and -Z) */
+function makeGableRoofGeo(w, h, d){
+  const hw = w * 0.5, hd = d * 0.5;
+  const pos = [], uvs = [];
+  const tri = (ax,ay,az, bx,by,bz, cx,cy,cz, ua,va, ub,vb, uc,vc) => {
+    pos.push(ax,ay,az, bx,by,bz, cx,cy,cz);
+    uvs.push(ua,va, ub,vb, uc,vc);
+  };
+  const s = 1.6;
+  // Front slope (+Z)
+  tri(-hw,0,hd, hw,0,hd, hw,h,0, 0,0, w*s,0, w*s,hd*s);
+  tri(-hw,0,hd, hw,h,0, -hw,h,0, 0,0, w*s,hd*s, 0,hd*s);
+  // Back slope (-Z)
+  tri(hw,0,-hd, -hw,0,-hd, -hw,h,0, 0,0, w*s,0, w*s,hd*s);
+  tri(hw,0,-hd, -hw,h,0, hw,h,0, 0,0, w*s,hd*s, 0,hd*s);
+  // Right gable (+X)
+  tri(hw,0,hd, hw,0,-hd, hw,h,0, 0,0, d*s,0, hd*s,h*s);
+  // Left gable (-X)
+  tri(-hw,0,-hd, -hw,0,hd, -hw,h,0, 0,0, d*s,0, hd*s,h*s);
+  // Bottom
+  tri(-hw,0,-hd, hw,0,-hd, hw,0,hd, 0,0, 1,0, 1,1);
+  tri(-hw,0,-hd, hw,0,hd, -hw,0,hd, 0,0, 1,1, 0,1);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  g.computeVertexNormals();
+  return g;
+}
+
+function root(){
+  if(ROOT && ROOT.parent === R3S.scene) return ROOT;
+  ROOT = new THREE.Group();
+  ROOT.name = 'water56_root';
+  R3S.scene.add(ROOT);
+  return ROOT;
+}
+
+function addBox(g, w, h, d, m, x, y, z, ry){
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+  mesh.position.set(x, y, z);
+  if(ry) mesh.rotation.y = ry;
+  mesh.castShadow = true; mesh.receiveShadow = true;
+  g.add(mesh);
+  return mesh;
+}
+
+function addCyl(g, rt, rb, h, seg, m, x, y, z, rx, rz){
+  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), m);
+  mesh.position.set(x, y, z);
+  if(rx) mesh.rotation.x = rx;
+  if(rz) mesh.rotation.z = rz;
+  mesh.castShadow = true; mesh.receiveShadow = true;
+  g.add(mesh);
+  return mesh;
+}
+
+function waterColorFor(work){
+  const net = ensureNet(work.sid);
+  if(net.diseaseContam > 0.25 || net.contamination > 0.55) return 0x5c6e38;
+  if(net.hasTreat || net.hasDesal || net.diseasePurify > 0.2) return 0x26aad8;
+  return 0x2e82ab;
+}
+
+function makeWaterMat(work){
+  const wt = makeProcTex('water');
+  return new THREE.MeshStandardMaterial({
+    color: waterColorFor(work), roughness: 0.12, metalness: 0.16,
+    bumpMap: wt.bump, bumpScale: 0.012, transparent: true, opacity: 0.88
+  });
+}
+
+function buildWorkMesh(w){
+  const lx = LX(w.gx), ly = LY(w.gy);
+  if(!inWin(lx, ly, 1)) return null;
+  const g = new THREE.Group();
+  const baseH = gnd(lx, ly);
+  const pr = w.done ? 1 : cl(w.prog || 0, 0, 1);
+  const stage = pr < 0.35 ? 1 : pr < 0.72 ? 2 : 3;
+  const mWater = makeWaterMat(w);
+  const waterMats = [mWater];
+  const seat = (wx, wy) => gnd(wx, wy);
+
+  // Helper: local oriented group for rigid point structures
+  const makeLocal = () => {
+    const sg = new THREE.Group();
+    sg.position.set(lx, baseH, ly);
+    sg.rotation.y = w.ang || 0;
+    g.add(sg);
+    return sg;
+  };
+
+  if(w.k === 'spring'){
+    const sg = makeLocal();
+    const mb = new MeshBuilder();
+    mb.cyl('earth', 0.44, 0.54, 0.20, 14, 0, -0.06, 0);
+    if(stage >= 2){
+      for(let i = 0; i < 10; i++){
+        const a = i / 10 * Math.PI * 2;
+        const j = 0.92 + wHash(i, w.id) * 0.16;
+        mb.box(i % 3 === 0 ? 'moss' : 'ashlar', 0.16, 0.15, 0.14, Math.cos(a)*0.33, 0.04, Math.sin(a)*0.27, 0, -a, 0, [j, j, j*0.97]);
+      }
+      addCyl(sg, 0.29, 0.29, 0.04, 14, mWater, 0, 0.04, 0);
+    }
+    if(stage >= 3){
+      mb.box('stoneDk', 0.26, 0.06, 0.18, 0.46, 0.01, 0, 0, 0.2, 0);
+      mb.box('ashlar', 0.22, 0.06, 0.16, 0.70, 0.00, 0.08, 0, -0.15, 0);
+      mb.box('wood', 0.24, 0.08, 0.10, -0.32, 0.10, 0, 0, 0, -0.15);
+    }
+    mb.flush(sg);
+  }
+  else if(w.k === 'well'){
+    // Realistic Stone-Lined Hand-Dug Well (~1.4 m dia curb, cobblestone apron, timber windlass & gabled shingle canopy)
+    const sg = makeLocal();
+    const mb = new MeshBuilder();
+    // Earthen collar & cobblestone apron grounded into slope
+    mb.cyl('earth', 0.48, 0.56, 0.24, 14, 0, -0.10, 0);
+    if(stage >= 2){
+      // Cobblestone apron ring
+      for(let i = 0; i < 12; i++){
+        const a = i / 12 * Math.PI * 2;
+        const j = 0.90 + wHash(i, 13) * 0.18;
+        mb.box('stoneDk', 0.15, 0.07, 0.13, Math.cos(a)*0.35, 0.00, Math.sin(a)*0.35, 0, -a, 0, [j, j, j]);
+      }
+      // Hollow coursed stone curb (12 dressed wedge blocks + dark shaft interior)
+      mb.cyl('darkVoid', 0.19, 0.19, 0.24, 12, 0, 0.04, 0);
+      for(let i = 0; i < 12; i++){
+        const a = i / 12 * Math.PI * 2;
+        const j = 0.90 + wHash(i, 7) * 0.18;
+        mb.box(i % 3 === 0 ? 'stoneDk' : 'ashlar', 0.125, 0.28, 0.10, Math.cos(a)*0.23, 0.12, Math.sin(a)*0.23, 0, -a, 0, [j, j*0.99, j*0.95]);
+        // Beveled coping cap stone on top of curb
+        mb.box('ashlar', 0.135, 0.055, 0.12, Math.cos(a)*0.235, 0.27, Math.sin(a)*0.235, 0, -a, 0, [j*1.04, j*1.02, j*0.98]);
+      }
+      // Shimmering water inside shaft
+      addCyl(sg, 0.18, 0.18, 0.04, 12, mWater, 0, 0.14, 0);
+    }
+    if(stage >= 3){
+      // Heavy timber A-frame posts + diagonal knee braces
+      mb.box('wood', 0.06, 0.64, 0.06,  0.26, 0.34, 0);
+      mb.box('wood', 0.06, 0.64, 0.06, -0.26, 0.34, 0);
+      mb.strut('wood', 0.022,  0.26, 0.44, 0,  0.14, 0.60, 0, 6);
+      mb.strut('wood', 0.022, -0.26, 0.44, 0, -0.14, 0.60, 0, 6);
+      // Windlass axle, iron crank handle, wound hemp rope & hanging wooden iron-banded bucket
+      mb.cyl('wood', 0.036, 0.036, 0.56, 10, 0, 0.48, 0, 0, 0, Math.PI/2);
+      mb.cyl('iron', 0.014, 0.014, 0.12, 6, 0.32, 0.48, 0, 0, 0, Math.PI/2);
+      mb.box('iron', 0.02, 0.10, 0.02, 0.37, 0.44, 0);
+      mb.cyl('wood', 0.016, 0.016, 0.09, 6, 0.41, 0.40, 0, 0, 0, Math.PI/2);
+      mb.cyl('rope', 0.052, 0.052, 0.14, 10, 0, 0.48, 0, 0, 0, Math.PI/2);
+      mb.cyl('rope', 0.010, 0.010, 0.22, 6, 0, 0.37, 0);
+      // Wooden bucket with iron hoops
+      mb.cyl('wood', 0.070, 0.056, 0.12, 10, 0, 0.26, 0);
+      mb.cyl('iron', 0.072, 0.070, 0.015, 10, 0, 0.29, 0);
+      mb.cyl('iron', 0.062, 0.060, 0.015, 10, 0, 0.23, 0);
+      // Pitched gabled shingle canopy with timber ridge beam & rafters
+      mb.box('wood', 0.72, 0.04, 0.05, 0, 0.62,  0.22);
+      mb.box('wood', 0.72, 0.04, 0.05, 0, 0.62, -0.22);
+      const roofGeo = makeGableRoofGeo(0.76, 0.22, 0.56);
+      mb.push('tile', roofGeo, 0, 0.63, 0, 0, 0, 0, [0.92, 0.86, 0.78]);
+      roofGeo.dispose();
+      mb.box('wood', 0.78, 0.04, 0.05, 0, 0.85, 0);
+    }
+    mb.flush(sg);
+  }
+  else if(w.k === 'qanat'){
+    // Bronze Age Qanat: clear line of 6-8 shaft heads with ring-shaped spoil mounds,
+    // stone-rimmed hollow shafts, timber windlasses on alternating shafts, and a stone vaulted outlet channel + basin!
+    const pts = w.pts || [[w.gx, w.gy]];
+    const nVis = Math.max(1, Math.ceil(pts.length * pr));
+    const mb = new MeshBuilder();
+    const ringGeo = makeSpoilRingGeo(0.62, 0.19, 0.26, 18);
+
+    for(let i = 0; i < nVis; i++){
+      const sx = LX(pts[i][0]), sy = LY(pts[i][1]);
+      if(!inWin(sx, sy, 1)) continue;
+      const sh = seat(sx, sy);
+      // Compute segment yaw along the qanat line
+      const nextPt = pts[Math.min(pts.length - 1, i + 1)];
+      const prevPt = pts[Math.max(0, i - 1)];
+      const segYaw = Math.atan2(-(LY(nextPt[1]) - LY(prevPt[1])), LX(nextPt[0]) - LX(prevPt[0]));
+
+      // Subtle disturbed-earth alignment track between adjacent shafts so route reads clearly
+      if(i > 0){
+        const px = LX(pts[i-1][0]), py = LY(pts[i-1][1]);
+        const mx = (sx + px) * 0.5, my = (sy + py) * 0.5;
+        const dlen = Math.max(0.2, hyp(sx - px, sy - py));
+        const mh = seat(mx, my);
+        mb.box('earth', dlen * 0.72, 0.04, 0.22, mx, mh - 0.01, my, 0, segYaw, 0, [0.95, 0.90, 0.82]);
+      }
+
+      if(i < pts.length - 1){
+        // Ring-shaped crater spoil mound around vertical shaft
+        const j = 0.92 + wHash(i, w.id) * 0.16;
+        mb.push('earth', ringGeo, sx, sh, sy, 0, i * 0.7, 0, [j*1.12, j*1.03, j*0.88]);
+        if(stage >= 2){
+          // Hollow coursed stone-rimmed shaft opening + dark vertical shaft void
+          mb.cyl('darkVoid', 0.13, 0.13, 0.24, 10, sx, sh + 0.08, sy);
+          for(let k = 0; k < 8; k++){
+            const a = k / 8 * Math.PI * 2;
+            const sj = 0.90 + wHash(k + i * 7, 3) * 0.18;
+            mb.box(k % 2 ? 'ashlar' : 'stoneDk', 0.10, 0.20, 0.08, sx + Math.cos(a)*0.16, sh + 0.14, sy + Math.sin(a)*0.16, 0, -a, 0, [sj, sj, sj*0.96]);
+          }
+        }
+        // Timber & rope windlass on mother well (i===0) and alternating shafts
+        if(stage >= 3 && (i === 0 || i % 2 === 0)){
+          const ca = Math.cos(segYaw), sa = Math.sin(segYaw);
+          const off = 0.22;
+          // Two timber A-frame uprights perpendicular to qanat axis
+          const x1 = sx - sa * off, z1 = sy + ca * off;
+          const x2 = sx + sa * off, z2 = sy - ca * off;
+          mb.strut('wood', 0.024, x1 - ca*0.09, sh + 0.06, z1 - sa*0.09, x1, sh + 0.56, z1, 6);
+          mb.strut('wood', 0.024, x1 + ca*0.09, sh + 0.06, z1 + sa*0.09, x1, sh + 0.56, z1, 6);
+          mb.strut('wood', 0.024, x2 - ca*0.09, sh + 0.06, z2 - sa*0.09, x2, sh + 0.56, z2, 6);
+          mb.strut('wood', 0.024, x2 + ca*0.09, sh + 0.06, z2 + sa*0.09, x2, sh + 0.56, z2, 6);
+          // Windlass drum & wound rope + hanging leather/clay hoist bucket
+          mb.strut('wood', 0.030, x1, sh + 0.52, z1, x2, sh + 0.52, z2, 8);
+          mb.strut('rope', 0.044, sx - sa*0.07, sh + 0.52, sy + ca*0.07, sx + sa*0.07, sh + 0.52, sy - ca*0.07, 8);
+          mb.cyl('rope', 0.008, 0.008, 0.30, 6, sx, sh + 0.36, sy);
+          mb.cyl('clay', 0.055, 0.042, 0.09, 8, sx, sh + 0.24, sy);
+        }
+      } else if(stage >= 2){
+        // Town-end Qanat Mazhar (vaulted stone tunnel portal + stone-lined open outlet channel + public catch basin with water!)
+        const og = new THREE.Group();
+        og.position.set(sx, sh, sy);
+        og.rotation.y = segYaw;
+        const ob = new MeshBuilder();
+        // Earthen headwall mound behind portal
+        ob.box('earth', 0.55, 0.34, 0.86, -0.45, 0.08, 0);
+        // Stone vaulted tunnel portal arch emerging from hillside
+        const portalArch = makeArchWallGeo(0.56, 0.44, 0.26, 0.18, 0.08, 10);
+        ob.push('ashlar', portalArch, -0.20, 0, 0, 0, Math.PI/2, 0);
+        portalArch.dispose();
+        ob.box('darkVoid', 0.18, 0.24, 0.28, -0.32, 0.14, 0);
+        // Open stone-lined outlet channel running forward into basin
+        ob.box('stoneDk', 0.72, 0.12, 0.38, 0.20, 0.02, 0);
+        ob.box('ashlar',  0.72, 0.16, 0.08, 0.20, 0.12,  0.15);
+        ob.box('ashlar',  0.72, 0.16, 0.08, 0.20, 0.12, -0.15);
+        // Stepped stone catch-basin at town end
+        ob.box('stoneDk', 0.78, 0.18, 0.68, 0.86, 0.02, 0);
+        ob.box('ashlar',  0.78, 0.20, 0.09, 0.86, 0.16,  0.30);
+        ob.box('ashlar',  0.78, 0.20, 0.09, 0.86, 0.16, -0.30);
+        ob.box('ashlar',  0.09, 0.20, 0.52, 1.21, 0.16, 0);
+        ob.box('ashlar',  0.09, 0.20, 0.18, 0.51, 0.16,  0.22);
+        ob.box('ashlar',  0.09, 0.20, 0.18, 0.51, 0.16, -0.22);
+        ob.flush(og);
+        // Shimmering water in outlet channel and basin!
+        addBox(og, 0.74, 0.06, 0.22, mWater, 0.20, 0.13, 0);
+        addBox(og, 0.62, 0.08, 0.52, mWater, 0.86, 0.18, 0);
+        g.add(og);
+      }
+    }
+    ringGeo.dispose();
+    mb.flush(g);
+  }
+  else if(w.k === 'cistern'){
+    const sg = makeLocal();
+    const mb = new MeshBuilder();
+    mb.box('earth', 1.32, 0.24, 1.04, 0, -0.06, 0);
+    if(stage >= 2){
+      mb.box('ashlar', 1.18, 0.42, 0.90, 0, 0.14, 0);
+      // Corner stone buttresses
+      for(const sx of [-0.56, 0.56]) for(const sz of [-0.42, 0.42]) mb.box('stoneDk', 0.14, 0.44, 0.14, sx, 0.15, sz);
+    }
+    if(stage >= 3){
+      mb.box('mortar', 1.24, 0.14, 0.96, 0, 0.38, 0);
+      mb.cyl('stoneDk', 0.17, 0.19, 0.09, 12, 0, 0.47, 0);
+      mb.box('ashlar', 0.28, 0.20, 0.28, 0.70, 0.06, 0);
+      addBox(sg, 0.20, 0.06, 0.20, mWater, 0.70, 0.15, 0);
+    }
+    mb.flush(sg);
+  }
+  else if(w.k === 'clay_pipe' || w.k === 'lead_pipe' || w.k === 'cast_main' || w.k === 'sewer'){
+    const pts = w.pts || [[w.gx, w.gy]];
+    const nVis = Math.max(1, Math.ceil(pts.length * pr));
+    const mb = new MeshBuilder();
+    for(let i = 0; i < nVis; i++){
+      const sx = LX(pts[i][0]), sy = LY(pts[i][1]);
+      if(!inWin(sx, sy, 1)) continue;
+      const sh = seat(sx, sy);
+      if(!w.done){
+        mb.box('earth', 0.36, 0.06, 0.36, sx, sh + 0.01, sy, 0, w.ang, 0);
+      } else if(i === 0 || i === pts.length - 1 || i % 2 === 0){
+        if(w.k === 'cast_main'){
+          if(i === pts.length - 1){
+            mb.box('stoneDk', 0.34, 0.08, 0.34, sx, sh + 0.01, sy);
+            mb.cyl('iron', 0.05, 0.068, 0.40, 10, sx, sh + 0.22, sy);
+            mb.cyl('iron', 0.075, 0.065, 0.05, 10, sx, sh + 0.42, sy);
+            mb.box('brass', 0.11, 0.035, 0.035, sx + 0.06, sh + 0.33, sy);
+          } else {
+            mb.cyl('iron', 0.10, 0.11, 0.035, 10, sx, sh + 0.015, sy);
+          }
+        } else if(w.k === 'sewer'){
+          if(i === pts.length - 1){
+            const sa = makeArchWallGeo(0.54, 0.36, 0.30, 0.16, 0.04, 10);
+            mb.push('brick', sa, sx, sh - 0.02, sy, 0, w.ang, 0);
+            sa.dispose();
+            mb.cyl('darkVoid', 0.12, 0.12, 0.28, 10, sx, sh + 0.10, sy, Math.PI/2, w.ang, 0);
+          } else {
+            mb.box('iron', 0.20, 0.035, 0.20, sx, sh + 0.015, sy);
+          }
+        } else {
+          const collarKey = w.k === 'lead_pipe' ? 'lead' : 'clay';
+          if(i === pts.length - 1){
+            mb.box('ashlar', 0.40, 0.22, 0.34, sx, sh + 0.08, sy, 0, w.ang, 0);
+            addBox(g, 0.28, 0.06, 0.22, mWater, sx, sh + 0.18, sy, w.ang);
+          } else {
+            mb.cyl(collarKey, 0.085, 0.095, 0.055, 10, sx, sh + 0.02, sy);
+          }
+        }
+      }
+    }
+    mb.flush(g);
+  }
+  else if(w.k === 'aqueduct'){
+    // Roman-style gravity aqueduct:
+    // - True semicircular masonry arches between coursed limestone piers (4-6 m spans)
+    // - Radial voussoirs, keystones, impost capitals, stepped pier plinths
+    // - Terrain-following: full arcades over low ground, solid substructio on mid ground, ground-level channel on high ground
+    // - Enclosed specus channel on top with intermittent cover slabs & shimmering blue water (preserving ch group z=±0.155!)
+    // - Upland spring house + town castellum divisorum & public stone fountain!
+    const pts = w.pts || [[w.srcGx, w.srcGy], [w.gx, w.gy]];
+    const nSeg = pts.length - 1;
+    const visSeg = Math.max(1, Math.ceil(nSeg * pr));
+    const gStart = seat(LX(pts[0][0]), LY(pts[0][1]));
+    const gEnd = seat(lx, ly);
+    // Realistic gentle Roman gravity grade (~2-4%): ground-level at upland spring, soaring on arched arcades across low ground!
+    const chH0 = Math.max(gStart + 0.22, w.h0 * M2W + 0.22);
+    const chH1 = Math.max(gEnd + 0.65, chH0 - Math.min(0.42, Math.max(0.12, (chH0 - gEnd) * 0.22)));
+    const mb = new MeshBuilder();
+    const _tAsh = makeProcTex('ashlar'), _tCon = makeProcTex('conc');
+    const mAshlar = MATS['specusAshlar'] || (MATS['specusAshlar'] = new THREE.MeshStandardMaterial({ color: 0xf4ecd8, map: _tAsh.map, bumpMap: _tAsh.bump, bumpScale: 0.03, roughness: 0.86, metalness: 0.02 }));
+    const mMortar = MATS['specusMortar'] || (MATS['specusMortar'] = new THREE.MeshStandardMaterial({ color: 0xe6decb, map: _tCon.map, bumpMap: _tCon.bump, bumpScale: 0.015, roughness: 0.88, metalness: 0.01 }));
+
+    // Upland spring-house intake at pts[0]
+    if(pts.length >= 2 && inWin(LX(pts[0][0]), LY(pts[0][1]), 1)){
+      const sx0 = LX(pts[0][0]), sy0 = LY(pts[0][1]), gh0 = seat(sx0, sy0);
+      const yaw0 = Math.atan2(-(LY(pts[1][1]) - sy0), LX(pts[1][0]) - sx0);
+      mb.box('stoneDk', 0.68, Math.max(0.45, chH0 - gh0 + 0.40), 0.68, sx0, gh0 - 0.20 + Math.max(0.45, chH0 - gh0 + 0.40)*0.5, sy0, 0, yaw0, 0);
+      if(stage >= 2){
+        const r0 = makeGableRoofGeo(0.74, 0.20, 0.74);
+        mb.push('tile', r0, sx0, chH0 + 0.22, sy0, 0, yaw0, 0);
+        r0.dispose();
+      }
+    }
+
+    for(let i = 0; i < visSeg; i++){
+      const ax = LX(pts[i][0]), ay = LY(pts[i][1]);
+      const bx = LX(pts[i+1][0]), by = LY(pts[i+1][1]);
+      if(!inWin(ax, ay, 1) || !inWin(bx, by, 1)) continue;
+      const dx = bx - ax, dy = by - ay;
+      const segLen = Math.max(0.3, hyp(dx, dy));
+      const yaw = Math.atan2(-dy, dx);
+      const t0 = i / nSeg, t1 = (i + 1) / nSeg;
+      const yTop0 = lerp(chH0, chH1, t0), yTop1 = lerp(chH0, chH1, t1);
+      const yTopM = (yTop0 + yTop1) * 0.5;
+      const mx = (ax + bx) * 0.5, my = (ay + by) * 0.5;
+      const gA = seat(ax, ay), gB = seat(bx, by), gM = seat(mx, my);
+      const deckDrop = yTopM - gM;
+      const pW = 0.34, pD = 0.42;
+      const clearW = Math.max(0.40, segLen - pW);
+      const archR = Math.min(clearW * 0.49, Math.max(0.28, deckDrop * 0.55));
+      const archCrownThick = 0.14;
+      const springY = yTopM - archR - archCrownThick;
+      const jStone = 0.94 + wHash(i, w.id) * 0.12;
+      const warm = [jStone, jStone * 0.98, jStone * 0.93];
+
+      // Decide terrain-following mode: arcade (> 0.62 u), substructio wall (0.28..0.62 u), or ground-level channel (<= 0.28 u)
+      const isArcade = deckDrop > 0.62;
+      const isWall = !isArcade && deckDrop > 0.28;
+
+      if(isArcade){
+        // Dressed limestone pier at segment start (embedded 0.38 u below ground so never floats!)
+        const pH = Math.max(0.45, yTop0 - gA + 0.38);
+        mb.box('ashlar', pW, pH, pD, ax, gA - 0.38 + pH * 0.5, ay, 0, yaw, 0, warm);
+        // Stepped base plinth
+        mb.box('stoneDk', pW + 0.14, 0.18, pD + 0.14, ax, gA + 0.04, ay, 0, yaw, 0);
+        mb.box('ashlar',  pW + 0.08, 0.08, pD + 0.08, ax, gA + 0.16, ay, 0, yaw, 0, warm);
+        // Impost molding / capital at arch springing line
+        if(springY > gA + 0.18){
+          mb.box('stoneDk', pW + 0.10, 0.07, pD + 0.10, ax, springY, ay, 0, yaw, 0);
+        }
+        // Closing pier at last visible segment
+        if(i === visSeg - 1){
+          const pH2 = Math.max(0.45, yTop1 - gB + 0.38);
+          mb.box('ashlar', pW, pH2, pD, bx, gB - 0.38 + pH2 * 0.5, by, 0, yaw, 0, warm);
+          mb.box('stoneDk', pW + 0.14, 0.18, pD + 0.14, bx, gB + 0.04, by, 0, yaw, 0);
+          if(springY > gB + 0.18) mb.box('stoneDk', pW + 0.10, 0.07, pD + 0.10, bx, springY, by, 0, yaw, 0);
+        }
+      } else if(isWall){
+        // Solid stone substructio wall with buttress pilasters over mid-height terrain
+        const wH = Math.max(0.32, deckDrop + 0.34);
+        mb.box('ashlar', segLen + 0.06, wH, 0.38, mx, gM - 0.34 + wH * 0.5, my, 0, yaw, 0, warm);
+        mb.box('stoneDk', 0.28, wH, 0.48, ax, gA - 0.34 + wH * 0.5, ay, 0, yaw, 0);
+      } else {
+        // Ground-level / semi-buried stone channel where terrain is high
+        mb.box('stoneDk', segLen + 0.08, 0.26, 0.46, mx, yTopM - 0.14, my, 0, yaw, 0);
+      }
+
+      if(stage >= 2){
+        if(isArcade){
+          // True 3D semicircular masonry arch spandrel wall between piers!
+          const archGeo = makeArchWallGeo(clearW + 0.08, yTopM - 0.02, 0.36, archR, springY, 12);
+          mb.push('ashlar', archGeo, mx, 0, my, 0, yaw, 0, warm);
+          archGeo.dispose();
+
+          // Radial projecting stone voussoir blocks + keystone along the semicircular arch ring!
+          const nV = 9;
+          const vRad = archR + 0.035;
+          const ca = Math.cos(yaw), sa = Math.sin(yaw);
+          for(let v = 0; v < nV; v++){
+            const angV = ((v + 0.5) / nV) * Math.PI;
+            const lxV = Math.cos(angV) * vRad;
+            const lyV = springY + Math.sin(angV) * vRad;
+            const isKey = v === ((nV - 1) / 2);
+            const vw = isKey ? 0.10 : 0.085;
+            const vh = isKey ? 0.15 : 0.11;
+            const vd = isKey ? 0.42 : 0.40;
+            const vj = 0.88 + wHash(v + i * 11, 5) * 0.20;
+            // Transform local (lxV, lyV, 0) into world (mx + ca*lxV, lyV, my - sa*lxV)
+            mb.box(isKey ? 'stoneDk' : (v % 2 ? 'ashlar' : 'stoneDk'), vw, vh, vd,
+              mx + ca * lxV, lyV, my - sa * lxV, 0, yaw, angV - Math.PI * 0.5, [vj, vj*0.97, vj*0.92]);
+          }
+          // Projecting molded cornice band under the specus channel (tilted flush with gravity grade!)
+          const cTilt = Math.atan2(yTop1 - yTop0, segLen);
+          mb.box('stoneDk', segLen + 0.06, 0.06, 0.48, mx, yTopM - 0.03, my, 0, yaw, cTilt);
+        }
+
+        // Continuous sloped specus channel group (preserves distinct walls at z = +0.155 and -0.155 for water_probe!)
+        const sg = new THREE.Group();
+        sg.position.set(mx, yTopM, my);
+        sg.rotation.order = 'YXZ';
+        sg.rotation.y = yaw;
+        const dyTop = yTop1 - yTop0;
+        const spanLen = Math.hypot(segLen, dyTop);
+        const tilt = Math.atan2(dyTop, segLen);
+        const ch = new THREE.Group();
+        ch.rotation.z = tilt;
+        addBox(ch, spanLen + 0.12, 0.09, 0.44, mMortar, 0, 0.0, 0);
+        addBox(ch, spanLen + 0.10, 0.19, 0.075, mAshlar, 0, 0.135,  0.155);
+        addBox(ch, spanLen + 0.10, 0.19, 0.075, mAshlar, 0, 0.135, -0.155);
+        if(stage >= 3){
+          // Continuous shimmering flowing water ribbon inside U-shaped specus
+          addBox(ch, spanLen + 0.08, 0.065, 0.23, mWater, 0, 0.13, 0);
+          // Intermittent limestone inspection cover slabs (leaves open sections so water stays clearly visible!)
+          if(i % 2 === 1){
+            addBox(ch, spanLen * 0.36, 0.045, 0.46, mAshlar, 0, 0.245, 0);
+          }
+        }
+        sg.add(ch);
+        g.add(sg);
+      }
+    }
+
+    // Town-end Castellum Divisorum (distribution house with terracotta roof & bronze spout) + Public Stone Fountain
+    if(stage >= 2){
+      const endYaw = pts.length >= 2 ? Math.atan2(-(LY(pts[pts.length-1][1]) - LY(pts[pts.length-2][1])), LX(pts[pts.length-1][0]) - LX(pts[pts.length-2][0])) : (w.ang || 0);
+      const cg = new THREE.Group();
+      cg.position.set(lx, baseH, ly);
+      cg.rotation.y = endYaw;
+      const cb = new MeshBuilder();
+      const cH = Math.max(0.75, chH1 - baseH + 0.34);
+      cb.box('stoneDk', 0.86, 0.22, 0.86, 0, -0.02, 0);
+      cb.box('ashlar',  0.76, cH, 0.76, 0, cH * 0.5 - 0.02, 0);
+      // Corner pilasters
+      for(const sx of [-0.36, 0.36]) for(const sz of [-0.36, 0.36]) cb.box('stoneDk', 0.11, cH + 0.04, 0.11, sx, cH * 0.5, sz);
+      if(stage >= 3){
+        // Terracotta gabled roof on Castellum
+        const cRoof = makeGableRoofGeo(0.86, 0.24, 0.86);
+        cb.push('tile', cRoof, 0, cH - 0.02, 0);
+        cRoof.dispose();
+        // Bronze fountain spout + stepped stone public fountain basin
+        cb.cyl('brass', 0.025, 0.032, 0.24, 8, 0.44, 0.32, 0, 0, 0, Math.PI/2);
+        cb.box('stoneDk', 0.78, 0.16, 0.78, 0.86, 0.02, 0);
+        cb.box('ashlar',  0.74, 0.20, 0.09, 0.86, 0.16,  0.33);
+        cb.box('ashlar',  0.74, 0.20, 0.09, 0.86, 0.16, -0.33);
+        cb.box('ashlar',  0.09, 0.20, 0.58, 1.19, 0.16, 0);
+        cb.box('ashlar',  0.09, 0.20, 0.58, 0.53, 0.16, 0);
+        addBox(cg, 0.56, 0.08, 0.56, mWater, 0.86, 0.19, 0);
+      }
+      cb.flush(cg);
+      g.add(cg);
+    }
+    mb.flush(g);
+  }
+  else if(w.k === 'steam_pump'){
+    // Victorian Red-Brick Steam Pumping Station (~5m x 3.6m) with arched windows, slate gable roof, tall brick smokestack & flywheel
+    const sg = makeLocal();
+    const mb = new MeshBuilder();
+    mb.box('stoneDk', 1.72, 0.32, 1.24, 0, 0.00, 0);
+    if(stage >= 2){
+      mb.box('brick', 1.56, 0.76, 1.08, 0, 0.50, 0);
+      // Corner brick quoins & cornice
+      for(const sx of [-0.76, 0.76]) for(const sz of [-0.52, 0.52]) mb.box('stoneDk', 0.10, 0.78, 0.10, sx, 0.50, sz);
+      mb.box('stoneDk', 1.62, 0.07, 1.14, 0, 0.89, 0);
+      // Arched industrial windows with dark glazing & stone sills
+      for(const wx of [-0.42, 0.0, 0.42]){
+        mb.box('glass', 0.22, 0.34, 1.11, wx, 0.54, 0);
+        mb.box('stoneDk', 0.26, 0.05, 1.13, wx, 0.36, 0);
+        mb.box('stoneDk', 0.26, 0.05, 1.13, wx, 0.72, 0);
+      }
+      // Tall tapered Victorian brick smokestack with corbeled crown ring
+      mb.box('stoneDk', 0.36, 0.34, 0.36, -0.58, 0.12, -0.44);
+      mb.cyl('brick', 0.11, 0.18, 1.95, 12, -0.58, 1.18, -0.44);
+      mb.cyl('stoneDk', 0.15, 0.13, 0.10, 12, -0.58, 2.15, -0.44);
+    }
+    if(stage >= 3){
+      const pRoof = makeGableRoofGeo(1.66, 0.38, 1.18);
+      mb.push('iron', pRoof, 0, 0.92, 0);
+      pRoof.dispose();
+      // External cast-iron flywheel, steam cylinder & discharge manifold
+      mb.cyl('iron', 0.26, 0.26, 0.10, 16, 0.82, 0.46, 0, Math.PI/2, 0, 0);
+      mb.cyl('brass', 0.07, 0.07, 0.14, 10, 0.82, 0.46, 0, Math.PI/2, 0, 0);
+      mb.cyl('iron', 0.085, 0.085, 0.65, 10, 0.85, 0.26, 0.28);
+      mb.cyl('iron', 0.08, 0.08, 0.55, 10, 0.98, 0.52, 0.28, 0, 0, Math.PI/2);
+    }
+    mb.flush(sg);
+  }
+  else if(w.k === 'water_tower'){
+    // Industrial Riveted Steel Water Tower (~3.8 m dia tank on 6-leg battered braced lattice trestle,
+    // ladder, catwalk + handrails, central riser + overflow pipe) AND integrated Victorian Brick Pump House with Smokestack!
+    const sg = makeLocal();
+    const mb = new MeshBuilder();
+    const rBot = 0.64, rTop = 0.50, deckY = 1.92;
+
+    // 6 heavy concrete & stone pier footings
+    for(let i = 0; i < 6; i++){
+      const a = i / 6 * Math.PI * 2;
+      const fx = Math.cos(a) * rBot, fz = Math.sin(a) * rBot;
+      mb.box('conc', 0.20, 0.36, 0.20, fx, -0.02, fz, 0, -a, 0);
+      mb.box('stoneDk', 0.24, 0.10, 0.24, fx, -0.14, fz, 0, -a, 0);
+    }
+    // Central riser foundation pad
+    mb.box('conc', 0.44, 0.26, 0.44, 0, -0.02, 0);
+
+    if(stage >= 2){
+      // 6 battered steel trestle legs + 3 horizontal strut rings + X-diagonal cross-bracing rods
+      const tiers = [0.16, 0.78, 1.38, deckY];
+      for(let i = 0; i < 6; i++){
+        const a0 = i / 6 * Math.PI * 2, a1 = ((i + 1) % 6) / 6 * Math.PI * 2;
+        const bx0 = Math.cos(a0) * rBot, bz0 = Math.sin(a0) * rBot;
+        const tx0 = Math.cos(a0) * rTop, tz0 = Math.sin(a0) * rTop;
+        mb.strut('iron', 0.036, bx0, 0.10, bz0, tx0, deckY, tz0, 8);
+        // Strut rings & X-braces between each tier
+        for(let t = 0; t < tiers.length - 1; t++){
+          const f0 = (tiers[t] - 0.10) / (deckY - 0.10);
+          const f1 = (tiers[t+1] - 0.10) / (deckY - 0.10);
+          const r0 = lerp(rBot, rTop, f0), r1 = lerp(rBot, rTop, f1);
+          const p0x = Math.cos(a0)*r0, p0z = Math.sin(a0)*r0;
+          const p1x = Math.cos(a1)*r0, p1z = Math.sin(a1)*r0;
+          const q0x = Math.cos(a0)*r1, q0z = Math.sin(a0)*r1;
+          const q1x = Math.cos(a1)*r1, q1z = Math.sin(a1)*r1;
+          // Horizontal tie beam at top of tier
+          mb.strut('iron', 0.024, q0x, tiers[t+1], q0z, q1x, tiers[t+1], q1z, 6);
+          // X-diagonal tension rods
+          mb.strut('rivetSteel', 0.013, p0x, tiers[t], p0z, q1x, tiers[t+1], q1z, 6);
+          mb.strut('rivetSteel', 0.013, p1x, tiers[t], p1z, q0x, tiers[t+1], q0z, 6);
+        }
+      }
+      // Central insulated cast-iron riser pipe + parallel overflow pipe
+      mb.cyl('rivetSteel', 0.12, 0.13, deckY + 0.12, 12, 0, deckY * 0.5, 0);
+      mb.cyl('iron', 0.045, 0.045, deckY + 0.10, 8, 0.22, deckY * 0.5, 0.06);
+      // Support girder deck under tank
+      mb.cyl('iron', 0.62, 0.54, 0.10, 18, 0, deckY + 0.04, 0);
+    }
+
+    if(stage >= 3){
+      // Riveted blue-grey steel cylindrical tank with elliptical bottom bowl & horizontal tension hoops
+      mb.cyl('rivetSteel', 0.58, 0.34, 0.26, 20, 0, deckY + 0.18, 0);
+      mb.cyl('rivetSteel', 0.62, 0.62, 0.94, 20, 0, deckY + 0.76, 0);
+      // Raised riveted steel tension bands around tank
+      for(const hy of [deckY + 0.42, deckY + 0.72, deckY + 1.02, deckY + 1.20]){
+        mb.cyl('iron', 0.635, 0.635, 0.032, 20, 0, hy, 0);
+      }
+      // Conical standing-seam roof + finial vent cap
+      mb.cyl('iron', 0.06, 0.69, 0.38, 20, 0, deckY + 1.42, 0);
+      mb.cyl('rivetSteel', 0.08, 0.08, 0.12, 12, 0, deckY + 1.64, 0);
+      mb.cyl('iron', 0.015, 0.04, 0.16, 8, 0, deckY + 1.76, 0);
+
+      // Cantilevered catwalk balcony around tank base with perimeter handrail stanchions & rails
+      const catR = 0.76;
+      mb.cyl('wood', catR, catR, 0.04, 18, 0, deckY + 0.10, 0);
+      for(let i = 0; i < 12; i++){
+        const a0 = i / 12 * Math.PI * 2, a1 = ((i + 1) % 12) / 12 * Math.PI * 2;
+        const x0 = Math.cos(a0)*catR, z0 = Math.sin(a0)*catR;
+        const x1 = Math.cos(a1)*catR, z1 = Math.sin(a1)*catR;
+        mb.strut('iron', 0.012, x0, deckY + 0.10, z0, x0, deckY + 0.36, z0, 6);
+        mb.strut('iron', 0.011, x0, deckY + 0.35, z0, x1, deckY + 0.35, z1, 6);
+        mb.strut('iron', 0.009, x0, deckY + 0.23, z0, x1, deckY + 0.23, z1, 6);
+      }
+
+      // Vertical steel access ladder from ground up to catwalk & tank roof
+      const la = 0.55;
+      const lx0 = Math.cos(la) * 0.69, lz0 = Math.sin(la) * 0.69;
+      const pxL = -Math.sin(la) * 0.07, pzL = Math.cos(la) * 0.07;
+      mb.strut('iron', 0.013, lx0 + pxL, 0.05, lz0 + pzL, lx0 + pxL, deckY + 1.24, lz0 + pzL, 6);
+      mb.strut('iron', 0.013, lx0 - pxL, 0.05, lz0 - pzL, lx0 - pxL, deckY + 1.24, lz0 - pzL, 6);
+      for(let ry = 0.18; ry <= deckY + 1.18; ry += 0.16){
+        mb.strut('iron', 0.009, lx0 + pxL, ry, lz0 + pzL, lx0 - pxL, ry, lz0 - pzL, 6);
+      }
+
+      // Integrated Victorian Brick Pump House with tall Smokestack right beside the tower + connecting inlet pipe!
+      const px = 1.48, pz = 0.0;
+      mb.box('stoneDk', 1.18, 0.34, 0.92, px, 0.00, pz);
+      mb.box('brick',   1.08, 0.64, 0.82, px, 0.44, pz);
+      mb.box('stoneDk', 1.14, 0.06, 0.88, px, 0.78, pz);
+      for(const wx of [px - 0.26, px + 0.26]){
+        mb.box('glass', 0.20, 0.28, 0.85, wx, 0.46, pz);
+        mb.box('stoneDk', 0.24, 0.04, 0.87, wx, 0.31, pz);
+      }
+      const bhRoof = makeGableRoofGeo(1.16, 0.30, 0.90);
+      mb.push('iron', bhRoof, px, 0.80, pz);
+      bhRoof.dispose();
+      // Brick smokestack with corbeled crown
+      mb.box('stoneDk', 0.28, 0.28, 0.28, px + 0.42, 0.10, pz - 0.34);
+      mb.cyl('brick', 0.085, 0.14, 1.72, 12, px + 0.42, 1.04, pz - 0.34);
+      mb.cyl('stoneDk', 0.12, 0.10, 0.08, 12, px + 0.42, 1.90, pz - 0.34);
+      // Cast-iron inlet/discharge pipe connecting pump house directly into the tower's central riser
+      mb.strut('iron', 0.065, px - 0.52, 0.30, pz, 0.0, 0.30, 0.0, 8);
+      mb.cyl('iron', 0.095, 0.095, 0.04, 10, 0.56, 0.30, 0.0, 0, 0, Math.PI/2);
+      mb.cyl('safetyRed', 0.065, 0.065, 0.025, 10, 0.56, 0.42, 0.0);
+    }
+    mb.flush(sg);
+  }
+  else if(w.k === 'treatment_plant'){
+    // Atomic Age Filtration & Chlorination Plant:
+    // - Grounded concrete site pad + perimeter steel-post security fence
+    // - Twin circular concrete clarifier basins with shimmering blue water, central feed wells & rotating steel scraper bridges
+    // - Rectangular rapid-sand filter beds with water & catwalk divider
+    // - Modernist concrete filter/control building with glazed ribbon windows, mullions, parapet & HVAC units
+    // - Exposed flanged pipe gallery + horizontal chlorine storage tank on concrete saddles + safety railings
+    const sg = makeLocal();
+    const mb = new MeshBuilder();
+    // Grounded concrete site slab (embedded deeply into terrain so never floats or clips on slopes)
+    mb.box('conc', 3.12, 0.62, 2.32, 0, -0.17, 0);
+    mb.box('stoneDk', 3.18, 0.08, 2.38, 0, 0.13, 0);
+
+    if(stage >= 2){
+      // Twin circular concrete clarifier basins on front/left half
+      for(const sgn of [-1, 1]){
+        const bx = sgn * 0.72, bz = -0.44;
+        // Hollow circular clarifier basin wall (16 concrete segments + interior bottom)
+        mb.cyl('conc', 0.56, 0.58, 0.10, 20, bx, 0.16, bz);
+        for(let k = 0; k < 16; k++){
+          const a = k / 16 * Math.PI * 2;
+          mb.box('conc', 0.085, 0.32, 0.24, bx + Math.cos(a)*0.53, 0.32, bz + Math.sin(a)*0.53, 0, -a, 0);
+        }
+        // Central concrete feed well pier
+        mb.cyl('conc', 0.13, 0.15, 0.34, 12, bx, 0.32, bz);
+        if(stage >= 3){
+          // Shimmering purified water inside clarifier
+          addCyl(sg, 0.50, 0.50, 0.06, 20, mWater, bx, 0.38, bz);
+          // Rotating steel scraper bridge truss + drive motor housing + handrails
+          const bAng = sgn * 0.48;
+          const ca = Math.cos(bAng), sa = Math.sin(bAng);
+          mb.box('metalModern', 1.12, 0.045, 0.13, bx, 0.51, bz, 0, bAng, 0);
+          mb.cyl('rivetSteel', 0.09, 0.09, 0.14, 10, bx, 0.58, bz);
+          // Bridge handrails
+          for(const hs of [-0.06, 0.06]){
+            const rx1 = bx - ca*0.52 - sa*hs, rz1 = bz + sa*0.52 - ca*hs;
+            const rx2 = bx + ca*0.52 - sa*hs, rz2 = bz - sa*0.52 - ca*hs;
+            mb.strut('iron', 0.008, rx1, 0.62, rz1, rx2, 0.62, rz2, 6);
+            mb.strut('iron', 0.008, rx1, 0.52, rz1, rx1, 0.62, rz1, 6);
+            mb.strut('iron', 0.008, rx2, 0.52, rz2, rx2, 0.62, rz2, 6);
+          }
+        }
+      }
+
+      // Rectangular rapid-sand filter beds (back-left)
+      const fx = -0.78, fz = 0.58;
+      mb.box('conc', 1.16, 0.28, 0.78, fx, 0.24, fz);
+      mb.box('conc', 1.16, 0.16, 0.08, fx, 0.40, fz + 0.35);
+      mb.box('conc', 1.16, 0.16, 0.08, fx, 0.40, fz - 0.35);
+      mb.box('conc', 0.08, 0.16, 0.74, fx - 0.54, 0.40, fz);
+      mb.box('conc', 0.08, 0.16, 0.74, fx + 0.54, 0.40, fz);
+      mb.box('metalModern', 0.10, 0.18, 0.74, fx, 0.41, fz); // center catwalk weir
+      if(stage >= 3){
+        addBox(sg, 0.44, 0.05, 0.58, mWater, fx - 0.27, 0.41, fz);
+        addBox(sg, 0.44, 0.05, 0.58, mWater, fx + 0.27, 0.41, fz);
+      }
+    }
+
+    if(stage >= 3){
+      // Modernist concrete filter & control building (back-right) with glazed ribbon windows & parapet
+      const cx = 0.66, cz = 0.58;
+      mb.box('conc', 1.32, 0.68, 0.76, cx, 0.46, cz);
+      mb.box('stoneDk', 1.38, 0.09, 0.82, cx, 0.83, cz); // roof parapet
+      // Horizontal ribbon windows with reflective glass & mullions
+      mb.box('glass', 1.14, 0.24, 0.79, cx, 0.58, cz);
+      mb.box('conc',  1.20, 0.04, 0.82, cx, 0.45, cz); // window sill
+      mb.box('conc',  1.20, 0.04, 0.82, cx, 0.71, cz); // lintel
+      // Entrance door & canopy on side
+      mb.box('iron', 0.20, 0.38, 0.04, cx - 0.46, 0.32, cz - 0.39);
+      mb.box('metalModern', 0.30, 0.03, 0.16, cx - 0.46, 0.53, cz - 0.44);
+      // Rooftop HVAC & exhaust units
+      mb.box('metalModern', 0.34, 0.16, 0.26, cx + 0.26, 0.94, cz);
+      mb.cyl('rivetSteel', 0.07, 0.07, 0.22, 10, cx - 0.30, 0.96, cz + 0.10);
+
+      // Exposed flanged steel pipe gallery connecting clarifiers, filter beds & control building
+      mb.strut('rivetSteel', 0.055, -0.72, 0.26, 0.12, 0.72, 0.26, 0.12, 10);
+      mb.strut('rivetSteel', 0.048, -0.72, 0.26, 0.12, -0.72, 0.26, 0.22, 8);
+      mb.strut('rivetSteel', 0.048,  0.72, 0.26, 0.12,  0.72, 0.26, 0.22, 8);
+      mb.strut('rivetSteel', 0.048,  0.00, 0.26, 0.12,  0.00, 0.26, 0.58, 8);
+      for(const vx of [-0.45, 0.0, 0.45]){
+        mb.cyl('safetyRed', 0.055, 0.055, 0.02, 10, vx, 0.35, 0.12);
+      }
+
+      // Horizontal cylindrical chlorine storage tank on concrete saddle cradles + yellow hazard band
+      const tx = 1.32, tz = 0.08;
+      mb.box('conc', 0.18, 0.22, 0.10, tx, 0.22, tz - 0.20);
+      mb.box('conc', 0.18, 0.22, 0.10, tx, 0.22, tz + 0.20);
+      mb.cyl('metalModern', 0.15, 0.15, 0.62, 14, tx, 0.40, tz, Math.PI/2, 0, 0);
+      mb.cyl('safetyYel',   0.155, 0.155, 0.10, 14, tx, 0.40, tz, Math.PI/2, 0, 0);
+
+      // Perimeter security fence posts & top/mid rails around site pad
+      const fx0 = -1.52, fx1 = 1.52, fz0 = -1.12, fz1 = 1.12;
+      const posts = [
+        [fx0,fz0],[0,fz0],[fx1,fz0],[fx1,0],[fx1,fz1],[0,fz1],[fx0,fz1],[fx0,0]
+      ];
+      for(let i = 0; i < posts.length; i++){
+        const p0 = posts[i], p1 = posts[(i + 1) % posts.length];
+        mb.strut('iron', 0.015, p0[0], 0.12, p0[1], p0[0], 0.46, p0[1], 6);
+        if(i !== 1){ // leave front entrance gate gap
+          mb.strut('iron', 0.010, p0[0], 0.44, p0[1], p1[0], 0.44, p1[1], 6);
+          mb.strut('iron', 0.008, p0[0], 0.28, p0[1], p1[0], 0.28, p1[1], 6);
+        }
+      }
+    }
+    mb.flush(sg);
+  }
+  else if(w.k === 'desal_plant'){
+    // Space Age Coastal Desalination & Closed-Loop Recycling Plant:
+    // - Clean architectural concrete terrace pad
+    // - Long sleek reverse-osmosis (RO) membrane hall with titanium cladding, sloped roof & large curtain-wall glazing
+    // - Tilted photovoltaic solar array racks on steel struts
+    // - Twin smooth high-segment white/titanium spherical storage vessels with equatorial bands, legs & overhead piping
+    // - Flanged seawater intake pipeline + parallel brine outfall pipe extending toward water
+    // - Turquoise treated-water polishing basin with glass railings
+    const sg = makeLocal();
+    const mb = new MeshBuilder();
+    mb.box('conc', 3.24, 0.72, 2.28, 0, -0.18, 0);
+    mb.box('metalModern', 3.28, 0.06, 2.32, 0, 0.17, 0);
+
+    if(stage >= 2){
+      // Long sleek Reverse-Osmosis (RO) Membrane Hall (back-left)
+      mb.box('metalModern', 2.05, 0.64, 0.88, -0.44, 0.46, -0.48);
+      // Aerodynamic sloped roof cap with overhang
+      mb.box('metalModern', 2.16, 0.09, 0.98, -0.44, 0.82, -0.48, 0.08, 0, 0);
+      // Large horizontal curtain-wall glazing bays along both long facades
+      mb.box('glass', 1.82, 0.34, 0.91, -0.44, 0.50, -0.48);
+      // Vertical architectural fins / structural ribs along RO hall
+      for(let rx = -1.32; rx <= 0.46; rx += 0.35){
+        mb.box('iron', 0.035, 0.66, 0.93, rx, 0.47, -0.48);
+      }
+      // Tilted Photovoltaic Solar Array Racks (front-left) on angled steel support struts
+      for(const sz of [0.36, 0.82]){
+        mb.box('solar', 1.38, 0.035, 0.36, -0.68, 0.44, sz, 0.38, 0, 0);
+        mb.box('metalModern', 1.42, 0.025, 0.38, -0.68, 0.42, sz, 0.38, 0, 0);
+        for(const sx of [-1.20, -0.68, -0.16]){
+          mb.strut('iron', 0.018, sx, 0.18, sz, sx, 0.42, sz, 6);
+        }
+      }
+    }
+
+    if(stage >= 3){
+      // Twin smooth high-segment white/titanium composite storage spheres with equatorial weld band, support legs & overhead stainless piping
+      const sphGeo = new THREE.SphereGeometry(0.42, 24, 18);
+      for(const sgn of [-1, 1]){
+        const sx = 1.04, sz = sgn * 0.52;
+        mb.push('metalModern', sphGeo, sx, 0.64, sz, 0, 0, 0, [1.02, 1.03, 1.05]);
+        // Equatorial weld/catwalk collar ring
+        mb.cyl('rivetSteel', 0.44, 0.44, 0.045, 24, sx, 0.64, sz);
+        // 4 angled tubular steel support legs grounded onto concrete footings
+        for(let k = 0; k < 4; k++){
+          const a = k / 4 * Math.PI * 2 + 0.4;
+          mb.strut('iron', 0.028, sx + Math.cos(a)*0.34, 0.12, sz + Math.sin(a)*0.34, sx + Math.cos(a)*0.24, 0.48, sz + Math.sin(a)*0.24, 8);
+        }
+        // Central bottom standpipe
+        mb.cyl('rivetSteel', 0.06, 0.07, 0.24, 10, sx, 0.22, sz);
+      }
+      sphGeo.dispose();
+
+      // Overhead stainless-steel pressure manifold piping bridging RO hall to both storage spheres
+      mb.strut('metalModern', 0.055, 0.56, 0.56, -0.52, 1.04, 0.56, -0.52, 10);
+      mb.strut('metalModern', 0.055, 1.04, 0.56, -0.52, 1.04, 0.56,  0.52, 10);
+      mb.strut('rivetSteel',  0.045, 0.56, 0.36, -0.30, 0.56, 0.36,  0.52, 8);
+      mb.strut('rivetSteel',  0.045, 0.56, 0.36,  0.52, 1.04, 0.36,  0.52, 8);
+
+      // Turquoise treated-water polishing basin (front-center)
+      mb.box('conc', 0.72, 0.22, 0.56, 0.34, 0.26, 0.60);
+      addBox(sg, 0.58, 0.06, 0.42, mWater, 0.34, 0.36, 0.60);
+      // Clean glass balustrade around basin
+      mb.box('glass', 0.72, 0.14, 0.02, 0.34, 0.36, 0.88);
+      mb.box('glass', 0.72, 0.14, 0.02, 0.34, 0.36, 0.32);
+
+      // Heavy flanged Seawater Intake Pipeline & parallel Brine Outfall extending out toward coast/water!
+      const cw = findNearWater(lx, ly, 8.5, true) || findNearWater(lx, ly, 8.5, false);
+      const wb = new MeshBuilder();
+      const iAng = cw ? Math.atan2(-(cw[1] - ly), cw[0] - lx) : (w.ang || 0) + Math.PI * 0.5;
+      const dist = cw ? cl(hyp(cw[0] - lx, cw[1] - ly), 1.8, 4.6) : 2.2;
+      const ca = Math.cos(iAng), sa = Math.sin(iAng);
+      // Intake pipe (larger blue-grey steel) & parallel brine outfall pipe (smaller)
+      const xStart = lx + ca * 1.10, zStart = ly - sa * 1.10;
+      const xEnd = lx + ca * dist, zEnd = ly - sa * dist;
+      const hStart = baseH + 0.22, hEnd = Math.min(seat(xEnd, zEnd), baseH - 0.05) + 0.08;
+      wb.strut('rivetSteel', 0.085, xStart, hStart, zStart, xEnd, hEnd, zEnd, 12);
+      // Brine outfall offset laterally
+      const ox = -sa * 0.26, oz = -ca * 0.26;
+      wb.strut('iron', 0.055, xStart + ox, hStart - 0.04, zStart + oz, xEnd + ox, hEnd - 0.02, zEnd + oz, 10);
+      // Concrete pipe support collars & intake pump headwall
+      for(const f of [0.35, 0.70]){
+        const px = lerp(xStart, xEnd, f), pz = lerp(zStart, zEnd, f);
+        const py = lerp(hStart, hEnd, f);
+        wb.box('conc', 0.16, Math.max(0.24, py - seat(px, pz) + 0.18), 0.44, px + ox*0.5, seat(px, pz) + 0.06, pz + oz*0.5, 0, iAng, 0);
+      }
+      wb.box('conc', 0.34, 0.32, 0.52, xEnd + ox*0.4, hEnd, zEnd + oz*0.4, 0, iAng, 0);
+      wb.flush(g);
+    }
+    mb.flush(sg);
+  }
+
+  root().add(g);
+  return { grp: g, stage, waterMats };
+}
+
+function syncMeshes(){
+  if(!has3d()) return;
+  const Q = st();
+  const alive = new Set();
+  for(const w of Q.works){
+    alive.add(w.id);
+    const pr = w.done ? 1 : cl(w.prog || 0, 0, 1);
+    const wantStage = pr < 0.35 ? 1 : pr < 0.72 ? 2 : 3;
+    const cur = MESHES.get(w.id);
+    if(!cur || cur.stage !== wantStage){
+      if(cur){ if(cur.grp.parent) cur.grp.parent.remove(cur.grp); MESHES.delete(w.id); }
+      const built = buildWorkMesh(w);
+      if(built) MESHES.set(w.id, built);
+    } else {
+      // Refresh water tint if contamination/purification changed
+      const col = waterColorFor(w);
+      for(const wm of cur.waterMats) if(wm.color.getHex() !== col) wm.color.setHex(col);
+    }
+  }
+  for(const [id, rec] of MESHES.entries()){
+    if(!alive.has(id)){
+      if(rec.grp.parent) rec.grp.parent.remove(rec.grp);
+      MESHES.delete(id);
+    }
+  }
+}
+
+/* ---------- 8. NPC Construction Crews with Era Tools & 27-Bone Animations ---------- */
+const CREW = new Map(); // cit.id -> worker record
+const SHIRTS = ['#8f4a2e','#3d6985','#657a38','#7f4b66','#a68338','#546482'];
+const bodyOK = () => !!(window.__cb47 && __cb47.K && window.__loco48 && window.__s3 && __s3.ready && __s3.crewBody && window.__s3Anim && __s3Anim.ready);
+
+function makeToolMesh(toolId){
+  const g = new THREE.Group();
+  const mWood = mat('wood', 0x6e4e2e, 0.86, 0.02);
+  const mMetal = mat('iron', 0x454c54, 0.42, 0.75);
+  const mStone = mat('stone', 0x8f8a7e, 0.9, 0.05);
+  const mBronze = mat('brass', 0xb8863a, 0.38, 0.75);
+  // Handle ~0.95 m
+  addCyl(g, 0.02, 0.02, 0.95, 6, mWood, 0, 0.42, 0);
+  if(toolId.includes('shovel') || toolId.includes('spade')){
+    addBox(g, 0.22, 0.26, 0.03, toolId.includes('bronze') ? mBronze : mMetal, 0, 0.95, 0);
+  } else if(toolId.includes('pick') || toolId === 'antler'){
+    addBox(g, 0.46, 0.06, 0.05, toolId === 'antler' ? mStone : toolId.includes('bronze') ? mBronze : mMetal, 0, 0.88, 0);
+  } else if(toolId.includes('hammer') || toolId === 'chisel' || toolId === 'trowel'){
+    addBox(g, 0.18, 0.10, 0.09, toolId === 'stone_hammer' ? mStone : mMetal, 0, 0.72, 0);
+  } else if(toolId === 'pipe_wrench'){
+    addBox(g, 0.14, 0.16, 0.05, mMetal, 0, 0.72, 0);
+  } else if(toolId === 'jackhammer'){
+    addBox(g, 0.16, 0.42, 0.14, mMetal, 0, 0.55, 0);
+    addBox(g, 0.42, 0.05, 0.05, mMetal, 0, 0.78, 0);
+  } else {
+    addCyl(g, 0.012, 0.024, 0.30, 6, mStone, 0, 0.95, 0);
+  }
+  return g;
+}
+
+function makeCrewBody(w){
+  if(!bodyOK() || !has3d()) return;
+  const c = w.c;
+  const f = c.g === 'f' || c.g === 'F' || c.f === 1 || c.sex === 'f';
+  let B = null;
+  if(w.work.era >= 3 && window.__mk && __mk.ready && __mk.crewBody){
+    B = __mk.crewBody(f ? 'out_worker_f' : 'out_worker_m');
+  }
+  if(!B) B = __s3.crewBody(f ? 'w_casual' : 'm_farmer', SHIRTS[w.seed % 6], c.skin || '#d8a682', w.seed);
+  if(!B) return;
+  w.body = B;
+  w.g = new THREE.Group();
+  w.props = new THREE.Group();
+  w.props.scale.setScalar(M2W);
+  w.to = makeToolMesh(w.tool);
+  w.props.add(w.to);
+  w.g.add(B.obj, w.props);
+  root().add(w.g);
+  w.bl = __s3Anim.createBlendState('h_idle');
+  w.bl.t = (w.seed % 7) * 0.3;
+  w.rec = { p:{}, c:{ id:w.seed }, x:w.x, y:w.y, hd:0, c48clock:st().t, c48own:false, B:{ H:f ? 1.65 : 1.775 } };
+}
+
+function dropCrewBody(w){
+  if(!w.body) return;
+  if(w.g && w.g.parent) w.g.parent.remove(w.g);
+  try{ w.body.dispose(); }catch(e){}
+  w.body = null; w.g = null;
+  const v = typeof VIS !== 'undefined' && VIS.get ? VIS.get(w.id) : null;
+  if(v) v.hidden = false;
+}
+
+function enlistCrew(work, c, idx){
+  if(!c || c.dead || CREW.has(c.id)) return null;
+  const tools = ERA_TOOLS[cl(work.era, 0, 5)] || ERA_TOOLS[0];
+  const tool = tools[idx % tools.length];
+  const v = typeof VIS !== 'undefined' && VIS.get ? VIS.get(c.id) : null;
+  const sx = v ? v.x : (c.x != null ? c.x : LX(work.gx) + 2);
+  const sy = v ? v.y : (c.y != null ? c.y : LY(work.gy) + 2);
+  const ang = (idx * 2.1) + work.ang;
+  const rad = (KINDS[work.k] ? KINDS[work.k].rad : 0.9) + 0.45;
+  const tx = LX(work.gx) + Math.cos(ang) * rad;
+  const ty = LY(work.gy) + Math.sin(ang) * rad;
+  const w = {
+    id: c.id, c, work, tool, seed: (c.id * 31 + idx * 17) | 0,
+    x: sx, y: sy, tx, ty, hd: 0, st: 'go', t: 0, body: null, g: null
+  };
+  CREW.set(c.id, w);
+  c.w56w = work.id;
+  if(!work.crew.includes(c.id)) work.crew.push(c.id);
+  makeCrewBody(w);
+  return w;
+}
+
+function releaseCrew(w){
+  dropCrewBody(w);
+  CREW.delete(w.id);
+  if(w.c) delete w.c.w56w;
+  if(w.work && w.work.crew) w.work.crew = w.work.crew.filter(id => id !== w.id);
+}
+
+function freeCitizens(sid, maxN){
+  const out = [];
+  for(const c of (S.cit || [])){
+    if(c.dead || c.age < 14 || c.away || c.d55w || c.w56w || c.x52t) continue;
+    if(citSettlement(c) !== sid && sid !== 0) continue;
+    const v = typeof VIS !== 'undefined' && VIS.get ? VIS.get(c.id) : null;
+    if(v && (v.cb28 || v.held)) continue;
+    out.push(c);
+    if(out.length >= (maxN || 8)) break;
+  }
+  return out;
+}
+
+function stepCrew(w, dt){
+  const work = w.work;
+  const lx = LX(work.gx), ly = LY(work.gy);
+  w.t += dt;
+  const v = typeof VIS !== 'undefined' && VIS.get ? VIS.get(w.id) : null;
+  if(v && w.body) v.hidden = true;
+
+  if(w.st === 'go'){
+    const dx = w.tx - w.x, dy = w.ty - w.y, d = hyp(dx, dy);
+    if(d < 0.25){
+      w.st = 'work';
+      w.hd = Math.atan2(lx - w.x, ly - w.y);
+    } else {
+      const step = Math.min(d, W56.cfg.walkSpd * dt * W56.speed);
+      w.x += dx / d * step;
+      w.y += dy / d * step;
+      w.hd = Math.atan2(dx, dy);
+    }
+  } else {
+    // Working: advance construction progress stroke by stroke!
+    const rate = (1 / W56.cfg.baseWorkSec) * (1 + work.era * 0.14) * W56.speed;
+    work.prog = Math.min(1, (work.prog || 0) + rate * dt * 0.48);
+    w.hd = Math.atan2(lx - w.x, ly - w.y);
+    if(work.prog >= 1 && !work.done){
+      work.done = 1;
+      work.t1 = Math.round(st().t);
+      W56.stat.done++;
+      logW(KINDS[work.k].ic + ' ' + work.lead + "'s crew completed the " + work.name.toLowerCase() + ' at ' + work.town + '.', 1);
+      recomputeNetworks(0);
+    }
+  }
+
+  // Keep citizen coordinates synced
+  w.c.x = w.x; w.c.y = w.y;
+  if(v){ v.x = w.x; v.y = w.y; }
+
+  // Animate 27-bone body + tool swing
+  if(!w.body && bodyOK() && has3d()) makeCrewBody(w);
+  if(w.body && w.g){
+    const B = w.body, A = __s3Anim, q = B.quat;
+    const moving = w.st === 'go';
+    const clip = moving ? 'h_walk' : 'h_idle';
+    A.stepBlend(w.bl, clip, st().t, moving ? 1.15 : 0.85, q, B.hip, { hipScale: 0.48 });
+    A.applyHumanProcedural(q, st().t, w.seed, { moving, run: false, attack: !moving, turn: 0 });
+    if(typeof B.eval === 'function') B.eval();
+    const gh = gnd(w.x, w.y);
+    w.g.position.set(w.x, gh, w.y);
+    w.g.rotation.y = w.hd;
+    if(w.to){
+      const swing = moving ? Math.sin(w.t * 6) * 0.35 : Math.sin(w.t * 5.2 + w.seed) * 0.85 - 0.35;
+      w.to.position.set(0.26, 0.88, 0.36);
+      w.to.rotation.set(swing, 0.15, -0.2);
+    }
+  }
+}
+
+/* ---------- 9. Mild Citizen Drinking Need & Water Quality -> Disease ---------- */
+function nearestWaterSource(c){
+  const Q = st();
+  const sid = citSettlement(c);
+  const cx = c.x != null ? c.x : LX(S.home.gx);
+  const cy = c.y != null ? c.y : LY(S.home.gy);
+  let best = null, bd = 1e9;
+  for(const w of Q.works){
+    if(!w.done || w.k === 'sewer') continue;
+    if(w.sid !== sid && sid !== 0) continue;
+    const lx = LX(w.gx), ly = LY(w.gy);
+    const d = hyp(lx - cx, ly - cy);
+    if(d < bd){ bd = d; best = { x: lx, y: ly, work: w }; }
+  }
+  if(best) return best;
+  const nw = findNearWater(cx, cy, 14, false);
+  return nw ? { x: nw[0], y: nw[1], work: null } : null;
+}
+
+function stepThirst(dt){
+  if(!S.cit || !S.cit.length) return;
+  const droughtMul = (S.t && S.t.drought > 0) ? 1.55 : 1.0;
+  const summerMul = (typeof SEASON !== 'undefined' && SEASON === 1) ? 1.25 : 1.0;
+
+  for(const c of S.cit){
+    if(c.dead) continue;
+    const sid = citSettlement(c);
+    const net = ensureNet(sid);
+    // Gentle thirst accumulation (~0 to 1 over ~160 s)
+    c.w56th = cl((c.w56th || 0) + dt * 0.0062 * droughtMul * summerMul, 0, 1);
+
+    // Thirsty free citizen drinks from nearest water work (carrying era container)
+    if(c.w56th > 0.55 && !c.w56w && !c.d55w && !c.away && c.act !== 'sleep'){
+      const src = nearestWaterSource(c);
+      if(src){
+        const v = typeof VIS !== 'undefined' && VIS.get ? VIS.get(c.id) : null;
+        const cx = v ? v.x : (c.x != null ? c.x : src.x);
+        const cy = v ? v.y : (c.y != null ? c.y : src.y);
+        const d = hyp(src.x - cx, src.y - cy);
+        if(d < 2.2){
+          // Drink & fill container!
+          c.w56th = 0.05;
+          c.w56cont = CONTAINERS[era()];
+          W56.stat.drinks++;
+          if(c.bd) c.bd.hyd = cl((c.bd.hyd || 0.8) + 0.16, 0.5, 1.0);
+        } else if(v && !v.cb28 && !v.held){
+          // Walk toward the well / fountain / standpipe
+          v.tx = src.x; v.ty = src.y;
+          c.w56go = src.work ? src.work.name : 'fresh water';
+          c.w56cont = CONTAINERS[era()];
+        }
+      }
+    }
+
+    // Mild shortage effect on mood & hydration (NEVER a death spiral: floor 0.48)
+    if(net.coverage < 0.65 && c.w56th > 0.72){
+      if(c.md != null) c.md = Math.max(0.28, c.md - dt * 0.0012);
+      if(c.bd && c.bd.hyd > 0.48) c.bd.hyd = Math.max(0.48, c.bd.hyd - dt * 0.0009);
+    }
+
+    // Slow mild lead exposure harm from lead pipes
+    if(net.leadExp > 0.1 && c.md != null){
+      c.md = Math.max(0.32, c.md - dt * 0.0005 * net.leadExp);
+    }
+  }
+}
+
+/* Dysentery multiplier read by chunk_body.js -> bodyEpi(dd) */
+function dysMult(c){
+  if(!on()) return 1;
+  const net = ensureNet(citSettlement(c));
+  // Treatment plant (~0.02 contam) -> ~0.18x dysentery;
+  // Clean well/aqueduct (~0.15 contam) -> ~0.55x;
+  // Contaminated (~0.65) -> ~2.6x; Disease god taint (~0.92) -> ~4.4x
+  return +cl(0.15 + net.contamination * 3.8 + net.diseaseContam * 1.4, 0.14, 5.2).toFixed(2);
+}
+
+/* ---------- 10. Disease God Powers: Contaminate & Purify Supply ---------- */
+function nearestSettlementAt(x, y){
+  const sets = settlements();
+  let best = sets[0], bd = 1e9;
+  for(const s of sets){
+    const d = hyp(s.x - x, s.y - y);
+    if(d < bd){ bd = d; best = s; }
+  }
+  return best;
+}
+
+function godContaminate(x, y){
+  if(!on()) return 'No water network found';
+  const s = nearestSettlementAt(x, y);
+  const net = ensureNet(s.id);
+  net.diseaseContam = 1.0;
+  net.diseasePurify = 0;
+  W56.stat.taints++;
+  recomputeNetworks(0);
+  syncMeshes();
+  logW('☣️ The drinking water of ' + s.name + ' turned foul and brackish! Dysentery risk surged.', 1);
+  return 'Contaminated ' + s.name + "'s drinking water supply";
+}
+
+function godPurify(x, y){
+  if(!on()) return 'No water network found';
+  const s = nearestSettlementAt(x, y);
+  const net = ensureNet(s.id);
+  net.diseaseContam = 0;
+  net.diseasePurify = 1.0;
+  W56.stat.purifies++;
+  recomputeNetworks(0);
+  syncMeshes();
+  // Ease active dysentery in this settlement
+  for(const c of (S.cit || [])){
+    if(citSettlement(c) === s.id && c.bd && c.bd.dz && c.bd.dz.dysen){
+      delete c.bd.dz.dysen;
+      c.bd.hyd = Math.min(1, (c.bd.hyd || 0.7) + 0.25);
+    }
+  }
+  logW('💧 Pure, crystal-clear water flowed through ' + s.name + ', cleansing disease and toxins.', 1);
+  return 'Purified ' + s.name + "'s drinking water supply";
+}
+
+/* ---------- 11. Main Loop ---------- */
+let lastS = null, slowAcc = 0;
+
+function considerAuto(forceKind, forceSid){
+  const Q = st();
+  if(Q.works.length >= W56.cfg.maxTotal) return null;
+  const active = Q.works.filter(w => !w.done);
+  if(!forceKind && active.length >= W56.cfg.par) return null;
+  const sets = settlements().filter(s => forceSid != null ? s.id === forceSid : (forceKind || !active.some(w => w.sid === s.id)));
+  sets.sort((a,b) => ensureNet(a.id).coverage - ensureNet(b.id).coverage);
+  for(const s of sets){
+    const folk = freeCitizens(s.id, 6);
+    if(!forceKind && folk.length < W56.cfg.crewMin) continue;
+    const lead = folk[0] || (S.cit && S.cit[0]) || null;
+    const w = chooseProject(s, lead, forceKind || null);
+    if(w){
+      for(let i = 0; i < Math.min(W56.cfg.crewMax, folk.length); i++) enlistCrew(w, folk[i], i);
+      syncMeshes();
+      return w;
+    }
+  }
+  return null;
+}
+
+function step(dt){
+  const t0 = performance.now();
+  const Q = st();
+  if(lastS !== S){
+    for(const w of [...CREW.values()]) dropCrewBody(w);
+    CREW.clear();
+    for(const rec of MESHES.values()) if(rec.grp.parent) rec.grp.parent.remove(rec.grp);
+    MESHES.clear();
+    lastS = S;
+  }
+  Q.t += dt;
+
+  // Step active crew members
+  for(const w of [...CREW.values()]){
+    const c = w.c;
+    if(!c || c.dead || w.work.done){ releaseCrew(w); continue; }
+    stepCrew(w, dt);
+  }
+
+  // Re-enlist crews onto unfinished works (handles save/reload resumption!)
+  slowAcc += dt;
+  if(slowAcc >= 3.0){
+    const d = slowAcc; slowAcc = 0;
+    for(const work of Q.works){
+      if(work.done || W56.hold) continue;
+      let cur = 0;
+      for(const w of CREW.values()) if(w.work === work) cur++;
+      if(cur < W56.cfg.crewMin){
+        const folk = freeCitizens(work.sid, 4);
+        for(let i = cur; i < W56.cfg.crewMax && folk.length; i++) enlistCrew(work, folk.shift(), i);
+      }
+    }
+    recomputeNetworks(d);
+    stepThirst(d);
+    syncMeshes();
+    if(!W56.hold && Q.t >= Q.next){
+      const launched = considerAuto(null, null);
+      Q.next = Q.t + (launched ? W56.cfg.gap : 25);
+    }
+  }
+
+  const ms = performance.now() - t0;
+  W56.stat.tickMs += ms; W56.stat.tickN++;
+  W56.stat.avgMs = +(W56.stat.tickMs / W56.stat.tickN).toFixed(3);
+}
+
+if(typeof lifeTick === 'function'){
+  const _lt56 = lifeTick;
+  lifeTick = function(dt, offl){
+    const r = _lt56.apply(this, arguments);
+    try{ if(on() && !offl && dt > 0) step(dt); }catch(e){ err('tick', e); }
+    return r;
+  };
+}
+
+/* ---------- 12. Inspector Card & Settlement Status UI ---------- */
+const E_ = s => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+function statusHTML(sid){
+  if(!on()) return 'Natural water';
+  const net = ensureNet(sid || 0);
+  const qPct = Math.round(net.quality * 100);
+  const qTag = net.diseaseContam > 0.25 ? '☣️ Tainted' : qPct >= 88 ? '✅ Clean' : qPct >= 68 ? '🟡 Fair' : '⚠️ Poor';
+  const leadTxt = net.leadExp > 0.1 ? ' · ⚠️ Lead pipes' : '';
+  const trdTxt = net.exports > 0 ? ' · ↗️ Exporting' : net.imports > 0 ? ' · ↙️ Importing' : '';
+  return qTag + ' (' + qPct + '%) · ' + net.supply + '/' + net.demand + ' L/d · ' + E_(net.primary) + leadTxt + trdTxt;
+}
+
+function card(id){
+  const Q = st();
+  const w = Q.works.find(q => q.id === id);
+  if(!w) return null;
+  const K = KINDS[w.k], R_ = ins15R, net = ensureNet(w.sid);
+  const pr = w.done ? 1 : cl(w.prog || 0, 0, 1);
+  const cr = [];
+  for(const m of CREW.values()) if(m.work === w) cr.push(E_(m.c.n) + ' · ' + E_(TOOL_NAMES[m.tool] || m.tool));
+  const gradeTxt = K.linear
+    ? (w.h0 > w.h1 ? 'Gravity ' + (w.slope * 100).toFixed(2) + '% downhill' : (net.hasPump ? 'Pump-pressurized uphill' : '⚠️ Needs pump (uphill)'))
+    : (K.pump ? 'Powered pump station' : 'Local groundwater / rain');
+  const qPct = Math.round((w.qual != null ? w.qual : net.quality) * 100);
+  const html =
+    R_('Status', w.done ? '✅ Operational' : '🚧 ' + Math.round(pr * 100) + '% built') +
+    R_('Why', E_(w.why)) +
+    R_('How', E_(w.how)) +
+    R_('Led by', E_(w.lead) + ' of ' + E_(w.town)) +
+    (cr.length ? R_('Crew', cr.join('<br>')) : '') +
+    R_('Source & Physics', gradeTxt) +
+    R_('Flow & Storage', (w.activeFlow != null ? w.activeFlow : w.flow) + ' L/day · ' + w.cap + ' L storage') +
+    R_('Water Quality', qPct + '% clean' + (K.lead > 0 ? ' · ⚠️ Lead toxicity risk' : '') + (net.diseaseContam > 0.25 ? ' · ☣️ Contaminated' : '')) +
+    R_('Households Served', w.done ? (w.served + ' households') : 'Pending completion');
+  return { ic: K.ic, title: E_(w.name), sub: 'Potable Water · ' + E_(w.town), html, pos: [LX(w.gx), LY(w.gy), 0.7] };
+}
+
+if(typeof ins15Build === 'function'){
+  const _ib56 = ins15Build;
+  ins15Build = function(h){
+    if(h && h.kind === 'w56'){
+      try{ return card(h.ref); }catch(e){ err('card', e); return null; }
+    }
+    return _ib56.apply(this, arguments);
+  };
+}
+
+if(typeof ins15Pick === 'function'){
+  const _ip56 = ins15Pick;
+  ins15Pick = function(sx, sy){
+    const r = _ip56.apply(this, arguments);
+    try{
+      if(!on() || !has3d() || (typeof VIEW !== 'undefined' && VIEW !== 'local')) return r;
+      if(r && !['tile','tree','bush','g19','dep'].includes(r.kind)) return r;
+      const Q = st();
+      for(const w of Q.works){
+        const q = t2s(LX(w.gx), LY(w.gy), 0.5);
+        if(hyp(q[0] - sx, q[1] - sy) < 24) return { kind: 'w56', ref: w.id };
+      }
+    }catch(e){ err('pick', e); }
+    return r;
+  };
+}
+
+/* ---------- 13. Public API ---------- */
+Object.assign(W56, {
+  KINDS, W56_TECHS, ERA_TOOLS, TOOL_NAMES, CONTAINERS,
+  state: () => on() ? st() : null,
+  nets: () => on() ? st().nets : {},
+  meshes: MESHES,
+  crew: CREW,
+  step,
+  recomputeNetworks,
+  syncMeshes,
+  launch: (kind, sid) => considerAuto(kind || null, sid != null ? sid : null),
+  complete: id => {
+    const Q = st();
+    const w = Q.works.find(q => q.id === id);
+    if(!w) return null;
+    w.prog = 1; w.done = 1; w.t1 = Math.round(Q.t);
+    for(const m of [...CREW.values()]) if(m.work === w) releaseCrew(m);
+    recomputeNetworks(0);
+    syncMeshes();
+    return w;
+  },
+  dysMult,
+  godContaminate,
+  godPurify,
+  statusHTML,
+  card,
+  reserved
+});
 })();
 
 loadLegacy();showStart();requestAnimationFrame(frame);
