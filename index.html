@@ -444,7 +444,7 @@ function damageB(b,hp,burn){if(b.ruin)return;b.hp-=hp;if(burn)b.burn=Math.max(b.
 function ruinB(b){b.hp=0;b.ruin=true;b.rb=0;b.burn=0;b.upg=null;if(!off){const[cx,cy]=bCenter(b);burst(cx,cy,18,'#555');fl('💥 '+BLD[b.t].n+' destroyed','#ff8095',cx,cy);glog('💥 Your '+BLD[b.t].n+' was destroyed. People will rebuild it.')}}
 function bldTick(dt,off){
  for(const b of S.bld){
-  if(b.prog<1){if(typeof a43BldNeedsWorkers==='function'&&a43BldNeedsWorkers(b))continue;b.prog=Math.min(1,(b.st52&&window.__x52&&!off)?__x52.adv(b,dt):(window.__c48&&!off)?window.__c48.coreAdv(b,dt):b.prog+dt/b.bt);if(b.prog>=1&&!off){const[cx,cy]=bCenter(b);fl('✅ '+BLD[b.t].n+' ready','#9fffc0',cx,cy);burst(cx,cy,14,'#ffe27a');snd('coin');glog('🏗️ '+BLD[b.t].n+' completed.')}continue}
+  if(b.prog<1){if(window.__c57&&!__c57.bldClear(b))continue;if(typeof a43BldNeedsWorkers==='function'&&a43BldNeedsWorkers(b))continue;b.prog=Math.min(1,(b.st52&&window.__x52&&!off)?__x52.adv(b,dt):(window.__c48&&!off)?window.__c48.coreAdv(b,dt):b.prog+dt/b.bt);if(b.prog>=1&&!off){const[cx,cy]=bCenter(b);fl('✅ '+BLD[b.t].n+' ready','#9fffc0',cx,cy);burst(cx,cy,14,'#ffe27a');snd('coin');glog('🏗️ '+BLD[b.t].n+' completed.')}continue}
   b.bless=Math.max(0,b.bless-dt);
   if(b.ruin){if(S.pop>=3){b.rb+=dt/(b.bt*1.6);if(b.rb>=1){b.ruin=false;b.hp=.6;b.rb=0;if(!off){const[cx,cy]=bCenter(b);fl('🔨 Rebuilt','#9fffc0',cx,cy);glog('🔨 Your people rebuilt the '+BLD[b.t].n+'.')}}}continue}
   if(b.upg!=null){b.upg+=dt/(b.bt*(1+b.lv*.4));if(b.upg>=1){b.lv++;b.upg=null;if(!off){const[cx,cy]=bCenter(b);fl('⬆ '+BLD[b.t].n+' Lv'+b.lv,'#9fe0ff',cx,cy);snd('coin');glog('⬆ '+BLD[b.t].n+' upgraded to level '+b.lv+'.')}}}
@@ -3777,7 +3777,7 @@ function lifeDo(c,p){const a=c.act,nd=c.nd,t=c.tr;if(!p&&c.tg)a17Walk(c);
  case'court':{const o=citById(c.with);if(!o){c.lt=0;break}if(at){bump(c,o,.08);nd.so=Math.min(1,nd.so+.1);if((c.rel[o.id]||0)>.5&&!spouseOf(c)&&!spouseOf(o)&&(o.act==='court'||(c.rel[o.id]||0)>.7)){link(c,o,'spouse','spouse',.7);o.home=c.home;chron(`💕 ${c.n} and ${o.n} became a pair, and built their shelter side by side.`,0);c.lt=0;o.lt=0;S.lh.kind++}}break}
  case'story':case'listen':{nd.so=Math.min(1,nd.so+.1);if(fireLit())exp(c,'fireside');if(a==='story'&&Math.random()<.3){const o=S.cit.find(o=>o.act==='listen'&&Math.random()<.4);if(o){const m=typeof pickTale==='function'&&pickTale(c);if(m)tell(c,o,m)}}break}
  case'mourn':nd.so=Math.max(0,nd.so-.02);if(Math.random()<.05)exp(c,'death');break;
- case'build':if(at){skUp(c,'b');if(!S.bld.some(b=>b.prog<1||b.ruin)&&S.camp.nh&&S.mat.wood>=.5){S.mat.wood-=.5;S.camp.bp+=.09*(1+c.sk.b)*(K('wheel')?1.4:1);if(S.camp.bp>=1){S.camp.bp=0;const h=S.camp.nh;S.camp.huts.push({dx:h[0],dy:h[1],k:K('shelter')?'hut':'lean',rot:Math.random()<.5?0:1});S.camp.nh=null;if(p&&!off)burst(VX+h[0],VY+h[1],10,'#c9a36b')}}exp(c,'wood');if(Math.random()<.04)exp(c,'roll')}break;
+ case'build':if(at){skUp(c,'b');if(!S.bld.some(b=>b.prog<1||b.ruin)&&S.camp.nh&&S.mat.wood>=.5){const _hk='hut:'+(S.camp.huts?S.camp.huts.length:0);if(window.__c57){if(!__c57.jobMap.has(_hk))__c57.registerSite({key:_hk,kind:'hut',label:'Camp Hut',x:VX+(S.camp.nh.dx||0),y:VY+(S.camp.nh.dy||0),rad:0.85});if(!__c57.isClear(_hk))break;}S.mat.wood-=.5;S.camp.bp+=.09*(1+c.sk.b)*(K('wheel')?1.4:1);if(S.camp.bp>=1){S.camp.bp=0;const h=S.camp.nh;S.camp.huts.push({dx:h[0],dy:h[1],k:K('shelter')?'hut':'lean',rot:Math.random()<.5?0:1});S.camp.nh=null;if(p&&!off)burst(VX+h[0],VY+h[1],10,'#c9a36b')}}exp(c,'wood');if(Math.random()<.04)exp(c,'roll')}break;
  case'farm':if(at){skUp(c,'f',.004);exp(c,'sprout');if(LIFE.env.river)exp(c,'river');if(S.pop>=14&&Math.random()<.15)exp(c,'count')}break;
  case'herd':exp(c,'herd');exp(c,'tame');break;
  case'study':if(at){skUp(c,'l',.01);exp(c,'study');if(phase()==='night'||Math.random()<.1)exp(c,'night');if(Math.random()<.2)exp(c,'count');if(Math.random()<.08)exp(c,'spark');if(K('pottery')&&Math.random()<.06)exp(c,'boil');
@@ -6259,7 +6259,7 @@ function rzBirths(){const R=S.rc,cap=rzCap(),IV=(R.IV||5)/5;R.noMoms=!R.ag.some(
 /* ---- buildings the rival chooses to put up (same rules as lifeBuild) ---- */
 function rzOK(t){const r=BTECH[t];if(!r||!BLD[t])return false;for(const id of r)if(!rzK(id))return false;return true}
 function rzBuild(){const R=S.rc;if(!R.camp.set)return;R.bT-=20;if(R.bT>0)return;R.bT=rnd(20,45)*(R.hap>70?.7:1)*(rzK('wheel')?.7:1);
- for(const b of R.bld)if(b.prog<1)b.prog=Math.min(1,b.prog+.5);if(R.bld.filter(b=>b.prog<1).length>=2)return;
+ for(let _ri=0;_ri<R.bld.length;_ri++){const b=R.bld[_ri];if(b.prog<1){const _rk='rival:'+_ri+'_'+b.t;if(window.__c57){if(!__c57.jobMap.has(_rk))__c57.registerSite({key:_rk,kind:'rival',label:'Rival '+b.t,x:RX+((_ri%3)-1)*1.4,y:RY+(((_ri/3)|0)-1)*1.4,rad:0.9});if(!__c57.isClear(_rk))continue;}b.prog=Math.min(1,b.prog+.5);}}if(R.bld.filter(b=>b.prog<1).length>=2)return;
  const o=[],n=R.ag.length;if(rzOK('farm')&&(rzBc('farm')<1||R.food<n*3))o.push(['farm',rzBc('farm')<1?20:6]);if(rzOK('home')&&n>=rzCap()-2)o.push(['home',8]);if(rzOK('pasture')&&rzBc('pasture')<2)o.push(['pasture',3]);
  if(rzOK('shrine')&&rzBc('shrine')<2)o.push(['shrine',2]);if(rzOK('lab')&&rzBc('lab')<1+Math.floor(R.ag.filter(c=>c.age>=12&&rzKn(c,'writing')).length/3))o.push(['lab',3]);if(rzOK('market')&&rzBc('market')<1+Math.floor(n/30))o.push(['market',2]);
  if(rzOK('tower')&&R.st.defW+R.st.defL>0)o.push(['tower',2]);if(rzOK('wall')&&R.st.defW+R.st.defL>1)o.push(['wall',1]);if(rzOK('barracks')&&R.st.raids+R.st.defW+R.st.defL>0)o.push(['barracks',2]);
@@ -16870,10 +16870,10 @@ function r3sScan(){if(!MAP||!R3S.hv)return;const items=[],n=N,E=ECO;let sig=7;co
  const leaf=(k,i)=>{const h=hash(i,77);if(k===4)return r3c('#ffffff');let c=new THREE.Color(1,1,1);if(k===1||k===7){if(SE===2)c=new THREE.Color(1.25,.82,.42).lerp(new THREE.Color(1,1,1),h*.5);else if(SE===3&&k===1)c=new THREE.Color(.85,.78,.7)}const h2=hash(i,191);c.multiplyScalar(.72+h*.46);c.r*=.9+h2*.22;c.b*=1.08-h2*.2;return c};
  for(let y=0;y<n;y++)for(let x=0;x<n;x++){const i=y*n+x,t=MAP.T[i];const jx=x+.5+(hash(x,y+3)-.5)*.5,jy=y+.5+(hash(x+3,y)-.5)*.5;
   if(E&&E.SG[i]>0)add('t6',0,jx,jy,TH[6]*.8,hash(x,y)*6.28,r3c('#ffffff'));
-  else if(t===3||(E&&E.TS[i]>.04&&t!==1&&t!==2&&!OCC[i])){const ts=E?E.TS[i]:1;if(low&&ts<.25&&(x+y)%2)continue;const k=MAP.TK?MAP.TK[i]:treeKind(i);const kk=clamp(k|0,0,7);let nearOcc=0;for(let dy=-2;dy<=2&&!nearOcc;dy++)for(let dx=-2;dx<=2;dx++){const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<n&&Y<n&&OCC[Y*n+X]){nearOcc=1;break}}const s=TH[kk]*(.3+.7*Math.min(1,ts))*(.68+hash(y,x)*.62)*(nearOcc?.55:1);add('t'+kk,(x*3+y)%2,jx,jy,s,hash(x,y)*6.28,leaf(kk,i),s*(.82+hash(x+9,y+5)*.4))}
+  else if(!(window.__c57&&__c57.claimedTiles.has(i))&&(t===3||(E&&E.TS[i]>.04&&t!==1&&t!==2&&!OCC[i]))){const ts=E?E.TS[i]:1;if(low&&ts<.25&&(x+y)%2)continue;const k=MAP.TK?MAP.TK[i]:treeKind(i);const kk=clamp(k|0,0,7);let nearOcc=0;for(let dy=-2;dy<=2&&!nearOcc;dy++)for(let dx=-2;dx<=2;dx++){const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<n&&Y<n&&OCC[Y*n+X]){nearOcc=1;break}}const s=TH[kk]*(.3+.7*Math.min(1,ts))*(.68+hash(y,x)*.62)*(nearOcc?.55:1);add('t'+kk,(x*3+y)%2,jx,jy,s,hash(x,y)*6.28,leaf(kk,i),s*(.82+hash(x+9,y+5)*.4))}
   else if(t===2)add(MAP.B[i]===B_MOUNT?'peak':'rock',MAP.B[i]===B_MOUNT?((MAP.TP[i]<.38||(E&&E.SNW[i]>.4))?2:0)+(x+y)%2:(x*5+y)%4,x+.5,y+.5,MAP.B[i]===B_MOUNT?1.25:1,hash(y,x)*6.28,r3c('#ffffff'),null,null,-.05);
   const rs=MAP.R[i];if(rs===1&&t!==3&&!OCC[i]&&!low)add('bush',E&&E.BB[i]>.35?1:0,jx,jy,1,hash(x,y)*6.28,r3c('#ffffff'));else if(rs===2&&t!==2&&t!==3&&!OCC[i])add('ore',(x+y)%2,x+.5,y+.5,1,hash(x,y)*6.28,r3c('#ffffff'))}
- const bld=(b,e,ownCol)=>{const D=BLD[b.t];if(!D)return;if(typeof a43HandlesUnfinishedArena==='function'&&a43HandlesUnfinishedArena(b))return;const sz=D.sz,cx=b.x+sz/2,cy=b.y+sz/2;const h=(typeof pl42BuildingGroundY==='function')?pl42BuildingGroundY(cx,cy,sz*.42,sz*.42).y:r3Hg(cx,cy);const lv=clamp((b.lv||1)-1,0,3);const pr=b.prog==null?1:clamp(b.prog,0,1);
+ const bld=(b,e,ownCol)=>{const D=BLD[b.t];if(!D)return;if(b.prog<=0&&window.__c57&&!__c57.bldClear(b))return;if(typeof a43HandlesUnfinishedArena==='function'&&a43HandlesUnfinishedArena(b))return;const sz=D.sz,cx=b.x+sz/2,cy=b.y+sz/2;const h=(typeof pl42BuildingGroundY==='function')?pl42BuildingGroundY(cx,cy,sz*.42,sz*.42).y:r3Hg(cx,cy);const lv=clamp((b.lv||1)-1,0,3);const pr=b.prog==null?1:clamp(b.prog,0,1);
   let col=r3c('#ffffff').clone();if(b.ruin)col.multiplyScalar(.45);if(b.burn>0)col.lerp(r3c('#201812'),.55);if(pr<1)col.lerp(r3c('#c8b08a'),.35);
   const ry=b.wd?Math.atan2(b.wd[0],b.wd[1]):(b.roadRot!=null?b.roadRot:(sz===1&&BLD[b.t]&&b.t==='home'?((hash(b.x,b.y)*4|0)*Math.PI/2):0));const sc=sz===2?1:1;items.push({m:'b_'+b.t,v:clamp(e,0,5)+lv*6,x:cx,y:cy,z:h,sx:sc,sy:sc*(b.ruin?.45:Math.max(.12,pr)),sz:sc,ry,c:col,ref:b});S_(cx*11+cy*17+lv+e*3+pr*5+(b.ruin?9:0)+(b.burn>0?4:0)+b.t.length+h*5)};
  for(const b of S.bld)bld(b,S.era);
@@ -23582,6 +23582,7 @@ function c40ConstructionStep(dt){
   const now=performance.now()*0.001;
   for(const w of CIV40.workers){
     const s=w.site;
+    if(window.__c57&&s){const ck='civ40:'+(s.key||s.kind);if(!__c57.jobMap.has(ck))__c57.registerSite({key:ck,kind:s.kind==='roads'?'civ40_road':'civ40',label:s.kind==='roads'?'Settlement Roads':(CIV40_KIND_NAME[s.kind]||s.kind),x:s.x,y:s.z,rad:(s.rad||0.7)+0.2});if(!__c57.isClear(ck))continue;}
     if(w.c48){ const o=window.__c48.lead(s); if(o){ w.x=o.x; w.z=o.z; } s.progress=Math.max(s.progress, Math.min(1, window.__c48.progress(s))); }
     else {
     const tx=s.x+ (s.kind==='roads'?0:s.rad+0.35), tz=s.z+(s.kind==='roads'?0:0.2);
@@ -23861,7 +23862,7 @@ function actOnce(a,pw){const R=RS();const kinds=a.o==='pantheon'?['herald','stew
 function doKind(k,pw){
  if(k==='herald'){const p=2*pw,d=0.8*pw;const R=RS();R.prayer+=p;R.devotion+=d;return 'carried the prayers of your people upward (+'+p.toFixed(1)+' Prayer).'}
  if(k==='steward'){const f=3*pw;S.food=(S.food||0)+f;let built=0;try{if(typeof CIV40!=='undefined'&&CIV40){for(const s of CIV40.sites||[])if(s.state==='building'){s.progress=Math.min(1,s.progress+0.06*pw);built++}if(CIV40.roadSite){CIV40.roadSite.progress=Math.min(1,CIV40.roadSite.progress+0.06*pw);built++}}}catch(e){}
-  for(const b of S.bld||[])if(b.prog<1){b.prog=Math.min(1,b.prog+0.05*pw);built++}
+  for(const b of S.bld||[])if(b.prog<1&&!(window.__c57&&!__c57.bldClear(b))){b.prog=Math.min(1,b.prog+0.05*pw);built++}
   return 'blessed the harvest (+'+f.toFixed(1)+' food)'+(built?' and hastened '+built+' construction site'+(built>1?'s':''):'')+'.'}
  if(k==='guardian'){let healed=0;for(const c of S.cit||[]){if(c.bd&&c.bd.inj&&c.bd.inj.length&&healed<2){c.bd.inj.shift();healed++}if(c.sick&&healed<2){c.sick=0;healed++}}
   S.hap=cl((S.hap||0)+1.2*pw,0,100);const c=rndCit();if(c&&c.mood!=null)c.mood=cl(c.mood+5,0,100);return healed?'healed '+healed+' villager'+(healed>1?'s':'')+' and shielded the settlement.':'spread a protective calm over your people (+happiness).'}
@@ -26018,6 +26019,7 @@ window.__realm41={RL,TIERS:R41_TIERS,BLD:R41_BLD,ORDERS:R41_ORDERS,THEMES:R41_TH
     if(Array.isArray(S.bld)){
       for(const b of S.bld){
         if(b.t !== 'arena' || b.ruin || b.prog >= 1) continue;
+        if(window.__c57 && !__c57.bldClear(b)) continue;
         if(!b.arenaMeta) a43InitBldArena(b);
         const workers = A43.workers.filter(w => w.siteKey === 'bld:' + b.id);
         const activeCount = off ? Math.min(2, adults.length) : workers.filter(w => w.arrived).length;
@@ -28405,7 +28407,7 @@ function dm45TickAI(d, dt){
       st.act = null; st.buildId = null; st.t = 0;
       return;
     }
-    b.prog = Math.min(1, (b.prog || 0) + dt * 0.14);
+    if(window.__c57 && !__c57.bldClear(b)){ st.goalText = 'Waiting for site clearing before building ' + BLD[b.t].n.toLowerCase(); } else { b.prog = Math.min(1, (b.prog || 0) + dt * 0.14); }
     st.goal = 'Building a Shrine';
     st.goalText = `Building ${BLD[b.t].n.toLowerCase()} (${Math.round(b.prog * 100)}%) with ${st.tool || dm45EraTool()}`;
     return;
@@ -28452,7 +28454,7 @@ function dm45TickAI(d, dt){
       // a hand-made record without bt made bldTick turn prog into NaN and the shrine never rose.
       const b = typeof placeBuilding === 'function' ? placeBuilding(site.kind, site.tx, site.ty, true, false) : null;
       if(!b){ st.act = null; st.site = null; st.cd.shrine = S.clock + 45; st.t = 0; return; }
-      b.prog = 0.08; b.roadRot = site.roadRot || 0; b.byDemi = d.id;
+      if(!(window.__c57 && !__c57.bldClear(b))) b.prog = 0.08; b.roadRot = site.roadRot || 0; b.byDemi = d.id;
       const id = b.id;
       st.buildT0 = S.clock;
       if(typeof r30BldDirty === 'function') try{ r30BldDirty(); }catch(e){}
@@ -33595,6 +33597,7 @@ const d2=(w,x,z)=>Math.hypot(w.x-x,w.z-z);
 
 function choose(w){
  const s=w.site, R=s.R, opts=[]; w.slot=null; w.tool=null; w.job=null;
+ if(window.__c57&&((s.b&&!__c57.bldClear(s.b))||(s.ref&&s.ref.key&&!__c57.isClear('civ40:'+s.ref.key))))return idle(w,.5);
  if(w.tasks>0&&w.tasks%5===0&&s.crew.length>1&&R()<.5){ chooseRole(s,w); w.tasks=1; }
  const pref=r=>w.role===r?2.2:w.role==='allround'?.5:0;
  // grading
@@ -38918,7 +38921,7 @@ function found(e,M){const Q=st(),f=citById(e.fid)||M[0];
 function clearTiles(m,cx,cy,r){let n=0;for(let y=Math.floor(cy-r);y<=cy+r;y++)for(let x=Math.floor(cx-r);x<=cx+r;x++){if(x<0||y<0||x>=N||y>=N||hyp(x+.5-cx,y+.5-cy)>r)continue;const i=y*N+x;
   if(m.T[i]===3){m.T[i]=(m.B[i]===B_DESERT||m.B[i]===B_BEACH)?4:0;if(m.T0)m.T0[i]=m.T[i];n++;}if(m.TS0&&m.T[i]!==1&&m.T[i]!==2)m.TS0[i]=0;if(m===MAP&&ECO&&(ECO.TS[i]>0||(ECO.SG&&ECO.SG[i]>0))){ECO.TS[i]=0;if(ECO.SG)ECO.SG[i]=0;ecoDirtyT(i);n++;}}return n;}
 const rad=s=>s.rad||8;
-function clearSite(s){const[x,y]=ctr(s);let nd=99;for(const o of st().sets)if(o!==s&&o.id){const[a,b]=ctr(o);nd=Math.min(nd,hyp(a-x,b-y));}s.rad=+cl(nd/2+.5,6.5,8).toFixed(1);const n=clearTiles(MAP,x,y,s.rad);s.stock.wood+=Math.min(10,n*1.5);if(ECO)ecoMask();refresh3d();}
+function clearSite(s){const[x,y]=ctr(s);let nd=99;for(const o of st().sets)if(o!==s&&o.id){const[a,b]=ctr(o);nd=Math.min(nd,hyp(a-x,b-y));}s.rad=+cl(nd/2+.5,6.5,8).toFixed(1);if(window.__c57){__c57.registerSite({key:'x52:set:'+s.id,kind:'expand52',label:s.name+' core',sid:s.id,x,y,rad:Math.min(3.2,s.rad*.45)});}if(ECO)ecoMask();refresh3d();}
 function refresh3d(){if(typeof R3S!=='undefined'&&R3S){R3S.sig=-1;R3S.scanT=1;}}
 {const _as=applySites;applySites=function(m){const r=_as.apply(this,arguments);try{if(S&&S.x52&&!X.off)for(const s of S.x52.sets)if(s.id)clearTiles(m,wdx(s.gx,m.gx0),s.gy-m.gy0,rad(s));}catch(e){err('sites',e);}return r;};}
 if(typeof ecoMask==='function'){const _em=ecoMask;ecoMask=function(){const r=_em.apply(this,arguments);try{if(live()&&ECO&&ECO.NT){for(const s of S.x52.sets)if(s.id){const[cx,cy]=ctr(s);if(!inWin(cx,cy,-9))continue;for(let y=Math.floor(cy-8);y<=cy+8;y++)for(let x=Math.floor(cx-8);x<=cx+8;x++)if(x>=0&&y>=0&&x<N&&y<N&&hyp(x+.5-cx,y+.5-cy)<rad(s)+.5)ECO.NT[y*N+x]=1;}
@@ -38927,7 +38930,7 @@ if(typeof ecoMask==='function'){const _em=ecoMask;ecoMask=function(){const r=_em
 /* ---------- roads ---------- */
 function addRoad(a,b,P){const Q=st();if(Q.roads.some(r=>(r.a===a&&r.b===b)||(r.a===b&&r.b===a)))return;
  const L=plen(P),S_=[];for(let d=0;d<L;d+=1)S_.push(along(P,d).slice(0,2));S_.push(P[P.length-1].slice(0,2));
- Q.roads.push({a,b,path:toGP(S_),use:0});for(const p of S_){const i=tile(p[0],p[1]);if(i>=0&&TRAIL)TRAIL[i]=1;clearTiles(MAP,p[0],p[1],1.6);}if(ECO)ecoMask();refresh3d();dirty3d=true;}
+ Q.roads.push({a,b,path:toGP(S_),use:0});if(window.__c57){__c57.registerSite({key:'x52:road:'+a+'_'+b,kind:'road',label:'Road '+a+'-'+b,x:S_[0][0],y:S_[0][1],rad:1.0,pts:S_});}for(const p of S_){const i=tile(p[0],p[1]);if(i>=0&&TRAIL)TRAIL[i]=1;}if(ECO)ecoMask();refresh3d();dirty3d=true;}
 function linkRoad(a,b){const A=byId(a),B=byId(b);if(!A||!B)return null;const pa=ctr(A),pb=ctr(B),P=route(pa[0],pa[1],pb[0],pb[1]);if(P)addRoad(a,b,P);return P;}
 function roadPath(a,b){const r=st().roads.find(r=>(r.a===a&&r.b===b)||(r.a===b&&r.b===a));if(!r)return null;r.use++;const P=toLP(r.path);return r.a===a?P:P.reverse();}
 
@@ -38985,6 +38988,7 @@ function choosePlot(s,t,builder){const[cx,cy]=ctr(s),sz=BLD[t].sz,a=s.ang||0,ca=
   else sc=-d*.55+R()*1.6;
   if(t==='farm'||t==='pasture')sc-=Math.abs(d-5)*.6;
   if(builder)sc-=hyp(x-builder.x,y-builder.y)*.08;
+  if(window.__c57)sc-=__c57.siteClearCost(x+sz/2,y+sz/2,sz*.5).laborSec*.06;
   C.push([sc+R()*.4,x,y]);}
  C.sort((p,q)=>q[0]-p[0]);
  for(const gap of[2,1])for(const c of C)if(plotOK(t,c[1],c[2],gap))return[c[1],c[2]];
@@ -39001,7 +39005,7 @@ function extend(s,crew){const B=bldsOf(s).filter(b=>b.t==='home'&&b.prog>=1&&!b.
  const b=B.sort((p,q)=>(p.lv||1)-(q.lv||1)+R()-.5)[0];s.ext=(s.ext||0)+1;s.extBy=crew.n;
  if(b&&(b.lv||1)<(era()>=4?4:3)&&R()<.6)b.lv=(b.lv||1)+1;
  if(b){crew.act='build';crew.lt=S.clock+20;crew.with=0;crew.tg=nearB(b);}return null;}
-function placeFar(t,x,y){const df=BLD[t],b={id:S.nid++,t,x,y,lv:1,prog:0,bt:df.bt,hp:1,burn:0,bless:0,ruin:false,rb:0,upg:null,paid:0,wd:null,t0:S.clock,e0:S.era,far52:1};S.bld.push(b);rebuildOcc();S.stats.ups++;return b;}
+function placeFar(t,x,y){const df=BLD[t],b={id:S.nid++,t,x,y,lv:1,prog:0,bt:df.bt,hp:1,burn:0,bless:0,ruin:false,rb:0,upg:null,paid:0,wd:null,t0:S.clock,e0:S.era,far52:1};S.bld.push(b);rebuildOcc();S.stats.ups++;if(window.__c57)__c57.registerSite({key:'bld:'+b.id,kind:'expand52',refId:b.id,label:df.n,x:x+df.sz*.5,y:y+df.sz*.5,rad:df.sz*.52});return b;}
 function buildNext(s){const B=bldsOf(s);if(B.some(b=>b.prog<1))return null;
  const crew=members(s).filter(c=>c.age>=16&&!c.x52t).sort((a,b)=>(b.sk?b.sk.b:0)-(a.sk?a.sk.b:0));if(!crew.length)return null;
  if(B.length>=(st().sets.length>6?(s.tier<2&&s.pop<EC().tier[2]*.8?5:8):11))return extend(s,crew[0]);
@@ -41170,7 +41174,7 @@ function clearPatches(){if(PATCH.size&&BASE&&R3S.ter&&BASE.g===R3S.ter.geometry)
 function syncPatches(){if(!has3d())return;
  if(inRival())return;if(!live()||!S.d55.p.length){if(GRID)clearPatches();return;}
  if(!GRID||GMAP!==MAP||!BASE||BASE.g!==R3S.ter.geometry||GS!==S){clearPatches();GRID=new Array(N*N).fill(null);GMAP=MAP;GS=S;ensureBase();
-  for(const p of S.d55.p){const P=buildPatch(p);if(P){clearVeg(P);if(p.done){deco(P);if(P.wmesh)irrigate(P);}}}}}
+  for(const p of S.d55.p){const P=buildPatch(p);if(P){if(p.done){clearVeg(P);deco(P);if(P.wmesh)irrigate(P);}}}}}
 let GS=null;
 {const _t=r3sTerrain;r3sTerrain=function(){clearPatches();BASE=null;const r=_t.apply(this,arguments);try{syncPatches();}catch(e){err('terrain',e);}return r;};}
 {const _rc=r3sRecolor;r3sRecolor=function(){const r=_rc.apply(this,arguments);try{if(BASE&&BASE.g===R3S.ter.geometry){BASE.col.set(BASE.g.attributes.color.array);
@@ -41235,7 +41239,7 @@ function design(k,x,y,lead,set,ctx){const e=era(),g=grad(x,y,1.6),up=Math.atan2(
   // the crew opens the face where the overburden is thinnest; map the cut onto the real stack so the floor meets the target horizon
   const C=pr.layers.find(l=>l.id==='C'),want=e===0?(C?C.topM+Math.min(1,C.thickM*.5):2):(C?C.botM+1.2:4);
   p.gk=r2(cl(want/(p.dep*3),1,3.2));
-  if(!p.ore&&e>=1&&R()<.4){p.ore=p.depId=e>=2?'hematite':'malachite';p.depN=e>=2?'an iron seam':'a copper seam';}if(p.ore)p.ore=/cu|mala|chalco|copper/.test(p.ore)?'cu':'fe';
+  if(!p.ore&&e>=1){p.ore=p.depId=e>=2?'hematite':'malachite';p.depN=e>=2?'an iron seam':'a copper seam';}if(p.ore)p.ore=/cu|mala|chalco|copper/.test(p.ore)?'cu':'fe';
   p.score=.4+cl(g[2],0,.5)+(dep?.5:0)+(MAP.B[i]===B_HILLS?.3:0)-Math.min(.4,(C?C.botM:4)/15);}
  else if(k==='pond'){if(g[2]>.4)return null;const pr=el37Tile(i),wt=pr.waterTableM;if(wt>9)return null;
   p.a=r2(1.7*sz);p.b=r2(1.35*sz);p.sub=wt<=4?'spring':'well';p.fb=.14;p.dep=.32;
@@ -41292,7 +41296,7 @@ function plan(set,lead,only){ensureBase();const M=blockedMask();let deps=[];try{
    if(k==='canal')C.push(...canalDesigns(set,M,r0,r0+span));
    else for(let t=0;t<70;t++){const a=R()*6.283,r=rr(r0,r0+span),x=set.x+Math.cos(a)*r,y=set.y+Math.sin(a)*r,i=tile(x,y);if(i<0||x<5||y<5||x>N-5||y>N-5||M[i]||wetTile(i))continue;const p=design(k,x,y,lead,set,ctx);if(p)C.push([p,x,y]);}
    C.sort((a,b)=>b[0].score-a[0].score);
-   for(const[p,x,y]of C.slice(0,14)){const f=fits(p,x,y,M);if(!f)continue;const sc=p.score-f.trees*.5-hyp(x-set.x,y-set.y)*.015;if(!best||sc>best.sc)best={p,x,y,f,sc};if(C.indexOf&&best&&sc>.9)break;}
+   for(const[p,x,y]of C.slice(0,14)){const f=fits(p,x,y,M);if(!f)continue;const c57c=window.__c57?__c57.siteClearCost(x,y,Math.max(p.a||1.6,p.b||1.6)).laborSec*.03:0;const sc=p.score-f.trees*.5-c57c-hyp(x-set.x,y-set.y)*.015;if(!best||sc>best.sc)best={p,x,y,f,sc};if(C.indexOf&&best&&sc>.9)break;}
    if(best)break;}
   if(best)return best;}
  return null;}
@@ -41317,7 +41321,7 @@ function start(set,lead,only,folk){const b=plan(set,lead,only);if(!b)return null
  p.why=whyFor(p,set,lead);p.how=howFor(p);
  Q.p.push(p);syncPatches();let P=PATCH.get(p.id);if(!P&&GRID)P=buildPatch(p);
  if(!P||!P.act.length){Q.p.pop();if(P){dropPatch(P);clearPatches();syncPatches();}return null;}
- clearVeg(P);save(P);
+ if(window.__c57){__c57.registerSite({key:'dig55:'+p.id,kind:'dig55',refId:p.id,label:p.name,sid:p.sid,x:P.cx,y:P.cy,rad:Math.max(p.a||1.8,p.b||1.8)});}save(P);
  const n=cl(Math.floor(folk.length/3)+1,3,p.era>=3?4:3),crew=[lead].concat(folk.filter(c=>c!==lead).map(c=>[keen(c),c]).sort((a,b)=>b[0]-a[0]).map(a=>a[1])).slice(0,n);
  crew.forEach((c,i)=>enlist(P,c,i));
  D.stat.started++;cnt(D.stat.kinds,p.k);
@@ -41403,7 +41407,7 @@ function yieldFrom(P,w,m3,x,y){if(m3<=0)return;const p=P.p,k=nearK(P,x,y),depth=
  if(L.id==='C'||L.id==='SED'||L.id==='BASE'){give(P,'stone',m3*q*(L.id==='C'?.6:1));if(p.k==='quarry'&&p.era>=1&&(p.ore||L.id!=='C'))give(P,'ore',m3*q*(p.ore?.5:.15),p.ore?p.depId:null);}
  else if(p.k==='quarry')give(P,'stone',m3*.1);}
 
-function stepWorker(w,dt){const P=w.P,t=tierOf(P.p.era);w.t+=dt;
+function stepWorker(w,dt){const P=w.P,t=tierOf(P.p.era);if(window.__c57&&!__c57.isClear('dig55:'+P.p.id)){__c57.assistJob('dig55:'+P.p.id,dt,D.speed);return;}w.t+=dt;
  if(w.st==='go'){const far=hyp(w.tx-w.x,w.ty-w.y);const sp=(w.driving?.6:w.load?.45:far>5?.95:.55)*dt;let rem=sp;
   while(rem>1e-6&&w.pi<w.path.length){const g=w.path[w.pi],dx=g[0]-w.x,dy=g[1]-w.y,d=hyp(dx,dy);if(d>1e-5)w.yaw=Math.atan2(dx,dy);
    const s=Math.min(d,rem);if(d>1e-6){w.x+=dx/d*s;w.y+=dy/d*s;}rem-=s;D.stat.walked+=s;if(s>=d)w.pi++;}
@@ -42212,7 +42216,7 @@ function findBuildSpot(cx, cy, r0, r1, rad, O, preferCoast){
     );
     if(flat > 0.65) continue;
     const wt = waterTableAt(x, y);
-    let sc = 2.0 - flat * 2.2 - r * 0.08 - wt * 0.04;
+    let sc = 2.0 - flat * 2.2 - r * 0.08 - wt * 0.04 - (window.__c57 ? __c57.siteClearCost(x, y, rad).laborSec * 0.04 : 0);
     if(preferCoast){
       const cs = findNearWater(x, y, 5, true);
       if(cs) sc += 3.5 - hyp(x - cs[0], y - cs[1]) * 0.4;
@@ -42392,8 +42396,7 @@ function chooseProject(settle, lead, forceKind){
     Q.works.push(work);
     W56.stat.started++;
     // Clear trees ONLY on the immediate worked center tile
-    const ti = tile(spot.x, spot.y);
-    if(ti >= 0 && MAP.T[ti] === 3){ MAP.T[ti] = 0; if(MAP.T0) MAP.T0[ti] = 0; if(typeof R3S !== 'undefined' && R3S) R3S.sig = -1; }
+    if(window.__c57){ __c57.registerSite({ key:'water56:'+work.id, kind:'water56', refId:work.id, label:work.name, sid:settle.id, x:spot.x, y:spot.y, rad:K.rad || 1.1, pts: pts ? pts.map(q=>[LX(q[0]),LY(q[1])]) : null }); }
     logW(K.ic + ' ' + leadName + ' began building a ' + K.n.toLowerCase() + ' for ' + settle.name + '.', 1);
     return work;
   }
@@ -43793,7 +43796,7 @@ function stepCrew(w, dt){
   } else {
     // Working: advance construction progress stroke by stroke!
     const rate = (1 / W56.cfg.baseWorkSec) * (1 + work.era * 0.14) * W56.speed;
-    work.prog = Math.min(1, (work.prog || 0) + rate * dt * 0.48);
+    if(window.__c57 && !__c57.isClear('water56:'+work.id)){ __c57.assistJob('water56:'+work.id, dt, W56.speed); } else { work.prog = Math.min(1, (work.prog || 0) + rate * dt * 0.48); }
     w.hd = Math.atan2(lx - w.x, ly - w.y);
     if(work.prog >= 1 && !work.done){
       work.done = 1;
@@ -44121,6 +44124,2464 @@ Object.assign(W56, {
   card,
   reserved
 });
+})();
+
+/* ================= v57: Mandatory NPC Site Clearing =================
+   No building, road, farm, hut, earthwork, water work, rival structure, or
+   demigod structure starts construction until its footprint + working margin
+   is physically cleared of trees, stumps, rocks, boulders, outcrops, brush,
+   fallen logs, and debris by NPC crews using era-appropriate tools & machines.
+   Scale: 1 world unit = 3.000 m. Realistic AoE3 visuals, 27-bone skinning.
+========================================================================= */
+(function(){
+'use strict';
+
+const W2M = 3.0;
+const cl = (v, a, b) => v < a ? a : v > b ? b : v;
+const hyp = Math.hypot;
+const r2 = v => Math.round(v * 100) / 100;
+const lerp = (a, b, t) => a + (b - a) * t;
+const era = () => (typeof S !== 'undefined' && S ? (S.era | 0) : 0);
+const has3d = () => typeof THREE !== 'undefined' && typeof R3S !== 'undefined' && R3S && R3S.scene && R3S.hv;
+const tile = (x, y) => { const ix = x | 0, iy = y | 0; return (ix >= 0 && iy >= 0 && ix < N && iy < N) ? iy * N + ix : -1; };
+const M2W = 1 / 3;
+const gnd = (x, y) => {
+  try {
+    if (typeof r3Hg === 'function') return r3Hg(x, y);
+    if (typeof r3H === 'function') return r3H(x, y);
+  } catch (e) {}
+  return 0;
+};
+const GX = x => (typeof MAP !== 'undefined' && MAP && MAP.gx0 != null ? MAP.gx0 : 0) + x;
+const GY = y => (typeof MAP !== 'undefined' && MAP && MAP.gy0 != null ? MAP.gy0 : 0) + y;
+const LX = gx => gx - (typeof MAP !== 'undefined' && MAP && MAP.gx0 != null ? MAP.gx0 : 0);
+const LY = gy => gy - (typeof MAP !== 'undefined' && MAP && MAP.gy0 != null ? MAP.gy0 : 0);
+
+let RS = 0x57c1ea;
+function R() { RS = (Math.imul(RS, 1664525) + 1013904223) >>> 0; return RS / 4294967296; }
+function h2(x, y) {
+  let h = (Math.imul((x | 0) * 374761393 + (y | 0) * 668265263, 1274126177)) >>> 0;
+  h ^= h >>> 16;
+  return h / 4294967296;
+}
+
+/* ---------- 1. Obstacle Types & Era Tools ---------- */
+const OBS_DEF = {
+  tree:       { n: 'Tree',         ic: '🌲', baseSec: 9.5,  wood: 4.5, stone: 0,   fiber: 0,   rad: 0.34, leavesStump: true },
+  stump:      { n: 'Tree Stump',   ic: '🪵', baseSec: 7.0,  wood: 1.5, stone: 0,   fiber: 0,   rad: 0.22 },
+  small_rock: { n: 'Field Stones', ic: '🪨', baseSec: 3.2,  wood: 0,   stone: 1.2, fiber: 0,   rad: 0.16 },
+  boulder:    { n: 'Boulder',      ic: '🪨', baseSec: 11.0, wood: 0,   stone: 4.2, fiber: 0,   rad: 0.38 },
+  outcrop:    { n: 'Rock Outcrop', ic: '⛰️', baseSec: 15.0, wood: 0,   stone: 7.0, fiber: 0,   rad: 0.56 },
+  bush:       { n: 'Berry Bush',   ic: '🫐', baseSec: 3.0,  wood: 0.4, stone: 0,   fiber: 1.2, rad: 0.26, food: 1.5 },
+  brush:      { n: 'Dense Brush',  ic: '🌿', baseSec: 3.8,  wood: 0.6, stone: 0,   fiber: 1.6, rad: 0.30 },
+  fallen_log: { n: 'Fallen Log',   ic: '🪵', baseSec: 5.5,  wood: 2.8, stone: 0,   fiber: 0,   rad: 0.36 },
+  debris:     { n: 'Old Debris',   ic: '🧱', baseSec: 6.5,  wood: 1.2, stone: 2.4, fiber: 0,   rad: 0.40 }
+};
+
+const TOOLS = {
+  // Tree tools
+  stone_axe:      { n: 'Stone Axe',             era: 0, act: 'chop',  spd: 1.0,  mach: null },
+  bronze_axe:     { n: 'Bronze Axe',            era: 1, act: 'chop',  spd: 1.35, mach: null },
+  iron_axe:       { n: 'Iron Axe',              era: 2, act: 'chop',  spd: 1.75, mach: null },
+  hand_saw:       { n: 'Iron Frame Saw',        era: 2, act: 'saw',   spd: 1.85, mach: null },
+  crosscut_saw:   { n: 'Two-Man Crosscut Saw',  era: 3, act: 'saw',   spd: 2.4,  mach: null, pair: true },
+  chainsaw:       { n: 'Chainsaw',              era: 4, act: 'drill', spd: 3.4,  mach: null },
+  plasma_cutter:  { n: 'Powered Forestry Cutter', era: 5, act: 'drill', spd: 4.5, mach: null },
+  // Stump tools
+  dig_stick:      { n: 'Digging Stick & Fire',  era: 0, act: 'grub',  spd: 1.0,  mach: null, fire: true },
+  bronze_mattock: { n: 'Bronze Mattock & Fire', era: 1, act: 'grub',  spd: 1.35, mach: null, fire: true },
+  iron_mattock:   { n: 'Iron Mattock & Lever',  era: 2, act: 'grub',  spd: 1.8,  mach: null },
+  stump_puller:   { n: 'Tripod Stump Puller',   era: 3, act: 'pry',   spd: 2.5,  mach: 'stump_puller' },
+  stump_grinder:  { n: 'Stump Grinder',         era: 4, act: 'drill', spd: 3.6,  mach: null },
+  // Rock / boulder / outcrop tools
+  hand_carry:     { n: 'Lift & Carry',          era: 0, act: 'carry', spd: 1.2,  mach: null },
+  wood_lever:     { n: 'Wooden Lever (Pry & Roll)', era: 0, act: 'pry', spd: 1.0, mach: null },
+  fire_quench:    { n: 'Fire-Setting & Quench', era: 0, act: 'hammer', spd: 1.15, mach: null, fire: true },
+  bronze_chisel:  { n: 'Bronze Hammer & Chisel', era: 1, act: 'hammer', spd: 1.4, mach: null },
+  iron_crowbar:   { n: 'Iron Crowbar (Pry & Roll)', era: 2, act: 'pry', spd: 1.85, mach: null },
+  plugs_feathers: { n: 'Plugs & Feathers',      era: 2, act: 'hammer', spd: 2.0, mach: null },
+  jackhammer:     { n: 'Pneumatic Jackhammer',  era: 4, act: 'drill', spd: 3.4,  mach: null },
+  hyd_breaker:    { n: 'Hydraulic Breaker',     era: 5, act: 'drill', spd: 4.3,  mach: null },
+  // Brush tools
+  flint_sickle:   { n: 'Flint Sickle',          era: 0, act: 'slash', spd: 1.0,  mach: null },
+  bronze_sickle:  { n: 'Bronze Sickle',         era: 1, act: 'slash', spd: 1.35, mach: null },
+  iron_scythe:    { n: 'Iron Scythe & Machete', era: 2, act: 'slash', spd: 1.8,  mach: null },
+  brush_hook:     { n: 'Brush Hook',            era: 3, act: 'slash', spd: 2.3,  mach: null },
+  brush_cutter:   { n: 'Powered Brush Cutter',  era: 4, act: 'drill', spd: 3.4,  mach: null },
+  // Machines & draft teams
+  ox_team:        { n: 'Ox Team & Log Chain',   era: 3, act: 'drive', spd: 2.7,  mach: 'ox_team' },
+  bulldozer:      { n: 'Bulldozer',             era: 4, act: 'drive', spd: 4.4,  mach: 'bulldozer' },
+  skid_steer:     { n: 'Skid Steer Loader',     era: 4, act: 'drive', spd: 3.8,  mach: 'skid_steer' }
+};
+
+function eraToolSpeed(e) {
+  return [1.0, 1.35, 1.8, 2.4, 3.5, 4.4][cl(e | 0, 0, 5)];
+}
+
+/* NPC chooses method & tool per obstacle based on era, crew size, strength & skill */
+function chooseMethod(o, worker, crewSize, E) {
+  const sk = (worker && worker.sk && worker.sk.b) || 0.3;
+  const str = (worker && worker.bd && worker.bd.str) || 0.5;
+  const k = o.k;
+  if (k === 'tree') {
+    if (E <= 0) return { tool: 'stone_axe', why: 'Felling with stone axe' };
+    if (E === 1) return { tool: 'bronze_axe', why: 'Felling with bronze axe' };
+    if (E === 2) return (sk > 0.45 && o.sz > 0.9)
+      ? { tool: 'hand_saw', why: 'Skilled woodcutter chose iron frame saw for thick trunk' }
+      : { tool: 'iron_axe', why: 'Chopping with iron felling axe' };
+    if (E === 3) {
+      if (crewSize >= 2 && o.sz >= 0.85) return { tool: 'crosscut_saw', why: 'Crew paired up on two-man crosscut saw' };
+      return { tool: 'iron_axe', why: 'Felling with steel axe' };
+    }
+    if (E === 4) return (o.sz < 0.85 && crewSize >= 2 && (o.id % 3 === 0))
+      ? { tool: 'bulldozer', why: 'Operator pushing light timber with bulldozer' }
+      : { tool: 'chainsaw', why: 'Felling & bucking with gas chainsaw' };
+    return (o.id % 3 === 0)
+      ? { tool: 'bulldozer', why: 'Heavy dozer clearing timber corridor' }
+      : { tool: 'plasma_cutter', why: 'Precision cutting with powered forestry cutter' };
+  }
+  if (k === 'stump') {
+    if (E <= 0) return { tool: 'dig_stick', why: 'Digging roots & burning out stump' };
+    if (E === 1) return { tool: 'bronze_mattock', why: 'Grubbing roots with bronze mattock & fire' };
+    if (E === 2) return { tool: 'iron_mattock', why: 'Cutting roots with iron mattock & prying free' };
+    if (E === 3) return (o.sz >= 0.9)
+      ? { tool: 'stump_puller', why: 'Rigged tripod stump puller for deep roots' }
+      : { tool: 'ox_team', why: 'Hitched ox team to yank stump out' };
+    if (E === 4) return (o.id % 2 === 0)
+      ? { tool: 'bulldozer', why: 'Bulldozer grubbing stump out of earth' }
+      : { tool: 'stump_grinder', why: 'Grinding stump down below grade' };
+    return { tool: 'bulldozer', why: 'Heavy machine extracting stump' };
+  }
+  if (k === 'small_rock') {
+    if (E >= 4 && crewSize >= 2 && o.id % 3 === 0) return { tool: 'skid_steer', why: 'Scooping field stones with skid steer' };
+    return { tool: 'hand_carry', why: 'Picking up & carrying stones to clear pile' };
+  }
+  if (k === 'boulder') {
+    if (E <= 0) return (str >= 0.52 && o.sz < 1.15)
+      ? { tool: 'wood_lever', why: 'Prying & rolling boulder with wooden levers' }
+      : { tool: 'fire_quench', why: 'Heating & quenching heavy boulder to crack it' };
+    if (E === 1) return (o.sz >= 1.05)
+      ? { tool: 'fire_quench', why: 'Fire-setting & quenching large boulder' }
+      : { tool: 'bronze_chisel', why: 'Splitting boulder with bronze hammer & chisel' };
+    if (E === 2) return (o.sz < 1.05 && str >= 0.45)
+      ? { tool: 'iron_crowbar', why: 'Prying & rolling boulder with iron crowbar' }
+      : { tool: 'plugs_feathers', why: 'Drilling & wedging boulder with plugs and feathers' };
+    if (E === 3) return (o.sz < 1.05 && o.id % 2 === 0)
+      ? { tool: 'ox_team', why: 'Dragging boulder clear with ox team' }
+      : { tool: 'plugs_feathers', why: 'Splitting boulder with iron plugs and feathers' };
+    if (E === 4) return (o.id % 2 === 0)
+      ? { tool: 'bulldozer', why: 'Pushing boulder off site with bulldozer' }
+      : { tool: 'jackhammer', why: 'Breaking boulder with pneumatic jackhammer' };
+    return (o.id % 2 === 0)
+      ? { tool: 'bulldozer', why: 'Dozer pushing boulder to spoil pile' }
+      : { tool: 'hyd_breaker', why: 'Fracturing boulder with hydraulic breaker' };
+  }
+  if (k === 'outcrop') {
+    if (E <= 1) return { tool: 'fire_quench', why: 'Fire-setting & water quenching bedrock outcrop' };
+    if (E <= 3) return { tool: 'plugs_feathers', why: 'Quarrying outcrop with plugs, feathers & sledge' };
+    if (E === 4) return { tool: 'jackhammer', why: 'Breaking bedrock outcrop with jackhammer' };
+    return { tool: 'hyd_breaker', why: 'Demolishing outcrop with hydraulic breaker' };
+  }
+  if (k === 'bush' || k === 'brush') {
+    if (E <= 0) return { tool: 'flint_sickle', why: 'Cutting brush with flint sickle' };
+    if (E === 1) return { tool: 'bronze_sickle', why: 'Slashing undergrowth with bronze sickle' };
+    if (E === 2) return { tool: 'iron_scythe', why: 'Clearing scrub with iron scythe & machete' };
+    if (E === 3) return { tool: 'brush_hook', why: 'Clearing thick brush with brush hook' };
+    return (o.id % 3 === 0)
+      ? { tool: 'skid_steer', why: 'Scraping brush clear with skid steer' }
+      : { tool: 'brush_cutter', why: 'Trimming brush with powered cutter' };
+  }
+  if (k === 'fallen_log') {
+    if (E <= 0) return { tool: 'stone_axe', why: 'Chopping fallen trunk into carryable lengths' };
+    if (E === 1) return { tool: 'bronze_axe', why: 'Bucking fallen log with bronze axe' };
+    if (E === 2) return { tool: 'hand_saw', why: 'Sawing fallen log into timber' };
+    if (E === 3) return { tool: 'ox_team', why: 'Dragging fallen log off site with ox team' };
+    if (E === 4) return (o.id % 2 === 0)
+      ? { tool: 'skid_steer', why: 'Grappling fallen log with skid steer' }
+      : { tool: 'chainsaw', why: 'Bucking fallen log with chainsaw' };
+    return { tool: 'skid_steer', why: 'Clearing fallen timber with skid steer' };
+  }
+  // debris
+  if (E <= 1) return { tool: 'wood_lever', why: 'Prying & hauling old rubble' };
+  if (E <= 3) return { tool: 'iron_crowbar', why: 'Dismantling & clearing old debris with crowbar' };
+  return { tool: 'skid_steer', why: 'Scooping old debris with skid steer' };
+}
+
+/* ---------- 2. State & Spatial Obstacle Grid ---------- */
+const C57 = window.__c57 = {
+  v: 57,
+  speed: 1,
+  cfg: {
+    margin: 0.42,
+    walkSpd: 1.55,
+    maxCrewPerJob: 4,
+    baseScale: 0.55 // sped-up game time while keeping relative durations realistic
+  },
+  stat: {
+    jobsStarted: 0,
+    jobsDone: 0,
+    obsCleared: 0,
+    stumpsRemoved: 0,
+    treesFelled: 0,
+    rocksCleared: 0,
+    brushCleared: 0,
+    woodYield: 0,
+    stoneYield: 0,
+    fiberYield: 0,
+    silentBlocked: 0,
+    tools: {},
+    methods: {},
+    buildersGated: {},
+    frames: 0,
+    frameMsSum: 0,
+    frameMsMax: 0
+  },
+  workers: new Map(), // citizenId -> worker
+  obsMap: new Map(),  // obs.id -> obs
+  jobMap: new Map(),  // job.key -> job
+  claimedTiles: new Set(), // tile indices whose static R3S tree is hidden because C57 owns it
+  lastErr: null
+};
+
+const OGRID = new Map(); // tileIdx -> Set(obs.id)
+function ogAdd(o) {
+  const ti = tile(LX(o.gx), LY(o.gy));
+  if (ti < 0) return;
+  let s = OGRID.get(ti);
+  if (!s) { s = new Set(); OGRID.set(ti, s); }
+  s.add(o.id);
+}
+function ogDel(o) {
+  const ti = tile(LX(o.gx), LY(o.gy));
+  if (ti < 0) return;
+  const s = OGRID.get(ti);
+  if (s) s.delete(o.id);
+}
+function rebuildOGrid() {
+  OGRID.clear();
+  C57.obsMap.clear();
+  C57.jobMap.clear();
+  C57.claimedTiles.clear();
+  if (!S || !S.c57) return;
+  for (const o of S.c57.obs) {
+    if (o.done) continue;
+    C57.obsMap.set(o.id, o);
+    ogAdd(o);
+    if (o.k === 'tree' && o.ti != null && o.ti >= 0) C57.claimedTiles.add(o.ti);
+  }
+  for (const j of S.c57.jobs) C57.jobMap.set(j.key, j);
+}
+
+let lastS = null;
+function st() {
+  if (!S) return null;
+  if (S.c57 && S.c57.v === 1) {
+    if (lastS !== S) {
+      lastS = S;
+      dropAllMeshes();
+      rebuildOGrid();
+    }
+    return S.c57;
+  }
+  lastS = S;
+  dropAllMeshes();
+  RS = ((S.seed | 0) ^ 0x57c1ea) >>> 0;
+  S.c57 = {
+    v: 1,
+    t: 0,
+    nid: 1,
+    seeded: 0,
+    obs: [],   // { id, k, gx, gy, sz, rot, v, ti, prog, stage, done, jobKey, method, tool, why, fallAng, fallDir, fxT }
+    jobs: [],  // { key, kind, refId, label, sid, gx, gy, rad, pts, obsIds, total, doneCnt, done, prog, t0, t1, why, crew }
+    piles: [], // { id, gx, gy, wood, stone }
+    log: []
+  };
+  seedWorldObstacles(S.c57);
+  rebuildOGrid();
+  return S.c57;
+}
+
+function logC(msg, imp) {
+  const Q = st();
+  if (!Q) return;
+  Q.log.unshift({ t: Math.round(Q.t), m: msg });
+  if (Q.log.length > 40) Q.log.length = 40;
+  if (imp && typeof glog === 'function') try { glog(msg); } catch (e) {}
+}
+
+function nearExistingBuilding(x, y, pad) {
+  if (typeof S === 'undefined' || !S) return false;
+  if (hyp(x - VX, y - VY) < 2.2) return true;
+  if (typeof RX === 'number' && hyp(x - RX, y - RY) < 2.2) return true;
+  for (const b of (S.bld || [])) {
+    const sz = (typeof BLD !== 'undefined' && BLD[b.t]) ? BLD[b.t].sz : 1;
+    const cx = b.x + sz * 0.5, cy = b.y + sz * 0.5;
+    if (hyp(x - cx, y - cy) < sz * 0.65 + pad) return true;
+  }
+  return false;
+}
+
+/* Scatter realistic discrete rocks, boulders, outcrops, brush, fallen logs & natural stumps */
+function seedWorldObstacles(Q) {
+  if (Q.seeded || typeof MAP === 'undefined' || !MAP || !MAP.T) return;
+  Q.seeded = 1;
+  const n = N || 64;
+  const seed = (MAP.seed | 0) || 1337;
+  let rng = (seed ^ 0x9e3779b9) >>> 0;
+  const rnd = () => { rng = (Math.imul(rng, 1664525) + 1013904223) >>> 0; return rng / 4294967296; };
+
+  let count = 0;
+  for (let y = 2; y < n - 2; y++) {
+    for (let x = 2; x < n - 2; x++) {
+      const i = y * n + x;
+      const t = MAP.T[i];
+      if (t === 1 || t === 2 || t === 3) continue; // water, peak, or already tree tile
+      const b = MAP.B[i];
+      if (b === B_OCEAN || b === B_LAKE || b === B_RIVER || b === B_MOUNT) continue;
+      if (nearExistingBuilding(x + 0.5, y + 0.5, 0.8)) continue;
+      if (typeof TRAIL !== 'undefined' && TRAIL && TRAIL[i] > 0.3) continue;
+
+      const u = rnd();
+      const ox = x + 0.22 + rnd() * 0.56;
+      const oy = y + 0.22 + rnd() * 0.56;
+      let k = null, sz = 0.85 + rnd() * 0.4;
+
+      if (MAP.R && MAP.R[i] === 1 && u < 0.55) {
+        k = 'bush';
+      } else if (b === B_HILLS) {
+        if (u < 0.045) { k = 'outcrop'; sz = 0.9 + rnd() * 0.35; }
+        else if (u < 0.12) { k = 'boulder'; sz = 0.85 + rnd() * 0.4; }
+        else if (u < 0.20) { k = 'small_rock'; sz = 0.8 + rnd() * 0.4; }
+        else if (u < 0.24) { k = 'brush'; }
+      } else if (b === B_FOREST || b === B_JUNGLE) {
+        if (u < 0.055) { k = 'fallen_log'; }
+        else if (u < 0.115) { k = 'brush'; }
+        else if (u < 0.145) { k = 'boulder'; }
+        else if (u < 0.165) { k = 'stump'; }
+        else if (u < 0.195) { k = 'small_rock'; }
+      } else if (b === B_GRASS) {
+        if (u < 0.035) { k = 'boulder'; }
+        else if (u < 0.085) { k = 'small_rock'; }
+        else if (u < 0.13) { k = 'brush'; }
+        else if (u < 0.142) { k = 'outcrop'; }
+        else if (u < 0.155) { k = 'fallen_log'; }
+      } else if (b === B_DESERT || b === B_TUNDRA || b === B_BEACH) {
+        if (u < 0.05) { k = 'boulder'; }
+        else if (u < 0.11) { k = 'small_rock'; }
+        else if (u < 0.13) { k = 'outcrop'; }
+      } else if (b === B_SWAMP) {
+        if (u < 0.08) { k = 'brush'; }
+        else if (u < 0.12) { k = 'fallen_log'; }
+        else if (u < 0.14) { k = 'stump'; }
+      }
+
+      if (!k) continue;
+      Q.obs.push({
+        id: Q.nid++,
+        k,
+        gx: r2(GX(ox)),
+        gy: r2(GY(oy)),
+        sz: r2(sz),
+        rot: r2(rnd() * 6.283),
+        v: (count++) % 4,
+        ti: -1,
+        prog: 0,
+        stage: 'intact',
+        done: 0,
+        jobKey: null,
+        method: null,
+        tool: null,
+        why: null,
+        fallAng: 0,
+        fallDir: r2(rnd() * 6.283),
+        fxT: 0
+      });
+    }
+  }
+}
+
+/* ---------- 3. Obstacle Query & Site Clear Cost (for NPC Choice) ---------- */
+function hasTreeOnTile(ti) {
+  if (ti < 0 || typeof MAP === 'undefined' || !MAP || !MAP.T) return false;
+  if (C57.claimedTiles.has(ti)) return false;
+  if (MAP.T[ti] === 3) return true;
+  if (typeof ECO !== 'undefined' && ECO && ECO.TS && ECO.TS[ti] > 0.08 && MAP.T[ti] !== 1 && MAP.T[ti] !== 2) return true;
+  return false;
+}
+
+function queryObstaclesInCircle(cx, cy, rad) {
+  const out = [];
+  const x0 = Math.max(0, Math.floor(cx - rad - 1));
+  const x1 = Math.min(N - 1, Math.ceil(cx + rad + 1));
+  const y0 = Math.max(0, Math.floor(cy - rad - 1));
+  const y1 = Math.min(N - 1, Math.ceil(cy + rad + 1));
+  const seen = new Set();
+
+  for (let y = y0; y <= y1; y++) {
+    for (let x = x0; x <= x1; x++) {
+      const ti = y * N + x;
+      const s = OGRID.get(ti);
+      if (s) {
+        for (const id of s) {
+          if (seen.has(id)) continue;
+          const o = C57.obsMap.get(id);
+          if (!o || o.done) continue;
+          const d = hyp(LX(o.gx) - cx, LY(o.gy) - cy);
+          const orad = (OBS_DEF[o.k] ? OBS_DEF[o.k].rad : 0.25) * o.sz;
+          if (d <= rad + orad * 0.5) {
+            seen.add(id);
+            out.push({ kind: 'obs', o, d });
+          }
+        }
+      }
+      // Static map tree tiles not yet converted to C57 obs
+      if (hasTreeOnTile(ti)) {
+        const d = hyp(x + 0.5 - cx, y + 0.5 - cy);
+        if (d <= rad + 0.22) {
+          out.push({ kind: 'tile_tree', ti, x: x + 0.5, y: y + 0.5, d });
+        }
+      }
+      // Berry bush resource tile not yet converted
+      if (MAP && MAP.R && MAP.R[ti] === 1 && !seen.has('bb:' + ti)) {
+        const d = hyp(x + 0.5 - cx, y + 0.5 - cy);
+        if (d <= rad + 0.15) {
+          // Only if no discrete bush already on this tile
+          let hasB = false;
+          if (s) for (const id of s) { const oo = C57.obsMap.get(id); if (oo && !oo.done && oo.k === 'bush') hasB = true; }
+          if (!hasB) { seen.add('bb:' + ti); out.push({ kind: 'tile_bush', ti, x: x + 0.5, y: y + 0.5, d }); }
+        }
+      }
+    }
+  }
+  return out;
+}
+
+function siteClearCost(cx, cy, rad) {
+  st();
+  const r = (rad || 0.8) + C57.cfg.margin;
+  const items = queryObstaclesInCircle(cx, cy, r);
+  const spd = eraToolSpeed(era());
+  let laborSec = 0, woodYield = 0, stoneYield = 0, trees = 0, rocks = 0, brush = 0;
+  for (const it of items) {
+    const k = it.kind === 'tile_tree' ? 'tree' : it.kind === 'tile_bush' ? 'bush' : it.o.k;
+    const def = OBS_DEF[k] || OBS_DEF.brush;
+    const sz = it.o ? it.o.sz : 1.0;
+    laborSec += (def.baseSec * sz) / spd;
+    if (def.leavesStump) laborSec += (OBS_DEF.stump.baseSec * sz) / spd;
+    woodYield += def.wood * sz;
+    stoneYield += def.stone * sz;
+    if (k === 'tree' || k === 'stump' || k === 'fallen_log') trees++;
+    else if (k === 'small_rock' || k === 'boulder' || k === 'outcrop' || k === 'debris') rocks++;
+    else brush++;
+  }
+  const parts = [];
+  if (trees) parts.push(trees + ' tree' + (trees > 1 ? 's' : ''));
+  if (rocks) parts.push(rocks + ' rock' + (rocks > 1 ? 's' : ''));
+  if (brush) parts.push(brush + ' brush');
+  return {
+    count: items.length,
+    trees, rocks, brush,
+    laborSec: r2(laborSec),
+    woodYield: r2(woodYield),
+    stoneYield: r2(stoneYield),
+    summary: parts.length ? parts.join(', ') : 'open ground'
+  };
+}
+C57.siteClearCost = siteClearCost;
+
+/* ---------- 4. Registering & Gating Every Builder Site ---------- */
+function convertTileItem(Q, it, jobKey) {
+  if (it.kind === 'obs') {
+    if (!it.o.jobKey) it.o.jobKey = jobKey;
+    return it.o;
+  }
+  if (it.kind === 'tile_tree') {
+    const ti = it.ti;
+    const ts = (typeof ECO !== 'undefined' && ECO && ECO.TS && ECO.TS[ti] > 0.08) ? ECO.TS[ti] : 0.85;
+    const o = {
+      id: Q.nid++,
+      k: 'tree',
+      gx: r2(GX(it.x)),
+      gy: r2(GY(it.y)),
+      sz: r2(cl(ts, 0.55, 1.25)),
+      rot: r2(h2(ti, 7) * 6.283),
+      v: ti % 4,
+      ti,
+      prog: 0,
+      stage: 'intact',
+      done: 0,
+      jobKey,
+      method: null,
+      tool: null,
+      why: null,
+      fallAng: 0,
+      fallDir: r2(h2(ti, 19) * 6.283),
+      fxT: 0
+    };
+    Q.obs.push(o);
+    C57.obsMap.set(o.id, o);
+    ogAdd(o);
+    C57.claimedTiles.add(ti);
+    // Refresh static R3S scan so the static tree hides while our interactive 3D tree takes over
+    if (typeof R3S !== 'undefined' && R3S) { R3S.sig = -1; R3S.scanT = 1; }
+    return o;
+  }
+  if (it.kind === 'tile_bush') {
+    const o = {
+      id: Q.nid++,
+      k: 'bush',
+      gx: r2(GX(it.x)),
+      gy: r2(GY(it.y)),
+      sz: r2(0.85 + h2(it.ti, 11) * 0.35),
+      rot: r2(h2(it.ti, 23) * 6.283),
+      v: it.ti % 4,
+      ti: it.ti,
+      prog: 0,
+      stage: 'intact',
+      done: 0,
+      jobKey,
+      method: null,
+      tool: null,
+      why: null,
+      fallAng: 0,
+      fallDir: 0,
+      fxT: 0
+    };
+    Q.obs.push(o);
+    C57.obsMap.set(o.id, o);
+    ogAdd(o);
+    return o;
+  }
+  return null;
+}
+
+function registerSite(opts) {
+  const Q = st();
+  if (!Q || !opts || !opts.key) return null;
+  const existing = C57.jobMap.get(opts.key);
+  if (existing) return existing;
+
+  const rad = (opts.rad != null ? opts.rad : 0.9) + C57.cfg.margin;
+  const items = [];
+  const seenKey = new Set();
+  const collect = (cx, cy, r) => {
+    for (const it of queryObstaclesInCircle(cx, cy, r)) {
+      const uk = it.kind === 'obs' ? 'o:' + it.o.id : it.kind + ':' + it.ti;
+      if (seenKey.has(uk)) continue;
+      seenKey.add(uk);
+      items.push(it);
+    }
+  };
+  collect(opts.x, opts.y, rad);
+  if (Array.isArray(opts.pts)) {
+    for (const pt of opts.pts) {
+      if (pt && pt.length >= 2) collect(pt[0], pt[1], Math.min(rad, 1.15));
+    }
+  }
+
+  const obsIds = [];
+  for (const it of items) {
+    const o = convertTileItem(Q, it, opts.key);
+    if (o && !obsIds.includes(o.id)) obsIds.push(o.id);
+  }
+
+  const job = {
+    key: opts.key,
+    kind: opts.kind || 'bld',
+    refId: opts.refId != null ? opts.refId : null,
+    label: opts.label || 'Site',
+    sid: opts.sid || 0,
+    gx: r2(GX(opts.x)),
+    gy: r2(GY(opts.y)),
+    rad: r2(rad),
+    obsIds,
+    total: obsIds.length,
+    doneCnt: 0,
+    done: obsIds.length === 0 ? 1 : 0,
+    prog: obsIds.length === 0 ? 1 : 0,
+    t0: Math.round(Q.t),
+    t1: obsIds.length === 0 ? Math.round(Q.t) : 0,
+    why: opts.why || (obsIds.length === 0 ? 'Chose open ground requiring no clearing.' : ('Selected site despite ' + obsIds.length + ' obstacle' + (obsIds.length > 1 ? 's' : '') + ' to clear.')),
+    crew: []
+  };
+  Q.jobs.push(job);
+  C57.jobMap.set(job.key, job);
+  if (!job.done) {
+    C57.stat.jobsStarted++;
+    C57.stat.buildersGated[job.kind] = (C57.stat.buildersGated[job.kind] || 0) + 1;
+    logC('🪓 Crew dispatched to clear ' + obsIds.length + ' obstacle' + (obsIds.length > 1 ? 's' : '') + ' for ' + job.label + '.', 0);
+  }
+  return job;
+}
+C57.registerSite = registerSite;
+
+function isClear(key) {
+  const j = C57.jobMap.get(key);
+  if (!j) return true;
+  if (j.done) return true;
+  // Double-check live remaining obstacles (including newly spawned stumps!)
+  let rem = 0;
+  for (const id of j.obsIds) {
+    const o = C57.obsMap.get(id);
+    if (o && !o.done) rem++;
+  }
+  if (rem === 0) {
+    finishJob(j);
+    return true;
+  }
+  return false;
+}
+C57.isClear = isClear;
+C57.bldClear = b => !b || isClear('bld:' + b.id);
+
+function finishJob(job) {
+  if (job.done) return;
+  job.done = 1;
+  job.prog = 1;
+  job.t1 = Math.round(st().t);
+  C57.stat.jobsDone++;
+  // Release workers assigned to this job
+  for (const w of [...C57.workers.values()]) {
+    if (w.job === job) releaseWorker(w);
+  }
+  job.crew = [];
+  // Remove stake visuals
+  dropStakeMesh(job.key);
+  logC('✅ Site cleared for ' + job.label + ' — ready for foundations.', 0);
+}
+
+/* ---------- 5. Safe Debris Pile Placement & Resource Yields ---------- */
+function isSpotSafeForPile(x, y) {
+  const ti = tile(x, y);
+  if (ti < 0 || !MAP || !MAP.T) return false;
+  if (MAP.T[ti] === 1 || MAP.T[ti] === 2) return false;
+  if (typeof OCC !== 'undefined' && OCC && OCC[ti]) return false;
+  if (typeof TRAIL !== 'undefined' && TRAIL && TRAIL[ti] > 0.25) return false;
+  // Avoid roads in x52
+  if (S && S.x52 && Array.isArray(S.x52.roads)) {
+    for (const rd of S.x52.roads) {
+      for (const p of (rd.path || [])) {
+        if (hyp(LX(p[0]) - x, LY(p[1]) - y) < 1.3) return false;
+      }
+    }
+  }
+  // Avoid buildings
+  for (const b of (S.bld || [])) {
+    const sz = (typeof BLD !== 'undefined' && BLD[b.t]) ? BLD[b.t].sz : 1;
+    if (hyp(x - (b.x + sz * 0.5), y - (b.y + sz * 0.5)) < sz * 0.65 + 0.9) return false;
+  }
+  // Avoid active clearing jobs
+  for (const j of C57.jobMap.values()) {
+    if (!j.done && hyp(x - LX(j.gx), y - LY(j.gy)) < j.rad + 0.6) return false;
+  }
+  // Avoid dig55 / water56 works
+  if (window.__d55 && __d55.reserved && __d55.reserved(x, y, 0.8)) return false;
+  if (S && S.w56 && Array.isArray(S.w56.works)) {
+    for (const w of S.w56.works) {
+      if (hyp(x - LX(w.gx), y - LY(w.gy)) < 1.4) return false;
+    }
+  }
+  return true;
+}
+
+function addDebrisPile(cx, cy, rad, wood, stone) {
+  const Q = st();
+  if (!Q || (wood <= 0 && stone <= 0)) return;
+  // Reuse existing nearby pile if safe
+  for (const p of Q.piles) {
+    if (hyp(LX(p.gx) - cx, LY(p.gy) - cy) < rad + 2.8) {
+      p.wood = r2((p.wood || 0) + wood);
+      p.stone = r2((p.stone || 0) + stone);
+      p.dirty = 1;
+      return;
+    }
+  }
+  // Find safe spot outside site margin
+  for (let a = 0; a < 16; a++) {
+    const ang = (a / 16) * 6.283 + 0.2;
+    for (const rr of [rad + 1.05, rad + 1.65, rad + 2.3]) {
+      const px = cx + Math.cos(ang) * rr;
+      const py = cy + Math.sin(ang) * rr;
+      if (isSpotSafeForPile(px, py)) {
+        const p = { id: Q.nid++, gx: r2(GX(px)), gy: r2(GY(py)), wood: r2(wood), stone: r2(stone), dirty: 1 };
+        Q.piles.push(p);
+        if (Q.piles.length > 60) Q.piles.shift();
+        return;
+      }
+    }
+  }
+}
+
+function grantYield(job, o) {
+  const def = OBS_DEF[o.k] || OBS_DEF.brush;
+  const sz = o.sz || 1;
+  const wood = r2(def.wood * sz);
+  const stone = r2(def.stone * sz);
+  const fiber = r2(def.fiber * sz);
+  const food = r2((def.food || 0) * sz);
+
+  if (job.kind === 'rival' && S.rc && S.rc.mat) {
+    S.rc.mat.wood = (S.rc.mat.wood || 0) + wood;
+    S.rc.mat.stone = (S.rc.mat.stone || 0) + stone;
+    S.rc.mat.fiber = (S.rc.mat.fiber || 0) + fiber;
+  } else {
+    if (S.mat) {
+      if (wood) S.mat.wood = (S.mat.wood || 0) + wood;
+      if (stone) S.mat.stone = (S.mat.stone || 0) + stone;
+      if (fiber) S.mat.fiber = (S.mat.fiber || 0) + fiber;
+    }
+    if (typeof S.res === 'number') S.res += Math.round((wood + stone) * 0.5);
+    if (food && typeof S.food === 'number') S.food += food;
+    // Also credit settlement stock if x52 settlement exists
+    if (S.x52 && Array.isArray(S.x52.sets)) {
+      const set = S.x52.sets.find(s => s.id === job.sid) || S.x52.sets[0];
+      if (set && set.stock) {
+        if (wood) set.stock.wood = (set.stock.wood || 0) + wood;
+        if (stone) set.stock.stone = (set.stock.stone || 0) + stone;
+        if (food) set.stock.food = (set.stock.food || 0) + food;
+      }
+    }
+  }
+
+  C57.stat.woodYield = r2(C57.stat.woodYield + wood);
+  C57.stat.stoneYield = r2(C57.stat.stoneYield + stone);
+  C57.stat.fiberYield = r2(C57.stat.fiberYield + fiber);
+  if (wood > 0 || stone > 0) {
+    addDebrisPile(LX(job.gx), LY(job.gy), job.rad, wood, stone);
+  }
+}
+
+function completeObstacle(job, o) {
+  if (o.done) return;
+  const Q = st();
+  o.done = 1;
+  o.prog = 1;
+  o.stage = 'cleared';
+  ogDel(o);
+  dropObsMesh(o.id);
+  C57.stat.obsCleared++;
+
+  if (o.k === 'tree') {
+    C57.stat.treesFelled++;
+    // Permanently clear the underlying map tile tree now that NPCs physically felled it!
+    if (o.ti != null && o.ti >= 0 && MAP && MAP.T) {
+      const b = MAP.B[o.ti];
+      if (MAP.T[o.ti] === 3) {
+        MAP.T[o.ti] = (b === B_DESERT || b === B_BEACH) ? 4 : 0;
+        if (MAP.T0) MAP.T0[o.ti] = MAP.T[o.ti];
+      }
+      if (MAP.TS0) MAP.TS0[o.ti] = 0;
+      if (typeof ECO !== 'undefined' && ECO) {
+        if (ECO.TS) ECO.TS[o.ti] = 0;
+        if (ECO.SG) ECO.SG[o.ti] = 0;
+        if (ECO.NT) ECO.NT[o.ti] = 1;
+        if (typeof ecoDirtyT === 'function') ecoDirtyT(o.ti);
+      }
+      C57.claimedTiles.delete(o.ti);
+      if (typeof R3S !== 'undefined' && R3S) { R3S.sig = -1; R3S.scanT = 1; }
+    }
+    // Spawn stump obstacle at the exact base — MUST be removed before site is clear!
+    const stump = {
+      id: Q.nid++,
+      k: 'stump',
+      gx: o.gx,
+      gy: o.gy,
+      sz: r2(cl(o.sz * 0.92, 0.65, 1.2)),
+      rot: o.rot,
+      v: o.v,
+      ti: -1,
+      prog: 0,
+      stage: 'intact',
+      done: 0,
+      jobKey: job.key,
+      method: null,
+      tool: null,
+      why: null,
+      fallAng: 0,
+      fallDir: 0,
+      fxT: 0
+    };
+    Q.obs.push(stump);
+    C57.obsMap.set(stump.id, stump);
+    ogAdd(stump);
+    job.obsIds.push(stump.id);
+    job.total++;
+  } else if (o.k === 'stump') {
+    C57.stat.stumpsRemoved++;
+  } else if (o.k === 'small_rock' || o.k === 'boulder' || o.k === 'outcrop' || o.k === 'debris') {
+    C57.stat.rocksCleared++;
+  } else {
+    C57.stat.brushCleared++;
+    if (o.ti != null && o.ti >= 0 && MAP && MAP.R && MAP.R[o.ti] === 1) {
+      MAP.R[o.ti] = 0;
+      if (typeof ECO !== 'undefined' && ECO && ECO.BB) ECO.BB[o.ti] = 0;
+    }
+  }
+
+  grantYield(job, o);
+  job.doneCnt++;
+
+  // Update job progress
+  let rem = 0;
+  for (const id of job.obsIds) {
+    const oo = C57.obsMap.get(id);
+    if (oo && !oo.done) rem++;
+  }
+  job.prog = job.total > 0 ? r2(cl((job.total - rem) / job.total, 0, 1)) : 1;
+  if (rem === 0) finishJob(job);
+}
+
+/* ---------- 6. NPC Clearing Crews (Walk, Choose Method, Animate) ---------- */
+function freeCitizensFor(job, maxN) {
+  const out = [];
+  const pool = job.kind === 'rival' && S.rc && Array.isArray(S.rc.ag) ? S.rc.ag : (S.cit || []);
+  for (const c of pool) {
+    if (!c || c.dead || c.age < 13 || c.away || c.c57w || c.d55w || c.w56w || c.x52t) continue;
+    const v = typeof VIS !== 'undefined' && VIS && VIS.get ? VIS.get(c.id) : null;
+    if (v && (v.cb28 || v.held)) continue;
+    out.push(c);
+  }
+  const jx = LX(job.gx), jy = LY(job.gy);
+  out.sort((a, b) => hyp((a.x || VX) - jx, (a.y || VY) - jy) - hyp((b.x || VX) - jx, (b.y || VY) - jy));
+  return out.slice(0, maxN || 4);
+}
+
+function enlistWorker(job, c, idx) {
+  const v = typeof VIS !== 'undefined' && VIS && VIS.get ? VIS.get(c.id) : null;
+  const sx = v ? v.x : (c.x != null ? c.x : VX);
+  const sy = v ? v.y : (c.y != null ? c.y : VY);
+  const w = {
+    id: c.id,
+    c,
+    job,
+    idx,
+    x: sx,
+    y: sy,
+    tx: sx,
+    ty: sy,
+    hd: 0,
+    st: 'pick', // 'pick' | 'go' | 'work' | 'haul'
+    t: 0,
+    obsId: null,
+    tool: 'stone_axe',
+    act: 'chop',
+    mach: null,
+    why: '',
+    seed: ((c.id | 0) * 37 + idx * 13) & 0xffff,
+    body: null,
+    g: null,
+    to: null,
+    mo: null,
+    bl: null
+  };
+  c.c57w = job.key;
+  c.act = 'build';
+  c.lt = (S.clock || 0) + 25;
+  if (v) { v.inside = 0; v.sleep = 0; v.doing = null; v.path = null; }
+  C57.workers.set(c.id, w);
+  if (!job.crew.includes(c.id)) job.crew.push(c.id);
+  return w;
+}
+
+function releaseWorker(w) {
+  dropWorkerBody(w);
+  C57.workers.delete(w.id);
+  if (w.c) {
+    delete w.c.c57w;
+    w.c.lt = 0;
+    w.c.x = w.x;
+    w.c.y = w.y;
+  }
+  const v = typeof VIS !== 'undefined' && VIS && VIS.get ? VIS.get(w.id) : null;
+  if (v && !v.held) { v.x = w.x; v.y = w.y; v.hidden = false; v.mv = false; }
+  if (w.job && w.job.crew) w.job.crew = w.job.crew.filter(id => id !== w.id);
+}
+
+/* Worker picks next obstacle based on distance, priority (trees/boulders first, stumps after), & crew pairing */
+function pickObstacleFor(w) {
+  const job = w.job;
+  const crewSz = Math.max(1, job.crew.length);
+  const E = era();
+  let best = null, bestSc = -1e9;
+  const assigned = new Map();
+  for (const ow of C57.workers.values()) {
+    if (ow !== w && ow.job === job && ow.obsId != null) {
+      assigned.set(ow.obsId, (assigned.get(ow.obsId) || 0) + 1);
+    }
+  }
+  for (const id of job.obsIds) {
+    const o = C57.obsMap.get(id);
+    if (!o || o.done) continue;
+    const d = hyp(LX(o.gx) - w.x, LY(o.gy) - w.y);
+    const nAss = assigned.get(id) || 0;
+    // Allow pairing on big trees (crosscut saw) or boulders, otherwise spread crew out
+    let sc = 5.0 - d * 0.45 - nAss * (o.k === 'tree' || o.k === 'boulder' || o.k === 'outcrop' ? 1.2 : 3.2);
+    if (o.k === 'tree') sc += 0.9;
+    if (o.k === 'boulder' || o.k === 'outcrop') sc += 0.7;
+    if (o.prog > 0) sc += 1.4; // finish started obstacles first
+    if (sc > bestSc) { bestSc = sc; best = o; }
+  }
+  if (!best) return false;
+  const m = chooseMethod(best, w.c, crewSz, E);
+  const td = TOOLS[m.tool] || TOOLS.stone_axe;
+  w.obsId = best.id;
+  w.tool = m.tool;
+  w.act = td.act;
+  w.mach = td.mach || null;
+  w.why = m.why;
+  best.tool = m.tool;
+  best.method = td.n;
+  best.why = m.why;
+  C57.stat.tools[m.tool] = (C57.stat.tools[m.tool] || 0) + 1;
+  C57.stat.methods[td.act] = (C57.stat.methods[td.act] || 0) + 1;
+
+  // Walk to working offset next to the obstacle
+  const ox = LX(best.gx), oy = LY(best.gy);
+  const standR = (OBS_DEF[best.k] ? OBS_DEF[best.k].rad : 0.28) * best.sz + (w.mach ? 0.55 : 0.28);
+  const ang = Math.atan2(w.y - oy, w.x - ox) + (w.idx % 2 ? 0.35 : -0.35);
+  w.tx = ox + Math.cos(ang) * standR;
+  w.ty = oy + Math.sin(ang) * standR;
+  w.st = 'go';
+  if (w.body) attachToolMesh(w);
+  return true;
+}
+
+function stepWorker(w, dt) {
+  const job = w.job;
+  if (!job || job.done) { releaseWorker(w); return; }
+  w.t += dt;
+  const v = typeof VIS !== 'undefined' && VIS && VIS.get ? VIS.get(w.id) : null;
+  if (v && w.body) v.hidden = true;
+
+  if (w.st === 'pick' || w.obsId == null) {
+    if (!pickObstacleFor(w)) return;
+  }
+  const o = C57.obsMap.get(w.obsId);
+  if (!o || o.done) {
+    w.obsId = null;
+    w.st = 'pick';
+    return;
+  }
+
+  const ox = LX(o.gx), oy = LY(o.gy);
+  if (w.st === 'go') {
+    const dx = w.tx - w.x, dy = w.ty - w.y, d = hyp(dx, dy);
+    if (d < 0.16) {
+      w.st = 'work';
+      w.hd = Math.atan2(ox - w.x, oy - w.y);
+      if (o.stage === 'intact') o.stage = (o.k === 'tree' ? 'chopping' : 'working');
+    } else {
+      const spd = C57.cfg.walkSpd * (w.mach ? 1.15 : 1.0) * C57.speed;
+      const mv = Math.min(d, spd * dt);
+      w.x += (dx / d) * mv;
+      w.y += (dy / d) * mv;
+      w.hd = Math.atan2(dx, dy);
+    }
+  } else if (w.st === 'work') {
+    w.hd = Math.atan2(ox - w.x, oy - w.y);
+    const def = OBS_DEF[o.k] || OBS_DEF.brush;
+    const td = TOOLS[w.tool] || TOOLS.stone_axe;
+    const sk = 1 + ((w.c && w.c.sk && w.c.sk.b) || 0.25) * 0.45;
+    const dur = Math.max(1.2, (def.baseSec * (o.sz || 1) * C57.cfg.baseScale) / (td.spd * sk));
+    o.prog = Math.min(1, o.prog + (dt * C57.speed) / dur);
+    o.fxT = (o.fxT || 0) + dt;
+
+    // Tree multi-stage progression: chopping -> felling -> bucking
+    if (o.k === 'tree') {
+      if (o.prog < 0.72) {
+        o.stage = 'chopping';
+        o.fallAng = 0;
+      } else if (o.prog < 0.88) {
+        if (o.stage !== 'felling') {
+          o.stage = 'felling';
+          // Fall away from worker
+          o.fallDir = Math.atan2(oy - w.y, ox - w.x);
+        }
+        const f = (o.prog - 0.72) / 0.16;
+        o.fallAng = f * f * (Math.PI * 0.48); // accelerating realistic fall to ~86 deg
+      } else {
+        o.stage = 'bucking';
+        o.fallAng = Math.PI * 0.48;
+      }
+    } else if (o.k === 'boulder' && (w.tool === 'wood_lever' || w.tool === 'iron_crowbar')) {
+      o.stage = 'rolling';
+      o.fallAng = o.prog * 1.4; // visibly tilting/rolling as pried
+    } else if (td.fire) {
+      o.stage = 'burning';
+    } else {
+      o.stage = 'working';
+    }
+
+    if (o.prog >= 1) {
+      completeObstacle(job, o);
+      w.obsId = null;
+      w.st = 'pick';
+    }
+  }
+
+  // Sync citizen position
+  if (w.c) { w.c.x = w.x; w.c.y = w.y; }
+  if (v) { v.x = w.x; v.y = w.y; }
+}
+
+/* ---------- 7. Realistic AoE3 3D Models (Obstacles, Tools, Machines, Stakes) ---------- */
+let ROOT = null;
+const OBS_MESH = new Map();   // obs.id -> { grp, treeTop, fxGrp, kind }
+const PILE_MESH = new Map();  // pile.id -> grp
+const STAKE_MESH = new Map(); // job.key -> grp
+const MATS = {};
+const GEO_CACHE = new Map();
+
+function mat(key, col, rough, metal, op) {
+  if (MATS[key]) return MATS[key];
+  const m = new THREE.MeshStandardMaterial({
+    color: col,
+    roughness: rough != null ? rough : 0.88,
+    metalness: metal != null ? metal : 0.04,
+    flatShading: true,
+    transparent: op != null && op < 1,
+    opacity: op != null ? op : 1
+  });
+  MATS[key] = m;
+  return m;
+}
+
+function vmat(key, rough, metal, op) {
+  if (MATS[key]) return MATS[key];
+  const m = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: rough != null ? rough : 0.84,
+    metalness: metal != null ? metal : 0.06,
+    flatShading: true,
+    transparent: op != null && op < 1,
+    opacity: op != null ? op : 1
+  });
+  MATS[key] = m;
+  return m;
+}
+
+function ensureRoot() {
+  if (!has3d()) return null;
+  if (ROOT && ROOT.parent === R3S.scene) return ROOT;
+  ROOT = new THREE.Group();
+  ROOT.name = 'C57_CLEARING';
+  R3S.scene.add(ROOT);
+  return ROOT;
+}
+
+function dropObsMesh(id) {
+  const m = OBS_MESH.get(id);
+  if (m && m.grp && m.grp.parent) m.grp.parent.remove(m.grp);
+  OBS_MESH.delete(id);
+}
+
+function dropStakeMesh(key) {
+  const m = STAKE_MESH.get(key);
+  if (m && m.parent) m.parent.remove(m);
+  STAKE_MESH.delete(key);
+}
+
+function dropAllMeshes() {
+  if (ROOT && ROOT.parent) ROOT.parent.remove(ROOT);
+  ROOT = null;
+  OBS_MESH.clear();
+  PILE_MESH.clear();
+  STAKE_MESH.clear();
+  for (const w of C57.workers.values()) dropWorkerBody(w);
+}
+
+/* Merged vertex-colored geometry builder (shared material, low draw calls) */
+function makeKit() {
+  const T = THREE, parts = [];
+  const add = (g, col, x, y, z, rx, ry, rz, sx, sy, sz) => {
+    let q = g.index ? g.toNonIndexed() : g;
+    if (q.attributes.uv) q.deleteAttribute('uv');
+    if (q.attributes.normal) q.deleteAttribute('normal');
+    if (sx != null) q.scale(sx, sy != null ? sy : sx, sz != null ? sz : sx);
+    if (rx) q.rotateX(rx);
+    if (ry) q.rotateY(ry);
+    if (rz) q.rotateZ(rz);
+    if (x || y || z) q.translate(x || 0, y || 0, z || 0);
+    const c = typeof col === 'string' ? new T.Color(col) : col;
+    const n = q.attributes.position.count, ca = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { ca[i * 3] = c.r; ca[i * 3 + 1] = c.g; ca[i * 3 + 2] = c.b; }
+    q.setAttribute('color', new T.BufferAttribute(ca, 3));
+    parts.push(q);
+  };
+  const jitter = (g, seed, amp, yMul) => {
+    const pos = g.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const vx = pos.getX(i), vy = pos.getY(i), vz = pos.getZ(i);
+      const h = h2(Math.round(vx * 83) + seed * 19, Math.round(vz * 89) + Math.round(vy * 71) * 7);
+      const h3 = h2(Math.round(vy * 67) + seed * 11, Math.round(vx * 53) - Math.round(vz * 61));
+      const k = 1 + (h - 0.5) * amp;
+      const ky = 1 + (h3 - 0.5) * amp * (yMul != null ? yMul : 0.65);
+      pos.setXYZ(i, vx * k, vy * ky, vz * k);
+    }
+    return g;
+  };
+  return {
+    box: (w, h, d, col, x, y, z, rx, ry, rz) => add(new T.BoxGeometry(w, h, d), col, x, y, z, rx, ry, rz),
+    cyl: (rt, rb, h, col, x, y, z, rx, ry, rz, seg) => add(new T.CylinderGeometry(rt, rb, h, seg || 8, 1), col, x, y, z, rx, ry, rz),
+    cone: (r, h, col, x, y, z, rx, ry, rz, seg) => add(new T.ConeGeometry(r, h, seg || 8, 1), col, x, y, z, rx, ry, rz),
+    sph: (r, col, x, y, z, sx, sy, sz, seg) => add(new T.SphereGeometry(r, seg || 8, 6), col, x, y, z, 0, 0, 0, sx, sy, sz),
+    rock: (r, col, x, y, z, sx, sy, sz, ry, seed, amp, det) => {
+      const g = jitter(new T.IcosahedronGeometry(r, det != null ? det : 1), seed || 7, amp != null ? amp : 0.42, 0.7);
+      add(g, col, x, y, z, 0, ry || 0, 0, sx || 1, sy || 1, sz || 1);
+    },
+    jcone: (r, h, col, x, y, z, ry, seed, seg) => {
+      const g = jitter(new T.ConeGeometry(r, h, seg || 9, 1), seed || 3, 0.28, 0.5);
+      add(g, col, x, y, z, 0, ry || 0, 0);
+    },
+    fin: () => {
+      const g = T.mergeGeometries(parts, false);
+      g.computeVertexNormals();
+      g.computeBoundingSphere();
+      return g;
+    }
+  };
+}
+
+function cachedGeo(key, fn) {
+  let g = GEO_CACHE.get(key);
+  if (!g) {
+    const k = makeKit();
+    fn(k);
+    g = k.fin();
+    GEO_CACHE.set(key, g);
+  }
+  return g;
+}
+
+function vmesh(geo, matKey, rough, metal, op) {
+  const m = new THREE.Mesh(geo, vmat(matKey || 'vstd', rough, metal, op));
+  m.castShadow = true;
+  m.receiveShadow = true;
+  return m;
+}
+
+/* Slope alignment helper: samples 4 points around (x, y) */
+function slopeTilt(x, y, yaw, halfL, halfW) {
+  const fx = Math.sin(yaw) * halfL, fz = Math.cos(yaw) * halfL;
+  const rx = Math.cos(yaw) * halfW, rz = -Math.sin(yaw) * halfW;
+  const hf = gnd(x + fx, y + fz), hb = gnd(x - fx, y - fz);
+  const hl = gnd(x + rx, y + rz), hr = gnd(x - rx, y - rz);
+  return {
+    y: (hf + hb + hl + hr) * 0.25,
+    px: cl(-Math.atan2(hf - hb, halfL * 2), -0.32, 0.32),
+    rz: cl(Math.atan2(hl - hr, halfW * 2), -0.26, 0.26)
+  };
+}
+
+function buildObstacleMesh(o) {
+  const T = THREE;
+  const g = new T.Group();
+  const s = o.sz || 1;
+  let treeTop = null, fxGrp = null;
+
+  if (o.k === 'tree') {
+    const conifer = (o.v % 2) === 1;
+    const barkC = conifer ? '#4f3a27' : '#5b432d';
+    const barkD = '#43301f';
+    const cutC = '#d4b27e';
+    const heartC = '#b78e58';
+
+    // Fixed rooted stump base (sunk -0.04 into terrain so it never floats on slopes)
+    const baseG = cachedGeo('tr_base_' + (o.v % 4), b => {
+      b.cyl(0.072, 0.115, 0.26, barkC, 0, 0.09, 0, 0, 0, 0, 8);
+      b.cyl(0.068, 0.068, 0.015, cutC, 0, 0.22, 0, 0, 0, 0, 8);
+      b.cyl(0.036, 0.036, 0.018, heartC, 0, 0.222, 0, 0, 0, 0, 7);
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * 6.283 + (o.v % 4) * 0.37;
+        b.cyl(0.022, 0.042, 0.20, barkD, Math.cos(a) * 0.11, 0.01, Math.sin(a) * 0.11, -Math.sin(a) * 1.05, 0, Math.cos(a) * 1.05, 5);
+      }
+    });
+    const baseM = vmesh(baseG, 'vtree', 0.90, 0.02);
+    baseM.scale.setScalar(s);
+    g.add(baseM);
+
+    // Upper falling tree (pivots cleanly at the cut notch y = 0.21 * s)
+    treeTop = new T.Group();
+    treeTop.position.y = 0.21 * s;
+    const topG = cachedGeo('tr_top_' + (conifer ? 'p' : 'o') + '_' + (o.v % 4), b => {
+      const sd = (o.v % 4) * 17 + 5;
+      if (conifer) {
+        // Multi-tier realistic spruce/pine matching r3treeDefs t0
+        b.cyl(0.022, 0.072, 1.38, barkC, 0, 0.69, 0, 0, 0, 0, 7);
+        const tiers = 7;
+        const cols = ['#264224', '#2e4e2a', '#213a20'];
+        for (let i = 0; i < tiers; i++) {
+          const t = i / (tiers - 1);
+          const y = 0.34 + t * 1.12;
+          const r = 0.44 * (1 - t * 0.78) + 0.06;
+          const h = 0.36 * (1 - t * 0.35);
+          b.jcone(r, h, cols[i % 3], (h2(sd, i) - 0.5) * 0.03, y, (h2(i, sd) - 0.5) * 0.03, i * 1.15 + sd, sd + i * 7, 9);
+        }
+      } else {
+        // Realistic branching broadleaf oak matching r3treeDefs t1
+        b.cyl(0.042, 0.074, 0.76, barkC, 0, 0.38, 0, 0, 0, 0, 7);
+        // Primary limbs
+        const limbs = [
+          [0.14, 0.68, 0.06, 0.2, 0, -0.58, 0.44],
+          [-0.15, 0.64, -0.05, -0.15, 0, 0.62, 0.42],
+          [0.03, 0.72, -0.14, -0.55, 0, -0.1, 0.38],
+          [-0.04, 0.70, 0.14, 0.52, 0, 0.15, 0.38]
+        ];
+        for (const [lx, ly, lz, rx, ry, rz, lh] of limbs) {
+          b.cyl(0.018, 0.034, lh, barkD, lx, ly, lz, rx, ry, rz, 5);
+        }
+        // Layered irregular foliage canopy (9 clusters in 3 natural greens)
+        const fcols = ['#3d6028', '#4c7231', '#314f21', '#567a35'];
+        const clusters = [
+          [0.00, 1.08, 0.00, 0.32, 1.15, 0.78, 1.12],
+          [0.24, 0.92, 0.12, 0.26, 1.08, 0.76, 1.02],
+          [-0.25, 0.90, -0.10, 0.27, 1.12, 0.78, 1.05],
+          [0.12, 0.95, -0.24, 0.25, 1.05, 0.75, 1.08],
+          [-0.12, 0.94, 0.23, 0.26, 1.06, 0.76, 1.04],
+          [0.18, 1.18, -0.08, 0.22, 1.00, 0.74, 1.00],
+          [-0.16, 1.16, 0.10, 0.22, 1.02, 0.74, 0.98],
+          [0.00, 1.28, 0.02, 0.20, 1.05, 0.70, 1.05],
+          [-0.06, 0.84, -0.20, 0.20, 1.05, 0.72, 1.00]
+        ];
+        clusters.forEach((c, i) => {
+          b.rock(c[3], fcols[(i + o.v) % fcols.length], c[0], c[1], c[2], c[4], c[5], c[6], i * 0.8 + sd, sd + i * 13, 0.36, 1);
+        });
+      }
+      // Fresh cut bottom of trunk
+      b.cyl(0.068, 0.068, 0.015, cutC, 0, 0.008, 0, 0, 0, 0, 8);
+    });
+    const topM = vmesh(topG, 'vtree', 0.88, 0.02);
+    topM.scale.setScalar(s);
+    treeTop.add(topM);
+    g.add(treeTop);
+
+  } else if (o.k === 'stump') {
+    const stG = cachedGeo('stump_' + (o.v % 4), b => {
+      const barkC = '#563e28', barkD = '#43301f';
+      b.cyl(0.095, 0.145, 0.26, barkC, 0, 0.09, 0, 0, 0, 0, 9);
+      b.cyl(0.090, 0.090, 0.016, '#d4b27e', 0, 0.222, 0, 0, 0, 0, 9);
+      b.cyl(0.052, 0.052, 0.018, '#b68c56', 0, 0.224, 0, 0, 0, 0, 8);
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * 6.283 + (o.v % 4) * 0.45;
+        b.cyl(0.024, 0.048, 0.24, barkD, Math.cos(a) * 0.13, 0.015, Math.sin(a) * 0.13, -Math.sin(a) * 1.12, 0, Math.cos(a) * 1.12, 5);
+      }
+      b.cyl(0.22, 0.29, 0.04, '#644c34', 0, 0.00, 0, 0, 0, 0, 9);
+    });
+    const m = vmesh(stG, 'vtree', 0.92, 0.02);
+    m.scale.setScalar(s);
+    g.add(m);
+
+  } else if (o.k === 'small_rock') {
+    const srG = cachedGeo('srock_' + (o.v % 4), b => {
+      const cols = ['#847e73', '#757068', '#928a7c', '#6a655e'];
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * 6.283 + (o.v % 4) * 0.7;
+        const d = i === 0 ? 0.02 : 0.08 + (i % 2) * 0.04;
+        b.rock(0.065 + (i % 3) * 0.018, cols[(i + o.v) % 4], Math.cos(a) * d, 0.032, Math.sin(a) * d, 1.25, 0.62, 0.95, a, o.v * 11 + i * 7, 0.48, 1);
+      }
+    });
+    const m = vmesh(srG, 'vrock', 0.93, 0.04);
+    m.scale.setScalar(s);
+    g.add(m);
+
+  } else if (o.k === 'boulder') {
+    // Angular stratified granite boulder with talus stones & subtle lichen/moss
+    const bdG = cachedGeo('boulder_' + (o.v % 4), b => {
+      const sd = (o.v % 4) * 23 + 3;
+      const c1 = ['#827c71', '#78746b', '#8d8578', '#746f68'][o.v % 4];
+      const c2 = '#656058', c3 = '#958d7f';
+      b.rock(0.28, c1, 0, 0.14, 0, 1.32, 0.82, 1.06, sd * 0.3, sd, 0.50, 1);
+      b.rock(0.19, c2, 0.16, 0.09, 0.10, 1.18, 0.72, 1.02, sd * 0.7, sd + 9, 0.48, 1);
+      b.rock(0.16, c3, -0.15, 0.08, -0.09, 1.15, 0.68, 0.95, sd * 1.1, sd + 17, 0.46, 1);
+      // Flanking scree/talus stones seated into ground
+      b.rock(0.085, c2, 0.28, 0.03, -0.12, 1.2, 0.58, 0.9, 0.5, sd + 25, 0.48, 0);
+      b.rock(0.075, c3, -0.25, 0.025, 0.16, 1.1, 0.55, 1.0, 1.4, sd + 31, 0.48, 0);
+      // Subtle moss cap
+      b.rock(0.12, '#536736', -0.04, 0.29, 0.03, 1.28, 0.20, 1.05, sd, sd + 41, 0.35, 1);
+    });
+    const m = vmesh(bdG, 'vrock', 0.93, 0.04);
+    m.scale.setScalar(s);
+    g.add(m);
+
+  } else if (o.k === 'outcrop') {
+    // Layered bedrock shelf with tilted strata slabs
+    const ocG = cachedGeo('outcrop_' + (o.v % 4), b => {
+      const sd = (o.v % 4) * 31 + 7;
+      b.rock(0.36, '#6d6961', 0, 0.13, 0, 1.55, 0.52, 1.18, 0.2, sd, 0.42, 1);
+      b.rock(0.28, '#7e786d', -0.18, 0.24, 0.06, 1.35, 0.66, 0.92, 0.7, sd + 11, 0.46, 1);
+      b.rock(0.22, '#625e57', 0.22, 0.16, -0.10, 1.25, 0.78, 0.88, 1.3, sd + 19, 0.46, 1);
+      b.rock(0.11, '#8c8578', 0.34, 0.04, 0.18, 1.2, 0.55, 1.0, 0.4, sd + 29, 0.45, 0);
+    });
+    const m = vmesh(ocG, 'vrock', 0.94, 0.05);
+    m.scale.setScalar(s);
+    g.add(m);
+
+  } else if (o.k === 'brush') {
+    // Multi-stem shrub/bramble matching r3mGet('bush')
+    const brG = cachedGeo('brush_' + (o.v % 4), b => {
+      const sd = (o.v % 4) * 13 + 2;
+      const cols = ['#3f5e28', '#4c6d30', '#355122', '#5b7533'];
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * 6.283 + 0.3;
+        b.cyl(0.012, 0.018, 0.22, '#4d3a26', Math.cos(a) * 0.06, 0.08, Math.sin(a) * 0.06, Math.sin(a) * 0.4, 0, -Math.cos(a) * 0.4, 4);
+      }
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * 6.283 + sd * 0.2;
+        const d = i === 0 ? 0 : 0.11 + (i % 2) * 0.04;
+        b.rock(0.11 + (i % 3) * 0.025, cols[(i + o.v) % 4], Math.cos(a) * d, 0.11 + (i % 2) * 0.04, Math.sin(a) * d, 1.15, 0.72, 1.05, a, sd + i * 7, 0.42, 1);
+      }
+    });
+    const m = vmesh(brG, 'vtree', 0.90, 0.02);
+    m.scale.setScalar(s);
+    g.add(m);
+
+  } else if (o.k === 'fallen_log') {
+    const flG = cachedGeo('flog_' + (o.v % 4), b => {
+      b.cyl(0.072, 0.088, 0.92, '#5a432e', 0, 0.068, 0, 0, 0, Math.PI / 2, 8);
+      b.cyl(0.068, 0.068, 0.014, '#c9a674', -0.46, 0.068, 0, 0, 0, Math.PI / 2, 8);
+      b.cyl(0.082, 0.082, 0.014, '#c9a674', 0.46, 0.068, 0, 0, 0, Math.PI / 2, 8);
+      b.cyl(0.020, 0.032, 0.18, '#4a3624', 0.14, 0.13, 0.06, 0.6, 0, -0.4, 5);
+      b.rock(0.08, '#4f6532', -0.10, 0.135, 0, 1.5, 0.25, 0.9, 0.3, o.v + 5, 0.3, 0);
+    });
+    const m = vmesh(flG, 'vtree', 0.92, 0.02);
+    m.scale.setScalar(s);
+    g.add(m);
+  }
+
+  // Fire/smoke FX group (shown during fire_quench / burning)
+  fxGrp = new T.Group();
+  fxGrp.visible = false;
+  const fl = new T.Mesh(new T.ConeGeometry(0.11 * s, 0.28 * s, 6), mat('flame', '#ff7b1c', 0.3, 0.0, 0.88));
+  fl.position.y = 0.14 * s;
+  fxGrp.add(fl);
+  const sm = new T.Mesh(new T.IcosahedronGeometry(0.12 * s, 0), mat('smoke', '#6a6660', 0.95, 0.0, 0.42));
+  sm.position.y = 0.34 * s;
+  fxGrp.add(sm);
+  g.add(fxGrp);
+
+  g.rotation.y = o.rot || 0;
+  return { grp: g, treeTop, fxGrp, kind: o.k };
+}
+
+function buildPileMesh(p) {
+  const k = makeKit();
+  const logs = Math.min(9, Math.max(0, Math.round((p.wood || 0) / 1.5)));
+  const rows = [3, 3, 2, 1];
+  let idx = 0;
+  for (let r = 0; r < rows.length && idx < logs; r++) {
+    const cnt = rows[r];
+    for (let c = 0; c < cnt && idx < logs; c++, idx++) {
+      const z = (c - (cnt - 1) * 0.5) * 0.11;
+      const y = 0.048 + r * 0.082;
+      k.cyl(0.046, 0.050, 0.58, idx % 2 ? '#5d432c' : '#6a4d33', 0, y, z, 0, 0, Math.PI / 2, 7);
+      k.cyl(0.043, 0.043, 0.010, '#d2b07c', -0.29, y, z, 0, 0, Math.PI / 2, 7);
+      k.cyl(0.043, 0.043, 0.010, '#d2b07c', 0.29, y, z, 0, 0, Math.PI / 2, 7);
+    }
+  }
+  const rocks = Math.min(7, Math.max(0, Math.round((p.stone || 0) / 1.2)));
+  const rcols = ['#857f74', '#767168', '#928a7d'];
+  for (let i = 0; i < rocks; i++) {
+    const a = (i / Math.max(1, rocks)) * 6.283;
+    const rad = i < 4 ? 0.11 : 0.05;
+    const y = i < 4 ? 0.045 : 0.11;
+    k.rock(0.068, rcols[i % 3], 0.36 + Math.cos(a) * rad, y, Math.sin(a) * rad, 1.2, 0.72, 1.0, a, p.id + i * 7, 0.45, 0);
+  }
+  const g = new THREE.Group();
+  if (logs > 0 || rocks > 0) g.add(vmesh(k.fin(), 'vstd', 0.90, 0.03));
+  return g;
+}
+
+function buildStakeMesh(job) {
+  const T = THREE;
+  const g = new T.Group();
+  const lx = LX(job.gx), ly = LY(job.gy), baseY = gnd(lx, ly);
+  const r = Math.max(0.45, (job.rad || 0.9) * 0.85);
+  const pts = [];
+  const stakeG = cachedGeo('stake1', b => {
+    b.cyl(0.016, 0.012, 0.28, '#6e4c2a', 0, 0.10, 0, 0, 0, 0, 5);
+    b.box(0.055, 0.025, 0.012, '#c89e64', 0, 0.20, 0);
+  });
+  for (let i = 0; i < 4; i++) {
+    const sx = (i === 0 || i === 3 ? -r : r);
+    const sz = (i < 2 ? -r : r);
+    const dy = gnd(lx + sx, ly + sz) - baseY;
+    const stM = vmesh(stakeG, 'vtree', 0.90, 0.02);
+    stM.position.set(sx, dy, sz);
+    g.add(stM);
+    pts.push(new T.Vector3(sx, dy + 0.19, sz));
+  }
+  pts.push(pts[0].clone());
+  const line = new T.Line(new T.BufferGeometry().setFromPoints(pts), new T.LineBasicMaterial({ color: '#e2c896', transparent: true, opacity: 0.72 }));
+  g.add(line);
+  return g;
+}
+
+/* Realistic meter-scale tools: origin at right-hand grip, +Y along tool axis, +Z cutting face */
+function buildToolMesh(toolId) {
+  const T = THREE;
+  const g = new T.Group();
+  const key = 'tool_' + toolId;
+  const geo = cachedGeo(key, b => {
+    const wd = '#7d5330', wdD = '#5b3c21', fl = '#8b8579', br = '#c0873b', ir = '#68707a', st = '#9ba3ac', dk = '#2b3036', yl = '#dd9a1a', or = '#d95b1e', wh = '#dfe5ea', tl = '#2896b8', cy = '#52dcff', lh = '#a67b4b';
+    if (toolId === 'stone_axe') {
+      b.cyl(0.018, 0.022, 0.74, wd, 0, 0.28, 0, 0, 0, 0, 7);
+      b.box(0.065, 0.095, 0.055, lh, 0, 0.60, 0.01); // rawhide lashing
+      b.box(0.042, 0.09, 0.16, fl, 0, 0.60, 0.09);   // flint wedge
+      b.cone(0.046, 0.09, fl, 0, 0.60, 0.19, Math.PI / 2, 0, 0, 4);
+    } else if (toolId === 'bronze_axe' || toolId === 'iron_axe') {
+      const m = toolId === 'bronze_axe' ? br : ir;
+      b.cyl(0.017, 0.021, 0.80, wd, 0, 0.30, 0, 0, 0, 0, 7);
+      b.box(0.036, 0.075, 0.12, m, 0, 0.65, 0.05);
+      b.box(0.018, 0.13, 0.09, toolId === 'bronze_axe' ? '#d49d4c' : st, 0, 0.65, 0.14);
+    } else if (toolId === 'hand_saw') {
+      // Iron-age wooden H-frame bow saw with tensioned steel blade
+      b.cyl(0.018, 0.018, 0.42, wd, 0, 0.18, 0, 0, 0, 0, 6);        // near cheek (grip)
+      b.cyl(0.018, 0.018, 0.42, wd, 0, 0.18, 0.68, 0, 0, 0, 6);     // far cheek
+      b.box(0.024, 0.032, 0.70, wdD, 0, 0.22, 0.34);                // central stretcher
+      b.cyl(0.008, 0.008, 0.68, lh, 0, 0.37, 0.34, Math.PI / 2, 0, 0, 5); // tension cord
+      b.box(0.012, 0.048, 0.68, st, 0, 0.02, 0.34);                 // steel saw blade
+    } else if (toolId === 'crosscut_saw') {
+      // Industrial 2-man misery-whip crosscut saw (1.72 m blade + 2 vertical handles)
+      b.box(0.012, 0.11, 1.66, st, 0, 0.08, 0.83);
+      b.box(0.014, 0.03, 1.66, dk, 0, 0.02, 0.83); // toothed edge
+      b.cyl(0.020, 0.020, 0.24, wd, 0, 0.18, 0.02, 0, 0, 0, 7);   // near handle
+      b.cyl(0.020, 0.020, 0.24, wd, 0, 0.18, 1.64, 0, 0, 0, 7);   // far handle
+    } else if (toolId === 'chainsaw') {
+      // Atomic gasoline chainsaw
+      b.box(0.18, 0.20, 0.34, or, 0, 0.06, 0.14);
+      b.box(0.19, 0.08, 0.18, dk, 0, 0.12, 0.10); // engine shroud
+      b.cyl(0.014, 0.014, 0.24, st, 0, 0.20, 0.22, 0, 0, Math.PI / 2, 6); // wrap handlebar
+      b.box(0.05, 0.10, 0.16, dk, 0, 0.06, -0.06); // rear trigger grip
+      b.box(0.025, 0.095, 0.54, st, 0, 0.04, 0.56); // guide bar
+      b.box(0.030, 0.105, 0.52, dk, 0, 0.04, 0.55); // chain track
+    } else if (toolId === 'plasma_cutter' || toolId === 'brush_cutter' || toolId === 'stump_grinder') {
+      // Space-era powered thermal/rotary cutter
+      b.box(0.16, 0.18, 0.36, wh, 0, 0.06, 0.14);
+      b.box(0.17, 0.05, 0.30, tl, 0, 0.09, 0.14);
+      b.box(0.12, 0.09, 0.14, dk, 0, 0.04, -0.08); // battery pack
+      b.cyl(0.014, 0.014, 0.22, dk, 0, 0.18, 0.20, 0, 0, Math.PI / 2, 6);
+      b.box(0.028, 0.08, 0.52, dk, 0, 0.05, 0.54);
+      b.box(0.018, 0.04, 0.54, cy, 0, 0.02, 0.56); // active cutting edge
+    } else if (toolId === 'wood_lever' || toolId === 'iron_crowbar' || toolId === 'dig_stick') {
+      const iron = toolId === 'iron_crowbar';
+      const len = toolId === 'wood_lever' ? 1.55 : iron ? 1.32 : 1.15;
+      b.cyl(iron ? 0.016 : 0.024, iron ? 0.018 : 0.028, len, iron ? ir : wd, 0, len * 0.38, 0, 0, 0, 0, 6);
+      if (iron) {
+        b.box(0.024, 0.14, 0.055, st, 0, len * 0.88, 0.03, 0.45, 0, 0); // hooked claw
+        b.box(0.038, 0.08, 0.016, st, 0, -len * 0.12, 0); // chisel end
+      } else {
+        b.cone(0.024, 0.14, wdD, 0, -len * 0.16, 0, Math.PI, 0, 0, 6);
+      }
+    } else if (toolId === 'bronze_chisel' || toolId === 'plugs_feathers' || toolId === 'fire_quench' || toolId === 'bronze_mattock' || toolId === 'iron_mattock') {
+      const m = (toolId === 'bronze_chisel' || toolId === 'bronze_mattock') ? br : toolId === 'fire_quench' ? fl : ir;
+      b.cyl(0.018, 0.022, 0.82, wd, 0, 0.32, 0, 0, 0, 0, 7);
+      b.box(0.055, 0.065, 0.34, m, 0, 0.72, 0.02);
+      b.cone(0.032, 0.12, m, 0, 0.72, 0.22, Math.PI / 2, 0, 0, 5);
+    } else if (toolId === 'jackhammer' || toolId === 'hyd_breaker') {
+      const c = toolId === 'hyd_breaker' ? wh : yl;
+      b.cyl(0.065, 0.055, 0.48, c, 0, 0.24, 0, 0, 0, 0, 8);
+      b.cyl(0.072, 0.072, 0.06, dk, 0, 0.36, 0, 0, 0, 0, 8);
+      b.cyl(0.018, 0.010, 0.44, st, 0, -0.20, 0, 0, 0, 0, 6);
+      b.cyl(0.018, 0.018, 0.44, dk, 0, 0.50, 0, 0, 0, Math.PI / 2, 6);
+    } else if (toolId === 'flint_sickle' || toolId === 'bronze_sickle' || toolId === 'iron_scythe' || toolId === 'brush_hook') {
+      const len = toolId === 'iron_scythe' ? 1.25 : 0.48;
+      const bm = toolId === 'flint_sickle' ? fl : toolId === 'bronze_sickle' ? br : st;
+      b.cyl(0.016, 0.020, len, wd, 0, len * 0.42, 0, 0, 0, 0, 6);
+      b.box(0.018, 0.055, 0.36, bm, 0, len * 0.84, 0.18, 0.25, 0, 0);
+    } else {
+      b.rock(0.11, fl, 0, 0.08, 0.08, 1.2, 0.8, 1.0, 0.3, 19, 0.4, 0);
+    }
+  });
+  g.add(vmesh(geo, 'vtool', 0.58, 0.32));
+  return g;
+}
+
+/* Realistic meter-scale clearing machines & draft animals (scaled by M2W when placed in world) */
+function buildMachineMesh(mach) {
+  const T = THREE;
+  const g = new T.Group();
+
+  if (mach === 'bulldozer') {
+    // Detailed Atomic-era crawler bulldozer (~3.6 m long x 2.4 m wide x 2.35 m tall)
+    const bodyG = cachedGeo('mach_dozer_body', b => {
+      const yl = '#dda018', ylD = '#b88012', dk = '#26292e', gr = '#494e56', st = '#8f969e', ch = '#cfd6dd', rd = '#9c3024';
+      // Twin crawler track assemblies (x = +-0.86 m)
+      for (const s of [-1, 1]) {
+        const tx = s * 0.86;
+        // Track belt & grouser shoes
+        b.box(0.46, 0.62, 2.32, dk, tx, 0.31, -0.05);
+        b.cyl(0.31, 0.31, 0.46, dk, tx, 0.31, 1.10, 0, 0, Math.PI / 2, 10);  // front idler
+        b.cyl(0.31, 0.31, 0.46, dk, tx, 0.31, -1.20, 0, 0, Math.PI / 2, 10); // rear sprocket
+        // Inner roller frame
+        b.box(0.50, 0.24, 2.00, gr, tx, 0.34, -0.05);
+        // 5 lower road wheels + 2 carrier rollers
+        for (let i = 0; i < 5; i++) {
+          b.cyl(0.14, 0.14, 0.52, st, tx, 0.18, -0.92 + i * 0.44, 0, 0, Math.PI / 2, 8);
+        }
+        for (const cz of [-0.45, 0.45]) {
+          b.cyl(0.09, 0.09, 0.50, st, tx, 0.56, cz, 0, 0, Math.PI / 2, 7);
+        }
+        // Track mudguard fender
+        b.box(0.52, 0.07, 1.95, ylD, tx, 0.68, -0.15);
+      }
+      // Heavy main chassis & undercarriage belly pan
+      b.box(1.30, 0.36, 2.15, gr, 0, 0.56, -0.10);
+      // Sloped louvered engine hood (front)
+      b.box(1.16, 0.72, 1.45, yl, 0, 1.06, 0.36);
+      b.box(1.18, 0.12, 1.47, ylD, 0, 0.76, 0.36);
+      b.box(1.00, 0.58, 0.12, dk, 0, 1.06, 1.10); // front radiator grille
+      for (let i = 0; i < 4; i++) {
+        b.box(0.92, 0.04, 0.14, st, 0, 0.86 + i * 0.13, 1.11); // grille slats
+      }
+      // Upright exhaust stack + air pre-cleaner
+      b.cyl(0.055, 0.065, 0.76, dk, -0.34, 1.72, 0.55, 0, 0, 0, 8);
+      b.cyl(0.048, 0.055, 0.16, dk, -0.34, 2.10, 0.50, -0.5, 0, 0, 7);
+      b.cyl(0.11, 0.11, 0.24, dk, 0.32, 1.54, 0.42, 0, 0, 0, 8);
+      // Rear fuel tank & hydraulic tank
+      b.box(1.26, 0.55, 0.54, ylD, 0, 1.02, -1.10);
+      b.box(0.32, 0.14, 0.14, rd, 0, 0.84, -1.38); // rear hitch
+      // ROPS Cab structural frame (4 thick steel posts + roof canopy)
+      for (const sx of [-0.52, 0.52]) {
+        b.box(0.08, 1.08, 0.08, dk, sx, 1.74, -0.10, -0.08, 0, 0);
+        b.box(0.08, 1.08, 0.08, dk, sx, 1.74, -0.96, 0.06, 0, 0);
+      }
+      b.box(1.18, 0.10, 1.06, yl, 0, 2.28, -0.54);
+      b.box(1.10, 0.06, 0.98, dk, 0, 2.22, -0.54);
+      // Operator seat & controls inside cab
+      b.box(0.46, 0.12, 0.44, dk, 0, 1.18, -0.62);
+      b.box(0.46, 0.46, 0.10, dk, 0, 1.44, -0.82);
+      b.cyl(0.018, 0.018, 0.38, st, -0.18, 1.32, -0.26, 0.25, 0, 0, 5);
+      b.cyl(0.018, 0.018, 0.38, st, 0.18, 1.32, -0.26, 0.25, 0, 0, 5);
+      // Curved heavy steel dozer blade (2.68 m wide) + ribs + bevel cutting edge
+      b.box(2.68, 0.86, 0.14, yl, 0, 0.50, 1.82, -0.18, 0, 0);
+      b.box(2.68, 0.22, 0.14, yl, 0, 0.94, 1.72, 0.22, 0, 0);
+      b.box(2.70, 0.14, 0.18, st, 0, 0.08, 1.90, -0.18, 0, 0); // steel cutting edge
+      for (const rx of [-0.95, -0.35, 0.35, 0.95]) {
+        b.box(0.09, 0.78, 0.18, ylD, rx, 0.50, 1.70, -0.18, 0, 0);
+      }
+      // Twin push arms from track frames to blade + chrome hydraulic lift cylinders
+      for (const s of [-1, 1]) {
+        b.box(0.16, 0.18, 1.82, gr, s * 1.10, 0.34, 0.86);
+        b.cyl(0.065, 0.065, 0.88, ylD, s * 0.62, 1.12, 1.18, 0.52, 0, 0, 8);
+        b.cyl(0.036, 0.036, 0.76, ch, s * 0.62, 0.78, 1.44, 0.52, 0, 0, 7);
+      }
+    });
+    g.add(vmesh(bodyG, 'vmach', 0.50, 0.38));
+    // Tinted glass cab panels (translucent so operator is visible inside!)
+    const glassM = mat('cabglass', '#7aa4bc', 0.18, 0.15, 0.36);
+    const wind = new T.Mesh(new T.BoxGeometry(0.96, 0.76, 0.03), glassM);
+    wind.position.set(0, 1.76, -0.10);
+    wind.rotation.x = -0.08;
+    g.add(wind);
+
+  } else if (mach === 'skid_steer') {
+    // Detailed Space-era compact tracked forestry skid steer (~2.75 m long x 1.65 m wide x 2.02 m tall)
+    const bodyG = cachedGeo('mach_skid_body', b => {
+      const wh = '#dde4ea', tl = '#2890b2', dk = '#262b31', gr = '#49515a', st = '#9ca4ac', ch = '#d6dde4', cy = '#55e0ff';
+      // Compact rubber tracks with 4 road wheels each
+      for (const s of [-1, 1]) {
+        const tx = s * 0.64;
+        b.box(0.32, 0.44, 1.66, dk, tx, 0.22, -0.06);
+        b.cyl(0.22, 0.22, 0.32, dk, tx, 0.22, 0.76, 0, 0, Math.PI / 2, 10);
+        b.cyl(0.22, 0.22, 0.32, dk, tx, 0.22, -0.88, 0, 0, Math.PI / 2, 10);
+        b.box(0.35, 0.18, 1.44, gr, tx, 0.24, -0.06);
+        for (let i = 0; i < 4; i++) {
+          b.cyl(0.11, 0.11, 0.36, st, tx, 0.14, -0.60 + i * 0.38, 0, 0, Math.PI / 2, 8);
+        }
+      }
+      // Lower chassis + sloped rear engine cowling
+      b.box(0.98, 0.42, 1.64, gr, 0, 0.48, -0.08);
+      b.box(1.04, 0.68, 0.88, wh, 0, 0.96, -0.58);
+      b.box(1.06, 0.14, 0.90, tl, 0, 0.86, -0.58);
+      b.box(0.84, 0.46, 0.08, dk, 0, 0.96, -1.03); // rear radiator grille
+      // Forward ROPS/FOPS cab cage
+      for (const sx of [-0.46, 0.46]) {
+        b.box(0.065, 1.02, 0.065, dk, sx, 1.46, 0.34, -0.22, 0, 0);
+        b.box(0.065, 1.02, 0.065, dk, sx, 1.46, -0.44, 0.08, 0, 0);
+      }
+      b.box(1.02, 0.09, 0.92, wh, 0, 1.98, -0.06);
+      b.box(0.66, 0.05, 0.08, cy, 0, 2.02, 0.38); // roof LED work bar
+      // Operator seat
+      b.box(0.42, 0.10, 0.40, dk, 0, 0.94, -0.14);
+      b.box(0.42, 0.42, 0.09, dk, 0, 1.18, -0.32);
+      // Twin articulated side lift arms + chrome hydraulic cylinders
+      for (const s of [-1, 1]) {
+        const ax = s * 0.66;
+        b.box(0.11, 0.16, 1.56, wh, ax, 0.82, 0.44, 0.36, 0, 0);
+        b.box(0.12, 0.06, 1.20, tl, ax, 0.86, 0.40, 0.36, 0, 0);
+        b.cyl(0.048, 0.048, 0.72, dk, ax, 0.72, 0.10, -0.55, 0, 0, 7);
+        b.cyl(0.028, 0.028, 0.68, ch, ax, 0.90, 0.36, -0.55, 0, 0, 6);
+      }
+      // Front forestry root-rake / clearing grapple bucket
+      b.box(1.74, 0.10, 0.62, gr, 0, 0.18, 1.38);
+      b.box(1.74, 0.56, 0.10, gr, 0, 0.44, 1.08);
+      for (const sx of [-0.84, 0.84]) b.box(0.08, 0.52, 0.58, tl, sx, 0.42, 1.36);
+      for (let i = 0; i < 6; i++) {
+        b.box(0.06, 0.07, 0.24, st, -0.68 + i * 0.27, 0.16, 1.76); // serrated root teeth
+      }
+      // Upper hydraulic grapple claw
+      b.box(1.32, 0.07, 0.09, tl, 0, 0.86, 1.34);
+      for (const gx of [-0.52, 0, 0.52]) {
+        b.box(0.06, 0.32, 0.08, dk, gx, 0.72, 1.50, 0.55, 0, 0);
+      }
+    });
+    g.add(vmesh(bodyG, 'vmach', 0.46, 0.42));
+    const glassM = mat('cabglass', '#7aa4bc', 0.18, 0.15, 0.36);
+    const wind = new T.Mesh(new T.BoxGeometry(0.84, 0.78, 0.03), glassM);
+    wind.position.set(0, 1.48, 0.34);
+    wind.rotation.x = -0.22;
+    g.add(wind);
+
+  } else if (mach === 'ox_team') {
+    // Pair of realistic oxen using the game's actual a_bull / a_cow model + yoke, harness, drag chains & felled log!
+    const bullMod = window.__s3 && __s3.models && (__s3.models.a_bull || __s3.models.a_cow);
+    const oxCoats = ['#7c4e30', '#5e3b24'];
+    for (let i = 0; i < 2; i++) {
+      const sx = i === 0 ? -0.58 : 0.58;
+      if (bullMod && bullMod.geo) {
+        const om = new T.Mesh(bullMod.geo, mat('oxcoat_' + i, oxCoats[i], 0.82, 0.02));
+        om.scale.setScalar(1.46); // real-life ox height ~1.46 m
+        om.position.set(sx, 0, 0.25);
+        om.castShadow = true;
+        om.receiveShadow = true;
+        g.add(om);
+      } else {
+        // Anatomical sculpted fallback if S3 not yet loaded
+        const oxG = cachedGeo('ox_fb_' + i, b => {
+          const c = oxCoats[i], dk = '#3d2618', hr = '#d8ccb2';
+          b.sph(0.36, c, 0, 0.92, 0.05, 0.85, 0.92, 1.85, 9);
+          b.sph(0.28, c, 0, 1.06, 0.55, 0.82, 0.95, 0.95, 8);
+          b.cyl(0.14, 0.20, 0.38, c, 0, 1.12, 0.88, 0.55, 0, 0, 8);
+          b.box(0.22, 0.22, 0.34, c, 0, 1.14, 1.12, 0.25, 0, 0);
+          b.cone(0.032, 0.36, hr, -0.18, 1.32, 1.06, 0.2, 0, 0.78, 6);
+          b.cone(0.032, 0.36, hr, 0.18, 1.32, 1.06, 0.2, 0, -0.78, 6);
+          for (const lx of [-0.17, 0.17]) for (const lz of [-0.46, 0.44]) {
+            b.cyl(0.068, 0.050, 0.72, dk, lx, 0.36, lz, 0, 0, 0, 7);
+          }
+        });
+        const om = vmesh(oxG, 'vox', 0.85, 0.02);
+        om.position.set(sx, 0, 0.25);
+        g.add(om);
+      }
+    }
+    // Carved wooden double bow yoke, leather traces, iron chains, singletree & dragged felled log
+    const rigG = cachedGeo('ox_rig', b => {
+      const wd = '#764f2c', wdD = '#593b20', lh = '#4a321e', ir = '#4b5058', bk = '#5b432c', ct = '#d4b27e';
+      // Heavy carved double yoke across both necks
+      b.box(1.76, 0.13, 0.15, wd, 0, 1.24, 0.78);
+      // Curved neck bows & breast harness straps around each ox
+      for (const sx of [-0.58, 0.58]) {
+        b.cyl(0.026, 0.026, 0.46, wdD, sx - 0.18, 1.00, 0.80, 0, 0, 0.12, 6);
+        b.cyl(0.026, 0.026, 0.46, wdD, sx + 0.18, 1.00, 0.80, 0, 0, -0.12, 6);
+        b.box(0.42, 0.055, 0.06, lh, sx, 0.78, 0.80);
+        // Leather shoulder/trace straps running back to drag bar
+        b.cyl(0.020, 0.020, 1.65, lh, sx, 0.72, -0.02, Math.PI / 2 - 0.22, 0, 0, 5);
+      }
+      // Central iron yoke ring & heavy drag chain to timber singletree
+      b.cyl(0.032, 0.032, 1.95, ir, 0, 0.68, -0.18, Math.PI / 2 - 0.48, 0, 0, 6);
+      b.box(1.10, 0.08, 0.08, wd, 0, 0.22, -1.12); // singletree
+      b.cyl(0.024, 0.024, 0.65, ir, 0, 0.20, -1.42, Math.PI / 2, 0, 0, 5); // chain hitch
+      // Dragged bark-covered felled log behind the team
+      b.cyl(0.18, 0.21, 2.25, bk, 0, 0.19, -2.55, Math.PI / 2, 0, 0, 9);
+      b.cyl(0.175, 0.175, 0.02, ct, 0, 0.19, -1.43, Math.PI / 2, 0, 0, 9);
+      b.cyl(0.205, 0.205, 0.02, ct, 0, 0.19, -3.67, Math.PI / 2, 0, 0, 9);
+    });
+    g.add(vmesh(rigG, 'vstd', 0.84, 0.16));
+
+  } else if (mach === 'stump_puller') {
+    // Timber tripod shear-legs with iron ratchet drum & vertical pull chain
+    const spG = cachedGeo('mach_stump_puller', b => {
+      const wd = '#744e2b', ir = '#4a5058', dk = '#2c3036';
+      for (let i = 0; i < 3; i++) {
+        const a = (i / 3) * 6.283;
+        b.cyl(0.055, 0.070, 2.65, wd, Math.cos(a) * 0.60, 1.18, Math.sin(a) * 0.60, -Math.sin(a) * 0.42, 0, Math.cos(a) * 0.42, 6);
+      }
+      b.cyl(0.14, 0.14, 0.20, ir, 0, 2.38, 0, 0, 0, 0, 8); // apex collar
+      b.cyl(0.11, 0.11, 0.42, dk, 0, 1.65, 0, 0, 0, Math.PI / 2, 8); // ratchet drum
+      b.cyl(0.032, 0.032, 1.75, ir, 0, 1.05, 0, 0, 0, 0, 6); // vertical pull chain
+    });
+    g.add(vmesh(spG, 'vstd', 0.80, 0.25));
+  }
+
+  return g;
+}
+
+/* ---------- 8. Real 27-Bone Worker Bodies & IK Clearing Animations ---------- */
+const C57_SHIRTS = ['#8d472c', '#3c6885', '#617635', '#7e4a62', '#a88336', '#51637e'];
+function bodyOK() {
+  return !!(window.__cb47 && __cb47.K && window.__loco48 && window.__s3 && __s3.ready && __s3.crewBody && window.__s3Anim && __s3Anim.ready);
+}
+
+const _V = (x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0);
+const _Q = () => new THREE.Quaternion();
+const _cT = _V(), _cF = _V(), _cA = _V(), _cHQ = _Q(), _cG1 = _V(), _cX = _V(), _cY = _V(), _cZ = _V(), _cBM = new THREE.Matrix4();
+const _cFT = [_V(), _V()], _cFQ = [_Q(), _Q()], _cPoleL = _V(0.7, -1, -0.1), _cPoleR = _V(-0.7, -1, -0.1);
+
+function c57BasisXY(x, y, out) {
+  _cY.copy(y).normalize();
+  _cX.copy(x).addScaledVector(_cY, -x.dot(_cY)).normalize();
+  _cZ.crossVectors(_cX, _cY);
+  return out.setFromRotationMatrix(_cBM.makeBasis(_cX, _cY, _cZ));
+}
+
+function c57HandTo(K, h, G, F, A, pole) {
+  c57BasisXY(F, A, _cHQ).multiply(h.qi);
+  _cT.copy(h.off).applyQuaternion(_cHQ).negate().add(G);
+  K.ik(h.b - 2, _cT, pole);
+  K.setW(h.b, _cHQ);
+}
+
+function attachToolMesh(w) {
+  if (!w.props) return;
+  if (w.to && w.to.parent) w.to.parent.remove(w.to);
+  w.to = null;
+  if (w.mo && w.mo.parent) w.mo.parent.remove(w.mo);
+  w.mo = null;
+  if (w.mach) {
+    const root = ensureRoot();
+    w.mo = buildMachineMesh(w.mach);
+    w.mo.scale.setScalar(M2W);
+    w.mo.rotation.order = 'YXZ';
+    if (root) root.add(w.mo);
+  }
+  if (w.tool) {
+    w.to = buildToolMesh(w.tool);
+    w.props.add(w.to);
+  }
+}
+
+function makeWorkerBody(w) {
+  if (!bodyOK() || !has3d()) return;
+  const root = ensureRoot();
+  if (!root) return;
+  try {
+    const c = w.c || {};
+    const f = c.g === 'f' || c.g === 'F' || c.f === 1 || c.sex === 'f';
+    const e = era();
+    let B = null;
+    if (e >= 3 && window.__mk && __mk.ready && __mk.crewBody) {
+      B = __mk.crewBody(f ? 'out_worker_f' : 'out_worker_m');
+    }
+    if (!B) {
+      B = __s3.crewBody(f ? 'w_casual' : 'm_farmer', C57_SHIRTS[w.seed % 6], c.skin || '#d8a682', w.seed);
+    }
+    if (!B) return;
+    const g = new THREE.Group();
+    const props = new THREE.Group();
+    props.scale.setScalar(M2W);
+    g.add(B.obj, props);
+    root.add(g);
+    w.body = B;
+    w.g = g;
+    w.props = props;
+    w.bl = __s3Anim.createBlendState('h_idle');
+    w.bl.t = (w.seed % 7) * 0.3;
+    w.rec = { p: {}, c: { id: w.seed }, x: w.x, y: w.y, hd: w.hd || 0, c48clock: st() ? st().t : 0, c48own: false, B: { H: f ? 1.65 : 1.775 } };
+    attachToolMesh(w);
+  } catch (e) { C57.lastErr = String(e); }
+}
+
+function dropWorkerBody(w) {
+  if (w.g && w.g.parent) w.g.parent.remove(w.g);
+  if (w.mo && w.mo.parent) w.mo.parent.remove(w.mo);
+  if (w.body && typeof w.body.dispose === 'function') {
+    try { w.body.dispose(); } catch (e) {}
+  }
+  w.g = null;
+  w.props = null;
+  w.body = null;
+  w.to = null;
+  w.mo = null;
+}
+
+function poseClearingWorker(w, dt, now) {
+  const B = w.body, K = __cb47.K, LOCO = __loco48, A = __s3Anim, q = B.quat, rig = B.rig;
+  const moving = w.st === 'go';
+  const driving = w.mach === 'bulldozer' || w.mach === 'skid_steer';
+  const r = w.rec;
+  r.x = w.x; r.y = w.y; r.c48clock = now;
+  r.hd = Math.atan2(Math.cos(w.hd), Math.sin(w.hd));
+  r.p.mv = moving && !driving;
+  const lo = LOCO.solo(r, now);
+  const clip = (moving && !driving) ? 'h_walk' : 'h_idle';
+  const rate = (moving && !driving) ? LOCO.rate(lo, 'walk', r) : 0.85;
+
+  A.stepBlend(w.bl, clip, now, rate, q, B.hip, { hipScale: 0.48 });
+  A.applyHumanProcedural(q, now, w.seed, { moving: moving && !driving, run: false, attack: false, turn: 0 });
+  for (let i = 21; i < 27; i++) q[i].identity();
+  K.begin(rig, q);
+  const P = rig.P, s = 1 / (B.H * 3), sc = (B.H * 3) / 1.775;
+
+  // Compute clearing action phase
+  const ph = ((now * (w.act === 'drill' ? 4.5 : w.act === 'saw' ? 1.5 : 1.05) + (w.seed % 11) * 0.13) % 1);
+  const cyc = Math.sin(ph * Math.PI * 2);
+
+  let crouch = 0, lean = 0, twist = 0;
+  if (driving) {
+    crouch = 0.55; lean = 0.10;
+  } else if (!moving) {
+    if (w.act === 'chop' || w.act === 'hammer' || w.act === 'grub') {
+      crouch = 0.18 + Math.max(0, -cyc) * 0.18;
+      lean = 0.18 + Math.max(0, -cyc) * 0.28;
+      twist = cyc * 0.35;
+    } else if (w.act === 'saw') {
+      crouch = 0.22; lean = 0.26; twist = cyc * 0.22;
+    } else if (w.act === 'pry') {
+      crouch = 0.28 + cyc * 0.12; lean = 0.24 - cyc * 0.26;
+    } else if (w.act === 'drill') {
+      crouch = 0.26; lean = 0.28;
+    } else if (w.act === 'slash') {
+      crouch = 0.32; lean = 0.36; twist = cyc * 0.45;
+    }
+  }
+
+  const kk = dt > 0 ? (1 - Math.exp(-dt * 14)) : 1;
+  w.cr = lerp(w.cr || 0, crouch, kk);
+  w.ln = lerp(w.ln || 0, lean, kk);
+  w.tw = lerp(w.tw || 0, twist, kk);
+
+  for (let i = 0; i < 2; i++) { const b = i ? 20 : 17; _cFT[i].copy(P[b]); _cFQ[i].copy(rig.W[b]); }
+  const f0 = Math.min(P[17].y, P[20].y);
+  if (w.cr > 0.02 && (!moving || driving)) {
+    const drop = w.cr * 0.42 * s;
+    for (let i = 0; i < 2; i++) {
+      _cT.copy(_cFT[i]); _cT.y += drop;
+      _cT.x += (i ? -0.07 : 0.07) * s * w.cr;
+      _cT.z += (i ? -0.06 : 0.10) * s * w.cr;
+      K.ik(i ? 18 : 15, _cT, _cF.set(i ? -0.4 : 0.4, 0.1, 1));
+      K.setW(i ? 20 : 17, _cFQ[i]);
+    }
+  }
+  const gy = f0 - Math.min(P[17].y, P[20].y);
+  if (Math.abs(w.ln) > 0.01 || Math.abs(w.tw) > 0.01) {
+    K.rot(q, 2, 1, 0, 0, w.ln * 0.5);
+    K.rot(q, 3, 1, 0, 0, w.ln * 0.5);
+    K.rot(q, 3, 0, 1, 0, w.tw);
+    K.rot(q, 6, 1, 0, 0, -w.ln * 0.5);
+    K.fk(2);
+  }
+
+  const G = (o, x, y, z) => o.set(x * s, y * s - gy, z * s);
+  const shY = (P[8].y + gy) / s, shZ = P[8].z / s, cx = P[4].x / s, Lh = rig.L, Rh = rig.Rh;
+  const reach = (v, b, m) => {
+    const o = _V(P[b].x / s, (P[b].y + gy) / s, P[b].z / s), d = v.clone().sub(o), l = d.length(), mx = (m || 0.62) * sc;
+    if (l > mx) v.copy(o).addScaledVector(d, mx / l);
+    return v;
+  };
+  const grip = (h, v, F, Ax, pole) => c57HandTo(K, h, G(_cG1, v.x, v.y, v.z), F, Ax, pole);
+  let gL = 0, gR = 0, tp = null, ta = null, tf = null;
+
+  if (driving) {
+    // Seated operator gripping twin control levers inside the cab!
+    grip(Rh, _V(cx - 0.20, shY - 0.26, shZ + 0.36), _V(0, -0.3, 1), _V(0, 1, 0.2).normalize(), _cPoleR);
+    grip(Lh, _V(cx + 0.20, shY - 0.26, shZ + 0.36), _V(0, -0.3, 1), _V(0, 1, 0.2).normalize(), _cPoleL);
+    gL = gR = 1;
+  } else if (w.to || w.act === 'saw') {
+    if (moving) {
+      // Carry tool naturally in right hand while walking
+      const rx = P[12].x / s - 0.08;
+      ta = _V(0, 0.45, 0.89).normalize();
+      tp = _V(rx, shY - 0.48, shZ + 0.08);
+      tf = _V(0, 0.89, -0.45);
+      grip(Rh, tp, tf, ta, _cPoleR); gR = 1;
+    } else if (w.act === 'chop' || w.act === 'hammer' || w.act === 'grub') {
+      // Dynamic two-handed swing (overhead/side axe chop, sledgehammer, mattock grubbing)
+      const ang = 0.25 + (0.5 - 0.5 * cyc) * 1.95; // 0.25 (raised) -> 2.20 (strike!)
+      ta = _V(0, Math.cos(ang), Math.sin(ang)).normalize();
+      tp = reach(_V(cx - 0.06, (0.95 + Math.cos(ang) * 0.24) * sc, shZ + 0.36 + Math.sin(ang) * 0.08), 12);
+      tf = _V(0, -Math.sin(ang), Math.cos(ang));
+      grip(Rh, tp, tf, ta, _cPoleR);
+      grip(Lh, tp.clone().addScaledVector(ta, 0.18), _cF.set(-0.4, -0.4, 0.7), _cA.copy(ta), _cPoleL);
+      gL = gR = 1;
+    } else if (w.act === 'saw') {
+      // Rhythmic push-pull sawing with frame saw or crosscut saw
+      const push = cyc * 0.16;
+      ta = _V(0, 1, 0.05).normalize();
+      tp = reach(_V(cx - 0.05, 0.94 * sc, shZ + 0.34 + push), 12);
+      tf = _V(1, 0, 0);
+      grip(Rh, tp, tf, ta, _cPoleR);
+      grip(Lh, _V(cx + 0.14, 0.96 * sc, shZ + 0.32 + push * 0.85), _V(0, -0.3, 1), _V(0, 1, 0), _cPoleL);
+      gL = gR = 1;
+    } else if (w.act === 'pry') {
+      // Two-handed lever / crowbar prying under a boulder
+      const tilt = 1.15 + cyc * 0.28;
+      ta = _V(0, Math.cos(tilt), Math.sin(tilt)).normalize();
+      tp = reach(_V(cx - 0.04, 0.86 * sc, shZ + 0.32), 12);
+      tf = _V(0, -Math.sin(tilt), Math.cos(tilt));
+      grip(Rh, tp, tf, ta, _cPoleR);
+      grip(Lh, tp.clone().addScaledVector(ta, 0.28), _cF.set(-0.5, -0.4, 0.6), _cA.copy(ta), _cPoleL);
+      gL = gR = 1;
+    } else if (w.act === 'drill') {
+      const vib = Math.sin(now * 55) * 0.01;
+      if (w.tool === 'jackhammer' || w.tool === 'hyd_breaker') {
+        // Vertical pneumatic breaker held with both hands on T-handle
+        ta = _V(vib, 1, 0.08).normalize();
+        tp = _V(cx + vib, 0.68 * sc, shZ + 0.36);
+        tf = _V(0, 0, 1);
+        grip(Rh, _V(tp.x - 0.18, tp.y + 0.48, tp.z), _V(0, -0.6, 0.8), _V(1, 0, 0), _cPoleR);
+        grip(Lh, _V(tp.x + 0.18, tp.y + 0.48, tp.z), _V(0, -0.6, 0.8), _V(-1, 0, 0), _cPoleL);
+      } else {
+        // Chainsaw / plasma cutter held forward at waist height cutting trunk
+        ta = _V(vib, 1, 0.08).normalize();
+        tp = reach(_V(cx - 0.04 + vib, 0.88 * sc, shZ + 0.32), 12);
+        tf = _V(1, 0, 0);
+        grip(Rh, _V(tp.x, tp.y + 0.04, tp.z - 0.05), _V(0, -0.3, 1), _V(0, 1, 0), _cPoleR);
+        grip(Lh, _V(tp.x + 0.12, tp.y + 0.18, tp.z + 0.20), _V(0, -0.4, 0.9), _V(1, 0, 0), _cPoleL);
+      }
+      gL = gR = 1;
+    } else if (w.act === 'slash') {
+      const sw = cyc * 0.7;
+      ta = _V(Math.sin(sw) * 0.5, 0.4, 0.85).normalize();
+      tp = reach(_V(cx + Math.sin(sw) * 0.18, 0.78 * sc, shZ + 0.34), 12);
+      tf = _V(1, 0, 0);
+      grip(Rh, tp, tf, ta, _cPoleR);
+      grip(Lh, tp.clone().addScaledVector(ta, 0.18), _V(-0.5, -0.4, 0.6), ta, _cPoleL);
+      gL = gR = 1;
+    } else {
+      const rx = P[12].x / s - 0.08;
+      ta = _V(0, 0.55, 0.83).normalize();
+      tp = _V(rx, shY - 0.45, shZ + 0.12);
+      tf = _V(0, 0.83, -0.55);
+      grip(Rh, tp, tf, ta, _cPoleR); gR = 1;
+    }
+  }
+
+  if (B.u) B.u.uGrip.value.set(gL, gR, 0, 0);
+  else {
+    if (gL) K.setCurl(q, 0, 80, 80, 30);
+    if (gR) K.setCurl(q, 1, 80, 80, 30);
+  }
+  const ev = B.eval();
+  const dx = (ev[12] - P[1].x) / s, dy = (ev[13] - P[1].y - gy) / s, dz = (ev[14] - P[1].z) / s;
+
+  if (w.to) {
+    w.to.visible = !driving && !!tp;
+    if (w.to.visible) {
+      w.to.position.set(tp.x + dx, tp.y + dy, tp.z + dz);
+      c57BasisXY(tf, ta, w.to.quaternion);
+    }
+  }
+
+  const gh = gnd(w.x, w.y);
+  if (w.mo) {
+    const myaw = w.hd;
+    const fx = Math.sin(myaw), fz = Math.cos(myaw);
+    const mx = w.x + fx * (driving ? 0 : 0.48);
+    const mz = w.y + fz * (driving ? 0 : 0.48);
+    const sl = slopeTilt(mx, mz, myaw, 0.45, 0.35);
+    w.mo.position.set(mx, sl.y, mz);
+    w.mo.rotation.set(sl.px, myaw, sl.rz);
+    if (driving) {
+      // Seat the 27-bone operator inside the machine's ROPS cab!
+      const seatY = w.mach === 'bulldozer' ? 0.92 * M2W : 0.68 * M2W;
+      const seatZ = w.mach === 'bulldozer' ? -0.58 * M2W : -0.14 * M2W;
+      w.g.position.set(mx + fx * seatZ, sl.y + seatY, mz + fz * seatZ);
+      w.g.rotation.y = myaw;
+    } else {
+      // Teamster walking alongside ox team or beside stump puller
+      w.g.position.set(w.x, gh, w.y);
+      w.g.rotation.y = moving ? lo.yaw : w.hd;
+    }
+  } else {
+    w.g.position.set(w.x, gh, w.y);
+    w.g.rotation.y = moving ? lo.yaw : w.hd;
+  }
+}
+
+function renderWorkers(dt) {
+  if (!has3d() || !bodyOK()) return;
+  const now = st() ? st().t : 0;
+  const cam = R3S.cam && R3S.cam.position;
+  let rendered = 0;
+  for (const w of C57.workers.values()) {
+    const gh = gnd(w.x, w.y);
+    const near = !cam || hyp(cam.x - w.x, cam.z - w.y, cam.y - gh) < 42;
+    if (near && rendered < 12) {
+      rendered++;
+      if (!w.body) makeWorkerBody(w);
+      if (w.body && w.g) {
+        try { poseClearingWorker(w, dt, now); } catch (e) { C57.lastErr = String(e); }
+      }
+    } else if (w.body) {
+      dropWorkerBody(w);
+    }
+  }
+}
+
+/* ---------- 9. 3D Scene Sync (Obstacles, Piles, Stakes) ---------- */
+function syncVisuals() {
+  const root = ensureRoot();
+  if (!root || !S || !S.c57) return;
+  const Q = S.c57;
+
+  let builtThisFrame = 0;
+  for (const o of Q.obs) {
+    if (o.done) {
+      if (OBS_MESH.has(o.id)) dropObsMesh(o.id);
+      continue;
+    }
+    let m = OBS_MESH.get(o.id);
+    if (!m) {
+      if (!o.jobKey && builtThisFrame >= 20) continue;
+      m = buildObstacleMesh(o);
+      root.add(m.grp);
+      OBS_MESH.set(o.id, m);
+      builtThisFrame++;
+    }
+    const lx = LX(o.gx), ly = LY(o.gy);
+    const gh = gnd(lx, ly);
+    m.grp.position.set(lx, gh, ly);
+
+    if (m.treeTop && o.k === 'tree') {
+      if (o.stage === 'felling' || o.stage === 'bucking') {
+        m.treeTop.rotation.y = o.fallDir - (o.rot || 0);
+        m.treeTop.rotation.z = o.fallAng;
+      } else if (o.stage === 'chopping') {
+        m.treeTop.rotation.z = Math.sin((o.fxT || 0) * 18) * 0.032;
+      } else {
+        m.treeTop.rotation.z = 0;
+      }
+    } else if (o.k === 'boulder' && o.stage === 'rolling') {
+      m.grp.rotation.z = o.fallAng * 0.42;
+    } else if (o.k === 'fallen_log') {
+      const sl = slopeTilt(lx, ly, o.rot || 0, 0.35, 0.12);
+      m.grp.position.y = sl.y;
+      m.grp.rotation.x = sl.px;
+    }
+    if (m.fxGrp) {
+      m.fxGrp.visible = (o.stage === 'burning');
+      if (m.fxGrp.visible) {
+        m.fxGrp.children[1].position.y = 0.28 + ((o.fxT || 0) * 0.35) % 0.35;
+      }
+    }
+  }
+
+  for (const j of Q.jobs) {
+    if (j.done) {
+      if (STAKE_MESH.has(j.key)) dropStakeMesh(j.key);
+      continue;
+    }
+    let sg = STAKE_MESH.get(j.key);
+    if (!sg) {
+      sg = buildStakeMesh(j);
+      root.add(sg);
+      STAKE_MESH.set(j.key, sg);
+    }
+    const lx = LX(j.gx), ly = LY(j.gy);
+    sg.position.set(lx, gnd(lx, ly), ly);
+  }
+
+  for (const p of Q.piles) {
+    let pg = PILE_MESH.get(p.id);
+    if (!pg || p.dirty) {
+      if (pg && pg.parent) pg.parent.remove(pg);
+      pg = buildPileMesh(p);
+      root.add(pg);
+      PILE_MESH.set(p.id, pg);
+      p.dirty = 0;
+    }
+    const lx = LX(p.gx), ly = LY(p.gy);
+    pg.position.set(lx, gnd(lx, ly), ly);
+  }
+}
+
+/* ---------- 10. Main Step Loop (< 2 ms/frame) ---------- */
+let enlistAcc = 0;
+function step(dt) {
+  const t0 = performance.now();
+  const Q = st();
+  if (!Q) return;
+  Q.t += dt;
+
+  // Step active workers
+  for (const w of [...C57.workers.values()]) {
+    if (!w.c || w.c.dead || w.c.away || !w.job || w.job.done) {
+      releaseWorker(w);
+      continue;
+    }
+    stepWorker(w, dt);
+  }
+
+  // Assign crews to active clearing jobs
+  enlistAcc += dt;
+  if (enlistAcc >= 0.8) {
+    enlistAcc = 0;
+    for (const j of Q.jobs) {
+      if (j.done) continue;
+      // Verify remaining count
+      let rem = 0;
+      for (const id of j.obsIds) { const oo = C57.obsMap.get(id); if (oo && !oo.done) rem++; }
+      if (rem === 0) { finishJob(j); continue; }
+
+      const want = Math.min(C57.cfg.maxCrewPerJob, Math.max(2, rem));
+      const cur = j.crew.filter(id => C57.workers.has(id)).length;
+      if (cur < want) {
+        const folk = freeCitizensFor(j, want - cur);
+        for (let i = 0; i < folk.length; i++) enlistWorker(j, folk[i], cur + i);
+      }
+      // Fallback for headless/low-pop or rival off-screen: if no live citizen could be enlisted, simulate local worker progress slowly
+      if (j.crew.length === 0 && (j.kind === 'rival' || !(S.cit && S.cit.length))) {
+        const id = j.obsIds.find(oid => { const oo = C57.obsMap.get(oid); return oo && !oo.done; });
+        const o = id != null ? C57.obsMap.get(id) : null;
+        if (o) {
+          const m = chooseMethod(o, null, 2, era());
+          const td = TOOLS[m.tool] || TOOLS.stone_axe;
+          o.tool = m.tool; o.method = td.n; o.why = m.why;
+          o.prog = Math.min(1, o.prog + (dt * C57.speed) / (OBS_DEF[o.k].baseSec * 0.6 / td.spd));
+          if (o.prog >= 1) completeObstacle(j, o);
+        }
+      }
+    }
+  }
+
+  syncVisuals();
+  renderWorkers(dt);
+
+  const ms = performance.now() - t0;
+  C57.stat.frames++;
+  C57.stat.frameMsSum += ms;
+  if (ms > C57.stat.frameMsMax) C57.stat.frameMsMax = ms;
+}
+C57.step = step;
+
+/* Allow a gated builder's crew (e.g. dig55 or water56) to pitch in on clearing its own site
+   — still strictly requiring every obstacle & stump to reach prog>=1 before construction starts. */
+C57.assistJob = function(key, dt, spdMul) {
+  const j = C57.jobMap.get(key);
+  if (!j || j.done) return true;
+  const effDt = Math.min(dt || 0.05, 0.5) * Math.max(1, spdMul || 1) * C57.speed;
+  // Advance any live C57 workers on this job, or let the builder's own crew work the next obstacle
+  let worked = false;
+  for (const w of [...C57.workers.values()]) {
+    if (w.job === j) { stepWorker(w, effDt); worked = true; }
+  }
+  if (!worked) {
+    const id = j.obsIds.find(oid => { const oo = C57.obsMap.get(oid); return oo && !oo.done; });
+    const o = id != null ? C57.obsMap.get(id) : null;
+    if (o) {
+      const m = chooseMethod(o, null, 2, era());
+      const td = TOOLS[m.tool] || TOOLS.stone_axe;
+      o.tool = m.tool; o.method = td.n; o.why = m.why;
+      const def = OBS_DEF[o.k] || OBS_DEF.brush;
+      const dur = Math.max(1.2, (def.baseSec * (o.sz || 1) * C57.cfg.baseScale) / td.spd);
+      o.prog = Math.min(1, o.prog + effDt / dur);
+      if (o.prog >= 1) completeObstacle(j, o);
+    }
+  }
+  return isClear(key);
+};
+
+
+/* ---------- 11. Hook Game Loop, R3S Tree Hiding, Builders, Scoring & Inspector ---------- */
+// Hook lifeTick
+if (typeof lifeTick === 'function') {
+  const _lt57 = lifeTick;
+  lifeTick = function(dt, offl) {
+    const r = _lt57.apply(this, arguments);
+    try { if (S && !offl && dt > 0) step(Math.min(dt, 0.25)); } catch (e) { C57.lastErr = String(e); }
+    return r;
+  };
+}
+
+// Hook r3dDraw so clearing visuals & 27-bone workers stay smoothly animated & grounded on every 3D frame
+if (typeof r3dDraw === 'function') {
+  const _rd57 = r3dDraw;
+  let _last57 = 0;
+  r3dDraw = function(dt) {
+    try {
+      if (has3d() && S && S.c57 && R3D && R3D.on && VIEW === 'local') {
+        const now = performance.now() * 0.001;
+        let d = _last57 ? cl(now - _last57, 0, 0.1) : 0.016;
+        _last57 = now;
+        if (typeof SPD_PAUSED !== 'undefined' && SPD_PAUSED) d = 0;
+        syncVisuals();
+        renderWorkers(d);
+      }
+    } catch (e) { C57.lastErr = String(e); }
+    return _rd57.apply(this, arguments);
+  };
+}
+
+// Keep C57 workers from wandering off during lifeThink / personUpdate
+if (typeof lifeThink === 'function') {
+  const _th57 = lifeThink;
+  lifeThink = function(c, p) {
+    if (c && c.c57w && C57.workers.has(c.id)) {
+      c.lt = (S.clock || 0) + 20;
+      return true;
+    }
+    return _th57.apply(this, arguments);
+  };
+}
+if (typeof personUpdate === 'function') {
+  const _pu57 = personUpdate;
+  personUpdate = function(p, dt) {
+    if (C57.workers.size && p && p.cid != null && !p.cb28 && !p.held) {
+      const w = C57.workers.get(p.cid);
+      if (w) { p.x = w.x; p.y = w.y; p.mv = false; p.hidden = !!w.body; return; }
+    }
+    return _pu57.apply(this, arguments);
+  };
+}
+
+// Hook canBuild: allow building on tree tiles (t===3) since NPCs can clear them!
+if (typeof canBuild === 'function') {
+  const _cb57 = canBuild;
+  canBuild = function(type, x, y) {
+    if (_cb57(type, x, y)) return true;
+    // Check if rejected ONLY because of trees (t===3) on dry land
+    try {
+      const df = BLD[type];
+      if (!df || !MAP || !MAP.T) return false;
+      const s = df.sz;
+      let hasTree = false;
+      for (let i = 0; i < s; i++) for (let j = 0; j < s; j++) {
+        const tx = x + i, ty = y + j;
+        if (!inMap(tx, ty)) return false;
+        const t = MAP.T[ty * N + tx];
+        if (t === 3) hasTree = true;
+        else if (t !== 0 && t !== 4) return false;
+        if (OCC[ty * N + tx]) return false;
+      }
+      if (!hasTree) return false;
+      // Temporarily test _cb57 with tree tiles masked as grass so all road/shore/gap rules still apply!
+      const saved = [];
+      for (let i = 0; i < s; i++) for (let j = 0; j < s; j++) {
+        const ti = (y + j) * N + (x + i);
+        if (MAP.T[ti] === 3) { saved.push([ti, MAP.T[ti]]); MAP.T[ti] = 0; }
+      }
+      const ok = _cb57(type, x, y);
+      for (const [ti, v] of saved) MAP.T[ti] = v;
+      return ok;
+    } catch (e) { return false; }
+  };
+}
+
+// Hook findSpot: NPCs weigh clearing cost vs site quality (prefer open ground, accept forested/rocky when worth it)
+if (typeof findSpot === 'function') {
+  const _fs57 = findSpot;
+  findSpot = function(type) {
+    try {
+      if (!S || !MAP || !BLD || !BLD[type]) return _fs57(type);
+      const df = BLD[type], s = df.sz;
+      let cx = VX, cy = VY;
+      if (S.bld && S.bld.length) {
+        cx = 0; cy = 0;
+        for (const b of S.bld) { cx += b.x; cy += b.y; }
+        cx = cx / S.bld.length * 0.5 + VX * 0.5;
+        cy = cy / S.bld.length * 0.5 + VY * 0.5;
+      }
+      let best = null, bs = 1e9, bestWhy = '';
+      for (let y = 1; y < N - s; y++) {
+        for (let x = 1; x < N - s; x++) {
+          if (!canBuild(type, x, y)) continue;
+          const dist = hyp(x + s * 0.5 - cx, y + s * 0.5 - cy);
+          if (dist > 18) continue;
+          const cc = siteClearCost(x + s * 0.5, y + s * 0.5, s * 0.5);
+          // Weigh clearing labor time against proximity & fertility
+          const fertile = (type === 'farm' && MAP.FB && MAP.FB[y * N + x] > 1.1) ? -2.2 : 0;
+          const sc = dist + cc.laborSec * 0.16 + fertile + h2(x * 3, y * 5) * 1.4;
+          if (sc < bs) {
+            bs = sc;
+            best = [x, y];
+            bestWhy = cc.count === 0
+              ? 'Chose open ground near town to avoid clearing work.'
+              : ('Accepted site with ' + cc.summary + ' (~' + Math.round(cc.laborSec) + 's clearing) for ' + (fertile < 0 ? 'fertile soil' : 'prime proximity') + '.');
+          }
+        }
+      }
+      if (best) {
+        C57._lastWhy = bestWhy;
+        return best;
+      }
+    } catch (e) {}
+    return _fs57(type);
+  };
+}
+
+// Wrap ecoClearTiles so it NEVER silently deletes obstacles during non-instant building placement!
+let _inNonInstantPlace = false;
+if (typeof ecoClearTiles === 'function') {
+  const _ec57 = ecoClearTiles;
+  ecoClearTiles = function(b) {
+    if (_inNonInstantPlace) {
+      C57.stat.silentBlocked++;
+      return;
+    }
+    return _ec57.apply(this, arguments);
+  };
+}
+
+// Wrap placeBuilding so every non-instant S.bld site registers mandatory clearing
+if (typeof placeBuilding === 'function') {
+  const _pb57 = placeBuilding;
+  placeBuilding = function(type, x, y, free, instant) {
+    _inNonInstantPlace = !instant;
+    let b = null;
+    try { b = _pb57.apply(this, arguments); } finally { _inNonInstantPlace = false; }
+    if (b && !instant) {
+      const sz = (BLD[type] && BLD[type].sz) || 1;
+      const job = registerSite({
+        key: 'bld:' + b.id,
+        kind: type === 'farm' ? 'farm' : (b.byDemi ? 'demi' : 'bld'),
+        refId: b.id,
+        label: (BLD[type] ? BLD[type].n : type),
+        sid: b.sid || 0,
+        x: b.x + sz * 0.5,
+        y: b.y + sz * 0.5,
+        rad: sz * 0.52,
+        why: C57._lastWhy || undefined
+      });
+      C57._lastWhy = null;
+      if (job && !job.done) {
+        b.prog = 0;
+        b.c57Key = job.key;
+      }
+    }
+    return b;
+  };
+}
+
+/* ---------- 12. Inspector Card Integration (v53 Ultra-Clean Compact) ---------- */
+function renderClearSection(job) {
+  if (!job) return '';
+  const R_ = typeof ins15R === 'function' ? ins15R : (k, v) => '<div class="ir"><span>' + k + '</span><div>' + v + '</div></div>';
+  const counts = {};
+  let rem = 0;
+  for (const id of job.obsIds) {
+    const o = C57.obsMap.get(id);
+    if (o && !o.done) {
+      rem++;
+      const n = (OBS_DEF[o.k] ? OBS_DEF[o.k].n : o.k);
+      counts[n] = (counts[n] || 0) + 1;
+    }
+  }
+  const remStr = Object.entries(counts).map(([k, v]) => v + ' ' + k).join(', ') || 'None';
+  const crewList = [];
+  for (const w of C57.workers.values()) {
+    if (w.job === job) {
+      const tn = TOOLS[w.tool] ? TOOLS[w.tool].n : w.tool;
+      crewList.push((w.c && w.c.n ? w.c.n : 'Worker') + ' (' + tn + ')');
+    }
+  }
+  const pct = Math.round((job.prog || 0) * 100);
+  let html = '<div class="is">🪓 Site Clearing</div>';
+  html += R_('Stage', job.done ? 'Cleared — Ready for Foundations' : ('Clearing (' + pct + '% — ' + rem + ' left)'));
+  if (!job.done) {
+    html += '<div class="ibar"><i style="width:' + pct + '%;background:#e0a43b"></i></div>';
+    html += R_('Obstacles', remStr);
+    html += R_('Crew', crewList.length ? crewList.join(', ') : 'Enlisting crew…');
+  }
+  if (job.why) html += R_('Site choice', job.why);
+  return html;
+}
+C57.renderClearSection = renderClearSection;
+
+if (typeof ins15Build === 'function') {
+  const _ib57 = ins15Build;
+  ins15Build = function(h) {
+    const hk = h && (h.kind || h.k);
+    if (hk === 'c57job' && h.ref) {
+      const j = h.ref;
+      return {
+        ic: '🪓',
+        title: j.label + ' — Site Clearing',
+        sub: j.done ? 'Site cleared' : 'Clearing obstacles before building',
+        html: renderClearSection(j),
+        pos: [LX(j.gx), LY(j.gy), 0.4]
+      };
+    }
+    const res = _ib57.apply(this, arguments);
+    try {
+      if (res && h) {
+        let key = null;
+        if (hk === 'bld' && h.ref && h.ref.id != null) key = 'bld:' + h.ref.id;
+        else if (hk === 'd55' && h.ref && h.ref.id != null) key = 'dig55:' + h.ref.id;
+        else if (hk === 'w56' && h.ref && h.ref.id != null) key = 'water56:' + h.ref.id;
+        else if (hk === 'civ40' && h.ref && h.ref.key) key = 'civ40:' + h.ref.key;
+        const job = key ? C57.jobMap.get(key) : null;
+        if (job && (!job.done || job.total > 0)) {
+          res.html = renderClearSection(job) + (res.html || '');
+        }
+      }
+    } catch (e) {}
+    return res;
+  };
+}
+
+if (typeof ins15Pick === 'function') {
+  const _ip57 = ins15Pick;
+  ins15Pick = function(sx, sy) {
+    const base = _ip57.apply(this, arguments);
+    if (base && (base.kind || base.k) !== 'tile') return base;
+    try {
+      if (typeof r3Unproj === 'function' && S && S.c57) {
+        const wp = r3Unproj(sx, sy);
+        if (wp) {
+          for (const j of S.c57.jobs) {
+            if (!j.done && hyp(LX(j.gx) - wp.x, LY(j.gy) - wp.z) <= j.rad + 0.5) {
+              return { kind: 'c57job', ref: j, x: LX(j.gx), y: LY(j.gy) };
+            }
+          }
+        }
+      }
+    } catch (e) {}
+    return base;
+  };
+}
+
+/* ---------- 13. Helper API for Probes, Debugging & Review Captures ---------- */
+C57.OBS_DEF = OBS_DEF;
+C57.TOOLS = TOOLS;
+C57.chooseMethod = chooseMethod;
+C57.state = st;
+C57.syncVisuals = syncVisuals;
+C57.buildToolMesh = buildToolMesh;
+C57.buildMachineMesh = buildMachineMesh;
+C57.renderWorkers = renderWorkers;
+C57.makeShowcaseWorker = function(opts) {
+  const w = {
+    id: opts.id || 9900,
+    c: opts.c || { id: opts.id || 9900, g: opts.sex || 'm', skin: opts.skin || '#d8a682' },
+    x: opts.x, y: opts.y, tx: opts.x, ty: opts.y,
+    hd: opts.hd || 0, st: opts.st || 'work', t: opts.t || 0,
+    tool: opts.tool !== undefined ? opts.tool : 'stone_axe', act: opts.act || 'chop', mach: opts.mach || null,
+    seed: opts.seed || 7, body: null, g: null, props: null, to: null, mo: null, bl: null
+  };
+  makeWorkerBody(w);
+  if (w.body) poseClearingWorker(w, 0.016, opts.now != null ? opts.now : 0.35);
+  return w;
+};
+C57.dropShowcaseWorker = dropWorkerBody;
+C57.spawnObstacle = function(k, x, y, sz) {
+  const Q = st();
+  const o = {
+    id: Q.nid++,
+    k: OBS_DEF[k] ? k : 'boulder',
+    gx: r2(GX(x)),
+    gy: r2(GY(y)),
+    sz: r2(sz || 1.0),
+    rot: r2(R() * 6.283),
+    v: Q.nid % 4,
+    ti: -1,
+    prog: 0,
+    stage: 'intact',
+    done: 0,
+    jobKey: null,
+    method: null,
+    tool: null,
+    why: null,
+    fallAng: 0,
+    fallDir: 0.6,
+    fxT: 0
+  };
+  Q.obs.push(o);
+  C57.obsMap.set(o.id, o);
+  ogAdd(o);
+  syncVisuals();
+  return o;
+};
+
 })();
 
 loadLegacy();showStart();requestAnimationFrame(frame);
