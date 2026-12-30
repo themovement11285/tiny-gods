@@ -444,7 +444,7 @@ function damageB(b,hp,burn){if(b.ruin)return;b.hp-=hp;if(burn)b.burn=Math.max(b.
 function ruinB(b){b.hp=0;b.ruin=true;b.rb=0;b.burn=0;b.upg=null;if(!off){const[cx,cy]=bCenter(b);burst(cx,cy,18,'#555');fl('💥 '+BLD[b.t].n+' destroyed','#ff8095',cx,cy);glog('💥 Your '+BLD[b.t].n+' was destroyed. People will rebuild it.')}}
 function bldTick(dt,off){
  for(const b of S.bld){
-  if(b.prog<1){if(window.__c57&&!__c57.bldClear(b))continue;if(typeof a43BldNeedsWorkers==='function'&&a43BldNeedsWorkers(b))continue;b.prog=Math.min(1,(b.st52&&window.__x52&&!off)?__x52.adv(b,dt):(window.__c48&&!off)?window.__c48.coreAdv(b,dt):b.prog+dt/b.bt);if(b.prog>=1&&!off){const[cx,cy]=bCenter(b);fl('✅ '+BLD[b.t].n+' ready','#9fffc0',cx,cy);burst(cx,cy,14,'#ffe27a');snd('coin');glog('🏗️ '+BLD[b.t].n+' completed.')}continue}
+  if(b.prog<1){if(window.__c57&&!__c57.bldClear(b))continue;if(typeof a43BldNeedsWorkers==='function'&&a43BldNeedsWorkers(b))continue;b.prog=Math.min(1,(b.st52&&window.__x52&&!off)?__x52.adv(b,dt):(window.__c48&&!off)?window.__c48.coreAdv(b,dt):b.prog+dt/(b.bt*2.5));if(b.prog>=1&&!off){const[cx,cy]=bCenter(b);fl('✅ '+BLD[b.t].n+' ready','#9fffc0',cx,cy);burst(cx,cy,14,'#ffe27a');snd('coin');glog('🏗️ '+BLD[b.t].n+' completed.')}continue}
   b.bless=Math.max(0,b.bless-dt);
   if(b.ruin){if(S.pop>=3){b.rb+=dt/(b.bt*1.6);if(b.rb>=1){b.ruin=false;b.hp=.6;b.rb=0;if(!off){const[cx,cy]=bCenter(b);fl('🔨 Rebuilt','#9fffc0',cx,cy);glog('🔨 Your people rebuilt the '+BLD[b.t].n+'.')}}}continue}
   if(b.upg!=null){b.upg+=dt/(b.bt*(1+b.lv*.4));if(b.upg>=1){b.lv++;b.upg=null;if(!off){const[cx,cy]=bCenter(b);fl('⬆ '+BLD[b.t].n+' Lv'+b.lv,'#9fe0ff',cx,cy);snd('coin');glog('⬆ '+BLD[b.t].n+' upgraded to level '+b.lv+'.')}}}
@@ -1683,7 +1683,7 @@ function prayer(c){const f=fById(c.b.f),gs=godShort(c),d=domNat(c)||'x',lost=c.m
 function choosePartner(c){let best=null,bs=-9;for(let i=0;i<7;i++){const o=pick(S.cit);if(o===c)continue;const d=Math.hypot(o.x-c.x,o.y-c.y),s=(c.rel[o.id]||0)*.8+(c.kin[o.id]?.4:0)+1/(1+d*.5)+Math.random()*.5;if(s>bs){bs=s;best=o}}
  for(const id in c.rel){const o=citById(+id);if(o&&c.rel[id]>.3&&Math.random()<.3){const s=c.rel[id]+.6+Math.random()*.5;if(s>bs){bs=s;best=o}}}return best}
 function bPos(t){const bs=S.bld.filter(b=>b.prog>=1&&!b.ruin&&(!t||t.includes(b.t)));if(!bs.length)return[VX+rnd(-3,3),VY+rnd(-3,3)];const[cx,cy]=bCenter(pick(bs));return[cx+rnd(-.8,.8),cy+rnd(-.8,.8)]}
-function think(c){const t=c.tr,b=c.b,nd=c.nd,bel=isBel(c),kid=c.age<12;c.age+=2.2/90;if(c.job==='child'&&c.age>=12)c.job=jobFor(c);if(c.job!=='elder'&&c.age>64)c.job='elder';
+function think(c){const t=c.tr,b=c.b,nd=c.nd,bel=isBel(c),kid=c.age<12;c.age+=2.2/180;if(c.job==='child'&&c.age>=12)c.job=jobFor(c);if(c.job!=='elder'&&c.age>64)c.job='elder';
  nd.h+=((S.food>S.pop*.5?.85:.15)-nd.h)*.2;nd.s+=(.8-nd.s)*.04*(S.t.plague>0?0:1);nd.so=Math.max(0,nd.so-.05);nd.pu=Math.max(0,nd.pu-.035);
  b.e*=.996;b.d*=.996;c.mood=Math.round(clamp((nd.h+nd.s+nd.so+nd.pu)/4*70+S.hap*.3,0,100));
  const p=VIS.get(c.id);if(p){c.x=p.x;c.y=p.y}
@@ -3578,7 +3578,7 @@ const TACT={forage:['herbs','agri'],hunt:['spear','bow','dog','hides'],fish:['fi
 // buildings that become possible once the people know how (they decide to build them themselves)
 const BTECH={home:['shelter'],farm:['agri'],pasture:['dog','agri'],lab:['writing'],temple:['burial','masonry'],shrine:['burial'],market:['trade','pottery'],barracks:['bronze'],tower:['masonry'],wall:['masonry'],workshop:['wheel','copper'],observatory:['astro'],agoge:['bronze'],arena:['engin'],cathedral:['masonry','philo'],harbor:['sailing'],bank:['bank']};
 const SKN={f:'Foraging',h:'Hunting',fi:'Fishing',c:'Crafting',b:'Building',he:'Healing',l:'Lore'};
-const LIFE={pace:1.5,fe:3,hunt:null,huntT:40,acc:0,t5:0,t10:0,t20:0,tr:0,natT:60,flash:null,dirty:true,knV:0,lq:1,cnt:{},bT:30};
+const LIFE={pace:1.5,fe:3,hunt:null,huntT:40,acc:0,t5:0,t10:0,t20:0,tr:0,natT:60,flash:null,dirty:true,knV:0,lq:1,cnt:{},bT:90};
 function K(id){const k=S.kn&&S.kn[id];return!!(k&&!k.lost)}
 function knows(c,id){return!!(c.kn&&c.kn.includes(id))}
 function fireLit(){return!!(S.camp&&S.camp.fuel>0&&K('fire'))}
@@ -3663,7 +3663,7 @@ function lifeDeath(c,cause,popDone){if(!S.cit.includes(c))return;if(!popDone)S.p
  if(S.cit.length<60||c.kn.length>3||cause!=='age')chron(`⚰️ ${c.n} ${w}.${rite}`,0);
  removeCit(c,null)}
 function lifeAging(){const bonus=(K('herbs')?5:0)+(K('med')?8:0)+(K('cooking')?3:0)+S.era*3;for(const c of S.cit.slice()){if(c.age>c.ls+bonus&&Math.random()<.5){lifeDeath(c,'age');return}
-  if(c.age<2&&!K('herbs')&&Math.random()<.0012){lifeDeath(c,'child');return}}}
+  if(c.age<2&&!K('herbs')&&Math.random()<.0006){lifeDeath(c,'child');return}}}
 /* ---- daily life: activities ---- */
 const LBUB={sleep:'💤',story:'🗣️',court:'💕',mourn:'💧',teach:'💡',learn:'❔',hunt:'🏹',heal:'🌿',fish:'🎣',cook:'🍖',study:'📜',watch:'🌙',build:'🔨',craft:'🔨'};
 const LACT={sleep:['😴','sleeping'],eat:['🍲','eating with the band'],forage:['🫐','foraging for berries and roots'],hunt:['🏹','on a hunt'],fish:['🎣','fishing'],wood:['🪵','gathering firewood'],stone:['🪨','collecting stones'],fiber:['🌾','gathering fibre'],clay:['🟤','digging clay'],
@@ -3865,7 +3865,7 @@ function lifeSettle(){const C=S.camp;if(C.set)return;C.set=S.clock;lifeClear(5.8
 /* ---- the people decide what to build, once they know how ---- */
 function bCap(t){const n=S.cit.length,sch=S.cit.filter(c=>c.job==='scholar').length;return{home:99,farm:2+n/7,pasture:1+n/25,lab:1+sch/3,market:1+n/30,shrine:2,temple:1+n/40,tower:1+n/25,wall:1+n/18,barracks:1+n/40,harbor:1+n/50}[t]||1+n/45}
 function bOK(t){const r=BTECH[t];if(!r||!BLD[t])return false;for(const id of r)if(!K(id))return false;return bCount(t)<Math.min(BLD[t].max,bCap(t))}
-function lifeBuild(){if(!S.camp.set||!townIn())return;LIFE.bT-=20;if(LIFE.bT>0)return;LIFE.bT=rnd(20,45)*(S.hap>70?.7:1)*(K('wheel')?.7:1);if(S.bld.filter(b=>b.prog<1&&!(b.st52&&S.x52&&S.x52.sets.length>5)).length>=2)return;const d=D,o=[];
+function lifeBuild(){if(!S.camp.set||!townIn())return;LIFE.bT-=20;if(LIFE.bT>0)return;LIFE.bT=rnd(70,155)*(S.hap>70?.7:1)*(K('wheel')?.7:1);if(S.bld.filter(b=>b.prog<1&&!(b.st52&&S.x52&&S.x52.sets.length>5)).length>=2)return;const d=D,o=[];
  if(bOK('farm')&&(bCount('farm')<1||S.food<S.pop*3))o.push(['farm',bCount('farm')<1?20:6]);if(bOK('home')&&S.pop>=d.cap-2)o.push(['home',8]);if(bOK('pasture')&&bCount('pasture')<2)o.push(['pasture',3]);
  if(bOK('shrine')&&S.cit.filter(isBel).length>3&&bCount('shrine')<2)o.push(['shrine',2]);if(bOK('temple')&&S.cit.filter(isBel).length>8)o.push(['temple',2]);if(bOK('lab')&&bCount('lab')<1+Math.floor(S.cit.filter(c=>c.job==='scholar').length/3))o.push(['lab',3]);
  if(bOK('market')&&bCount('market')<1+Math.floor(S.cit.length/30))o.push(['market',2]);if(bOK('tower')&&S.stats.raids>0)o.push(['tower',2]);if(bOK('wall')&&S.stats.raids>1)o.push(['wall',1]);if(bOK('barracks')&&S.lh.war>0)o.push(['barracks',2]);
@@ -5394,10 +5394,10 @@ knBar=function(){const n=Object.keys(S.el||{}).length,m=Object.keys(S.rf||{}).le
 {const _k3=lifeKnowUI;lifeKnowUI=function(){const el=$('upList');if(el&&S&&S.lv9&&knView==='food'){LIFE.dirty=false;el.innerHTML=knBar()+foodUI();return}_k3()}}
 /* ============ v13: time speed control (1/16x .. 16x) ============ */
 const SPD_L=[1/16,1/8,1/4,1/2,1,2,4,8,16],SPD_N=['1/16×','1/8×','¼×','½×','1×','2×','4×','8×','16×'],SPD_KEY='tinygods.speed';
-let SPD_I=4,SPD_EFF=1,SPD_LAG=0,SPD_PAUSED=false;
+let SPD_I=4,SPD_EFF=1,SPD_LAG=0,SPD_PAUSED=false,SPD_ACC=0;window.__simDt=0;window.__build60=undefined;
 {const v=parseInt(safeLS.get(SPD_KEY),10);if(v>=0&&v<SPD_L.length)SPD_I=v}
 function spdMul(){return SPD_L[SPD_I]}
-function spdSet(i){SPD_I=clamp(i|0,0,SPD_L.length-1);safeLS.set(SPD_KEY,String(SPD_I));if(S)S.spd=SPD_I;spdUI();try{snd&&snd('tap')}catch(e){}}
+function spdSet(i){SPD_I=clamp(i|0,0,SPD_L.length-1);SPD_ACC=0;safeLS.set(SPD_KEY,String(SPD_I));if(S)S.spd=SPD_I;spdUI();try{snd&&snd('tap')}catch(e){}}
 function spdUI(){const l=document.getElementById('spdLbl');if(!l)return;const lag=SPD_I>4&&SPD_EFF<spdMul()*.8;l.textContent=(SPD_I===4?'▶ ':SPD_I<4?'🐢 ':'⏩ ')+SPD_N[SPD_I]+(lag?'*':'');l.title=lag?`Your device is running about ${SPD_EFF.toFixed(1)}× right now`:'Tap to reset to normal speed';l.classList.toggle('fast',SPD_I>4);l.classList.toggle('slow',SPD_I<4);
  const m=document.getElementById('spdDn'),p=document.getElementById('spdUp');if(m)m.disabled=SPD_I===0;if(p)p.disabled=SPD_I===SPD_L.length-1}
 function spdInit(){if(document.getElementById('spdBar'))return;const w=document.getElementById('worldWrap');if(!w)return;
@@ -5411,11 +5411,32 @@ function spdInit(){if(document.getElementById('spdBar'))return;const w=document.
 /* the sim runs in fixed sub-steps; the Divine Hand and camera follow real time */
 let SPD_HAND=false;
 {const _hf=handFrame;handFrame=function(dt){if(SPD_HAND)return _hf(dt)}}
-function spdStep(dt){const m=spdMul();let sim=dt*m;
- if(m<=1){tick(sim,false);worldUpdate(sim);SPD_EFF=m;return sim}
- const h=1/30,t0=performance.now();let done=0,n=0;
- while(sim-done>1e-6&&n<16){const s=Math.min(h,sim-done);tick(s,false);worldUpdate(s);done+=s;n++;if(performance.now()-t0>26)break}
- const eff=dt>0?done/dt:m;SPD_EFF+=(eff-SPD_EFF)*.1;if(Math.random()<.05)spdUI();return done}
+/* Keep slow-frame time and sub-step it; pause discards any pending visual time. */
+function spdStep(dt){
+ if(SPD_PAUSED){SPD_ACC=0;window.__simDt=0;window.__build60=0;SPD_EFF=0;return 0}
+ const m=spdMul();dt=Math.max(0,dt||0);
+ let done=0;
+ if(m<=1){
+   SPD_ACC=0;
+   let rem=dt*m;
+   while(rem>1e-6){const s=Math.min(.25,rem);tick(s,false);worldUpdate(s);done+=s;rem-=s;}
+   if(done===0){tick(0,false);worldUpdate(0);}
+   SPD_EFF=m;
+ }else{
+   SPD_ACC=Math.min(SPD_ACC+dt*m,Math.max(1.8,m*2));
+   const t0=performance.now();let n=0;
+   // Use larger steps only when a slow frame leaves a large backlog.
+   const h=Math.max(1/15,Math.min(.5,SPD_ACC/12));
+   while(SPD_ACC>1e-6&&n<32){
+     const s=Math.min(h,SPD_ACC);tick(s,false);worldUpdate(s);SPD_ACC-=s;done+=s;n++;
+     if(performance.now()-t0>36)break;
+   }
+   const eff=dt>0?done/dt:m;SPD_EFF+=(eff-SPD_EFF)*.15;if(Math.random()<.05)spdUI();
+ }
+ window.__simDt=done;
+ window.__build60=(window.__build60||0)+done;
+ return done;
+}
 /* ============ UI ============ */
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;$('toast').appendChild(t);setTimeout(()=>t.remove(),3500);while($('toast').children.length>2)$('toast').firstChild.remove()}
 let mQ=[],mOpen=false,mLock=false;
@@ -5593,9 +5614,10 @@ function startGame(s,resume){if(!CHS.ready){chunkStoreInit(()=>startGame(s,resum
  save()}
 let lastT=0,uiT=0,saveT=0,fixAcc=0;
 function frame(ts){
- const dt=Math.min(.25,(ts-lastT)/1000||0);lastT=ts;
+ const frame60=lastT?Math.max(0,Math.min(5,(ts-lastT)/1000||0)):0;
+ const dt=Math.min(.25,frame60);lastT=ts;
  if(S&&!S.dead&&$('start').classList.contains('hidden')){
-  spdStep(dt);SPD_HAND=true;try{handFrame(dt)}finally{SPD_HAND=false}uiT+=dt;saveT+=dt;
+  spdStep(frame60);SPD_HAND=true;try{handFrame(dt)}finally{SPD_HAND=false}uiT+=dt;saveT+=dt;
   if(uiT>.25){uiT=0;updateUI();checkQuest()}
   if(saveT>5){saveT=0;save()}}
  if(S)draw(dt);
@@ -10130,9 +10152,9 @@ function cvGive(id,kind,v){if(!(v>0))return;if(id==='P'){if(kind==='food'){if(ty
  const c=cvBy(id);if(!c||!c.R)return;if(kind==='food')c.R.food+=v;else c.R.mat[kind]=(c.R.mat[kind]||0)+v}
 function cvKnList(id){if(id==='P')return Object.keys(S.kn||{}).filter(k=>!S.kn[k].lost);const c=cvBy(id);return c&&c.R?Object.keys(c.R.kn).filter(k=>!c.R.kn[k].lost):[]}
 function cvLearn(to,from){const src=from==='P'?'people of '+S.name:cvNm(from)+' traders';
- if(to==='P'){const theirs=cvKnList(from).filter(id=>TECH[id]&&!K(id)&&TECH[id].p.every(q=>K(q)));if(!theirs.length)return null;const id=pick(theirs),c=(S.cit||[]).filter(c=>c.age>=15&&canLearn(c,id)).sort((a,b)=>(b.tr.E+b.tr.cu)-(a.tr.E+a.tr.cu))[0];if(!c)return null;
+ if(to==='P'){const theirs=cvKnList(from).filter(id=>TECH[id]&&!K(id)&&TECH[id].p.every(q=>K(q))&&(!window.__pace60||!__pace60.canShare||__pace60.canShare(id)));if(!theirs.length)return null;const id=pick(theirs),c=(S.cit||[]).filter(c=>c.age>=15&&canLearn(c,id)).sort((a,b)=>(b.tr.E+b.tr.cu)-(a.tr.E+a.tr.cu))[0];if(!c)return null;
   if(S.kn[id]&&S.kn[id].lost)lifeLearn(c,id,null,'tribe');else{c.kn.push(id);S.kn[id]={t:S.clock,by:c.id,byN:c.n,byA:Math.floor(c.age),how:`${c.n} learned it from the ${src}`,god:0,n:1,day:Math.floor(S.clock/240)+1,tribe:cvNm(from),first:S.clock};LIFE.dirty=true;S.stats.disc=(S.stats.disc||0)+1}
-  try{exp(c,'tribe')}catch(e){}chron(`🤝 ${c.n} learned ${TECH[id].n.toLowerCase()} ${TECH[id].i||''} from the ${src}.`,1);return id}
+  if(window.__pace60&&__pace60.shared)__pace60.shared(id);try{exp(c,'tribe')}catch(e){}chron(`🤝 ${c.n} learned ${TECH[id].n.toLowerCase()} ${TECH[id].i||''} from the ${src}.`,1);return id}
  const c=cvBy(to);if(!c||!c.R)return null;const run=c.t?f=>tbOnly(c.t,f):f=>f();const k0=Object.keys(c.R.kn).length;run(()=>{if(Math.random()<.5)tbLearn(c.R,cvKnList(from),src)});return Object.keys(c.R.kn).length>k0?1:null}
 /* ---------- interactions: every pair in contact, every 20 s (O(cities²) = at most 55 pairs, never per frame) ---------- */
 function cvContact(a,b){const ka=cvCell(a),kb=cvCell(b),L=cvLand();if(L.lab[ka]!==L.lab[kb]&&!(cvK(a,'boats')||cvK(a,'sailing')||cvK(b,'boats')||cvK(b,'sailing')))return false;return tbCD(ka,kb)<=(cvReach(a)+cvReach(b))*.75}
@@ -21908,7 +21930,7 @@ const A39_ANGELS={
      powers:'Your signature miracles are {sig}. Inspire teachers, and knowledge spreads from them to students.',
      villagers:'Villagers learn by trying, watching and being taught. A skill is lost if the last person who knows it dies before teaching it.',
      world:'Digging reveals earth layers: clay, stone, flint, coal and metal ores. Better tools let your people shape land and build waterworks.',
-     eras:'Discoveries push your people into new eras. Check era progress in the top-left badge.'}},
+     eras:'Ages unfold slowly as your people master each era\'s discoveries. Check era progress in the top-left badge.'}},
  harvest:{n:'Verdaniel',t:'the Green Sower',pers:'I am warm, earthy and generous.',col:'#8bcf4a',col2:'#e2f7b8',dark:'#1b3308',
   greet:'I am Verdaniel, sower of the green world. Your power grows when your people hunt, gather, farm, store and feast.',
   sig:'Seed Vision, Great Harvest, Teeming Wilds, Bountiful Rain, Feast of Plenty and the Horn of Plenty',
@@ -22014,7 +22036,7 @@ const A39_LESSONS=[
    'Inspect the ground to open the Earth cross-section and see the layers below.'],
   tip:A=>k39(A,'world')},
  {id:'eras',ic:'🌅',t:'Eras, Quests, Rivals & Help',hi:()=>['#eraBtn','#spdBar','#questBar'],
-  body:(A)=>['Your people pass through six eras. When the Era button glows "Advance!", tap it to lead them onward. Quests (🎯) reward divine progress.',
+  body:(A)=>['Your people pass slowly through six historical eras, from a long Stone Age to the Space Age, advancing automatically once they master each era\'s discoveries. Use 2× or 4× speed to pass the centuries faster.',
    'Event cards appear as banners: tap them to decide. Your choices shape how your people see you.',
    'Speed controls sit at the bottom right: − and + change speed, and ▶ / ❚❚ pauses.',
    'A rival people and their god share your world. Watch them with the 🏴 rival button.',
@@ -26025,7 +26047,7 @@ window.__realm41={RL,TIERS:R41_TIERS,BLD:R41_BLD,ORDERS:R41_ORDERS,THEMES:R41_TH
         const activeCount = off ? Math.min(2, adults.length) : workers.filter(w => w.arrived).length;
         if(activeCount > 0){
           const bt = b.bt || 14;
-          b.prog = Math.min(1, b.prog + (dt / bt) * (0.65 + 0.35 * activeCount) * wheelMul * engMul);
+          b.prog = Math.min(1, b.prog + (dt / (bt * 2.5)) * (0.65 + 0.35 * activeCount) * wheelMul * engMul);
           if(b.prog >= 1){
             b.prog = 1;
             if(typeof R3S !== 'undefined' && R3S) R3S.sig = -1;
@@ -32994,7 +33016,7 @@ const MK_MODELS={"bld_tent":"7ZRndNXV1u5/D00EpLcAofeOFKXlvwMhFEGKSBFI6CAdgnTSQCS
 'use strict';
 if(typeof THREE === 'undefined' || !window.__cb47 || !window.__cb47.K || !window.__loco48) return;
 const T = THREE, K = __cb47.K, LOCO = __loco48;
-const C = window.__c48 = { sites:[], err:0, lastErr:'', stats:{ placed:0, fastened:0, supplied:0, acts:{}, tools:{}, loads:{} }, speed:1, clock:0, keep:{} };
+const C = window.__c48 = { sites:[], err:0, lastErr:'', stats:{ placed:0, fastened:0, supplied:0, acts:{}, tools:{}, loads:{} }, speed:0.42, clock:0, keep:{} };
 const err = (k,e)=>{ C.err++; C.lastErr = k+': '+(e&&(e.stack||e.message)||e); if(C.err<6) console.warn('[c48]',k,e); };
 const cl=(x,a,b)=>x<a?a:x>b?b:x, lerp=(a,b,t)=>a+(b-a)*t, ss=x=>{x=cl(x,0,1);return x*x*(3-2*x);};
 const V=(x,y,z)=>new T.Vector3(x||0,y||0,z||0), Qn=()=>new T.Quaternion();
@@ -33842,7 +33864,7 @@ C.describe=site=>{ const s=site.c48; if(!s) return ''; const i=C.info(s); return
 const CORE=new Map();
 C.coreAdv=function(b,dt){ const s=CORE.get(b);
  if(s&&!s.dead&&C.now-s.seen<1.5&&typeof R3D!=='undefined'&&R3D.on&&VIEW==='local'){ s.coreT=(s.coreT||0)+dt; if(s.coreT<(b.bt||8)*12) return s.complete?1:Math.max(b.prog,Math.min(.99,s.prog)); }
- return b.prog+dt/(b.bt||8); };
+ return b.prog+dt/((b.bt||8)*2.5); };
 function syncCore(){ const list=(window.__mk&&__mk.coreSites)||[];
  for(const [b,s] of CORE){ if(!(b.prog<1)||b.ruin||!S.bld.includes(b)){ destroy(s,false); CORE.delete(b); continue; }
   const e=list.find(q=>q.b===b); if(e&&(e.id!==s.id||Math.abs(e.x-s.ox)>.01||Math.abs(e.z-s.oz)>.01)){ destroy(s,true); CORE.delete(b);} else s.seen=C.now; }
@@ -33864,8 +33886,8 @@ C.tick=function(dt){
  for(const s of C.sites) if(!s.x52) stepSite(s,dt);
 };
 if(typeof r3dDraw==='function'){ const _d=r3dDraw; r3dDraw=function(dt){
-  try{ if(typeof R3S!=='undefined'&&R3S&&R3S.scene&&S&&MAP&&R3D&&R3D.on&&VIEW==='local'){ const now=performance.now()*.001, d=last?Math.min(now-last,3):.016; last=now;
-    const mul=typeof spdMul==='function'?cl(spdMul(),.25,3):1; C.tick(Math.max(0,d)*mul*C.speed); } }catch(e){ err('tick',e); }
+  try{ if(typeof R3S!=='undefined'&&R3S&&R3S.scene&&S&&MAP&&R3D&&R3D.on&&VIEW==='local'){ const now=performance.now()*.001, d=last?Math.min(now-last,.5):.016; last=now;
+    let sDt=0;if(typeof SPD_PAUSED!=='undefined'&&SPD_PAUSED){window.__build60=window.__build60===undefined?undefined:0;}else if(typeof window.__build60==='number'){sDt=window.__build60;window.__build60=0;}else{sDt=Math.max(0,d)*(typeof spdMul==='function'?spdMul():1);} C.tick(sDt*C.speed); } }catch(e){ err('tick',e); }
   return _d.apply(this,arguments); }; }
 C.create=createSite; C.destroy=destroy; C.toW=toW; C.step52=stepSite; C.tool52=k=>{lazy();return TOOLS[k]?toolObj(k):new T.Group();};
 })();
@@ -38446,7 +38468,7 @@ G.K={SEQ,RISE,baked,newFall,stepFall,clear,shape,ALLB,TRUNK,frame,gAt,bind,load,
 (function(){
 'use strict';
 const X=window.__x52={err:0,lastErr:'',off:false,noLabels:false,
- cfg:{soft:105,hard:125,pool:140,maxSet:5,first:140,gap:230,gest:38,space:115,rate:.16,grow:1.8,speed:.62,tradeMin:20},
+ cfg:{soft:105,hard:125,pool:140,maxSet:5,first:540,gap:800,gest:120,space:380,rate:.045,grow:1.8,speed:.62,tradeMin:20},
  stat:{births:0,twins:0,pairs:0,newcomers:0,migrants:0,trades:0,dispatched:0,suspended:0,expeditions:0,founded:0,walked:0,maxStep:0,c48sites:0,c48pieces:0,built:0,saved:0,mustered:0,macroBirths:0,macroDeaths:0,macroMig:0,outer:0},
  labels:[],sel:-1};
 const err=(k,e)=>{X.err++;X.lastErr=k+': '+(e&&(e.stack||e.message)||e);if(X.err<6)console.warn('[x52]',X.lastErr);};
@@ -38461,12 +38483,12 @@ const now=()=>S.x52.t;
 const fmtN=v=>String(Math.round(v||0)).replace(/\B(?=(\d{3})+(?!\d))/g,',');
 /* era-scaled limits: global cap, soft taper, hard ceiling, settlements, people per home, base housing and tier thresholds */
 const ERACAP=[
- {cap:250,soft:210,hard:260,sets:6,home:8,hn:'hut',base:[6,10,15,20],tier:[0,12,25,45],g:.001,a:.0001,gap:200,par:1,pace:1},
- {cap:600,soft:510,hard:640,sets:8,home:14,hn:'mudbrick house',base:[8,14,22,30],tier:[0,16,45,100],g:.0014,a:.0001,gap:170,par:1,pace:1.1},
- {cap:1500,soft:1280,hard:1600,sets:10,home:25,hn:'townhouse',base:[12,22,36,50],tier:[0,25,90,200],g:.0016,a:.00008,gap:130,par:2,pace:1.25},
- {cap:3500,soft:3000,hard:3750,sets:12,home:50,hn:'row houses',base:[20,40,70,100],tier:[0,45,180,420],g:.0018,a:.00008,gap:110,par:2,pace:1.4},
- {cap:7000,soft:6000,hard:7500,sets:14,home:100,hn:'tenement block',base:[35,75,130,200],tier:[0,80,320,750],g:.002,a:.00009,gap:90,par:3,pace:1.6},
- {cap:12000,soft:10500,hard:12500,sets:16,home:250,hn:'apartment block',base:[60,130,240,400],tier:[0,120,500,1100],g:.0022,a:.0001,gap:80,par:3,pace:1.8}];
+ {cap:250,soft:210,hard:260,sets:6,home:8,hn:'hut',base:[6,10,15,20],tier:[0,28,85,99999],g:.00024,a:.000022,gap:720,par:1,pace:1},
+ {cap:600,soft:510,hard:640,sets:8,home:14,hn:'mudbrick house',base:[8,14,22,30],tier:[0,35,110,99999],g:.00018,a:.000020,gap:600,par:1,pace:1.1},
+ {cap:1500,soft:1280,hard:1600,sets:10,home:25,hn:'townhouse',base:[12,22,36,50],tier:[0,40,120,260],g:.00022,a:.000018,gap:460,par:2,pace:1.25},
+ {cap:3500,soft:3000,hard:3750,sets:12,home:50,hn:'row houses',base:[20,40,70,100],tier:[0,60,200,480],g:.00026,a:.000018,gap:380,par:2,pace:1.4},
+ {cap:7000,soft:6000,hard:7500,sets:14,home:100,hn:'tenement block',base:[35,75,130,200],tier:[0,90,340,800],g:.00032,a:.000020,gap:320,par:3,pace:1.6},
+ {cap:12000,soft:10500,hard:12500,sets:16,home:250,hn:'apartment block',base:[60,130,240,400],tier:[0,130,520,1150],g:.00036,a:.000022,gap:280,par:3,pace:1.8}];
 const EC=()=>ERACAP[era()];
 const eraName=e=>{try{return CIV[S.civ].eras[e==null?era():e];}catch(_){return 'Era '+((e==null?era():e)+1);}};
 
@@ -38662,6 +38684,7 @@ function muster(s,want){let ad=members(s).filter(able);let n=ad.length;
     const[cx,cy]=ctr(s);for(const m of g){m.st52=s.id;const t=spotNear(cx,cy,2,5)||[cx,cy];m.x=t[0];m.y=t[1];m.tg=[t[0],t[1]];m.lt=0;m.w27=null;m.with=0;don.macroPop=(don.macroPop||0)+1;s.macroPop-=1;n++;}visDirty=true;}}}
  recount();return n;}
 function immigration(F){const Q=st(),n=S.cit.length;if(F.f<.4||Q.t-Q.lastNew<(n<30?60:100)||n>X.cfg.soft)return;
+ const pc60=paceCurve60();if(pc60&&n>=30&&(totalPop()>=pc60.target||R()>.35))return;
  const couples=S.cit.filter(c=>fertile(c)&&spouseOf(c)).length;
  const lone=S.cit.find(c=>single(c)&&!c.x52t&&c.age<=44&&!mateFor(c));
  if(lone&&R()<.3){Q.lastNew=Q.t;const s=byId(home(lone))||byId(0);const k=newcomer(lone.g==='f'?'m':'f',s.id,cl(lone.age+rr(-4,4),19,38));if(k){chron('🧍 '+k.n+' came from beyond the hills to join '+s.name+'.',0);pairUp(lone,k);}return;}
@@ -38686,7 +38709,7 @@ lifeBirths=function(){if(!on())return _births.apply(this,arguments);try{
   if(m.sick>S.clock||hurt(m))continue;
   const ageK=m.age<32?1.15:m.age<39?.95:.65,s=byId(home(m));let loc=1;
   if(s&&s.id)loc=s.pop<localCap(s)?1.1:.6;if(s&&s.id&&(s.live||0)>liveQuota(s)+3)loc*=.25;else if(s&&!s.id&&(s.live||0)<liveQuota(s))loc*=1.3;
-  if(R()<X.cfg.rate*F.f*ageK*loc){m.preg=.05;pend++;}}
+  if(R()<Math.min(.85,X.cfg.rate*F.f*ageK*loc*familyPace60(pend))){m.preg=.05;pend++;}}
 }catch(e){err('births',e);}};}
 // courtship in the older path: adults only, and neighbours of the same settlement
 {const _pm=pickMate;pickMate=function(c){if(!on())return _pm.apply(this,arguments);if(c.age<18)return null;return mateFor(c,true);};}
@@ -38710,11 +38733,11 @@ function macroLoss(s,v){v=Math.min(s.macroPop||0,Math.max(0,v));if(!(v>0))return
 function weight(s){if(!s.id)return 3.2+era()*.6;if(s.wt==null){const u=s.id===1||s.id===4?.1:R();s.wt=+((u<.25?rr(2.6,3):u<.7?rr(.8,1.2):rr(.4,.7))+(s.spec==='trade'?.25:0)).toFixed(2);}return s.wt;}
 /* the share of the era's carrying capacity each settlement tends toward */
 function shares(){const Q=st(),C=EC();let W=0;for(const s of Q.sets)W+=weight(s);W=Math.max(W,weight(Q.sets[0])+Math.min(C.sets-1,era()?C.sets*.6:3));const o={};for(const s of Q.sets)o[s.id]=C.hard*weight(s)/W;return o;}
-function macroTick(dt){const Q=st(),C=EC(),t=S.t||{};
- if(!Q.macro){if(S.cit.length>=(era()?14:26)&&Q.t>=(era()?20:240))Q.macro=1;else return;}
+function macroTickBase60(dt){const Q=st(),C=EC(),t=S.t||{};
+ if(!Q.macro){if(S.cit.length>=(era()?14:26)&&Q.t>=(era()?60:900))Q.macro=1;else return;}
  const F=fertility(true),sh=shares(),P=totalPop(),days=S.food/Math.max(1,lifeCons());
  const norm=1.05+.08*era()+(era()?.3:.1),f=cl(F.f/norm,0,1.3);
- const dr=.00025*(1.15-care()*.5);
+ const dr=.000125*(1.15-care()*.5);
  let hz=0;if(t.famine>0)hz+=.0025;if(t.plague>0)hz+=.004*(1.1-care()*.6);if(t.flood>0)hz+=.0012;if(t.drought>0||t.freeze>0)hz+=.0008;if(t.heat>0)hz+=.0004;if(days<1)hz+=.003;else if(days<2)hz+=.001;
  let W=0;for(const s of Q.sets)W+=weight(s);
  let room=Math.max(0,C.hard-P);const capS=byId(0);
@@ -38728,6 +38751,11 @@ function macroTick(dt){const Q=st(),C=EC(),t=S.t||{};
   if(s.id&&capS&&p>capS.pop*.85)grow*=.25;
   let d=dr+hz;if(S.raid)d+=s.id?.0015:.004;else if(Q.danger>.8)d+=.0003;if(p>cap)d+=.002;
   const loss=Math.min(s.macroPop||0,p*d*dt);
+  // The era-wide controller below supplies wider-population growth.
+  if(window.__pace60&&__pace60.controlling){
+    // Replace most natural losses, while leaving the net trajectory to the controller.
+    grow=Math.min(loss,p*dr*dt)*cl(f/.6,0,1);
+  }
   grow=Math.min(grow,room+loss);room=Math.max(0,room-Math.max(0,grow-loss));
   s.macroPop=(s.macroPop||0)+grow;s.bAcc=(s.bAcc||0)+grow;const nb=Math.floor(s.bAcc);if(nb){s.bAcc-=nb;s.births+=nb;Q.tot.births+=nb;X.stat.macroBirths+=nb;}
   macroLoss(s,loss);s.trend=+((grow-loss)/dt*60).toFixed(1);}
@@ -38740,6 +38768,63 @@ function macroTick(dt){const Q=st(),C=EC(),t=S.t||{};
  recount();
  // keep a few live residents in every settlement
  for(const s of Q.sets)if((s.macroPop||0)>=6&&(s.live||0)<(s.id?4:24)&&R()<.5){muster(s,s.id?3:16);break;}}
+/* Spread both family and wider-population growth over the era. */
+function paceCurve60(){
+ if(!S||!S.lv9||!S.x52||!window.__pace60||!__pace60.popCurve)return null;
+ return __pace60.popCurve(totalPop(),EC());
+}
+function familyPace60(pending){
+ const c=paceCurve60();if(!c)return 1;
+ const P=totalPop()+(pending||0);
+ const margin=Math.max(3,c.cap*.025);
+ const x=(P-c.target)/margin;
+ // Below the gradual target, families have more children; above it, mostly replacement births.
+ let m=x<0?1+Math.min(1.5,-x*.75):Math.max(.12,1-x*.88);
+ if(totalPop()<30)m=Math.max(m,.8);
+ return m;
+}
+function macroTick(dt){
+ const c=paceCurve60();
+ if(!c)return macroTickBase60(dt);
+ window.__pace60.controlling=true;
+ try{macroTickBase60(dt);}finally{window.__pace60.controlling=false;}
+ const Q=st(),C=EC(),t=S.t||{};
+ recount();
+ const P=totalPop();
+ const target=c.target;
+ // Early growth remains mainly family births among the people on screen.
+ const early=!Q.macro&&S.cit.length<40;
+ if(early)return;
+ if(!Q.macro){
+   if(S.cit.length>=30||c.u>.04||era()>0)Q.macro=1;
+   else return;
+ }
+ let pend=0;for(const q of S.cit)if(q.preg>0)pend++;
+ const liveShare=S.cit.length<X.cfg.soft?.35:0;
+ let diff=target-P-pend*liveShare;
+ if(diff<=0||P>=C.hard)return;
+ let f=fertility(true).f;
+ // Preserve the effect of disasters and hunger without letting the world stall forever.
+ f=cl(f, .15, 1.15);
+ if(t.famine>0||t.plague>0)f*=.5;
+ const slopeLimit=Math.max(4,(C.cap-Math.min(C.cap,c.e?ERACAP[c.e-1].cap*.8:14))/(c.e<5?__pace60.PACE.targetEraSec[c.e]:3600))*2.2;
+ // Catch up gradually; never fill the newly unlocked cap in one jump.
+ let add=Math.min(diff*(1-Math.exp(-dt/100)),slopeLimit*dt)*Math.min(1,f);
+ add=Math.min(add,Math.max(0,C.hard-P));
+ if(add<=0)return;
+ let W=0;const ws=Q.sets.map(s=>{
+   const room=localCap(s)-s.pop;
+   const w=weight(s)*(room>0?1:.25)*(s.id&&s.tier===0?1.1:1);
+   W+=w;return w;
+ });
+ Q.sets.forEach((s,i)=>{
+   const g=add*ws[i]/Math.max(.001,W);
+   s.macroPop=(s.macroPop||0)+g;s.bAcc=(s.bAcc||0)+g;
+   const nb=Math.floor(s.bAcc);if(nb){s.bAcc-=nb;s.births+=nb;Q.tot.births+=nb;X.stat.macroBirths+=nb;}
+   s.trend=+((s.trend||0)+g/dt*60).toFixed(1);
+ });
+ recount();
+}
 if(typeof envKill==='function'){const _ek=envKill;envKill=function(k,x,y){const r=_ek.apply(this,arguments);try{if(live()&&k>0&&isFinite(x)&&isFinite(y))for(const s of S.x52.sets){const[cx,cy]=ctr(s);if(s.macroPop>=1&&hyp(cx-x,cy-y)<10)macroLoss(s,s.macroPop*Math.min(.3,.04*k));}}catch(e){err('env',e);}return r;};}
 // other systems may add people; past the live pool they join the wider population
 {const _ms=mindsSync;mindsSync=function(){try{if(live()&&!LIFE.newc&&!LIFE.mom&&S.cit.length>=X.cfg.pool+2&&Math.round(S.pop)>S.cit.length){const s=byId(0),v=Math.round(S.pop)-S.cit.length;if(s&&totalPop()<EC().hard)s.macroPop=(s.macroPop||0)+v;S.pop=S.cit.length;}}catch(e){err('sync',e);}return _ms.apply(this,arguments);};}
@@ -39052,10 +39137,10 @@ function stepSites(dt){CREW.clear();
  for(const b of S.bld){if(!b.st52||!(b.prog<1)||b.ruin||SITES.has(b)||SITES.size>=4||!plotIn(b.x,b.y,BLD[b.t].sz))continue;const m=modelFor(b);if(!m)continue;
   const sz=BLD[b.t].sz,cx=b.x+sz/2,cy=b.y+sz/2,hy=typeof pl42BuildingGroundY==='function'?pl42BuildingGroundY(cx,cy,sz*.42,sz*.42).y:r3Hg(cx,cy);
   try{const s=__c48.create({key:'x52_'+b.id+m.id,b,id:m.id,sc:m.sc,x:cx,y:hy,z:cy,rot:b.roadRot||0,mesh:null,resume:b.prog,pace:1.6});s.x52=1;SITES.set(b,s);X.stat.c48sites++;}catch(e){err('c48',e);b.x52f=1;}}
- for(const[b,s]of SITES){try{__c48.step52(s,Math.min(dt,1));}catch(e){err('c48s',e);dropSite(b,false);b.x52f=1;continue;}
+ for(const[b,s]of SITES){try{__c48.step52(s,Math.min(dt,1)*(__c48.speed||1));}catch(e){err('c48s',e);dropSite(b,false);b.x52f=1;continue;}
   for(const w of s.crew)if(w.c){CREW.add(w.c.id);w.c.x=w.rec.x;w.c.y=w.rec.y;}}}
-X.adv=(b,dt)=>{const s=SITES.get(b);if(s&&!s.dead){b.x52w=(b.x52w||0)+dt;if(s.complete){const q=byId(b.st52);if(q)q.built=(q.built||0)+1;X.stat.built++;return 1;}if(b.x52w<240)return Math.max(b.prog,Math.min(.99,s.prog));}
- return b.prog+dt/Math.max(30,(b.bt||8)*5);};
+X.adv=(b,dt)=>{const s=SITES.get(b);if(s&&!s.dead){b.x52w=(b.x52w||0)+dt;if(s.complete){const q=byId(b.st52);if(q)q.built=(q.built||0)+1;X.stat.built++;return 1;}if(b.x52w<600)return Math.max(b.prog,Math.min(.99,s.prog));}
+ return b.prog+dt/Math.max(75,(b.bt||8)*12);};
 // off-screen frontier work finishes quietly
 function checkFar(){if(typeof pl42FootprintDry!=='function'||!has3d()||R3S.mapRef!==MAP)return;
  for(const b of S.bld.slice()){if(!b.st52)continue;const sz=BLD[b.t].sz;if(!plotIn(b.x,b.y,sz))continue;delete b.far52;
@@ -39181,7 +39266,7 @@ function localThink(c,p,s){if(!c.sk)lifeCitInit(c);if(!LIFE.env)lifeEnv();
  if(!near(c.tg))c.tg=localTarget(c,s,c.act);
  return true;}
 {const _th=lifeThink;lifeThink=function(c,p){if(!live())return _th.apply(this,arguments);
- try{if(c.age<18)c.age+=2.2/90*(X.cfg.grow-1);
+ try{if(c.age<18)c.age+=2.2/180*(X.cfg.grow-1);
   if(c.x52t){c.lt=S.clock+20;c.nd.s=Math.max(c.nd.s,.6);return true;}
   if(c.st52){const s=byId(c.st52);if(!s){c.st52=0;}else if(active())return localThink(c,p,s);else{c.act='forage';c.tg=[c.x,c.y];return true;}}
  }catch(e){err('think',e);}
@@ -39257,7 +39342,7 @@ const req=(s,i)=>{const T_=TIERS[i];if(!T_)return null;const r={n:T_.n,pop:EC().
 function tierFor(s){const{n,civ}=counts(s);let t=0;for(let i=1;i<TIERS.length;i++){const T_=req(s,i);if(s.pop>=T_.pop&&n>=T_.bld&&civ>=T_.civ)t=i;else break;}
  if(!s.id){try{t=Math.max(t,Math.min(3,__civ40.tier().idx));}catch(e){}if(S.camp.set)t=Math.max(t,1);
   // the seat of the realm never ranks below its own offshoots
-  for(const o of st().sets)if(o.id)t=Math.max(t,o.tier);}return t;}
+  for(const o of st().sets)if(o.id)t=Math.max(t,o.tier);}if(era()<2)t=Math.min(t,2);return t;}
 function slow(dt){const Q=st();recount();
  const cap=byId(0);cap.gx=S.home.gx;cap.gy=S.home.gy;
  const raids=(S.stats&&S.stats.raids)||0;if(raids>Q.raids){Q.raids=raids;Q.danger=Math.min(1.5,Q.danger+.8);Q.dangerWhy='raids';macroLoss(cap,(cap.macroPop||0)*.03);}Q.danger=Math.max(0,Q.danger-dt/500);
@@ -39267,7 +39352,7 @@ function slow(dt){const Q=st();recount();
  for(const s of Q.sets.slice(1).concat(cap)){const t=tierFor(s);if(t>s.tier){s.tier=t;dirty3d=true;log(tierIc(s)+' '+s.name+' has grown into a '+tierName(s).toLowerCase()+' of '+fmtN(s.pop)+' people.',2);if(!off&&typeof toast==='function')toast(tierIc(s)+' '+s.name+' is now a '+tierName(s));}}
  produce(dt);
  if(active()){
-  for(const s of Q.sets){if(!s.id)continue;s.bT-=dt;if(s.bT<=0&&!bldsOf(s).some(b=>b.prog<1)){s.bT=s.built<3?4:rr(15,30)/(era()>=2?1.6:1);buildNext(s);}}
+  for(const s of Q.sets){if(!s.id)continue;s.bT-=dt;if(s.bT<=0&&!bldsOf(s).some(b=>b.prog<1)){s.bT=s.built<3?16:rr(55,110)/(era()>=2?1.6:1);buildNext(s);}}
   Q.migT-=dt;if(Q.migT<=0){Q.migT=rr(35,55);migrate();}
   Q.tradeT-=dt;if(Q.tradeT<=0){Q.tradeT=Q.sets.length>6?rr(8,14):rr(14,24);tradeTick();}}
  else if(!Q.anchor&&Q.t>X.cfg.first){Q.tradeT-=dt;if(Q.tradeT<=0){Q.tradeT=40;tradeTick();}}
@@ -39285,7 +39370,10 @@ function step(dt){const Q=st();if(lastS!==S){for(const b of[...SITES.keys()])dro
  for(const t of Q.trips.slice())stepTrip(t,dt);
  if(Q.sets.length>1||SITES.size){stepSites(dt);if(Q.wide){quietSites();if(chkMap!==MAP&&R3S&&R3S.mapRef===MAP){chkMap=MAP;checkFar();}}}
  acc+=dt;if(acc>=5){const d=acc;acc=0;slow(d);}}
-{const _lt=lifeTick;lifeTick=function(dt,offl){const r=_lt.apply(this,arguments);try{if(on()&&!offl&&dt>0)step(dt);}catch(e){err('tick',e);}return r;};}
+{const _lt=lifeTick;let off60=0;lifeTick=function(dt,offl){const r=_lt.apply(this,arguments);try{
+ if(on()&&!offl&&dt>0)step(dt);
+ else if(on()&&offl&&dt>0&&S.x52){off60+=dt;if(off60>=5){const d=off60;off60=0;macroTick(d);}}
+ }catch(e){err('tick',e);}return r;};}
 
 /* ---------- 3D: roads, squares, banners, caravans ---------- */
 let dirty3d=true,ROOT=null,DYN=null,sig3='';const MATS={},GEOS={},VEH=new Map();
@@ -39487,7 +39575,7 @@ const txt=(el,t)=>{if(el&&el.textContent!==t)el.textContent=t};
 function setSpeed(i){SPD_PAUSED=false;spdSet(i);sync()}
 function pause(on){SPD_PAUSED=!!on;sync()}
 function cycle(){tap();if(SPD_PAUSED)return setSpeed(4);if(SPD_I<4)return setSpeed(4);if(SPD_I===4)return setSpeed(5);if(SPD_I===5)return setSpeed(6);pause(true)}
-{const _s=spdStep;spdStep=function(dt){if(SPD_PAUSED)return 0;return _s.apply(this,arguments)}}
+{const _s=spdStep;spdStep=function(dt){if(SPD_PAUSED){SPD_ACC=0;window.__simDt=0;if(window.__build60!==undefined)window.__build60=0;return 0;}return _s.apply(this,arguments)}}
 {const _s=spdSet;spdSet=function(i){SPD_PAUSED=false;return _s.apply(this,arguments)}}
 
 /* ---------- one sheet at a time ---------- */
@@ -40885,7 +40973,7 @@ document.addEventListener('input',e=>{const t=e.target;if(!t||!t.dataset||t.data
 if(typeof THREE==='undefined'||typeof r3H!=='function'||typeof lifeTick!=='function')return;
 const T=THREE;
 const D=window.__d55={err:0,lastErr:'',off:false,hold:false,speed:1,forcePose:false,
- cfg:{first:80,gap:70,perSet:4,maxTotal:28,par:1,work:150},
+ cfg:{first:260,gap:240,perSet:4,maxTotal:28,par:1,work:360},
  stat:{started:0,done:0,strokes:0,hauled:0,walked:0,maxStep:0,bursts:0,meshUpd:0,meshMs:0,meshMax:0,acts:{},tools:{},kinds:{},yield:{stone:0,ore:0,clay:0,food:0}}};
 const err=(k,e)=>{D.err++;D.lastErr=k+': '+(e&&(e.stack||e.message)||e);if(D.err<6)console.warn('[d55]',D.lastErr);};
 const cl=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,ss=x=>{x=cl(x,0,1);return x*x*(3-2*x);},hyp=Math.hypot;
@@ -41736,9 +41824,9 @@ Object.assign(D,{TIERS,TOOLN,KINDS,state:()=>on()?st():null,patches:PATCH,worker
 const W56 = window.__w56 = {
   err: 0, lastErr: '', off: false, hold: false, speed: 1,
   cfg: {
-    first: 55, gap: 85, par: 2, maxTotal: 48, perSet: 10,
+    first: 190, gap: 290, par: 2, maxTotal: 48, perSet: 10,
     crewMin: 2, crewMax: 3, walkSpd: 1.55,
-    baseWorkSec: 32, marginBld: 2.2, marginWork: 2.4
+    baseWorkSec: 78, marginBld: 2.2, marginWork: 2.4
   },
   stat: {
     started: 0, done: 0, drinks: 0, exports: 0,
@@ -44315,7 +44403,7 @@ const C57 = window.__c57 = {
     margin: 0.42,
     walkSpd: 1.55,
     maxCrewPerJob: 4,
-    baseScale: 0.55 // sped-up game time while keeping relative durations realistic
+    baseScale: 1.30 // Epic pacing clearing duration
   },
   stat: {
     jobsStarted: 0,
@@ -46599,7 +46687,7 @@ const M58 = window.__m58 = {
     maxHealersPerSet: 4,
     maxBldsPerSet: 2,
     herbPatches: 18,
-    workSecBase: 28,
+    workSecBase: 70,
     walkSpd: 1.55
   },
   stat: {
@@ -48883,7 +48971,7 @@ if(typeof r3dDraw === 'function'){
     try {
       if(has3d() && M58.on() && typeof VIEW !== 'undefined' && VIEW === 'local'){
         const now = performance.now() * 0.001;
-        const d = _last58 ? cl(now - _last58, 0, 0.1) : 0.016;
+        const d = (typeof SPD_PAUSED !== 'undefined' && SPD_PAUSED) ? 0 : (_last58 ? cl(now - _last58, 0, 0.1) : 0.016);
         _last58 = now;
         syncHerbMeshes();
         syncBldMeshes();
@@ -49667,8 +49755,8 @@ function st(){
 
 function hasTech(techId){
   if(!techId) return true;
-  if(typeof kn === 'function') return !!kn(techId);
-  return !!(S && S.kn && S.kn[techId] && S.kn[techId].st === 1);
+  if(typeof K === 'function' && K(techId)) return true;
+  return !!(S && S.kn && S.kn[techId] && (!S.kn[techId].lost || S.kn[techId].st === 1));
 }
 
 function listSettlements(){
@@ -50187,7 +50275,7 @@ function advanceProject(p, dt, workerRate){
     const seg = p.segs[p.curSeg];
     if(!seg){ finishProject(p); return; }
     const stDef = steps[seg.step] || steps[steps.length - 1];
-    seg.prog += (dt * rate) / Math.max(1, stDef.dur);
+    seg.prog += (dt * rate) / Math.max(1, stDef.dur * 2.4);
     if(seg.prog >= 1){
       if(stDef.terrain) applyStepTerrain(seg, stDef.terrain);
       seg.step++;
@@ -50272,7 +50360,7 @@ function tickSim(dt){
     const Q = st();
     syncExternalSystems();
     const now = S.clock || 0;
-    if(now - (Q.lastPlan || 0) >= 18){
+    if(now - (Q.lastPlan || 0) >= 65){
       Q.lastPlan = now;
       planSettlementInfra();
     }
@@ -52305,7 +52393,7 @@ if(typeof r3dDraw === 'function'){
     try {
       if(I59.on() && typeof R3S !== 'undefined' && R3S && R3S.scene && typeof VIEW !== 'undefined' && VIEW === 'local'){
         const now = performance.now() * 0.001;
-        const d = _last59 ? Math.min(0.1, Math.max(0.001, now - _last59)) : 0.016;
+        const d = (typeof SPD_PAUSED !== 'undefined' && SPD_PAUSED) ? 0 : (_last59 ? Math.min(0.1, Math.max(0.001, now - _last59)) : 0.016);
         _last59 = now;
         I59.syncMeshes(now);
         syncCrews(d, now);
@@ -52448,6 +52536,591 @@ if(window.__x52 && typeof __x52.renderPanel === 'function'){
 }
 
 Object.assign(I59, { settlementInfraHTML, infraCard });
+})();
+
+/* ===================== v60: EPIC PACING, STEADY DISCOVERY, ERA GATES & SPEED SYNC =====================
+   Single central PACE table for Epic pacing (~11 hours at 1x from Stone Age to Space Age):
+     Stone ~240 min | Bronze ~150 min | Iron ~120 min | Industrial ~90 min | Atomic ~60 min
+   - Steady tech discovery with path-to-next-era weighting and anti-stall experience fallback.
+   - Era gates require key tech + minimum time in era + 10-12 era techs + small population floor.
+   - Rivals/tribes share under the same pacing rules; god powers shorten waits modestly without skipping eras.
+   - Preserves pacing state in S.p60 across save/reload and offline catch-up. */
+(function(){
+'use strict';
+
+const PACE = {
+  mode: 'epic',
+  // Target real-time seconds at 1x per era (240, 150, 120, 90, 60 min; total 660 min = 11h)
+  targetEraSec: [14400, 9000, 7200, 5400, 3600, 0],
+  // Minimum seconds in era before transition (94% of target so natural discovery lands ~96-104%)
+  minEraSec:    [14112, 8820, 7056, 5292, 3528, 0],
+  // Minimum new techs learned during current era before transitioning
+  reqEraDisc:   [30, 30, 30, 30, 25, 0],
+  // Steady target seconds between discoveries (2.5m in Stone -> 1.0m in Atomic/Space)
+  techGapSec:   [150, 120, 90, 72, 60, 60],
+  // Earliest fraction of minEraSec at which the next era's gate tech can be discovered
+  gateUnlockFrac: 0.85,
+  // Max fraction of minEraSec that god powers can shave off
+  godMaxFrac: 0.25,
+  // Reduced element counts for late-era gates so worlds don't stall
+  tel: {
+    steam:[4], deepmine:[5], chem:[5], elec:[8], atom:[9], electro:[10],
+    rail:[10], spectro:[12], petrol:[12], radio:[14], radioact:[15],
+    comp:[15], rocket:[16], fission:[18], offshore:[16], accel:[20], space:[20], ai:[22]
+  },
+  // Adult aging seconds per year (2x slower than 90s -> 2-3h real-time lifespan)
+  secPerYear: 180,
+  // Construction multipliers (applied directly in subsystems, documented here for retuning)
+  buildDurMul: 2.5,
+  buildGapMul: 3.5,
+  popGrowthMul: 0.25,
+  settleGapMul: 3.5
+};
+
+const P60 = window.__pace60 = {
+  v: 60,
+  PACE,
+  stat: { natural: 0, fallback: 0, tribe: 0, godBoosts: 0, eraTransitions: [] }
+};
+
+function p60(){
+  if (!S) return null;
+  if (!S.p60 || typeof S.p60 !== 'object') {
+    S.p60 = {
+      eraT0: S.clock || 0,
+      eraDisc: 0,
+      lastDisc: S.clock || 0,
+      godBoost: 0,
+      totalDisc: (S.stats && S.stats.disc) || 0,
+      eraTimes: []
+    };
+  }
+  return S.p60;
+}
+P60.state = p60;
+
+/* ---------- 1. Retune TEL element requirements on TECH ---------- */
+function applyTelOverrides(){
+  if (typeof TECH === 'undefined') return;
+  for (const id in PACE.tel) {
+    const T = TECH[id];
+    if (!T) continue;
+    const [n, need] = PACE.tel[id];
+    T.elN = n;
+    T.elR = need;
+    T.q = function(){
+      const elCount = (S && S.el) ? Object.keys(S.el).length : 0;
+      if (elCount >= n && (!need || !!(S && S.el && S.el[need]))) return true;
+      // Late-era anti-stall: once >= 92% of minEraSec has elapsed, don't block the gate chain on RNG elements
+      const P = p60();
+      if (P && S) {
+        const eraT = Math.max(0, (S.clock || 0) - (P.eraT0 || 0));
+        const minS = PACE.minEraSec[S.era] || 0;
+        if (minS > 0 && eraT >= minS * 0.92) return true;
+      }
+      return false;
+    };
+  }
+}
+applyTelOverrides();
+
+/* ---------- 2. Precompute prerequisite chains for each era's gate tech ---------- */
+const GATE_CHAIN = [new Set(), new Set(), new Set(), new Set(), new Set()];
+function buildGateChains(){
+  if (typeof TECH === 'undefined' || typeof GATE === 'undefined') return;
+  function walk(id, out){
+    if (!id || out.has(id) || !TECH[id]) return;
+    out.add(id);
+    for (const p of (TECH[id].p || [])) walk(p, out);
+  }
+  for (let e = 0; e < 5; e++) {
+    GATE_CHAIN[e].clear();
+    if (GATE[e + 1]) walk(GATE[e + 1], GATE_CHAIN[e]);
+  }
+}
+buildGateChains();
+P60.gateChains = GATE_CHAIN;
+
+function popCount(){
+  try { if (typeof totalPop === 'function') return totalPop(); } catch(e){}
+  return (S && S.pop) || 0;
+}
+
+function eraElapsed(){
+  const P = p60();
+  if (!P || !S) return 0;
+  return Math.max(0, (S.clock || 0) - (P.eraT0 || 0));
+}
+
+function canUnlockGateTech(era){
+  const P = p60();
+  if (!P) return false;
+  const minS = PACE.minEraSec[era] || 0;
+  const boost = Math.min(P.godBoost || 0, minS * PACE.godMaxFrac);
+  const reqD = PACE.reqEraDisc[era] || 0;
+  return (eraElapsed() + boost >= minS * PACE.gateUnlockFrac) && ((P.eraDisc || 0) >= Math.max(0, reqD - 2));
+}
+
+function isGateTechForCurrentEra(id){
+  return typeof GATE !== 'undefined' && S && S.era < 5 && GATE[S.era + 1] === id;
+}
+
+/* ---------- 3. Steady Discovery with Path Weighting & Anti-Stall Fallback ---------- */
+function techWeight(id, era){
+  const T = TECH[id];
+  if (!T) return 0;
+  let w = 1;
+  const chain = GATE_CHAIN[era];
+  if (chain && chain.has(id)) {
+    const minS = PACE.minEraSec[era] || 1;
+    const late = eraElapsed() >= minS * 0.65;
+    w *= late ? 12 : 5;
+    if (isGateTechForCurrentEra(id)) w *= 3;
+  }
+  // Prefer current-era techs over huge Stone Age backlog once in Bronze+
+  if (era >= 1 && T.e === 0 && !(chain && chain.has(id))) w *= 0.22;
+  if (T.e === era) w *= 1.8;
+  // Slightly favor water, medicine, and infrastructure techs of the current era so NPCs build them
+  if (T.e === era && (id.startsWith('m58_') || id.includes('road') || id.includes('bridge') || id.includes('well') || id.includes('pipe') || id.includes('water') || id.includes('qanat') || id.includes('aqueduct') || id.includes('power') || id.includes('rail'))) {
+    w *= 1.7;
+  }
+  return w;
+}
+
+function pickWeightedTech(cands, era){
+  let tot = 0;
+  const ws = cands.map(id => { const w = techWeight(id, era); tot += w; return w; });
+  if (tot <= 0) return cands[0];
+  let r = Math.random() * tot;
+  for (let i = 0; i < cands.length; i++) {
+    r -= ws[i];
+    if (r <= 0) return cands[i];
+  }
+  return cands[cands.length - 1];
+}
+
+function eligibleTechs(c, mode){
+  // mode: 0 = strict (citizen prereqs + x + x2), 1 = relax x2, 2 = relax x & x2, 3 = settlement-wide prereqs + relax x & x2
+  const out = [];
+  const e = S.era | 0;
+  const pop = popCount();
+  for (const id of TECHK) {
+    const T = TECH[id];
+    if (!T) continue;
+    if (c && c.kn && c.kn.includes(id)) continue;
+    const sk = S.kn && S.kn[id];
+    if (sk && !sk.lost) continue;
+    if (T.e > e && !isGateTechForCurrentEra(id)) continue;
+    if (T.e >= 1 && pop < (LPOP[T.e] || 0)) continue;
+    if (isGateTechForCurrentEra(id) && !canUnlockGateTech(e)) continue;
+    let ok = true;
+    for (const p of (T.p || [])) {
+      if (mode < 3) {
+        if (!c || !c.kn || !c.kn.includes(p)) { ok = false; break; }
+      } else {
+        if (!K(p)) { ok = false; break; }
+      }
+    }
+    if (!ok) continue;
+    if (mode === 0 && (!exAny(c, T.x) || !exAny(c, T.x2))) continue;
+    if (mode === 1 && !exAny(c, T.x)) continue;
+    if (T.q && !T.q(c)) continue;
+    out.push(id);
+  }
+  return out;
+}
+
+if (typeof lifeDiscover === 'function') {
+  const _ld60 = lifeDiscover;
+  lifeDiscover = function(c, id, how, god){
+    const wasKnown = !!(S && S.kn && S.kn[id] && !S.kn[id].lost);
+    const r = _ld60.apply(this, arguments);
+    try {
+      const P = p60();
+      if (P && !wasKnown && S && S.kn && S.kn[id]) {
+        P.lastDisc = S.clock || 0;
+        P.eraDisc = (P.eraDisc || 0) + 1;
+        P.totalDisc = (P.totalDisc || 0) + 1;
+      }
+    } catch(e){}
+    return r;
+  };
+}
+
+if (typeof lifeTryDiscover === 'function') {
+  lifeTryDiscover = function(c){
+    if (!S || !S.lv9 || !c || c.age < 9) return;
+    const P = p60();
+    const gap = PACE.techGapSec[S.era] || 60;
+    const elapsed = (S.clock || 0) - (P.lastDisc || 0);
+    // Steady pacing floor: no discovery bursts faster than 0.65x target interval
+    const minGap = gap * (c.insp > S.clock ? 0.45 : 0.65);
+    if (elapsed < minGap) return;
+
+    const cands = eligibleTechs(c, 0);
+    if (!cands.length) return;
+    const m = mind(c) * (c.insp > S.clock ? 2.2 : 1) * (LIFE.pace || 1);
+    const labB = (S.era >= 1 ? 1 + bCount('lab') * 0.25 + bCount('observatory') * 0.15 : 1);
+    // Scale probability smoothly with time since last discovery
+    const urgency = Math.min(3.5, Math.max(0.4, elapsed / gap));
+    const baseP = 0.0045 * m * labB * urgency;
+    if (Math.random() < baseP) {
+      const gateReady=cands.some(id=>isGateTechForCurrentEra(id));
+      if(!preferCore60(S.era|0,gateReady)){
+        refine60(c);
+        return;
+      }
+      const id = gateReady?GATE[(S.era|0)+1]:pickWeightedTech(cands, S.era | 0);
+      P60.stat.natural++;
+      lifeDiscover(c, id);
+    }
+  };
+}
+
+// Anti-stall fallback: ensures steady cadence and prevents stalling on rare experiences (wildfire, tin, ironore, etc.)
+function fallbackDiscoverCheck(){
+  if (!S || !S.lv9 || !S.cit || !S.cit.length) return;
+  const P = p60();
+  const gap = PACE.techGapSec[S.era] || 60;
+  const elapsed = (S.clock || 0) - (P.lastDisc || 0);
+  if (elapsed < (P.wait60||1) * gap) return;
+
+  const adults = S.cit.filter(c => c.age >= 9 && !c.dead);
+  if (!adults.length) return;
+  // Pick a curious / scholarly citizen
+  adults.sort((a, b) => mind(b) - mind(a));
+  const pool = adults.slice(0, Math.min(6, adults.length));
+  const c = pool[Math.floor(Math.random() * pool.length)];
+
+  let cands = eligibleTechs(c, 3);
+  const e = S.era | 0;
+  const gateReady = cands.some(id => isGateTechForCurrentEra(id));
+  // Prioritize the next era's key technology once it becomes available.
+  if (!cands.length || !preferCore60(e, gateReady)) {
+    refine60(c);
+    return;
+  }
+
+  // Give citizen missing prerequisites from settlement knowledge if mode 3 fired
+  const id = gateReady?GATE[e+1]:pickWeightedTech(cands, S.era | 0);
+  for (const p of (TECH[id].p || [])) {
+    if (!c.kn.includes(p)) c.kn.push(p);
+  }
+  P60.stat.fallback++;
+  lifeDiscover(c, id);
+}
+
+/* ---------- v60 tuning: spread population growth across each era ---------- */
+function popCurve60(Ptotal,C){
+ if(!S||!S.lv9)return null;
+ const P=p60(),e=Math.max(0,Math.min(5,S.era|0));
+ const now=S.clock||0,cap=C.cap;
+ const T=e<5?PACE.minEraSec[e]:3600;
+ let G=P.grow;
+ if(!G||G.e!==e){
+   // Start from the actual population, including when loading an older save.
+   const elapsedEra=Math.max(0,now-(P.eraT0||0));
+   G=P.grow={e:e,t0:now,p0:Ptotal,span:elapsedEra<30?T:Math.max(300,T-elapsedEra)};
+ }
+ const elapsed=Math.max(0,now-G.t0);
+ const span=G.span||T;
+ let u=Math.max(0,Math.min(1,elapsed/span));
+ const y0=G.p0,yMid=Math.max(y0,cap*.80),yEnd=Math.max(yMid,cap*(e<5?.925:.90));
+ const a=.775;
+ let target;
+ const h=function(t,H,A,B,M0,M1){
+   return (2*t*t*t-3*t*t+1)*A+(t*t*t-2*t*t+t)*H*M0+(-2*t*t*t+3*t*t)*B+(t*t*t-t*t)*H*M1;
+ };
+ const d1=(yMid-y0)/a,d2=(yEnd-yMid)/(1-a);
+ const m1=d1>0&&d2>0?2*d1*d2/(d1+d2):Math.max(d1,d2)*.5;
+ if(u<=a)target=h(u/a,a,y0,yMid,d1*.45,m1);
+ else target=h((u-a)/(1-a),1-a,yMid,yEnd,m1,d2*.35);
+ // Gentle taper toward the era cap
+ const taper=Math.max(0,Math.min(1,(C.cap-Ptotal)/Math.max(1,C.cap*.08)));
+ G.target=+target.toFixed(2);
+ return {target:target,taper:taper,cap:cap,e:e,u:u};
+}
+P60.popCurve=popCurve60;
+
+/* ---------- v60 tuning: refinements keep discoveries coming ---------- */
+P60.stat.refinement=0;
+const REFINE60=[
+ ['Refined','improved the everyday use of'],
+ ['Mastery of','taught a more reliable method for'],
+ ['New Uses for','found a new use for'],
+ ['Shared Craft:','spread better workshop practices from'],
+ ['Practical Improvements:','solved a recurring problem with'],
+ ['Regional Adaptation:','adapted to local conditions the practice of'],
+ ['Careful Methods:','developed more careful methods for'],
+ ['Collaborative Advances:','worked with neighboring craftspeople to improve']
+];
+function remainingCore60(e){
+ let n=0;
+ for(const id of TECHK){
+   const T=TECH[id];
+   if(T&&T.e===e&&!K(id)&&!GATE.includes(id))n++;
+ }
+ return n;
+}
+function refine60(c){
+ const P=p60(),e=Math.max(0,Math.min(5,S.era|0));
+ const known=Object.keys(S.kn||{}).filter(id=>TECH[id]&&K(id)&&TECH[id].e<=e);
+ P.ref=P.ref||{total:0,counts:{},recent:[]};
+ const R=P.ref;
+ let base=null;
+ if(known.length){
+   const current=known.filter(id=>TECH[id].e===e);
+   const pool=current.length&&Math.random()<.8?current:known;
+   // Prefer the least refined technologies so refinements cover different fields.
+   let best=1e9;
+   for(let i=0;i<Math.min(8,pool.length);i++){
+     const id=pool[Math.floor(Math.random()*pool.length)];
+     const n=R.counts[e+':'+id]||0;
+     if(n<best){best=n;base=id;}
+   }
+ }
+ const T=base?TECH[base]:null;
+ const key=e+':'+(base||'survival');
+ const n=R.counts[key]||0;
+ R.counts[key]=n+1;
+ const form=REFINE60[n%REFINE60.length];
+ const level=n>=REFINE60.length?' '+(Math.floor(n/REFINE60.length)+1):'';
+ const name=T?(form[0].endsWith(':')?form[0]+' ':form[0]+' ')+T.n+level:['Seasonal Camp Planning','Water Finding','Sharing Food','Trail Memory'][n%4];
+ c.sk.l=Math.min(1,(c.sk.l||0)+.03);
+ const how=c.n+' '+(T?form[1]+' '+T.n.toLowerCase():'shared a useful skill with the camp')+'.';
+ R.total++;
+ R.recent.unshift({n:name,e:e,t:S.clock,by:c.n,base:base});
+ if(R.recent.length>8)R.recent.length=8;
+ P.lastDisc=S.clock||0;
+ P.eraDisc=(P.eraDisc||0)+1;
+ P.totalDisc=(P.totalDisc||0)+1;
+ P60.stat.refinement++;
+ chron((T?T.i:'💡')+' Discovery: '+name+'! '+how,1);
+ return name;
+}
+P60.refine=refine60;
+
+// Spread the era's core technologies throughout it instead of exhausting them early.
+function preferCore60(e,isGate){
+ if(isGate)return true;
+ const P=p60();
+ const remaining=remainingCore60(e);
+ if(!remaining)return Math.random()<.12;
+ const gap=PACE.techGapSec[e]||60;
+ const T=e<5?PACE.targetEraSec[e]:3600;
+ const left=Math.max(1,(T-eraElapsed())/gap);
+ return Math.random()<Math.min(1,(remaining+1)/left);
+}
+
+/* ---------- 4. Apply same pacing & gate rules to Tribe & Rival sharing ---------- */
+if (typeof lifeTribes === 'function') {
+  const _ltb60 = lifeTribes;
+  lifeTribes = function(){
+    if (!S || !S.lv9) return _ltb60.apply(this, arguments);
+    const P = p60();
+    const gap = PACE.techGapSec[S.era] || 60;
+    if ((S.clock || 0) - (P.lastDisc || 0) < gap * 0.9) return;
+    const before = Object.keys(S.kn || {}).filter(k => S.kn[k] && !S.kn[k].lost);
+    const gateId = GATE[S.era + 1];
+    const gateLocked = gateId && !canUnlockGateTech(S.era | 0);
+    // Temporarily hide locked gate tech from tribe sharing
+    const r = _ltb60.apply(this, arguments);
+    const after = Object.keys(S.kn || {}).filter(k => S.kn[k] && !S.kn[k].lost);
+    if (after.length > before.length) {
+      const added = after.filter(k => !before.includes(k));
+      for (const id of added) {
+        if (gateLocked && id === gateId) {
+          delete S.kn[id];
+          for (const c of S.cit) { const ix = c.kn && c.kn.indexOf(id); if (ix >= 0) c.kn.splice(ix, 1); }
+          continue;
+        }
+        P.lastDisc = S.clock || 0;
+        P.eraDisc = (P.eraDisc || 0) + 1;
+        P.totalDisc = (P.totalDisc || 0) + 1;
+        P60.stat.tribe++;
+      }
+    }
+    return r;
+  };
+}
+
+P60.canShare = function(id){
+ if(!S||!S.lv9)return true;
+ const P=p60(),T=TECH[id],e=S.era|0;
+ if(!T)return false;
+ if((S.clock||0)-(P.lastDisc||0)<(PACE.techGapSec[e]||60)*.9)return false;
+ if(T.e>e&&!isGateTechForCurrentEra(id))return false;
+ if(isGateTechForCurrentEra(id)&&!canUnlockGateTech(e))return false;
+ if(T.e>=1&&popCount()<(LPOP[T.e]||0))return false;
+ return true;
+};
+P60.shared = function(id){
+ if(!S||!S.lv9)return;
+ const P=p60();P.lastDisc=S.clock||0;P.eraDisc=(P.eraDisc||0)+1;P.totalDisc=(P.totalDisc||0)+1;P60.stat.tribe++;
+};
+
+/* ---------- 5. Era Gates: key tech + min time + 10-12 era techs + pop floor ---------- */
+function gateStatus(){
+  if (!S || S.era >= 5) return { ok: false, done: true };
+  const P = p60();
+  const e = S.era | 0;
+  const g = typeof GATE !== 'undefined' ? GATE[e + 1] : null;
+  const hasTech = !!(g && S.kn && S.kn[g] && !S.kn[g].lost);
+  const eraT = eraElapsed();
+  const minS = PACE.minEraSec[e] || 0;
+  const boost = Math.min(P.godBoost || 0, minS * PACE.godMaxFrac);
+  const effT = eraT + boost;
+  const timeOK = effT >= minS;
+  const reqD = PACE.reqEraDisc[e] || 0;
+  const discN = P.eraDisc || 0;
+  const remCur = TECHK.filter(id => TECH[id] && TECH[id].e <= e && (!S.kn[id] || S.kn[id].lost)).length;
+  const discOK = discN >= reqD || remCur === 0;
+  const reqPop = (typeof LPOP !== 'undefined' && LPOP[e + 1]) || 0;
+  const pop = popCount();
+  const popOK = pop >= reqPop;
+  return {
+    ok: hasTech && timeOK && discOK && popOK,
+    g, hasTech, eraT, effT, minS, boost, timeOK,
+    discN, reqD, discOK, pop, reqPop, popOK
+  };
+}
+P60.gateStatus = gateStatus;
+
+lifeGateOK = function(){
+  return gateStatus().ok;
+};
+
+function onEraEntered(prevEra){
+  const P = p60();
+  if (!P || !S) return;
+  const dur = Math.max(0, (S.clock || 0) - (P.eraT0 || 0));
+  const rec = { from: prevEra, to: S.era, at: S.clock || 0, durSec: dur, eraDisc: P.eraDisc || 0 };
+  P.eraTimes = P.eraTimes || [];
+  P.eraTimes.push(rec);
+  P60.stat.eraTransitions.push(rec);
+  P.eraT0 = S.clock || 0;
+  P.eraDisc = 0;
+  P.godBoost = 0;
+}
+
+if (typeof advance === 'function') {
+  const _adv60 = advance;
+  advance = function(){
+    const prev = S ? S.era : 0;
+    const r = _adv60.apply(this, arguments);
+    if (S && S.era > prev) onEraEntered(prev);
+    return r;
+  };
+}
+
+if (typeof lifeGate === 'function') {
+  lifeGate = function(){
+    if (!S || S.era >= 5) return;
+    if (lifeGateOK()) {
+      if (!off) {
+        advance();
+        if (typeof lifeTemper === 'function') lifeTemper(false);
+      } else {
+        const prev = S.era;
+        S.era++;
+        onEraEntered(prev);
+        if (typeof derive === 'function') derive();
+        if (typeof lifeTemper === 'function') lifeTemper(false);
+      }
+    }
+  };
+}
+
+/* ---------- 6. God powers modestly shorten waits without skipping eras ---------- */
+if (typeof cast === 'function') {
+  const _cast60 = cast;
+  cast = function(id){
+    const r = _cast60.apply(this, arguments);
+    try {
+      if (S && S.lv9 && (id === 'inspire' || id === 'bless')) {
+        const P = p60();
+        const minS = PACE.minEraSec[S.era] || 0;
+        const add = id === 'inspire' ? 120 : 45;
+        P.godBoost = Math.min(minS * PACE.godMaxFrac, (P.godBoost || 0) + add);
+        P60.stat.godBoosts++;
+      }
+    } catch(e){}
+    return r;
+  };
+}
+
+/* ---------- 7. Hook lifeTick for anti-stall fallback & offline safety ---------- */
+if (typeof lifeTick === 'function') {
+  let _fbAcc = 0;
+  const _lt60 = lifeTick;
+  lifeTick = function(dt, offl){
+    const r = _lt60.apply(this, arguments);
+    try {
+      if (S && S.lv9 && dt > 0) {
+        p60();
+        _fbAcc += dt;
+        if (_fbAcc >= 4) {
+          _fbAcc = 0;
+          fallbackDiscoverCheck();
+        }
+      }
+    } catch(e){}
+    return r;
+  };
+}
+
+/* ---------- 8. Update Era Modal Copy to reflect Epic pacing gates ---------- */
+if (typeof openEra === 'function') {
+  const _oe60 = openEra;
+  openEra = function(){
+    if (!S || !S.lv9 || S.era >= 5) return _oe60.apply(this, arguments);
+    const c = CIV[S.civ], st = gateStatus(), T = st.g && TECH[st.g];
+    if (!T) return _oe60.apply(this, arguments);
+    const remMin = Math.max(0, Math.ceil((st.minS - st.effT) / 60));
+    const lines = [
+      (st.hasTech ? '✅' : '⏳') + ' Discover <b>' + T.i + ' ' + T.n + '</b>',
+      (st.discOK ? '✅' : '⏳') + ' Discoveries this era: <b>' + st.discN + ' / ' + st.reqD + '</b>',
+      (st.timeOK ? '✅' : '⏳') + ' Era maturity: <b>' + (st.timeOK ? 'Ready' : '~' + remMin + ' min remaining at 1×') + '</b>',
+      (st.popOK ? '✅' : '⏳') + ' Population: <b>' + Math.floor(Math.max(st.pop,S.pop+(S.x52&&S.x52.sets?S.x52.sets.reduce((a,q)=>a+Math.round(q.macroPop||0),0):0))) + ' / ' + st.reqPop + '</b>'
+    ];
+    const ref60=p60().ref;
+    if(ref60&&ref60.total){
+      lines.push('<small>Refinements: <b>'+ref60.total+'</b> — latest: '+ref60.recent.slice(0,3).map(r=>esc(r.n)).join(', ')+'</small>');
+    }
+    modal({
+      emoji: '🌅',
+      title: 'The ' + c.eras[S.era + 1],
+      body: 'Ages unfold slowly as your people master each era. The <b>' + c.eras[S.era + 1] + '</b> begins automatically once all four milestones are met:<br><br>' + lines.join('<br>') + '<br><br><small>Use 2× or 4× speed to pass the centuries faster, or inspire your people to hasten progress modestly.</small>',
+      btns: [{ t: '📚 Knowledge', cls: 'gold', fn: () => openKnowledge() }, { t: 'Close', cls: 'gray' }]
+    });
+  };
+}
+
+if(typeof lifeKnowUI==='function'){
+ const _know60=lifeKnowUI;
+ lifeKnowUI=function(){
+   const r=_know60.apply(this,arguments);
+   try{
+     const ref60=S&&S.p60&&S.p60.ref,el=document.getElementById('upList');
+     if(ref60&&ref60.total&&el){
+       const box=document.createElement('div');box.className='card kn-hd';
+       box.innerHTML='<b>🔧 Refinements</b><small>'+ref60.total+' improvements to known technologies. Latest: '+ref60.recent.slice(0,4).map(q=>esc(q.n)).join(', ')+'</small>';
+       el.insertBefore(box,el.firstChild?el.firstChild.nextSibling:null);
+     }
+   }catch(e){}
+   return r;
+ };
+}
+
+/* ---------- 9. Guarantee Pause always zeros __simDt even after ui53 wrapper ---------- */
+if (typeof spdStep === 'function') {
+  const _ss60 = spdStep;
+  spdStep = function(dt){
+    if (typeof SPD_PAUSED !== 'undefined' && SPD_PAUSED) { SPD_ACC=0;window.__simDt = 0;if(window.__build60!==undefined)window.__build60=0;return 0; }
+    return _ss60.apply(this, arguments);
+  };
+}
+
 })();
 
 loadLegacy();showStart();requestAnimationFrame(frame);
