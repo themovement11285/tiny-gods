@@ -5617,7 +5617,7 @@ function frame(ts){
  const frame60=lastT?Math.max(0,Math.min(5,(ts-lastT)/1000||0)):0;
  const dt=Math.min(.25,frame60);lastT=ts;
  if(S&&!S.dead&&$('start').classList.contains('hidden')){
-  spdStep(frame60);SPD_HAND=true;try{handFrame(dt)}finally{SPD_HAND=false}uiT+=dt;saveT+=dt;
+  spdStep(frame60);SPD_HAND=true;if(window.JOBS61&&JOBS61.tick){try{JOBS61.tick(dt);}catch(e){}}try{handFrame(dt)}finally{SPD_HAND=false}uiT+=dt;saveT+=dt;
   if(uiT>.25){uiT=0;updateUI();checkQuest()}
   if(saveT>5){saveT=0;save()}}
  if(S)draw(dt);
@@ -53121,6 +53121,2706 @@ if (typeof spdStep === 'function') {
   };
 }
 
+})();
+
+/* ============ v61b: Full Historical Jobs & Manufacturing Chains — Data Part 1 (Techs, Goods, Chains) ============ */
+(function(){
+'use strict';
+
+const J61 = window.__j61 = window.JOBS61 = {
+  v: 61,
+  err: 0,
+  lastErr: '',
+  off: false,
+  stat: { tickMs: 0, tickN: 0, avgMs: 0, renderMs: 0, renderN: 0, avgRenderMs: 0 },
+  _err(tag, e){ this.err++; this.lastErr = tag + ': ' + (e && e.message ? e.message : String(e)); }
+};
+
+/* ---------- 1. Register Era-Gated Manufacturing Techs in TECH & TECHK ---------- */
+const J61_TECHS = {
+  brickmaking:   { e:0, i:'🧱', n:'Clay Brickmaking', p:['pottery'], x:['clay'], b:.0020,
+    d:'Digging clay, packing wooden brick molds, sun-drying green bricks, and firing in updraft kilns.',
+    f:'Unlocks Clay Pit, Brickyard & Brick Kiln',
+    h:['{n} packed wet clay into a wooden frame and fired the dried blocks in a brick kiln'] },
+  charcoal_burn: { e:0, i:'🪵', n:'Charcoal Burning', p:['firemk'], x:['wood'], b:.0020,
+    d:'Slow-charring stacked cordwood beneath an earth-and-turf clamp into furnace charcoal.',
+    f:'Unlocks Charcoal Clamp for kilns and smelters',
+    h:['{n} sealed a smoldering timber stack under turf to make black ringing charcoal'] },
+  brewing_tech:  { e:1, i:'🍺', n:'Malting & Brewing', p:['agri','pottery'], x:['food'], b:.0018,
+    d:'Malting sprouted grain and fermenting mash in clay vats into safe, nourishing ale.',
+    f:'Unlocks Brewery',
+    h:['{n} steeped malted barley in warm water inside a clay vat until it foamed into ale'] },
+  salt_evap:     { e:1, i:'🧂', n:'Solar Salt Pans', p:['pottery'], x:['water'], b:.0018,
+    d:'Trapping brine in shallow clay evaporation basins to rake white preserving salt.',
+    f:'Unlocks Salt Pans for food preservation, tanning and dyeing',
+    h:['{n} raked glittering white salt crusts from shallow sun-baked brine basins'] },
+  lime_mortar:   { e:1, i:'🪨', n:'Lime Burning & Mortar', p:['kilns'], x:['stone'], b:.0018,
+    d:'Calcining limestone in shaft kilns and slaking quicklime with sand into masonry mortar.',
+    f:'Unlocks Lime Kiln & Lime Mortar',
+    h:['{n} roasted limestone in a shaft kiln and slaked it with water into binding mortar'] },
+  glassmaking:   { e:2, i:'🪟', n:'Glassmaking', p:['kilns','masonry'], x:['stone'], b:.0016,
+    d:'Fusing silica sand with ash and lime in a high-heat furnace to blow and cast clear glass.',
+    f:'Unlocks Sand Pit & Glassworks',
+    h:['{n} melted white river sand and ash in a glowing crucible until clear glass drew from the pipe'] },
+  papermaking:   { e:2, i:'📄', n:'Papermaking & Printing', p:['writing','weaving'], x:['wood'], b:.0016,
+    d:'Pulping rags and fiber in vats, pressing sheets on deckle molds, and printing with movable type.',
+    f:'Unlocks Paper Mill & Printing Press',
+    h:['{n} dipped a wire-mesh mold into beaten linen pulp and pressed crisp sheets of paper'] },
+  cement_kiln:   { e:3, i:'🏗️', n:'Portland Cement', p:['steam','lime_mortar'], x:['stone','clay'], b:.0015,
+    d:'Sintering limestone and clay in rotary kilns and grinding clinker into hydraulic cement.',
+    f:'Unlocks Cement Plant & Industrial Concrete',
+    h:['{n} fired limestone and clay to clinker and ground it into cement that hardened underwater'] },
+  mass_prod:     { e:4, i:'🚗', n:'Assembly Line Manufacturing', p:['petrol','elec'], x:['study'], b:.0013,
+    d:'Interchangeable parts, electrical assembly, and moving automobile assembly lines.',
+    f:'Unlocks Electrical Plant, Auto Assembly Line & Electronics',
+    h:['{n} lined up chassis along a moving belt so each crew fitted one standardized assembly'] },
+  semiconductors:{ e:5, i:'💾', n:'Semiconductor & Composite Fabs', p:['comp','rocket'], x:['study'], b:.0012,
+    d:'Growing silicon crystals into etched microchips and curing carbon-fiber aerospace composites.',
+    f:'Unlocks Semiconductor Fab, Composites Plant & Aerospace Works',
+    h:['{n} sliced pure silicon ingots into gleaming wafers and cured carbon-fiber airframes'] }
+};
+
+if(typeof TECH === 'object' && TECH && Array.isArray(TECHK)){
+  for(const k in J61_TECHS){
+    if(!TECH[k]){ TECH[k] = J61_TECHS[k]; TECHK.push(k); }
+  }
+}
+
+/* ---------- 2. Physical Goods Catalog (40 Real-World Goods) ---------- */
+const GOODS = {
+  // Raw extracted materials
+  clay:          { id:'clay',          n:'Wet Clay',           sh:'Clay',       ic:'🟤', cat:'raw',   era:0, col:'#8e5c3b' },
+  timber:        { id:'timber',        n:'Felled Timber',      sh:'Timber',     ic:'🪵', cat:'raw',   era:0, col:'#745030' },
+  stone:         { id:'stone',         n:'Quarried Stone',     sh:'Stone',      ic:'🪨', cat:'raw',   era:0, col:'#8a857b' },
+  grain:         { id:'grain',         n:'Harvested Grain',    sh:'Grain',      ic:'🌾', cat:'raw',   era:0, col:'#cda84c' },
+  fiber:         { id:'fiber',         n:'Flax, Wool & Hides', sh:'Fiber',      ic:'🌿', cat:'raw',   era:0, col:'#b0a47c' },
+  ore:           { id:'ore',           n:'Copper, Tin & Iron Ore', sh:'Ore',    ic:'⛏️', cat:'raw',   era:1, col:'#7b4c38' },
+  salt:          { id:'salt',          n:'Evaporated Salt',    sh:'Salt',       ic:'🧂', cat:'raw',   era:1, col:'#d8d5cc' },
+  sand:          { id:'sand',          n:'Silica Sand',        sh:'Sand',       ic:'🏖️', cat:'raw',   era:2, col:'#d0be90' },
+  coal:          { id:'coal',          n:'Mined Coal',         sh:'Coal',       ic:'⚫', cat:'raw',   era:3, col:'#383634' },
+  crude_oil:     { id:'crude_oil',     n:'Crude Oil',          sh:'Crude Oil',  ic:'🛢️', cat:'raw',   era:4, col:'#343234' },
+  // Intermediate goods
+  green_brick:   { id:'green_brick',   n:'Molded Green Bricks',sh:'Green Brk',  ic:'🟫', cat:'inter', era:0, col:'#9e6e4a' },
+  charcoal:      { id:'charcoal',      n:'Charcoal',           sh:'Charcoal',   ic:'⬛', cat:'inter', era:0, col:'#32302e' },
+  flour:         { id:'flour',         n:'Milled Flour',       sh:'Flour',      ic:'🥣', cat:'inter', era:0, col:'#e2dbc8' },
+  yarn:          { id:'yarn',          n:'Spun Yarn',          sh:'Yarn',       ic:'🧶', cat:'inter', era:1, col:'#cfc2a4' },
+  ingot:         { id:'ingot',         n:'Smelted Metal Ingots',sh:'Ingots',    ic:'🪙', cat:'inter', era:1, col:'#b07842' },
+  paper:         { id:'paper',         n:'Pressed Paper',      sh:'Paper',      ic:'📄', cat:'inter', era:2, col:'#e4dec8' },
+  steel:         { id:'steel',         n:'Bessemer Steel',     sh:'Steel',      ic:'🔩', cat:'inter', era:3, col:'#687480' },
+  chemicals:     { id:'chemicals',     n:'Industrial Chemicals',sh:'Chemicals', ic:'🧪', cat:'inter', era:3, col:'#5c9e8a' },
+  refined_fuel:  { id:'refined_fuel',  n:'Refined Fuel',       sh:'Fuel',       ic:'⛽', cat:'inter', era:4, col:'#ce7e2c' },
+  plastic:       { id:'plastic',       n:'Plastic Resin',      sh:'Plastic',    ic:'🧴', cat:'inter', era:4, col:'#529cb8' },
+  electronics:   { id:'electronics',   n:'Electronics Boards', sh:'Electronics',ic:'🔌', cat:'inter', era:4, col:'#3c7c5c' },
+  composites:    { id:'composites',    n:'Carbon Composites',  sh:'Composites', ic:'🛰️', cat:'inter', era:5, col:'#525a64' },
+  // Finished goods
+  flint_tools:   { id:'flint_tools',   n:'Flint Blades & Axes',sh:'Flint Tools',ic:'🪨', cat:'final', era:0, col:'#76726a' },
+  leather:       { id:'leather',       n:'Tanned Hides',       sh:'Hides',      ic:'🦌', cat:'final', era:0, col:'#8a5c3a' },
+  rope:          { id:'rope',          n:'Cordage & Baskets',  sh:'Cordage',    ic:'🪢', cat:'final', era:0, col:'#b49664' },
+  pottery_ware:  { id:'pottery_ware',  n:'Fired Pottery',      sh:'Pottery',    ic:'🏺', cat:'final', era:0, col:'#a85c3a' },
+  brick:         { id:'brick',         n:'Fired Clay Bricks',  sh:'Bricks',     ic:'🧱', cat:'final', era:0, col:'#aa4b32' },
+  bread:         { id:'bread',         n:'Baked Bread',        sh:'Bread',      ic:'🍞', cat:'final', era:0, col:'#c28640' },
+  bronze_cast:   { id:'bronze_cast',   n:'Cast Bronze Goods',  sh:'Bronze',     ic:'🛡️', cat:'final', era:1, col:'#b88644' },
+  cloth:         { id:'cloth',         n:'Woven Cloth',        sh:'Cloth',      ic:'🧵', cat:'final', era:1, col:'#c8b89a' },
+  ale:           { id:'ale',           n:'Brewed Ale',         sh:'Ale',        ic:'🍺', cat:'final', era:1, col:'#b87c2c' },
+  lumber:        { id:'lumber',        n:'Milled Lumber',      sh:'Lumber',     ic:'🪚', cat:'final', era:1, col:'#a67d4e' },
+  mortar:        { id:'mortar',        n:'Lime Mortar',        sh:'Mortar',     ic:'🪣', cat:'final', era:1, col:'#d0cbc0' },
+  iron_tools:    { id:'iron_tools',    n:'Forged Iron Tools',  sh:'Iron Tools', ic:'⚒️', cat:'final', era:2, col:'#646c74' },
+  glass:         { id:'glass',         n:'Blown Window Glass', sh:'Glass',      ic:'🪟', cat:'final', era:2, col:'#8ec2d2' },
+  cured_leather: { id:'cured_leather', n:'Saddlery & Leather', sh:'Leather',    ic:'🥾', cat:'final', era:2, col:'#764828' },
+  rigging:       { id:'rigging',       n:'Heavy Rope & Rigging',sh:'Rigging',   ic:'⚓', cat:'final', era:2, col:'#a88c58' },
+  dyed_cloth:    { id:'dyed_cloth',    n:'Dyed Textiles',      sh:'Dyed Cloth', ic:'🎨', cat:'final', era:2, col:'#9c4854' },
+  books:         { id:'books',         n:'Printed Books',      sh:'Books',      ic:'📚', cat:'final', era:2, col:'#8c5838' },
+  rolled_steel:  { id:'rolled_steel',  n:'Rolled Steel Beams', sh:'Steel Beams',ic:'🏗️', cat:'final', era:3, col:'#5c6874' },
+  machinery:     { id:'machinery',     n:'Precision Machinery',sh:'Machinery',  ic:'⚙️', cat:'final', era:3, col:'#5a646e' },
+  cement:        { id:'cement',        n:'Portland Cement',    sh:'Cement',     ic:'🧱', cat:'final', era:3, col:'#9a9b98' },
+  appliances:    { id:'appliances',    n:'Electrical Appliances',sh:'Appliances',ic:'⚡',cat:'final', era:4, col:'#8496a4' },
+  vehicles:      { id:'vehicles',      n:'Automobiles',        sh:'Autos',      ic:'🚗', cat:'final', era:4, col:'#6c7a88' },
+  microchip:     { id:'microchip',     n:'Silicon Microchips', sh:'Microchips', ic:'💾', cat:'final', era:5, col:'#2f6b4f' },
+  aerospace:     { id:'aerospace',     n:'Rockets & Spacecraft',sh:'Aerospace', ic:'🚀', cat:'final', era:5, col:'#bcc6d0' }
+};
+
+/* ---------- 3. All 26 Historical Production Chains (Eras 0–5) ---------- */
+const CHAINS = [
+  // Era 0 — Stone Age
+  { id:'flint',       n:'Stone → Flintknapping',        ic:'🪨', era:0, steps:['stone_quarry','flint_knap'],                 final:'flint_tools',   summary:'Collect flint cobbles → percussion-flake blades & axes' },
+  { id:'tanning',     n:'Hides → Scraping & Tanning',   ic:'🦌', era:0, steps:['fiber_plot','tanning_pit'],                  final:'leather',       summary:'Scrape raw hides → soak & oil in bark tanning pit' },
+  { id:'cordage',     n:'Fiber → Cordage & Basketry',   ic:'🪢', era:0, steps:['fiber_plot','cordage_yard'],                 final:'rope',          summary:'Strip plant bast & reeds → twist cordage & weave baskets' },
+  { id:'pottery',     n:'Clay → Coiled & Pit-Fired Pottery', ic:'🏺', era:0, steps:['clay_pit','pottery_yard'],              final:'pottery_ware',  summary:'Dig clay → coil/throw vessels → pit-fire & kiln-bake' },
+  { id:'bricks',      n:'Clay → Molds → Brick Kiln',    ic:'🧱', era:0, steps:['clay_pit','brick_yard','brick_kiln'],        final:'brick',         summary:'Dig clay → pug & pack wooden molds → fire in Scotch kiln' },
+  { id:'wood',        n:'Timber → Charcoal & Lumber',   ic:'🪵', era:0, steps:['logging_camp','charcoal_clamp','sawmill'],   final:'lumber',        summary:'Fell logs → char in earth clamp / mill planks at sawmill' },
+  { id:'food',        n:'Grain → Flour → Bread',        ic:'🍞', era:0, steps:['grain_field','grain_mill','bakery'],         final:'bread',         summary:'Harvest wheat → grind flour at windmill → bake in masonry oven' },
+  // Era 1 — Bronze Age
+  { id:'bronze_cast', n:'Copper/Tin → Bronze Casting',  ic:'🛡️', era:1, steps:['ore_mine','bronze_foundry'],                 final:'bronze_cast',   summary:'Mine copper & tin → smelt with charcoal → cast in molds' },
+  { id:'cloth',       n:'Fiber → Spinning → Loom → Cloth', ic:'🧵', era:1, steps:['fiber_plot','spinning_shed','weaver_loom'],final:'cloth',        summary:'Harvest flax/wool → spin yarn on spindle → weave on loom' },
+  { id:'brewing',     n:'Grain → Malting & Brewing',    ic:'🍺', era:1, steps:['grain_field','brewery'],                     final:'ale',           summary:'Malt grain → mash & ferment in clay vats into ale' },
+  { id:'salt',        n:'Brine → Solar Salt Pans',      ic:'🧂', era:1, steps:['salt_pans'],                                 final:'salt',          summary:'Evaporate brine in shallow clay basins → rake salt' },
+  { id:'lime',        n:'Limestone → Lime Kiln → Mortar',ic:'🪣',era:1, steps:['stone_quarry','lime_kiln'],                  final:'mortar',        summary:'Quarry limestone → calcine & slake quicklime into mortar' },
+  // Era 2 — Iron Age
+  { id:'metal',       n:'Charcoal → Bloomery → Iron Forge',ic:'⚒️',era:2, steps:['ore_mine','smelter','smithy'],             final:'iron_tools',    summary:'Smelt iron ore with charcoal in bloomery → hammer at anvil' },
+  { id:'glass',       n:'Sand + Lime → Glassworks',     ic:'🪟', era:2, steps:['sand_pit','glassworks'],                     final:'glass',         summary:'Melt silica sand, ash & lime → blow & cast window panes' },
+  { id:'leatherworks',n:'Hides + Salt → Tannery',       ic:'🥾', era:2, steps:['tanning_pit','tannery'],                     final:'cured_leather', summary:'Salt & bark-tan hides in oak vats → saddlery & boots' },
+  { id:'ropewalk',    n:'Fiber → Long Rope Walk',       ic:'⚓', era:2, steps:['cordage_yard','rope_walk'],                  final:'rigging',       summary:'Lay & twist long multi-strand hemp hawsers & ship rigging' },
+  { id:'dyeing',      n:'Cloth + Salt → Dye House',     ic:'🎨', era:2, steps:['weaver_loom','dye_house'],                   final:'dyed_cloth',    summary:'Mordant & steep woven cloth in madder & indigo dye vats' },
+  { id:'printing',    n:'Rags → Paper Mill → Printing Press',ic:'📚',era:2,steps:['paper_mill','print_shop'],                  final:'books',         summary:'Pulp rags in vat → press & dry paper → print with movable type' },
+  // Era 3 — Industrial Age
+  { id:'coal',        n:'Deep-Shaft Coal Mining',       ic:'⚫', era:3, steps:['coal_mine'],                                 final:'coal',          summary:'Hoist deep coal seams for blast furnaces & steam boilers' },
+  { id:'textile_mill',n:'Cotton → Carding & Power Loom Mill',ic:'🏭',era:3,steps:['fiber_plot','textile_mill'],                final:'cloth',         summary:'Mechanized carding, spinning mules & steam power looms' },
+  { id:'steel_chain', n:'Blast Furnace → Bessemer → Rolling Mill',ic:'🏗️',era:3,steps:['steel_mill','rolling_mill'],           final:'rolled_steel',  summary:'Smelt pig iron → Bessemer steel → roll structural I-beams' },
+  { id:'machining',   n:'Steel → Machine Shop & Lathes',ic:'⚙️', era:3, steps:['rolling_mill','machine_shop'],               final:'machinery',     summary:'Turn shafts, gears & pistons on metal lathes & drill presses' },
+  { id:'chemicals',   n:'Coal + Salt → Chemical Works', ic:'🧪', era:3, steps:['chem_works'],                                final:'chemicals',     summary:'Lead-chamber acid, alkali & industrial chemical synthesis' },
+  { id:'cement',      n:'Limestone + Clay → Rotary Cement Plant',ic:'🏗️',era:3,steps:['cement_plant'],                         final:'cement',        summary:'Sinter limestone & clay clinker in inclined rotary kiln' },
+  // Era 4 — Atomic Age
+  { id:'oil',         n:'Oil Well → Refinery → Plastics',ic:'🛢️',era:4, steps:['oil_well','oil_refinery'],                   final:'plastic',       summary:'Pump crude oil → fractional distillation → fuel & plastics' },
+  { id:'electrical',  n:'Electrical Assembly & Appliances',ic:'⚡',era:4,steps:['elec_plant'],                                 final:'appliances',    summary:'Wind copper coils & assemble motors, wiring & appliances' },
+  { id:'automotive',  n:'Steel + Glass → Auto Assembly Line',ic:'🚗',era:4,steps:['auto_plant'],                               final:'vehicles',      summary:'Moving chassis line fitting steel bodies, glass & engines' },
+  { id:'electronics', n:'Plastics + Metals → Electronics',ic:'🔌',era:4,steps:['elec_fab'],                                    final:'electronics',   summary:'Assemble circuit boards, relays & vacuum/transistor gear' },
+  // Era 5 — Space Age
+  { id:'chips',       n:'Silicon → Wafers → Semiconductor Fab',ic:'💾',era:5,steps:['chip_fab'],                               final:'microchip',     summary:'Grow silicon crystals → slice wafers → cleanroom microchips' },
+  { id:'composites',  n:'Polymers → Carbon Composites', ic:'🛰️', era:5, steps:['comp_plant'],                                final:'composites',    summary:'Cure lightweight carbon-fiber airframe & hull composites' },
+  { id:'aerospace',   n:'Composites + Chips → Aerospace Works',ic:'🚀',era:5,steps:['aero_works'],                             final:'aerospace',     summary:'Integrate avionics, composite stages & rockets for launch' }
+];
+
+/* ---------- 4. Construction Material Recipes by Era ---------- */
+const BUILD_MATS = [
+  { timber: 2, brick: 1, rope: 1, flint_tools: 1 },
+  { brick: 2, lumber: 2, mortar: 1, bronze_cast: 1, cloth: 1 },
+  { brick: 3, lumber: 2, mortar: 2, iron_tools: 2, glass: 1 },
+  { brick: 2, rolled_steel: 2, cement: 2, machinery: 1, glass: 1 },
+  { rolled_steel: 3, cement: 3, glass: 2, plastic: 2, appliances: 1 },
+  { rolled_steel: 2, cement: 2, composites: 2, microchip: 2, aerospace: 1 }
+];
+
+Object.assign(J61, { TECHS: J61_TECHS, GOODS, CHAINS, BUILD_MATS });
+})();
+
+/* ============ v61b: Full Historical Jobs & Manufacturing Chains — Data Part 2 (Facilities & Jobs) ============ */
+(function(){
+'use strict';
+
+const J61 = window.__j61;
+if(!J61) return;
+
+/* ---------- 1. All 43 Buildable Physical 3D Facilities (Eras 0–5) ---------- */
+const FACILITIES = {
+  // Era 0 — Stone Age
+  clay_pit:       { id:'clay_pit',       n:'Clay Pit',            ic:'🟤', chain:'bricks',      era:0, tech:'pottery',     job:'clay_digger',   tool:'spade',       anim:'dig_clay',     in:{},                                           out:{ clay:4 },          dur:14, bldDur:16, rad:1.3, crew:2, mesh:'clay_pit' },
+  brick_yard:     { id:'brick_yard',     n:'Brickyard & Molds',   ic:'🟫', chain:'bricks',      era:0, tech:'pottery',     job:'brick_molder',  tool:'brick_mold',  anim:'pack_mold',    in:{ clay:2 },                                   out:{ green_brick:4 },   dur:15, bldDur:18, rad:1.4, crew:2, mesh:'brick_yard' },
+  brick_kiln:     { id:'brick_kiln',     n:'Scotch Brick Kiln',   ic:'🔥', chain:'bricks',      era:0, tech:'pottery',     job:'kiln_burner',   tool:'kiln_peel',   anim:'stoke_kiln',   in:{ green_brick:3, charcoal:1 }, altIn:{ green_brick:3, timber:1 }, out:{ brick:4 }, dur:18, bldDur:22, rad:1.4, crew:2, mesh:'brick_kiln' },
+  stone_quarry:   { id:'stone_quarry',   n:'Stone Quarry',        ic:'🪨', chain:'flint',       era:0, tech:'tools',       job:'quarryman',     tool:'pickaxe',     anim:'dig_clay',     in:{},                                           out:{ stone:4 },         dur:14, bldDur:18, rad:1.4, crew:2, mesh:'stone_quarry' },
+  flint_knap:     { id:'flint_knap',     n:'Flintknapping Floor', ic:'🪨', chain:'flint',       era:0, tech:'tools',       job:'flintknapper',  tool:'hammer_tongs',anim:'hammer_anvil', in:{ stone:2 },                                  out:{ flint_tools:3 },   dur:14, bldDur:14, rad:1.2, crew:2, mesh:'flint_knap' },
+  fiber_plot:     { id:'fiber_plot',     n:'Flax, Wool & Hide Yard',ic:'🌿',chain:'tanning',    era:0, tech:'cord',        job:'fiber_harvester',tool:'spade',      anim:'dig_clay',     in:{},                                           out:{ fiber:5 },         dur:14, bldDur:16, rad:1.3, crew:1, mesh:'fiber_plot' },
+  tanning_pit:    { id:'tanning_pit',    n:'Hide Tanning Pit',    ic:'🦌', chain:'tanning',     era:0, tech:'hides',       job:'tanner',        tool:'scraper',     anim:'pack_mold',    in:{ fiber:2 },                                  out:{ leather:3 },       dur:16, bldDur:16, rad:1.3, crew:2, mesh:'tanning_pit' },
+  cordage_yard:   { id:'cordage_yard',   n:'Cordage & Basket Yard',ic:'🪢',chain:'cordage',     era:0, tech:'cord',        job:'cordwainer',    tool:'shuttle',     anim:'weave_loom',   in:{ fiber:2 },                                  out:{ rope:3 },          dur:15, bldDur:16, rad:1.3, crew:2, mesh:'cordage_yard' },
+  pottery_yard:   { id:'pottery_yard',   n:'Pottery & Pit-Kiln',  ic:'🏺', chain:'pottery',     era:0, tech:'pottery',     job:'potter_w',      tool:'kiln_peel',   anim:'pack_mold',    in:{ clay:2, timber:1 },                         out:{ pottery_ware:3 },  dur:16, bldDur:18, rad:1.3, crew:2, mesh:'pottery_yard' },
+  logging_camp:   { id:'logging_camp',   n:'Logging Yard',        ic:'🪵', chain:'wood',        era:0, tech:'tools',       job:'woodcutter',    tool:'axe',         anim:'chop_saw',     in:{},                                           out:{ timber:5 },        dur:14, bldDur:16, rad:1.3, crew:2, mesh:'logging_camp' },
+  charcoal_clamp: { id:'charcoal_clamp', n:'Charcoal Clamp',      ic:'⬛', chain:'wood',        era:0, tech:'firemk',      job:'collier',       tool:'spade',       anim:'stoke_kiln',   in:{ timber:2 },                                 out:{ charcoal:4 },      dur:16, bldDur:18, rad:1.3, crew:1, mesh:'charcoal_clamp' },
+  grain_field:    { id:'grain_field',    n:'Grain Fields',        ic:'🌾', chain:'food',        era:0, tech:'agri',        job:'grain_farmer',  tool:'spade',       anim:'dig_clay',     in:{},                                           out:{ grain:5 },         dur:14, bldDur:16, rad:1.5, crew:2, mesh:'grain_field' },
+  grain_mill:     { id:'grain_mill',     n:'Grain Windmill',      ic:'🌬️', chain:'food',        era:0, tech:'agri',        job:'miller',        tool:'bread_peel',  anim:'grind_bake',   in:{ grain:3 },                                  out:{ flour:4 },         dur:15, bldDur:22, rad:1.5, crew:2, mesh:'grain_mill' },
+  bakery:         { id:'bakery',         n:'Masonry Bakehouse',   ic:'🍞', chain:'food',        era:0, tech:'cooking',     job:'baker',         tool:'bread_peel',  anim:'grind_bake',   in:{ flour:2, timber:1 },                        out:{ bread:5 },         dur:14, bldDur:20, rad:1.3, crew:2, mesh:'bakery' },
+  // Era 1 — Bronze Age
+  ore_mine:       { id:'ore_mine',       n:'Copper & Tin Mine',   ic:'⛏️', chain:'bronze_cast', era:1, tech:'copper',      job:'miner',         tool:'pickaxe',     anim:'dig_clay',     in:{},                                           out:{ ore:4 },           dur:15, bldDur:24, rad:1.4, crew:2, mesh:'ore_mine' },
+  bronze_foundry: { id:'bronze_foundry', n:'Bronze Casting Foundry',ic:'🛡️',chain:'bronze_cast',era:1, tech:'bronze',      job:'bronze_founder',tool:'bellows_pole',anim:'stoke_kiln',   in:{ ore:2, charcoal:1 }, altIn:{ ore:2, timber:1 }, out:{ bronze_cast:3, ingot:2 }, dur:18, bldDur:24, rad:1.4, crew:2, mesh:'bronze_foundry' },
+  spinning_shed:  { id:'spinning_shed',  n:'Spindle Spinning Shed',ic:'🧶',chain:'cloth',       era:1, tech:'weaving',     job:'spinner',       tool:'spindle',     anim:'weave_loom',   in:{ fiber:2 },                                  out:{ yarn:4 },          dur:14, bldDur:18, rad:1.3, crew:2, mesh:'spinning_shed' },
+  weaver_loom:    { id:'weaver_loom',    n:'Weaver & Loom',       ic:'🧵', chain:'cloth',       era:1, tech:'weaving',     job:'weaver_w',      tool:'shuttle',     anim:'weave_loom',   in:{ yarn:2 }, altIn:{ fiber:2 },                out:{ cloth:3 },         dur:16, bldDur:20, rad:1.4, crew:2, mesh:'weaver_loom' },
+  brewery:        { id:'brewery',        n:'Malting & Brewery',   ic:'🍺', chain:'brewing',     era:1, tech:'agri',        job:'brewer',        tool:'bread_peel',  anim:'grind_bake',   in:{ grain:2, timber:1 },                        out:{ ale:4 },           dur:16, bldDur:20, rad:1.3, crew:2, mesh:'brewery' },
+  salt_pans:      { id:'salt_pans',      n:'Solar Salt Pans',     ic:'🧂', chain:'salt',        era:1, tech:'pottery',     job:'salt_maker',    tool:'spade',       anim:'dig_clay',     in:{},                                           out:{ salt:4 },          dur:16, bldDur:18, rad:1.4, crew:2, mesh:'salt_pans' },
+  sawmill:        { id:'sawmill',        n:'Frame Sawmill',       ic:'🪚', chain:'wood',        era:1, tech:'wheel',       job:'sawyer',        tool:'saw',         anim:'chop_saw',     in:{ timber:2 },                                 out:{ lumber:4 },        dur:16, bldDur:22, rad:1.5, crew:2, mesh:'sawmill' },
+  lime_kiln:      { id:'lime_kiln',      n:'Lime Shaft Kiln',     ic:'🪣', chain:'lime',        era:1, tech:'kilns',       job:'lime_burner',   tool:'kiln_peel',   anim:'stoke_kiln',   in:{ stone:2, charcoal:1 }, altIn:{ stone:2, timber:1 }, out:{ mortar:4 }, dur:18, bldDur:22, rad:1.3, crew:2, mesh:'lime_kiln' },
+  // Era 2 — Iron Age
+  smelter:        { id:'smelter',        n:'Iron Bloomery Furnace',ic:'🔥',chain:'metal',       era:2, tech:'iron',        job:'smelter_worker',tool:'bellows_pole',anim:'stoke_kiln',   in:{ ore:2, charcoal:2 }, altIn:{ ore:2, timber:2 }, out:{ ingot:4 }, dur:17, bldDur:24, rad:1.4, crew:2, mesh:'smelter' },
+  smithy:         { id:'smithy',         n:'Blacksmith & Forge',  ic:'⚒️', chain:'metal',       era:2, tech:'iron',        job:'blacksmith_w',  tool:'hammer_tongs',anim:'hammer_anvil', in:{ ingot:2, charcoal:1 }, altIn:{ ingot:2 },   out:{ iron_tools:4 },    dur:16, bldDur:24, rad:1.4, crew:2, mesh:'smithy' },
+  sand_pit:       { id:'sand_pit',       n:'Silica Sand Pit',     ic:'🏖️', chain:'glass',       era:2, tech:'masonry',     job:'sand_digger',     tool:'spade',       anim:'dig_clay',     in:{},                                           out:{ sand:4 },          dur:15, bldDur:18, rad:1.3, crew:1, mesh:'sand_pit' },
+  glassworks:     { id:'glassworks',     n:'Glassblowing Works',  ic:'🪟', chain:'glass',       era:2, tech:'masonry',     job:'glassmaker',    tool:'blowpipe',    anim:'stoke_kiln',   in:{ sand:2, mortar:1, charcoal:1 }, altIn:{ sand:2, charcoal:1 }, out:{ glass:3 }, dur:18, bldDur:26, rad:1.4, crew:2, mesh:'glassworks' },
+  tannery:        { id:'tannery',        n:'Bark-Vat Tannery',    ic:'🥾', chain:'leatherworks',era:2, tech:'hides',       job:'leatherworker', tool:'scraper',     anim:'pack_mold',    in:{ leather:2, salt:1 }, altIn:{ leather:2 },   out:{ cured_leather:3 }, dur:16, bldDur:22, rad:1.4, crew:2, mesh:'tannery' },
+  rope_walk:      { id:'rope_walk',      n:'Long Rope Walk',      ic:'⚓', chain:'ropewalk',    era:2, tech:'sailing',     job:'ropemaker',     tool:'shuttle',     anim:'weave_loom',   in:{ fiber:2, rope:1 }, altIn:{ fiber:2 },       out:{ rigging:3 },       dur:16, bldDur:22, rad:1.5, crew:2, mesh:'rope_walk' },
+  dye_house:      { id:'dye_house',      n:'Madder & Indigo Dye House',ic:'🎨',chain:'dyeing',  era:2, tech:'weaving',     job:'dyer',          tool:'bellows_pole',anim:'grind_bake',   in:{ cloth:2, salt:1 }, altIn:{ cloth:2 },       out:{ dyed_cloth:3 },    dur:16, bldDur:22, rad:1.4, crew:2, mesh:'dye_house' },
+  paper_mill:     { id:'paper_mill',     n:'Rag-Pulp Paper Mill', ic:'📄', chain:'printing',    era:2, tech:'writing',     job:'papermaker',    tool:'brick_mold',  anim:'pack_mold',    in:{ fiber:2, cloth:1 }, altIn:{ fiber:3 },      out:{ paper:4 },         dur:16, bldDur:24, rad:1.4, crew:2, mesh:'paper_mill' },
+  print_shop:     { id:'print_shop',     n:'Printing Press',      ic:'📚', chain:'printing',    era:2, tech:'writing',     job:'printer',       tool:'hammer_tongs',anim:'pack_mold',    in:{ paper:2, ingot:1 }, altIn:{ paper:2 },      out:{ books:3 },         dur:16, bldDur:24, rad:1.4, crew:2, mesh:'print_shop' },
+  // Era 3 — Industrial Age
+  coal_mine:      { id:'coal_mine',      n:'Coal Colliery',       ic:'⚫', chain:'coal',        era:3, tech:'steam',       job:'coal_miner',    tool:'pickaxe',     anim:'dig_clay',     in:{},                                           out:{ coal:5 },          dur:15, bldDur:26, rad:1.5, crew:2, mesh:'coal_mine' },
+  textile_mill:   { id:'textile_mill',   n:'Steam Textile Mill',  ic:'🏭', chain:'textile_mill',era:3, tech:'steam',       job:'mill_hand',     tool:'wrench',      anim:'operate_mach', in:{ fiber:3, coal:1 }, altIn:{ fiber:3 },       out:{ cloth:6 },         dur:16, bldDur:30, rad:1.8, crew:3, mesh:'textile_mill' },
+  steel_mill:     { id:'steel_mill',     n:'Bessemer Steel Mill', ic:'🔩', chain:'steel_chain', era:3, tech:'steam',       job:'steelworker',   tool:'wrench',      anim:'operate_mach', in:{ ore:3, coal:2, stone:1 }, altIn:{ ore:3, charcoal:2, stone:1 }, out:{ steel:5 }, dur:18, bldDur:32, rad:1.9, crew:3, mesh:'steel_mill' },
+  rolling_mill:   { id:'rolling_mill',   n:'Steel Rolling Mill',  ic:'🏗️', chain:'steel_chain', era:3, tech:'steam',       job:'roller_op',     tool:'wrench',      anim:'operate_mach', in:{ steel:2, coal:1 }, altIn:{ steel:2 },       out:{ rolled_steel:4 },  dur:18, bldDur:30, rad:1.8, crew:2, mesh:'rolling_mill' },
+  machine_shop:   { id:'machine_shop',   n:'Machine Shop & Lathes',ic:'⚙️',chain:'machining',   era:3, tech:'steam',       job:'machinist',     tool:'wrench',      anim:'operate_mach', in:{ rolled_steel:2, iron_tools:1 }, altIn:{ steel:2 }, out:{ machinery:3 }, dur:18, bldDur:30, rad:1.6, crew:2, mesh:'machine_shop' },
+  chem_works:     { id:'chem_works',     n:'Chemical Works',      ic:'🧪', chain:'chemicals',   era:3, tech:'chem',        job:'chem_worker',   tool:'wrench',      anim:'operate_mach', in:{ coal:2, salt:1, stone:1 }, altIn:{ coal:2, stone:1 }, out:{ chemicals:4 }, dur:18, bldDur:30, rad:1.7, crew:2, mesh:'chem_works' },
+  cement_plant:   { id:'cement_plant',   n:'Portland Cement Plant',ic:'🏗️',chain:'cement',      era:3, tech:'steam',       job:'cement_burner', tool:'wrench',      anim:'operate_mach', in:{ stone:2, clay:2, coal:1 }, altIn:{ stone:2, clay:2, charcoal:1 }, out:{ cement:5 }, dur:18, bldDur:32, rad:1.8, crew:2, mesh:'cement_plant' },
+  // Era 4 — Atomic Age
+  oil_well:       { id:'oil_well',       n:'Pumpjack Oil Well',   ic:'🛢️', chain:'oil',         era:4, tech:'petrol',      job:'oil_driller',   tool:'wrench',      anim:'operate_mach', in:{},                                           out:{ crude_oil:5 },     dur:15, bldDur:28, rad:1.4, crew:2, mesh:'oil_well' },
+  oil_refinery:   { id:'oil_refinery',   n:'Oil Refinery',        ic:'⛽', chain:'oil',         era:4, tech:'petrol',      job:'refinery_op',   tool:'wrench',      anim:'operate_mach', in:{ crude_oil:3 }, altIn:{},                    out:{ refined_fuel:4, plastic:4 }, dur:18, bldDur:34, rad:2.0, crew:3, mesh:'oil_refinery' },
+  elec_plant:     { id:'elec_plant',     n:'Electrical Appliance Plant',ic:'⚡',chain:'electrical',era:4,tech:'elec',       job:'elec_assembler',tool:'wrench',      anim:'operate_mach', in:{ ingot:2, plastic:2, glass:1 }, altIn:{ plastic:2 }, out:{ appliances:3 }, dur:18, bldDur:32, rad:1.8, crew:2, mesh:'elec_plant' },
+  auto_plant:     { id:'auto_plant',     n:'Automobile Assembly Line',ic:'🚗',chain:'automotive',era:4, tech:'petrol',     job:'auto_worker',   tool:'wrench',      anim:'operate_mach', in:{ rolled_steel:2, glass:1, plastic:2, machinery:1 }, altIn:{ steel:2, plastic:2 }, out:{ vehicles:3 }, dur:20, bldDur:36, rad:2.0, crew:3, mesh:'auto_plant' },
+  elec_fab:       { id:'elec_fab',       n:'Electronics Factory', ic:'🔌', chain:'electronics', era:4, tech:'elec',        job:'elec_tech',     tool:'tablet',      anim:'operate_mach', in:{ plastic:2, ingot:1, chemicals:1 }, altIn:{ plastic:2 }, out:{ electronics:3 }, dur:18, bldDur:32, rad:1.8, crew:2, mesh:'elec_fab' },
+  // Era 5 — Space Age
+  chip_fab:       { id:'chip_fab',       n:'Semiconductor Fab',   ic:'💾', chain:'chips',       era:5, tech:'comp',        job:'chip_tech',     tool:'tablet',      anim:'operate_mach', in:{ sand:2, chemicals:1, electronics:1 }, altIn:{ sand:2, plastic:2 }, out:{ microchip:3 }, dur:20, bldDur:36, rad:2.0, crew:3, mesh:'chip_fab' },
+  comp_plant:     { id:'comp_plant',     n:'Composites Plant',    ic:'🛰️', chain:'composites',  era:5, tech:'rocket',      job:'comp_tech',     tool:'tablet',      anim:'operate_mach', in:{ plastic:2, chemicals:2 }, altIn:{ plastic:2 }, out:{ composites:3 }, dur:20, bldDur:34, rad:1.8, crew:2, mesh:'comp_plant' },
+  aero_works:     { id:'aero_works',     n:'Aerospace Works',     ic:'🚀', chain:'aerospace',   era:5, tech:'rocket',      job:'aero_engineer', tool:'tablet',      anim:'operate_mach', in:{ rolled_steel:2, composites:2, microchip:2, refined_fuel:1 }, altIn:{ steel:2, microchip:1 }, out:{ aerospace:2 }, dur:22, bldDur:38, rad:2.1, crew:3, mesh:'aero_works' }
+};
+
+/* ---------- 2. Complete Jobs Directory (44 Active 3D Production Trades + 7 Pure Civic/Service Roles) ---------- */
+const JOBS_61 = [
+  // Active 3D Production Trades (every manufacturing job has a real 3D station & animated worker!)
+  { id:'clay_digger',    n:'Clay Digger',           ic:'🟤', minE:0, maxE:3, mode:'active', fac:'clay_pit',       cat:'Extract' },
+  { id:'brick_molder',   n:'Brick Molder',          ic:'🟫', minE:0, maxE:4, mode:'active', fac:'brick_yard',     cat:'Craft' },
+  { id:'kiln_burner',    n:'Kiln Burner',           ic:'🔥', minE:0, maxE:4, mode:'active', fac:'brick_kiln',     cat:'Craft' },
+  { id:'flintknapper',   n:'Flintknapper',          ic:'🪨', minE:0, maxE:1, mode:'active', fac:'flint_knap',     cat:'Craft' },
+  { id:'tanner',         n:'Hide Tanner',           ic:'🦌', minE:0, maxE:2, mode:'active', fac:'tanning_pit',    cat:'Craft' },
+  { id:'cordwainer',     n:'Cordage & Basket Maker',ic:'🪢', minE:0, maxE:2, mode:'active', fac:'cordage_yard',   cat:'Craft' },
+  { id:'potter_w',       n:'Potter',                ic:'🏺', minE:0, maxE:3, mode:'active', fac:'pottery_yard',   cat:'Craft' },
+  { id:'woodcutter',     n:'Woodcutter',            ic:'🪵', minE:0, maxE:5, mode:'active', fac:'logging_camp',   cat:'Extract' },
+  { id:'collier',        n:'Charcoal Burner',       ic:'⬛', minE:0, maxE:3, mode:'active', fac:'charcoal_clamp', cat:'Fuel' },
+  { id:'grain_farmer',   n:'Grain Farmer',          ic:'🌾', minE:0, maxE:5, mode:'active', fac:'grain_field',    cat:'Food' },
+  { id:'miller',         n:'Grain Miller',          ic:'🌬️', minE:0, maxE:5, mode:'active', fac:'grain_mill',     cat:'Food' },
+  { id:'baker',          n:'Baker',                 ic:'🍞', minE:0, maxE:5, mode:'active', fac:'bakery',         cat:'Food' },
+  { id:'fiber_harvester',n:'Flax & Wool Hand',      ic:'🌿', minE:0, maxE:4, mode:'active', fac:'fiber_plot',     cat:'Extract' },
+  { id:'quarryman',      n:'Quarryman',             ic:'🪨', minE:0, maxE:5, mode:'active', fac:'stone_quarry',   cat:'Extract' },
+  { id:'miner',          n:'Copper & Tin Miner',    ic:'⛏️', minE:1, maxE:5, mode:'active', fac:'ore_mine',       cat:'Extract' },
+  { id:'bronze_founder', n:'Bronze Founder',        ic:'🛡️', minE:1, maxE:2, mode:'active', fac:'bronze_foundry', cat:'Metal' },
+  { id:'spinner',        n:'Spindle Spinner',       ic:'🧶', minE:1, maxE:3, mode:'active', fac:'spinning_shed',  cat:'Craft' },
+  { id:'weaver_w',       n:'Loom Weaver',           ic:'🧵', minE:1, maxE:3, mode:'active', fac:'weaver_loom',    cat:'Craft' },
+  { id:'brewer',         n:'Brewer',                ic:'🍺', minE:1, maxE:5, mode:'active', fac:'brewery',        cat:'Food' },
+  { id:'salt_maker',     n:'Salt Pan Worker',       ic:'🧂', minE:1, maxE:4, mode:'active', fac:'salt_pans',      cat:'Food' },
+  { id:'sawyer',         n:'Sawyer',                ic:'🪚', minE:1, maxE:5, mode:'active', fac:'sawmill',        cat:'Craft' },
+  { id:'lime_burner',    n:'Lime Burner',           ic:'🪣', minE:1, maxE:4, mode:'active', fac:'lime_kiln',      cat:'Craft' },
+  { id:'smelter_worker', n:'Bloomery Smelter',      ic:'🔥', minE:2, maxE:3, mode:'active', fac:'smelter',        cat:'Metal' },
+  { id:'blacksmith_w',   n:'Blacksmith & Nailer',   ic:'⚒️', minE:2, maxE:4, mode:'active', fac:'smithy',         cat:'Metal' },
+  { id:'sand_digger',    n:'Silica Sand Digger',  ic:'🏖️', minE:2, maxE:5, mode:'active', fac:'sand_pit',       cat:'Craft' },
+  { id:'glassmaker',     n:'Glassblower',           ic:'🪟', minE:2, maxE:5, mode:'active', fac:'glassworks',     cat:'Craft' },
+  { id:'leatherworker',  n:'Tannery Leatherworker', ic:'🥾', minE:2, maxE:4, mode:'active', fac:'tannery',        cat:'Craft' },
+  { id:'ropemaker',      n:'Ropemaker',             ic:'⚓', minE:2, maxE:4, mode:'active', fac:'rope_walk',      cat:'Craft' },
+  { id:'dyer',           n:'Cloth Dyer',            ic:'🎨', minE:2, maxE:4, mode:'active', fac:'dye_house',      cat:'Craft' },
+  { id:'papermaker',     n:'Papermaker',            ic:'📄', minE:2, maxE:5, mode:'active', fac:'paper_mill',     cat:'Craft' },
+  { id:'printer',        n:'Printer',               ic:'📚', minE:2, maxE:4, mode:'active', fac:'print_shop',     cat:'Civic' },
+  { id:'coal_miner',     n:'Coal Miner',            ic:'⚫', minE:3, maxE:4, mode:'active', fac:'coal_mine',      cat:'Fuel' },
+  { id:'mill_hand',      n:'Textile Mill Worker',   ic:'🏭', minE:3, maxE:5, mode:'active', fac:'textile_mill',   cat:'Craft' },
+  { id:'steelworker',    n:'Bessemer Steelworker',  ic:'🔩', minE:3, maxE:5, mode:'active', fac:'steel_mill',     cat:'Metal' },
+  { id:'roller_op',      n:'Rolling Mill Operator', ic:'🏗️', minE:3, maxE:5, mode:'active', fac:'rolling_mill',   cat:'Metal' },
+  { id:'machinist',      n:'Machinist',             ic:'⚙️', minE:3, maxE:5, mode:'active', fac:'machine_shop',   cat:'Metal' },
+  { id:'chem_worker',    n:'Chemical Worker',       ic:'🧪', minE:3, maxE:5, mode:'active', fac:'chem_works',     cat:'Tech' },
+  { id:'cement_burner',  n:'Cement Burner',         ic:'🏗️', minE:3, maxE:5, mode:'active', fac:'cement_plant',   cat:'Build' },
+  { id:'oil_driller',    n:'Oil Driller',           ic:'🛢️', minE:4, maxE:5, mode:'active', fac:'oil_well',       cat:'Energy' },
+  { id:'refinery_op',    n:'Refinery Operator',     ic:'⛽', minE:4, maxE:5, mode:'active', fac:'oil_refinery',   cat:'Energy' },
+  { id:'elec_assembler', n:'Electrical Assembler',  ic:'⚡', minE:4, maxE:5, mode:'active', fac:'elec_plant',     cat:'Tech' },
+  { id:'auto_worker',    n:'Auto Assembly Worker',  ic:'🚗', minE:4, maxE:5, mode:'active', fac:'auto_plant',     cat:'Tech' },
+  { id:'elec_tech',      n:'Electronics Tech',      ic:'🔌', minE:4, maxE:5, mode:'active', fac:'elec_fab',       cat:'Tech' },
+  { id:'chip_tech',      n:'Semiconductor Tech',    ic:'💾', minE:5, maxE:5, mode:'active', fac:'chip_fab',       cat:'Tech' },
+  { id:'comp_tech',      n:'Composites Tech',       ic:'🛰️', minE:5, maxE:5, mode:'active', fac:'comp_plant',     cat:'Tech' },
+  { id:'aero_engineer',  n:'Aerospace Engineer',    ic:'🚀', minE:5, maxE:5, mode:'active', fac:'aero_works',     cat:'Tech' },
+  { id:'hauler',         n:'Porter & Logistics',    ic:'📦', minE:0, maxE:5, mode:'active', fac:null,             cat:'Transit' },
+  // Pure Civic & Service Roles (staffed via civ40 & med58)
+  { id:'merchant_c',     n:'Merchant & Trader',     ic:'⚖️', minE:1, maxE:5, mode:'catalog', fac:null, cat:'Service' },
+  { id:'scribe_c',       n:'Scribe & Teacher',      ic:'📜', minE:1, maxE:5, mode:'catalog', fac:null, cat:'Service' },
+  { id:'priest_c',       n:'Priest & Scholar',      ic:'🏛️', minE:0, maxE:5, mode:'catalog', fac:null, cat:'Service' },
+  { id:'healer_c',       n:'Healer & Physician',    ic:'🩺', minE:0, maxE:5, mode:'catalog', fac:null, cat:'Service' },
+  { id:'guard_c',        n:'Soldier & Police',      ic:'🛡️', minE:1, maxE:5, mode:'catalog', fac:null, cat:'Service' },
+  { id:'software_eng',   n:'Software Engineer',     ic:'💻', minE:4, maxE:5, mode:'catalog', fac:null, cat:'Service' },
+  { id:'robotics_tech',  n:'Robotics Technician',   ic:'🤖', minE:5, maxE:5, mode:'catalog', fac:null, cat:'Service' }
+];
+
+Object.assign(J61, { FACILITIES, JOBS: JOBS_61 });
+})();
+
+/* ============ v61: Historical Jobs & Manufacturing — Simulation, Hauling & Material Supply ============ */
+(function(){
+'use strict';
+
+const J61 = window.__j61;
+if(!J61) return;
+
+const cl = (v, a, b) => v < a ? a : v > b ? b : v;
+const LX = x => (typeof toLocalX === 'function') ? toLocalX(x) : x;
+const LY = y => (typeof toLocalY === 'function') ? toLocalY(y) : y;
+const GX = x => (typeof toGlobalX === 'function') ? toGlobalX(x) : x;
+const GY = y => (typeof toGlobalY === 'function') ? toGlobalY(y) : y;
+
+function groundY(lx, ly){
+  if(typeof r3Hg === 'function') return r3Hg(lx, ly);
+  if(typeof r3H === 'function') return r3H(lx, ly);
+  return 0.4;
+}
+
+function isWaterTile(lx, ly){
+  if(typeof MAP === 'undefined' || !MAP || !MAP.T || typeof N === 'undefined') return false;
+  const ix = cl(Math.floor(lx), 0, N - 1), iy = cl(Math.floor(ly), 0, N - 1);
+  const t = MAP.T[iy * N + ix];
+  return t === 1 || t === 2;
+}
+
+function on(){
+  return !J61.off && typeof S !== 'undefined' && !!S && !S.dead;
+}
+
+function st(){
+  if(!S.j61 || typeof S.j61 !== 'object'){
+    S.j61 = {
+      v: 1, nextId: 1, sites: [], hauls: [], stock: {}, produced: {}, consumed: {},
+      jobCounts: {}, haulsDone: 0, matDraws: 0, lastPlan: -999,
+      c57Seen: { wood: 0, stone: 0, fiber: 0 },
+      d55Seen: { stone: 0, clay: 0, ore: 0 },
+      log: []
+    };
+  }
+  if(!S.j61.hauls) S.j61.hauls = [];
+  return S.j61;
+}
+
+function hasTech(techId){
+  if(!techId) return true;
+  if(typeof K === 'function' && K(techId)) return true;
+  return !!(S && S.kn && S.kn[techId] && (!S.kn[techId].lost || S.kn[techId].st === 1));
+}
+
+function listSettlements(){
+  if(S && S.x52 && Array.isArray(S.x52.sets) && S.x52.sets.length){
+    return S.x52.sets.map(s => {
+      const c = (window.__x52 && __x52.ctr) ? __x52.ctr(s) : [LX(s.gx), LY(s.gy)];
+      return { id: s.id, name: s.name || 'Settlement', lx: c[0], ly: c[1], gx: s.gx, gy: s.gy };
+    });
+  }
+  const vx = (typeof VX !== 'undefined') ? VX : 32;
+  const vy = (typeof VY !== 'undefined') ? VY : 32;
+  return [{ id: 0, name: (S && S.name) || 'Homeland', lx: vx, ly: vy, gx: GX(vx), gy: GY(vy) }];
+}
+
+function hitsBuilding(lx, ly, margin){
+  const m = margin || 2.1;
+  if(S && Array.isArray(S.bld)){
+    for(const b of S.bld){
+      if(b.ruin) continue;
+      if(Math.hypot(b.x - lx, b.y - ly) < m) return true;
+    }
+  }
+  const Q = st();
+  for(const s of Q.sites){
+    if(Math.hypot(LX(s.gx) - lx, LY(s.gy) - ly) < (s.rad || 1.4) + 1.5) return true;
+  }
+  return false;
+}
+
+function addStock(good, amt){
+  if(!good || !(amt > 0)) return;
+  const Q = st();
+  Q.stock[good] = Math.min(999, +((Q.stock[good] || 0) + amt).toFixed(2));
+  Q.produced[good] = +((Q.produced[good] || 0) + amt).toFixed(2);
+}
+
+function takeStock(good, amt){
+  const Q = st();
+  const have = Q.stock[good] || 0;
+  if(have < amt) return false;
+  Q.stock[good] = +(have - amt).toFixed(2);
+  Q.consumed[good] = +((Q.consumed[good] || 0) + amt).toFixed(2);
+  return true;
+}
+
+function hasRecipeInputs(rec){
+  if(!rec) return true;
+  const Q = st();
+  for(const k in rec){
+    if((Q.stock[k] || 0) < rec[k]) return false;
+  }
+  return true;
+}
+
+function consumeRecipe(rec){
+  if(!rec) return;
+  for(const k in rec) takeStock(k, rec[k]);
+}
+
+function pickSiteSpot(set, facId, nearSite){
+  const def = J61.FACILITIES[facId];
+  const ax = nearSite ? LX(nearSite.gx) : set.lx;
+  const ay = nearSite ? LY(nearSite.gy) : set.ly;
+  const minR = nearSite ? 2.8 : 4.2;
+  const maxR = nearSite ? 6.5 : 13.5;
+  const maxN = (typeof N !== 'undefined' ? N : 64) - 4;
+  let best = null, bestScore = -1e9;
+  for(let i = 0; i < 28; i++){
+    const ang = (i * 2.39996) + (facId.length * 0.7);
+    const rad = minR + ((i % 7) / 6) * (maxR - minR);
+    const lx = cl(ax + Math.cos(ang) * rad, 4, maxN);
+    const ly = cl(ay + Math.sin(ang) * rad, 4, maxN);
+    if(isWaterTile(lx, ly)) continue;
+    if(hitsBuilding(lx, ly, (def.rad || 1.4) + 1.3)) continue;
+    let sc = 10 - Math.abs(rad - (nearSite ? 3.8 : 7.0));
+    if(window.__c57 && __c57.siteClearCost){
+      const cc = __c57.siteClearCost(lx, ly, def.rad || 1.4);
+      sc -= (cc.cost || 0) * 0.15;
+    }
+    if(sc > bestScore){ bestScore = sc; best = [lx, ly]; }
+  }
+  return best;
+}
+
+function spawnFacility(facId, opts){
+  opts = opts || {};
+  const def = J61.FACILITIES[facId];
+  if(!def || !on()) return null;
+  const Q = st();
+  if(!opts.allowDup && Q.sites.some(s => s.facId === facId)) return null;
+  if(!opts.bypassTech && !hasTech(def.tech)) return null;
+
+  const sets = listSettlements();
+  const set = sets.find(s => s.id === opts.sid) || sets[0];
+  let nearSite = null;
+  if(opts.nearSiteId){
+    nearSite = Q.sites.find(s => s.id === opts.nearSiteId) || null;
+  } else {
+    const ch = J61.CHAINS.find(c => c.id === def.chain);
+    if(ch){
+      const idx = ch.steps.indexOf(facId);
+      if(idx > 0) nearSite = Q.sites.find(s => s.facId === ch.steps[idx - 1]) || null;
+    }
+  }
+
+  let pt = (opts.lx != null && opts.ly != null) ? [opts.lx, opts.ly] : pickSiteSpot(set, facId, nearSite);
+  if(!pt) return null;
+
+  const id = Q.nextId++;
+  const clearKey = 'j61_' + id;
+  let needsClear = false;
+  if(!opts.skipClear && window.__c57 && typeof __c57.registerSite === 'function'){
+    const reg = __c57.registerSite(clearKey, pt[0], pt[1], def.rad || 1.4, def.n);
+    needsClear = !!(reg && !reg.clear);
+  }
+
+  const site = {
+    id, facId, sid: set.id,
+    gx: GX(pt[0]), gy: GY(pt[1]),
+    rad: def.rad || 1.4,
+    ang: ((id * 1.618) % 1) * Math.PI * 2,
+    prog: opts.instant ? 1 : 0,
+    done: !!opts.instant,
+    clearing: needsClear && !opts.instant,
+    clearKey,
+    cycle: 0,
+    cyclesDone: 0,
+    active: false,
+    reason: opts.reason || ('NPCs chose this spot for ' + def.n + (nearSite ? ' beside ' + J61.FACILITIES[nearSite.facId].n : ' near ' + set.name))
+  };
+  Q.sites.push(site);
+  Q.log.push({ t: Math.round(S.clock || 0), msg: 'Planned ' + def.n });
+  if(Q.log.length > 30) Q.log.shift();
+  return site;
+}
+
+function forceSpawnChain(chainId, opts){
+  opts = opts || {};
+  const ch = J61.CHAINS.find(c => c.id === chainId);
+  if(!ch || !on()) return [];
+  const made = [];
+  let prev = null;
+  for(const fid of ch.steps){
+    let ex = st().sites.find(s => s.facId === fid);
+    if(!ex){
+      ex = spawnFacility(fid, {
+        bypassTech: true,
+        instant: !!opts.instant,
+        skipClear: !!opts.skipClear,
+        nearSiteId: prev ? prev.id : null,
+        reason: 'Chain step for ' + ch.n
+      });
+    } else if(opts.instant){
+      ex.done = true; ex.prog = 1; ex.clearing = false;
+    }
+    if(ex){ made.push(ex); prev = ex; }
+  }
+  return made;
+}
+
+/* ---------- Hauler Dispatch Queue (visual 3D porters/carters) ---------- */
+const HAULS = [];
+function queueHaul(fromSite, toSite, good){
+  if(HAULS.length >= 10) return;
+  const fx = fromSite ? LX(fromSite.gx) : listSettlements()[0].lx;
+  const fy = fromSite ? LY(fromSite.gy) : listSettlements()[0].ly;
+  const tx = toSite ? LX(toSite.gx) : listSettlements()[0].lx;
+  const ty = toSite ? LY(toSite.gy) : listSettlements()[0].ly;
+  HAULS.push({
+    id: Math.random(), good,
+    fx, fy, tx, ty,
+    x: fx, y: fy, hd: Math.atan2(tx - fx, ty - fy),
+    t: 0, done: false
+  });
+}
+
+/* ---------- Sync Clearing (v57) & Digging (v55) Yields into Stockpiles ---------- */
+function syncExternalYields(){
+  const Q = st();
+  if(S.c57 && S.c57.yield){
+    for(const [k, g] of [['wood','timber'],['stone','stone'],['fiber','fiber']]){
+      const v = S.c57.yield[k] || 0;
+      const d = v - (Q.c57Seen[k] || 0);
+      if(d > 0.2){ addStock(g, d * 0.5); Q.c57Seen[k] = v; }
+    }
+  }
+  if(S.d55 && S.d55.tot){
+    for(const [k, g] of [['stone','stone'],['clay','clay'],['ore','ore']]){
+      const v = S.d55.tot[k] || 0;
+      const d = v - (Q.d55Seen[k] || 0);
+      if(d > 0.2){ addStock(g, d * 0.5); Q.d55Seen[k] = v; }
+    }
+  }
+}
+
+/* ---------- Autonomous NPC Chain Planning ---------- */
+function planFacilities(){
+  const Q = st();
+  const era = (S.era | 0);
+  const pop = (typeof totalPop === 'function') ? totalPop() : (S.pop || 14);
+  const maxSites = cl(5 + era * 6 + Math.floor(pop / 22), 6, 46);
+  if(Q.sites.length >= maxSites) return;
+  if(Q.sites.filter(s => !s.done).length >= 2) return;
+
+  const order = [
+    // Era 0
+    'stone_quarry','flint_knap','clay_pit','brick_yard','logging_camp','charcoal_clamp','brick_kiln',
+    'fiber_plot','tanning_pit','cordage_yard','pottery_yard','grain_field','grain_mill','bakery',
+    // Era 1
+    'ore_mine','bronze_foundry','spinning_shed','weaver_loom','brewery','salt_pans','sawmill','lime_kiln',
+    // Era 2
+    'smelter','smithy','sand_pit','glassworks','tannery','rope_walk','dye_house','paper_mill','print_shop',
+    // Era 3
+    'coal_mine','textile_mill','steel_mill','rolling_mill','machine_shop','chem_works','cement_plant',
+    // Era 4
+    'oil_well','oil_refinery','elec_plant','auto_plant','elec_fab',
+    // Era 5
+    'chip_fab','comp_plant','aero_works'
+  ];
+  for(const fid of order){
+    if(Q.sites.some(s => s.facId === fid)) continue;
+    const def = J61.FACILITIES[fid];
+    if(!def || def.era > era) continue;
+    if(!hasTech(def.tech)) continue;
+    const ch = J61.CHAINS.find(c => c.id === def.chain);
+    if(ch){
+      const idx = ch.steps.indexOf(fid);
+      if(idx > 0 && !Q.sites.some(s => s.facId === ch.steps[idx - 1])) continue;
+    }
+    if(spawnFacility(fid, { reason: 'Settlement needed ' + def.n + ' for ' + (ch ? ch.n : 'industry') })){
+      break;
+    }
+  }
+}
+
+/* ---------- Career & Era Obsolescence Sync ---------- */
+function syncWorkforce(){
+  const Q = st();
+  const era = (S.era | 0);
+  const counts = {};
+  for(const j of J61.JOBS){
+    if(era < j.minE) { counts[j.id] = 0; continue; }
+    if(j.mode === 'active' && j.fac){
+      const s = Q.sites.find(q => q.facId === j.fac && q.done);
+      counts[j.id] = s ? (J61.FACILITIES[j.fac].crew || 1) : 0;
+    } else if(j.id === 'hauler'){
+      counts[j.id] = Math.min(6, Math.max(1, Math.ceil(Q.sites.filter(q => q.done).length / 3)));
+    } else {
+      // Catalog & civic jobs scale with population and phase out after maxE
+      const pop = (typeof totalPop === 'function') ? totalPop() : (S.pop || 14);
+      if(era > j.maxE) counts[j.id] = 0;
+      else counts[j.id] = Math.max(1, Math.min(8, Math.floor(pop / 40)));
+    }
+  }
+  Q.jobCounts = counts;
+}
+
+/* ---------- Main Simulation Step ---------- */
+function stepSim(dt){
+  if(!on() || !(dt > 0)) return;
+  const t0 = performance.now();
+  const Q = st();
+  syncExternalYields();
+
+  const clk = S.clock || 0;
+  if(clk - (Q.lastPlan || 0) >= 25){
+    Q.lastPlan = clk;
+    planFacilities();
+    syncWorkforce();
+  }
+
+  for(const s of Q.sites){
+    const def = J61.FACILITIES[s.facId];
+    if(!def) continue;
+    if(!s.done){
+      if(s.clearing){
+        if(window.__c57 && typeof __c57.isClear === 'function'){
+          if(!__c57.isClear(s.clearKey)){
+            if(typeof __c57.assistJob === 'function') __c57.assistJob(s.clearKey, dt, 1.8);
+            continue;
+          }
+        }
+        s.clearing = false;
+      }
+      s.prog = cl((s.prog || 0) + dt / Math.max(10, (def.bldDur || 20) * 1.4), 0, 1);
+      if(s.prog >= 1){
+        s.done = true;
+        s.prog = 1;
+        syncWorkforce();
+      }
+      continue;
+    }
+
+    // Operational production cycle
+    const useMain = hasRecipeInputs(def.in);
+    const useAlt = !useMain && def.altIn && hasRecipeInputs(def.altIn);
+    if(useMain || useAlt){
+      s.active = true;
+      s.cycle = (s.cycle || 0) + dt / Math.max(8, def.dur || 16);
+      if(s.cycle >= 1){
+        s.cycle -= 1;
+        s.cyclesDone = (s.cyclesDone || 0) + 1;
+        consumeRecipe(useMain ? def.in : def.altIn);
+        let mainOut = null;
+        for(const g in def.out){
+          addStock(g, def.out[g]);
+          if(!mainOut) mainOut = g;
+        }
+        if(mainOut) spawnHaul(s, mainOut, def.out[mainOut]);
+        s.outBuf = (s.outBuf || 0) + 1;
+      }
+    } else {
+      s.active = false;
+    }
+  }
+
+  // Advance physical haulers moving goods between stations
+  for(let i = Q.hauls.length - 1; i >= 0; i--){
+    const h = Q.hauls[i];
+    h.t = (h.t || 0) + dt / Math.max(4, h.dur || 8);
+    if(h.t >= 1){
+      Q.hauls.splice(i, 1);
+    }
+  }
+}
+
+function spawnHaul(fromSite, good, qty){
+  const Q = st();
+  if(Q.hauls.length >= 10) return;
+  const ch = J61.CHAINS.find(c => c.steps.includes(fromSite.facId));
+  let toSite = null;
+  if(ch){
+    const idx = ch.steps.indexOf(fromSite.facId);
+    if(idx >= 0 && idx + 1 < ch.steps.length){
+      toSite = Q.sites.find(x => x.facId === ch.steps[idx + 1] && x.done);
+    }
+  }
+  const tx = toSite ? toSite.gx : (typeof VX === 'number' ? VX : 0) + (S.win ? S.win.gx : 0);
+  const ty = toSite ? toSite.gy : (typeof VY === 'number' ? VY : 0) + (S.win ? S.win.gy : 0);
+  Q.hauls.push({
+    id: 'h_' + (Q.nextId = (Q.nextId || 1) + 1),
+    good, qty,
+    fx: fromSite.gx, fy: fromSite.gy,
+    tx, ty,
+    t: 0, dur: cl(Math.hypot(tx - fromSite.gx, ty - fromSite.gy) * 0.85, 4, 14)
+  });
+}
+
+Object.assign(J61, {
+  on,
+  st,
+  state: st,
+  LX, LY, GX, GY, groundY, hasTech, addStock,
+  spawnFacility,
+  tick: stepSim,
+  planFacilities,
+  syncWorkforce
+});
+Object.defineProperty(J61, 'hauls', {
+  get(){ return (typeof S !== 'undefined' && S) ? st().hauls : []; },
+  configurable: true
+});
+})();
+
+/* ============ v61: Realistic AoE3-Style 3D Facilities — Textures & Pre-Industrial Stations ============ */
+(function(){
+'use strict';
+
+const J61 = window.__j61;
+if(!J61 || typeof THREE === 'undefined') return;
+const T = THREE;
+
+let MATS = null;
+
+function h2(x, y){
+  let n = Math.imul((x|0)*374761393 + (y|0)*668265263, 1274126177);
+  n = (n ^ (n >>> 13)) >>> 0;
+  return (n & 65535) / 65535;
+}
+
+function makeTexPair(sz, fn, repX, repY){
+  const c = document.createElement('canvas'); c.width = c.height = sz;
+  const bc = document.createElement('canvas'); bc.width = bc.height = sz;
+  const g = c.getContext('2d'), bg = bc.getContext('2d');
+  bg.fillStyle = '#808080'; bg.fillRect(0, 0, sz, sz);
+  fn(g, bg, sz);
+  const map = new T.CanvasTexture(c);
+  map.wrapS = map.wrapT = T.RepeatWrapping;
+  map.colorSpace = T.SRGBColorSpace;
+  const bump = new T.CanvasTexture(bc);
+  bump.wrapS = bump.wrapT = T.RepeatWrapping;
+  if(repX || repY){
+    map.repeat.set(repX || 1, repY || 1);
+    bump.repeat.set(repX || 1, repY || 1);
+  }
+  return { map, bump };
+}
+
+function getMats(){
+  if(MATS) return MATS;
+
+  // Fine real-scale weathered brick (~21.5 x 10 x 6.5 cm): 32 courses x 16 bricks per 256px tile
+  const tBrick = makeTexPair(256, (g, bg, s) => {
+    g.fillStyle = '#8b8173'; g.fillRect(0, 0, s, s); // weathered lime mortar
+    bg.fillStyle = '#383838'; bg.fillRect(0, 0, s, s);
+    const rows = 32, cols = 16, rh = s / rows, cw = s / cols;
+    for(let r = 0; r < rows; r++){
+      const off = (r & 1) ? cw * 0.5 : 0;
+      for(let c = -1; c <= cols; c++){
+        const v = h2(c + 17, r + 31);
+        const soot = h2(c * 3, r * 5) > 0.78 ? -24 : 0;
+        const R = Math.max(70, Math.min(185, (142 + (v - 0.5) * 38 + soot) | 0));
+        const G = Math.max(42, Math.min(110, (74 + (v - 0.5) * 24 + soot * 0.7) | 0));
+        const B = Math.max(32, Math.min(88,  (54 + (v - 0.5) * 18 + soot * 0.5) | 0));
+        g.fillStyle = 'rgb(' + R + ',' + G + ',' + B + ')';
+        const x = c * cw + off + 0.8, y = r * rh + 0.7;
+        g.fillRect(x, y, cw - 1.6, rh - 1.4);
+        const bv = (165 + (v - 0.5) * 40) | 0;
+        bg.fillStyle = 'rgb(' + bv + ',' + bv + ',' + bv + ')';
+        bg.fillRect(x, y, cw - 1.6, rh - 1.4);
+      }
+    }
+    // subtle bottom grime & weathering streaks
+    const gr = g.createLinearGradient(0, 0, 0, s);
+    gr.addColorStop(0, 'rgba(32,26,20,0.16)');
+    gr.addColorStop(0.5, 'rgba(0,0,0,0)');
+    gr.addColorStop(1, 'rgba(28,22,16,0.28)');
+    g.fillStyle = gr; g.fillRect(0, 0, s, s);
+  }, 1.6, 1.6);
+
+  // Fine weathered rubble/ashlar stone
+  const tStone = makeTexPair(256, (g, bg, s) => {
+    g.fillStyle = '#5e5a52'; g.fillRect(0, 0, s, s);
+    bg.fillStyle = '#404040'; bg.fillRect(0, 0, s, s);
+    for(let r = 0; r < 16; r++){
+      const y = r * 16, off = (r & 1) * 14;
+      for(let c = -1; c < 10; c++){
+        const v = h2(c * 7, r * 13);
+        const base = (118 + (v - 0.5) * 34) | 0;
+        g.fillStyle = 'rgb(' + (base + 5) + ',' + (base + 2) + ',' + (base - 4) + ')';
+        g.fillRect(c * 28 + off + 1, y + 1, 26, 14);
+        const bv = (140 + (v - 0.5) * 55) | 0;
+        bg.fillStyle = 'rgb(' + bv + ',' + bv + ',' + bv + ')';
+        bg.fillRect(c * 28 + off + 1, y + 1, 26, 14);
+      }
+    }
+  }, 1.5, 1.5);
+
+  // Weathered timber planks with wood grain
+  const tWood = makeTexPair(128, (g, bg, s) => {
+    g.fillStyle = '#6f5136'; g.fillRect(0, 0, s, s);
+    for(let i = 0; i < 8; i++){
+      const v = h2(i, 9);
+      const R = (106 + (v - 0.5) * 28) | 0, G = (78 + (v - 0.5) * 20) | 0, B = (52 + (v - 0.5) * 16) | 0;
+      g.fillStyle = 'rgb(' + R + ',' + G + ',' + B + ')';
+      g.fillRect(0, i * 16 + 1, s, 14);
+      g.fillStyle = 'rgba(28,18,10,0.45)'; g.fillRect(0, i * 16, s, 1.5);
+      bg.fillStyle = '#a8a8a8'; bg.fillRect(0, i * 16 + 1, s, 14);
+      bg.fillStyle = '#383838'; bg.fillRect(0, i * 16, s, 1.5);
+    }
+  }, 1.2, 1.2);
+
+  // Weathered brushed/corrugated industrial steel with subtle rust patina (no dark black reflection)
+  const tSteel = makeTexPair(128, (g, bg, s) => {
+    g.fillStyle = '#9aa4ae'; g.fillRect(0, 0, s, s);
+    for(let x = 0; x < s; x += 6){
+      g.fillStyle = 'rgba(240,246,252,0.22)'; g.fillRect(x, 0, 2, s);
+      g.fillStyle = 'rgba(55,65,75,0.22)'; g.fillRect(x + 3, 0, 2, s);
+      bg.fillStyle = '#b8b8b8'; bg.fillRect(x, 0, 3, s);
+      bg.fillStyle = '#585858'; bg.fillRect(x + 3, 0, 3, s);
+    }
+    for(let y = 0; y < s; y += 32){
+      g.fillStyle = 'rgba(40,48,56,0.26)'; g.fillRect(0, y, s, 1.5);
+    }
+    for(let i = 0; i < 22; i++){
+      const rx = h2(i, 41) * s, ry = h2(i, 59) * s;
+      g.fillStyle = 'rgba(148,84,46,0.24)'; g.fillRect(rx, ry, 6 + h2(i, 3) * 12, 14);
+    }
+  }, 1.5, 1.5);
+
+  // Weathered concrete / plaster (never flat white)
+  const tConc = makeTexPair(128, (g, bg, s) => {
+    g.fillStyle = '#9e9b92'; g.fillRect(0, 0, s, s);
+    for(let y = 0; y < s; y += 8) for(let x = 0; x < s; x += 8){
+      const v = (h2(x, y) - 0.5) * 22;
+      g.fillStyle = v > 0 ? 'rgba(235,232,222,0.14)' : 'rgba(55,52,46,0.16)';
+      g.fillRect(x, y, 8, 8);
+    }
+  }, 1.4, 1.4);
+
+  const mp = (p, r, met, col) => new T.MeshStandardMaterial({ color: col || 0xffffff, map: p.map, bumpMap: p.bump, bumpScale: 0.035, roughness: r, metalness: met || 0 });
+  const ms = (col, r, met) => new T.MeshStandardMaterial({ color: col, roughness: r, metalness: met || 0 });
+
+  MATS = {
+    brick:    mp(tBrick, 0.88, 0.02),
+    brickDark:mp(tBrick, 0.92, 0.02, 0xb8a89a),
+    greenBr:  ms(0x9b6d4a, 0.94, 0),
+    clay:     ms(0x8a5b3a, 0.95, 0),
+    clayWet:  ms(0x694126, 0.62, 0.06),
+    earth:    ms(0x6b573c, 0.96, 0),
+    wood:     mp(tWood, 0.88, 0.02),
+    timber:   ms(0x5c3e26, 0.90, 0),
+    plank:    ms(0xa47d50, 0.86, 0),
+    thatch:   ms(0xa68d58, 0.94, 0),
+    stone:    mp(tStone, 0.90, 0.03),
+    conc:     mp(tConc, 0.88, 0.04, 0x9c9992),
+    concrete: mp(tConc, 0.90, 0.03, 0x9c9992),
+    ore:      ms(0x5c4b3f, 0.88, 0.14),
+    lime:     ms(0xcbc5b6, 0.92, 0),
+    coal:     ms(0x343230, 0.94, 0.06),
+    iron:     ms(0x707882, 0.55, 0.10),
+    steel:    mp(tSteel, 0.56, 0.08, 0xc8d2dc),
+    steelLt:  mp(tSteel, 0.50, 0.06, 0xdce4ec),
+    copper:   ms(0xb87a48, 0.44, 0.28),
+    madder:   ms(0x9a3a3e, 0.85, 0),
+    indigo:   ms(0x2f4674, 0.85, 0),
+    gold:     ms(0xc89a3c, 0.75, 0.15),
+    cloth:    ms(0xcfc4ac, 0.92, 0),
+    wheat:    ms(0xc8a64c, 0.92, 0),
+    sand:     ms(0xcab98c, 0.94, 0),
+    water:    new T.MeshStandardMaterial({ color: 0x3b6a7a, roughness: 0.18, metalness: 0.12 }),
+    glass:    new T.MeshStandardMaterial({ color: 0x7eaab8, roughness: 0.16, metalness: 0.18, transparent: true, opacity: 0.74 }),
+    smoke:    new T.MeshStandardMaterial({ color: 0x9aa0a6, roughness: 1, transparent: true, opacity: 0.34, depthWrite: false }),
+    glow:     new T.MeshStandardMaterial({ color: 0xff7b24, emissive: 0xff4c08, emissiveIntensity: 1.75, roughness: 0.45 })
+  };
+  return MATS;
+}
+
+function box(w, h, d, mat, x, y, z, rx, ry, rz){
+  const o = new T.Mesh(new T.BoxGeometry(w, h, d), mat);
+  o.position.set(x || 0, y || 0, z || 0);
+  if(rx) o.rotation.x = rx; if(ry) o.rotation.y = ry; if(rz) o.rotation.z = rz;
+  o.castShadow = true; o.receiveShadow = true;
+  return o;
+}
+function cyl(rt, rb, h, seg, mat, x, y, z, rx, ry, rz){
+  const o = new T.Mesh(new T.CylinderGeometry(rt, rb, h, seg), mat);
+  o.position.set(x || 0, y || 0, z || 0);
+  if(rx) o.rotation.x = rx; if(ry) o.rotation.y = ry; if(rz) o.rotation.z = rz;
+  o.castShadow = true; o.receiveShadow = true;
+  return o;
+}
+function addSmoke(g, x, y, z, scale){
+  const M = getMats();
+  for(let i = 0; i < 3; i++){
+    const puff = new T.Mesh(new T.DodecahedronGeometry((0.08 + i * 0.04) * (scale || 1), 0), M.smoke);
+    puff.position.set(x + i * 0.05, y + i * 0.16, z);
+    g.add(puff);
+    g.userData.animParts.push({ kind: 'smoke', mesh: puff, baseY: y, idx: i, sc: scale || 1 });
+  }
+}
+
+/* ---------- Pre-Industrial Facility 3D Builders (1 u = 3.0 m, human ~0.59 u) ---------- */
+function buildEarlyFacility(kind){
+  const M = getMats();
+  const g = new T.Group();
+  g.userData.animParts = [];
+
+  if(kind === 'clay_pit'){
+    // Dug clay pit with stepped cut bank, wet pit floor, timber shoring, earthen spoil heaps & bucket
+    g.add(cyl(1.06, 1.18, 0.07, 14, M.earth, 0, 0.035, 0));
+    g.add(cyl(0.76, 0.86, 0.09, 12, M.clay, 0, 0.06, 0));
+    g.add(cyl(0.54, 0.48, 0.06, 12, M.clayWet, -0.05, 0.09, 0.04));
+    // Timber retaining planks + stakes on stepped cut bank
+    for(let i = 0; i < 4; i++){
+      const a = i * Math.PI * 0.5 + 0.35;
+      const cx = Math.cos(a) * 0.68, cz = Math.sin(a) * 0.68;
+      g.add(box(0.52, 0.15, 0.045, M.timber, cx, 0.13, cz, 0, -a, 0));
+      g.add(cyl(0.025, 0.03, 0.24, 6, M.timber, cx, 0.14, cz));
+    }
+    // Spoil mounds of dug raw clay & wooden barrow/bucket
+    g.add(cyl(0.06, 0.32, 0.22, 9, M.clay, 0.82, 0.13, 0.38));
+    g.add(cyl(0.05, 0.26, 0.18, 9, M.earth, -0.78, 0.11, -0.34));
+    g.add(cyl(0.05, 0.22, 0.15, 8, M.clayWet, 0.56, 0.10, -0.58));
+    g.add(box(0.28, 0.12, 0.18, M.wood, -0.62, 0.13, 0.48, 0, 0.4));
+    g.add(cyl(0.08, 0.07, 0.16, 8, M.wood, 0.45, 0.12, -0.32));
+  } else if(kind === 'brick_yard'){
+    // Open timber molding shed + circular pug/mixing pit + workbench with wooden brick molds + drying racks
+    g.add(box(1.90, 0.05, 1.55, M.earth, 0, 0.025, 0));
+    // Circular clay pugging/mixing pit with wet clay & wooden mixing sweep
+    g.add(cyl(0.36, 0.40, 0.10, 12, M.timber, -0.58, 0.08, -0.38));
+    g.add(cyl(0.31, 0.31, 0.09, 12, M.clayWet, -0.58, 0.09, -0.38));
+    g.add(cyl(0.03, 0.03, 0.34, 6, M.timber, -0.58, 0.22, -0.38));
+    g.add(box(0.38, 0.04, 0.04, M.plank, -0.44, 0.28, -0.38));
+    // Timber shed over molding table
+    for(const [px, pz] of [[-0.12,-0.58],[0.78,-0.58],[-0.12,0.10],[0.78,0.10]]) g.add(box(0.065, 0.72, 0.065, M.timber, px, 0.38, pz));
+    g.add(box(1.06, 0.05, 0.82, M.wood, 0.33, 0.77, -0.24, 0.14));
+    // Molding table + 4 visible wooden brick molds filled with wet clay
+    g.add(box(0.76, 0.27, 0.34, M.plank, 0.32, 0.17, -0.24));
+    for(let i = 0; i < 4; i++){
+      const mx = 0.05 + i * 0.18;
+      g.add(box(0.14, 0.045, 0.09, M.timber, mx, 0.32, -0.24));
+      g.add(box(0.11, 0.052, 0.065, M.greenBr, mx, 0.325, -0.24));
+    }
+    // Multi-tier slatted drying racks loaded with rows of green bricks
+    for(let r = 0; r < 2; r++){
+      const rz = 0.34 + r * 0.28;
+      g.add(box(0.04, 0.42, 0.04, M.timber, -0.56, 0.23, rz));
+      g.add(box(0.04, 0.42, 0.04, M.timber, 0.66, 0.23, rz));
+      for(const ry of [0.14, 0.28, 0.42]){
+        g.add(box(1.26, 0.03, 0.15, M.plank, 0.05, ry, rz));
+        for(let b = 0; b < 7; b++) g.add(box(0.11, 0.05, 0.075, M.greenBr, -0.44 + b * 0.16, ry + 0.04, rz));
+      }
+    }
+  } else if(kind === 'brick_kiln'){
+    // Realistic rectangular Scotch / updraft brick kiln (fine-scale weathered brick, 3 fire arches, buttresses, stacked green bricks, fuel pile, fired brick hack)
+    g.add(box(1.95, 0.06, 1.65, M.earth, 0, 0.03, 0));
+    // Battered rectangular brick kiln chamber
+    g.add(box(1.18, 0.66, 0.92, M.brick, -0.14, 0.37, -0.05));
+    g.add(box(1.10, 0.16, 0.84, M.brickDark, -0.14, 0.74, -0.05));
+    // Stepped brick corner buttresses
+    for(const [bx, bz] of [[-0.74,-0.46],[0.46,-0.46],[-0.74,0.36],[0.46,0.36]]){
+      g.add(box(0.14, 0.56, 0.14, M.brickDark, bx, 0.32, bz));
+    }
+    // 3 Arched fireboxes along front face with glowing ember beds
+    for(let i = -1; i <= 1; i++){
+      const fx = -0.14 + i * 0.34;
+      g.add(box(0.22, 0.24, 0.10, M.brickDark, fx, 0.18, 0.42));
+      const em = box(0.14, 0.15, 0.08, M.glow, fx, 0.14, 0.44);
+      g.add(em); g.userData.animParts.push({ kind: 'glow', mesh: em });
+    }
+    // Open top course of stacked green bricks being fired + subtle smoke
+    for(let r = -1; r <= 1; r++) for(let c = -2; c <= 2; c++){
+      g.add(box(0.16, 0.07, 0.18, M.greenBr, -0.14 + c * 0.19, 0.84, -0.05 + r * 0.22));
+    }
+    addSmoke(g, -0.14, 0.98, -0.05, 1.0);
+    // Neat stacked pallet/hack of fired red bricks on right
+    g.add(box(0.46, 0.04, 0.40, M.plank, 0.68, 0.07, 0.22));
+    for(let ly = 0; ly < 4; ly++) g.add(box(0.40, 0.065, 0.32, M.brick, 0.68, 0.12 + ly * 0.07, 0.22));
+    // Stacked cordwood & charcoal fuel pile on side
+    for(let i = 0; i < 4; i++) g.add(cyl(0.05, 0.055, 0.44, 7, M.timber, 0.66, 0.09 + (i > 1 ? 0.09 : 0), -0.36 + (i & 1) * 0.12, 0, 0, Math.PI * 0.5));
+    g.add(cyl(0.06, 0.20, 0.14, 8, M.coal, 0.68, 0.10, -0.60));
+  } else if(kind === 'smelter'){
+    // Realistic stone-and-clay bloomery / shaft furnace + twin leather bellows + charcoal bin + ingots
+    g.add(box(1.65, 0.06, 1.45, M.earth, 0, 0.03, 0));
+    g.add(cyl(0.42, 0.54, 0.24, 10, M.stone, -0.14, 0.16, -0.06));
+    g.add(cyl(0.24, 0.38, 0.72, 10, M.brickDark, -0.14, 0.60, -0.06));
+    g.add(cyl(0.28, 0.26, 0.10, 10, M.iron, -0.14, 0.96, -0.06));
+    const em = box(0.18, 0.20, 0.10, M.glow, -0.14, 0.18, 0.36);
+    g.add(em); g.userData.animParts.push({ kind: 'glow', mesh: em });
+    addSmoke(g, -0.14, 1.08, -0.06, 0.85);
+    // Twin wooden-and-leather bellows feeding tuyere pipe
+    g.add(box(0.32, 0.14, 0.22, M.wood, 0.42, 0.16, -0.10, 0, 0, 0.18));
+    g.add(box(0.28, 0.10, 0.18, M.clay, 0.42, 0.22, -0.10, 0, 0, 0.22));
+    g.add(cyl(0.035, 0.035, 0.34, 6, M.iron, 0.18, 0.16, -0.08, 0, 0, Math.PI * 0.5));
+    // Charcoal bin & cooling copper/iron ingot stack
+    g.add(box(0.38, 0.18, 0.34, M.timber, -0.58, 0.13, 0.38));
+    g.add(cyl(0.06, 0.16, 0.14, 8, M.coal, -0.58, 0.16, 0.38));
+    for(let i = 0; i < 3; i++) g.add(box(0.22, 0.06, 0.10, M.copper, 0.48, 0.09 + i * 0.065, 0.36));
+  } else if(kind === 'smithy'){
+    // Open-sided timber & stone smithy: forge hearth + hood/chimney, horned anvil on oak stump, quench trough, tool rack
+    g.add(box(1.80, 0.06, 1.48, M.stone, 0, 0.03, 0));
+    for(const [px, pz] of [[-0.76,-0.58],[0.76,-0.58],[-0.76,0.58],[0.76,0.58]]) g.add(box(0.08, 0.84, 0.08, M.timber, px, 0.45, pz));
+    // Pitched timber roof
+    g.add(box(1.74, 0.06, 0.78, M.wood, 0, 0.94, -0.34, -0.26));
+    g.add(box(1.74, 0.06, 0.78, M.wood, 0, 0.94, 0.34, 0.26));
+    // Stone forge hearth + brick chimney hood + glowing coals
+    g.add(box(0.56, 0.38, 0.48, M.stone, -0.44, 0.24, -0.24));
+    g.add(cyl(0.14, 0.24, 0.96, 8, M.brick, -0.46, 0.88, -0.26));
+    const em = box(0.28, 0.09, 0.24, M.glow, -0.40, 0.45, -0.20);
+    g.add(em); g.userData.animParts.push({ kind: 'glow', mesh: em });
+    addSmoke(g, -0.46, 1.42, -0.26, 0.75);
+    // Horned wrought-iron anvil on massive oak stump
+    g.add(cyl(0.14, 0.16, 0.26, 10, M.timber, 0.18, 0.17, 0.06));
+    g.add(box(0.28, 0.11, 0.13, M.iron, 0.18, 0.34, 0.06));
+    g.add(cyl(0.015, 0.055, 0.16, 6, M.iron, 0.36, 0.35, 0.06, 0, 0, -Math.PI * 0.5));
+    // Wooden quench trough filled with water + tool rack
+    g.add(box(0.42, 0.20, 0.24, M.wood, 0.48, 0.15, -0.32));
+    g.add(box(0.36, 0.04, 0.18, M.water, 0.48, 0.24, -0.32));
+    g.add(box(0.06, 0.38, 0.36, M.timber, 0.62, 0.24, 0.24));
+  } else if(kind === 'ore_mine'){
+    g.add(cyl(0.88, 1.12, 0.56, 10, M.stone, 0, 0.28, -0.28));
+    g.add(box(0.52, 0.52, 0.38, M.timber, 0, 0.29, 0.24));
+    g.add(box(0.34, 0.40, 0.40, M.coal, 0, 0.23, 0.25));
+    // Narrow-gauge timber rails + loaded ore cart + ore pile
+    g.add(box(0.04, 0.03, 0.90, M.iron, -0.11, 0.06, 0.68));
+    g.add(box(0.04, 0.03, 0.90, M.iron, 0.11, 0.06, 0.68));
+    g.add(box(0.28, 0.18, 0.34, M.wood, 0, 0.18, 0.72));
+    g.add(cyl(0.06, 0.12, 0.10, 7, M.copper, 0, 0.29, 0.72));
+    g.add(cyl(0.06, 0.26, 0.18, 8, M.copper, 0.62, 0.11, 0.42));
+  } else if(kind === 'grain_mill'){
+    // Tapered stone tower windmill with balcony, arched door, conical cap, 4 lattice sails & flour sacks
+    g.add(cyl(0.68, 0.74, 0.12, 12, M.stone, 0, 0.06, 0));
+    g.add(cyl(0.42, 0.60, 1.38, 12, M.stone, 0, 0.78, 0));
+    g.add(cyl(0.62, 0.62, 0.06, 12, M.wood, 0, 0.66, 0)); // timber stage
+    g.add(box(0.22, 0.38, 0.10, M.timber, 0, 0.28, 0.56)); // door
+    g.add(cyl(0.06, 0.48, 0.42, 12, M.wood, 0, 1.66, 0));
+    const hub = new T.Group(); hub.position.set(0, 1.42, 0.48);
+    hub.add(cyl(0.065, 0.065, 0.18, 8, M.timber, 0, 0, 0, Math.PI * 0.5));
+    for(let i = 0; i < 4; i++){
+      const arm = new T.Group(); arm.rotation.z = i * Math.PI * 0.5 + 0.3;
+      arm.add(box(0.045, 0.86, 0.035, M.timber, 0, 0.44, 0.04));
+      arm.add(box(0.22, 0.66, 0.018, M.cloth, 0.12, 0.50, 0.05));
+      hub.add(arm);
+    }
+    g.add(hub); g.userData.animParts.push({ kind: 'spin', mesh: hub });
+    for(let i = 0; i < 3; i++) g.add(cyl(0.09, 0.11, 0.19, 8, M.cloth, 0.64 + (i & 1) * 0.16, 0.14, 0.30 + (i > 1 ? 0.16 : 0)));
+  } else if(kind === 'bakery'){
+    // Weathered stone-and-brick masonry bakehouse with vaulted oven, glowing mouth, chimney, flour barrels & loaf rack
+    g.add(box(1.68, 0.06, 1.38, M.stone, 0, 0.03, 0));
+    g.add(box(0.84, 0.36, 0.72, M.stone, -0.22, 0.22, -0.10));
+    g.add(box(0.76, 0.32, 0.64, M.brick, -0.22, 0.52, -0.10));
+    g.add(box(0.92, 0.06, 0.82, M.wood, -0.22, 0.74, -0.10, 0.15));
+    g.add(cyl(0.09, 0.12, 0.62, 8, M.brick, -0.24, 0.96, -0.22));
+    const em = box(0.24, 0.18, 0.07, M.glow, -0.22, 0.34, 0.26);
+    g.add(em); g.userData.animParts.push({ kind: 'glow', mesh: em });
+    addSmoke(g, -0.24, 1.32, -0.22, 0.65);
+    // Cooling rack with golden loaves + flour barrels
+    g.add(box(0.54, 0.26, 0.32, M.plank, 0.48, 0.17, 0.16));
+    for(let i = 0; i < 4; i++) g.add(cyl(0.045, 0.055, 0.055, 8, M.wheat, 0.30 + i * 0.12, 0.33, 0.16));
+    g.add(cyl(0.11, 0.11, 0.24, 8, M.wood, 0.50, 0.16, -0.32));
+  } else if(kind === 'grain_field' || kind === 'fiber_plot'){
+    const mt = kind === 'grain_field' ? M.wheat : M.cloth;
+    g.add(box(1.85, 0.05, 1.55, M.earth, 0, 0.025, 0));
+    for(let r = -2; r <= 2; r++) g.add(box(1.52, 0.18, 0.16, mt, 0, 0.13, r * 0.27));
+    for(const sx of [-0.88, 0.88]) g.add(box(0.04, 0.24, 1.48, M.timber, sx, 0.14, 0));
+  } else if(kind === 'charcoal_clamp'){
+    g.add(cyl(0.90, 0.98, 0.06, 12, M.coal, 0, 0.03, 0));
+    const mound = new T.Mesh(new T.SphereGeometry(0.60, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), M.earth);
+    mound.position.set(0, 0.05, 0); mound.scale.y = 0.82; g.add(mound);
+    g.add(cyl(0.08, 0.11, 0.18, 8, M.coal, 0, 0.54, 0));
+    addSmoke(g, 0, 0.68, 0, 0.7);
+    g.add(box(0.40, 0.18, 0.26, M.timber, 0.70, 0.12, 0.24));
+  } else if(kind === 'sawmill' || kind === 'logging_camp'){
+    g.add(box(1.65, 0.05, 1.28, M.earth, 0, 0.025, 0));
+    for(const [px, pz] of [[-0.64,-0.46],[0.64,-0.46],[-0.64,0.46],[0.64,0.46]]) g.add(box(0.075, 0.74, 0.075, M.timber, px, 0.39, pz));
+    if(kind === 'sawmill'){
+      g.add(box(1.48, 0.06, 1.12, M.wood, 0, 0.80, 0, 0.15));
+      g.add(box(0.04, 0.48, 0.06, M.iron, 0, 0.44, 0));
+      for(let i = 0; i < 4; i++) g.add(box(0.68, 0.045, 0.24, M.plank, 0.34, 0.10 + i * 0.055, 0.32));
+    }
+    for(let i = 0; i < 3; i++) g.add(cyl(0.07, 0.07, 0.72, 8, M.timber, -0.36, 0.10 + (i === 2 ? 0.11 : 0), -0.18 + (i % 2) * 0.16, 0, 0, Math.PI * 0.5));
+  } else if(kind === 'stone_quarry' || kind === 'sand_pit'){
+    const mt = kind === 'sand_pit' ? M.sand : M.stone;
+    g.add(box(1.55, 0.08, 1.35, mt, 0, 0.04, 0));
+    g.add(box(1.02, 0.28, 0.56, mt, -0.18, 0.18, -0.32));
+    g.add(box(0.34, 0.18, 0.26, mt, 0.46, 0.15, 0.24));
+    g.add(box(0.30, 0.16, 0.24, mt, 0.44, 0.32, 0.24));
+  } else if(kind === 'lime_kiln' || kind === 'glassworks'){
+    g.add(box(1.62, 0.06, 1.36, M.stone, 0, 0.03, 0));
+    g.add(cyl(0.34, 0.48, 0.92, 10, kind === 'lime_kiln' ? M.stone : M.brick, -0.16, 0.49, -0.06));
+    const em = box(0.20, 0.20, 0.09, M.glow, -0.16, 0.18, 0.40);
+    g.add(em); g.userData.animParts.push({ kind: 'glow', mesh: em });
+    addSmoke(g, -0.16, 1.02, -0.06, 0.8);
+    if(kind === 'lime_kiln'){
+      g.add(box(0.52, 0.15, 0.36, M.wood, 0.52, 0.12, 0.16));
+      g.add(box(0.44, 0.08, 0.28, M.lime, 0.52, 0.18, 0.16));
+    } else {
+      g.add(box(0.38, 0.36, 0.06, M.glass, 0.50, 0.25, 0.18));
+      g.add(cyl(0.08, 0.22, 0.15, 8, M.sand, 0.50, 0.11, -0.28));
+    }
+  } else if(kind === 'weaver_loom'){
+    g.add(box(1.56, 0.05, 1.24, M.plank, 0, 0.025, 0));
+    for(const [px, pz] of [[-0.62,-0.46],[0.62,-0.46],[-0.62,0.46],[0.62,0.46]]) g.add(box(0.065, 0.72, 0.065, M.timber, px, 0.38, pz));
+    g.add(box(1.44, 0.05, 1.08, M.thatch, 0, 0.77, 0, 0.12));
+    g.add(box(0.06, 0.60, 0.06, M.timber, -0.30, 0.33, 0));
+    g.add(box(0.06, 0.60, 0.06, M.timber, 0.30, 0.33, 0));
+    g.add(box(0.66, 0.05, 0.06, M.timber, 0, 0.60, 0));
+    g.add(box(0.54, 0.44, 0.03, M.cloth, 0, 0.35, 0));
+  } else if(kind === 'flint_knap'){
+    g.add(cyl(0.88, 0.96, 0.05, 10, M.earth, 0, 0.025, 0));
+    g.add(cyl(0.24, 0.30, 0.22, 7, M.stone, 0, 0.14, 0));
+    for(let i = 0; i < 6; i++){ const a = i * 1.05; g.add(cyl(0.06, 0.10, 0.09, 6, M.stone, Math.cos(a)*0.54, 0.08, Math.sin(a)*0.54)); }
+    g.add(box(0.56, 0.24, 0.22, M.plank, 0.48, 0.16, -0.32, 0, 0.3));
+  } else if(kind === 'tanning_pit'){
+    g.add(box(1.65, 0.05, 1.35, M.earth, 0, 0.025, 0));
+    g.add(box(0.68, 0.14, 0.56, M.timber, -0.30, 0.10, -0.10));
+    g.add(box(0.58, 0.06, 0.46, M.clayWet, -0.30, 0.15, -0.10));
+    // A-frame stretched drying hides + scraping beam
+    for(const rz of [-0.26, 0.26]){
+      g.add(box(0.05, 0.62, 0.05, M.timber, 0.44, 0.32, rz - 0.16));
+      g.add(box(0.05, 0.62, 0.05, M.timber, 0.44, 0.32, rz + 0.16));
+      g.add(box(0.04, 0.44, 0.32, M.clay, 0.44, 0.36, rz));
+    }
+    g.add(box(0.14, 0.06, 0.58, M.plank, -0.25, 0.24, 0.42, 0.42));
+  } else if(kind === 'cordage_yard'){
+    g.add(box(1.60, 0.05, 1.25, M.earth, 0, 0.025, 0));
+    g.add(box(0.06, 0.54, 0.06, M.timber, -0.58, 0.30, -0.18));
+    g.add(box(0.06, 0.54, 0.06, M.timber, 0.58, 0.30, -0.18));
+    g.add(cyl(0.025, 0.025, 1.18, 6, M.thatch, 0, 0.42, -0.18, 0, 0, Math.PI*0.5));
+    for(let i = 0; i < 3; i++) g.add(cyl(0.13, 0.10, 0.18, 9, M.thatch, -0.34 + i*0.34, 0.12, 0.32));
+  } else if(kind === 'pottery_yard'){
+    g.add(box(1.68, 0.05, 1.38, M.earth, 0, 0.025, 0));
+    // Pit-firing hearth with glowing coals + clay wheel + amphorae shelf
+    g.add(cyl(0.38, 0.44, 0.26, 10, M.clay, -0.38, 0.15, -0.18));
+    const em = cyl(0.24, 0.24, 0.06, 10, M.glow, -0.38, 0.28, -0.18);
+    g.add(em); g.userData.animParts.push({ kind: 'glow', mesh: em });
+    addSmoke(g, -0.38, 0.42, -0.18, 0.65);
+    g.add(box(0.68, 0.28, 0.26, M.plank, 0.36, 0.18, 0.24));
+    for(let i = 0; i < 4; i++) g.add(cyl(0.045, 0.065, 0.14, 8, M.brick, 0.12 + i*0.16, 0.38, 0.24));
+    g.add(cyl(0.16, 0.16, 0.05, 10, M.wood, 0.38, 0.24, -0.30));
+  } else if(kind === 'bronze_foundry'){
+    g.add(box(1.70, 0.06, 1.42, M.stone, 0, 0.03, 0));
+    g.add(cyl(0.34, 0.46, 0.72, 10, M.stone, -0.26, 0.40, -0.14));
+    const em = box(0.20, 0.18, 0.09, M.glow, -0.26, 0.20, 0.28);
+    g.add(em); g.userData.animParts.push({ kind: 'glow', mesh: em });
+    addSmoke(g, -0.26, 0.84, -0.14, 0.75);
+    g.add(box(0.28, 0.12, 0.20, M.wood, 0.26, 0.16, -0.14, 0, 0, 0.18));
+    g.add(box(0.64, 0.12, 0.46, M.sand, 0.38, 0.10, 0.34));
+    for(let i = 0; i < 3; i++) g.add(box(0.18, 0.06, 0.09, M.gold, 0.18 + i*0.20, 0.18, 0.34));
+  } else if(kind === 'spinning_shed'){
+    g.add(box(1.56, 0.05, 1.24, M.plank, 0, 0.025, 0));
+    for(const [px, pz] of [[-0.60,-0.44],[0.60,-0.44],[-0.60,0.44],[0.60,0.44]]) g.add(box(0.06, 0.70, 0.06, M.timber, px, 0.37, pz));
+    g.add(box(1.42, 0.05, 1.06, M.thatch, 0, 0.75, 0, 0.12));
+    for(const sx of [-0.26, 0.24]){
+      g.add(cyl(0.18, 0.18, 0.03, 12, M.wood, sx, 0.34, 0, Math.PI*0.5));
+      g.add(box(0.32, 0.05, 0.16, M.timber, sx, 0.16, 0));
+    }
+    g.add(cyl(0.14, 0.12, 0.22, 8, M.cloth, -0.52, 0.14, 0.26));
+  } else if(kind === 'brewery'){
+    g.add(box(1.68, 0.06, 1.38, M.stone, 0, 0.03, 0));
+    g.add(cyl(0.36, 0.38, 0.44, 12, M.copper, -0.30, 0.34, -0.16));
+    const em = box(0.24, 0.12, 0.10, M.glow, -0.30, 0.12, 0.20);
+    g.add(em); g.userData.animParts.push({ kind: 'glow', mesh: em });
+    addSmoke(g, -0.30, 0.68, -0.16, 0.6);
+    for(let i = 0; i < 3; i++) g.add(cyl(0.14, 0.14, 0.34, 10, M.wood, 0.24 + i*0.26, 0.22, 0.24));
+    g.add(cyl(0.12, 0.13, 0.20, 8, M.wheat, 0.44, 0.14, -0.32));
+  } else if(kind === 'salt_pans'){
+    g.add(box(1.85, 0.05, 1.55, M.clay, 0, 0.025, 0));
+    for(const [bx, bz] of [[-0.44,-0.34],[0.44,-0.34],[-0.44,0.34],[0.44,0.34]]){
+      g.add(box(0.76, 0.08, 0.56, M.earth, bx, 0.07, bz));
+      g.add(box(0.66, 0.04, 0.46, M.water, bx, 0.10, bz));
+    }
+    g.add(cyl(0.03, 0.22, 0.18, 8, M.lime, 0, 0.12, 0));
+    g.add(cyl(0.02, 0.16, 0.14, 8, M.lime, 0.72, 0.10, 0.54));
+  } else {
+    return null;
+  }
+  return g;
+}
+
+Object.assign(J61, {
+  _mats: getMats,
+  _box: box,
+  _cyl: cyl,
+  _addSmoke: addSmoke,
+  _buildEarlyFacility: buildEarlyFacility
+});
+
+function addGable(g, x, z, w, d, h, rh, wallM, roofM){
+  g.add(box(w, h, d, wallM, x, h * 0.5 + 0.04, z));
+  const sl = Math.hypot(d * 0.56, rh);
+  const ang = Math.atan2(rh, d * 0.52);
+  g.add(box(w + 0.08, 0.05, sl, roofM, x, h + rh * 0.52, z - d * 0.25, -ang));
+  g.add(box(w + 0.08, 0.05, sl, roofM, x, h + rh * 0.52, z + d * 0.25, ang));
+}
+
+J61._mh = {
+  get M(){ return getMats(); },
+  box, cyl, addSmoke, addGable,
+  buildEarlyFac: buildEarlyFacility
+};
+})();
+
+/* =====================================================================
+ * chunk_jobs61_mesh2.js — Era 1–3 realistic 3D stations + overhauled
+ * Industrial Steel Mill & Cement Plant (zero black metal blocks).
+ * ===================================================================== */
+'use strict';
+
+(function(){
+const J61 = window.JOBS61;
+if(!J61) return;
+
+function buildMidFac(kind){
+  const H = J61._mh; if(!H) return null;
+  const { M, box, cyl, addSmoke, addGable } = H;
+  const g = new THREE.Group(); g.userData.animParts = [];
+
+  if(kind === 'sawmill'){
+    g.add(box(1.90, 0.06, 1.45, M.earth, 0, 0.03, 0));
+    addGable(g, -0.15, 0, 1.48, 0.96, 0.72, 0.34, M.plank, M.timber);
+    const wheel = cyl(0.32, 0.32, 0.14, 14, M.timber, -0.96, 0.34, 0, Math.PI*0.5, 0, 0);
+    g.add(wheel); g.userData.animParts.push({ kind: 'spinZ', mesh: wheel, spd: 1.4 });
+    for(let i = 0; i < 4; i++) g.add(box(0.56, 0.06, 0.16, M.plank, 0.56, 0.10 + i*0.065, 0.42));
+  } else if(kind === 'lime_kiln'){
+    g.add(cyl(0.68, 0.78, 0.06, 12, M.earth, 0, 0.03, 0));
+    g.add(cyl(0.46, 0.62, 1.02, 12, M.stone, 0, 0.54, 0));
+    g.add(cyl(0.38, 0.46, 0.14, 12, M.lime, 0, 1.06, 0));
+    const em = box(0.26, 0.28, 0.10, M.glow, 0, 0.22, 0.58);
+    g.add(em); g.userData.animParts.push({ kind: 'glow', mesh: em });
+    addSmoke(g, 0, 1.18, 0, 0.9);
+  } else if(kind === 'ore_mine'){
+    g.add(box(1.95, 0.06, 1.55, M.stone, 0, 0.03, 0));
+    g.add(box(1.12, 0.86, 0.76, M.stone, -0.26, 0.45, -0.28));
+    g.add(box(0.46, 0.56, 0.14, M.coal, -0.26, 0.30, 0.08));
+    for(const px of [-0.52, 0.0]) g.add(box(0.08, 0.64, 0.08, M.timber, px, 0.34, 0.14));
+    g.add(box(0.62, 0.09, 0.10, M.timber, -0.26, 0.66, 0.14));
+    for(const rz of [-0.10, 0.10]) g.add(box(1.15, 0.03, 0.04, M.iron, 0.18, 0.08, 0.34 + rz));
+    g.add(box(0.38, 0.24, 0.28, M.iron, 0.44, 0.22, 0.34));
+    g.add(cyl(0.10, 0.34, 0.26, 8, M.ore, 0.54, 0.16, -0.32));
+  } else if(kind === 'smelter'){
+    g.add(box(1.75, 0.06, 1.45, M.earth, 0, 0.03, 0));
+    g.add(cyl(0.38, 0.56, 1.08, 12, M.clay, -0.20, 0.56, -0.10));
+    const em = box(0.24, 0.24, 0.10, M.glow, -0.20, 0.24, 0.42);
+    g.add(em); g.userData.animParts.push({ kind: 'glow', mesh: em });
+    addSmoke(g, -0.20, 1.18, -0.10, 1.0);
+    g.add(box(0.38, 0.14, 0.28, M.wood, 0.40, 0.22, -0.10, 0, 0, 0.18));
+    g.add(cyl(0.10, 0.26, 0.18, 8, M.coal, 0.44, 0.12, 0.36));
+  } else if(kind === 'smithy'){
+    g.add(box(1.85, 0.06, 1.45, M.stone, 0, 0.03, 0));
+    addGable(g, -0.18, -0.10, 1.24, 0.96, 0.72, 0.34, M.stone, M.timber);
+    g.add(box(0.32, 0.52, 0.32, M.brick, -0.58, 1.12, -0.34));
+    addSmoke(g, -0.58, 1.45, -0.34, 0.85);
+    const em = box(0.28, 0.16, 0.24, M.glow, -0.36, 0.30, 0.26);
+    g.add(em); g.userData.animParts.push({ kind: 'glow', mesh: em });
+    g.add(box(0.36, 0.22, 0.16, M.iron, 0.42, 0.26, 0.22));
+    g.add(cyl(0.18, 0.20, 0.28, 10, M.wood, 0.66, 0.18, -0.18));
+  } else if(kind === 'sand_pit'){
+    g.add(cyl(0.95, 1.05, 0.05, 12, M.sand, 0, 0.025, 0));
+    g.add(cyl(0.14, 0.54, 0.36, 9, M.sand, -0.26, 0.20, -0.14));
+    g.add(cyl(0.10, 0.42, 0.28, 9, M.sand, 0.34, 0.16, 0.22));
+    g.add(box(0.56, 0.04, 0.42, M.wood, 0.18, 0.26, -0.34, 0.38));
+  } else if(kind === 'glassworks'){
+    g.add(box(1.75, 0.06, 1.45, M.stone, 0, 0.03, 0));
+    g.add(cyl(0.46, 0.56, 0.72, 12, M.brick, -0.24, 0.39, -0.10));
+    g.add(cyl(0.18, 0.44, 0.48, 12, M.brick, -0.24, 0.96, -0.10));
+    const em = box(0.24, 0.20, 0.10, M.glow, -0.24, 0.34, 0.44);
+    g.add(em); g.userData.animParts.push({ kind: 'glow', mesh: em });
+    addSmoke(g, -0.24, 1.28, -0.10, 0.85);
+    g.add(box(0.64, 0.30, 0.36, M.stone, 0.44, 0.18, 0.18));
+    g.add(box(0.46, 0.24, 0.06, M.glass, 0.44, 0.46, 0.18));
+  } else if(kind === 'weaver_loom'){
+    g.add(box(1.70, 0.06, 1.38, M.plank, 0, 0.03, 0));
+    addGable(g, 0, -0.06, 1.38, 1.00, 0.76, 0.34, M.plank, M.thatch);
+    g.add(box(0.76, 0.64, 0.08, M.wood, 0.36, 0.40, 0.44));
+    g.add(box(0.64, 0.46, 0.04, M.cloth, 0.36, 0.40, 0.46));
+  } else if(kind === 'tannery'){
+    g.add(box(1.85, 0.06, 1.48, M.stone, 0, 0.03, 0));
+    for(const [vx, vz] of [[-0.48,-0.28],[0.02,-0.28],[-0.48,0.28],[0.02,0.28]]){
+      g.add(box(0.42, 0.18, 0.42, M.timber, vx, 0.12, vz));
+      g.add(box(0.34, 0.06, 0.34, M.clayWet, vx, 0.19, vz));
+    }
+    for(let i = 0; i < 3; i++){
+      g.add(box(0.06, 0.64, 0.34, M.clay, 0.48 + i*0.18, 0.38, 0));
+    }
+  } else if(kind === 'rope_walk'){
+    g.add(box(2.50, 0.05, 0.92, M.earth, 0, 0.025, 0));
+    addGable(g, 0, 0, 2.34, 0.68, 0.62, 0.24, M.plank, M.timber);
+    const wh = cyl(0.24, 0.24, 0.06, 12, M.wood, -1.04, 0.36, 0, Math.PI*0.5);
+    g.add(wh); g.userData.animParts.push({ kind: 'spinZ', mesh: wh, spd: 1.8 });
+    g.add(cyl(0.025, 0.025, 2.05, 6, M.thatch, 0, 0.36, 0, 0, 0, Math.PI*0.5));
+  } else if(kind === 'dye_house'){
+    g.add(box(1.78, 0.06, 1.44, M.stone, 0, 0.03, 0));
+    const cols = [M.madder, M.indigo, M.gold];
+    for(let i = 0; i < 3; i++){
+      g.add(cyl(0.24, 0.26, 0.34, 10, M.stone, -0.52 + i*0.52, 0.20, -0.24));
+      g.add(cyl(0.19, 0.19, 0.05, 10, cols[i], -0.52 + i*0.52, 0.37, -0.24));
+      // Hanging dyed cloth banners on drying rack
+      g.add(box(0.32, 0.50, 0.04, cols[i], -0.52 + i*0.52, 0.44, 0.34));
+    }
+    g.add(box(1.56, 0.05, 0.05, M.timber, 0, 0.70, 0.34));
+    addSmoke(g, 0, 0.52, -0.24, 0.55);
+  } else if(kind === 'paper_mill'){
+    g.add(box(1.85, 0.06, 1.48, M.stone, 0, 0.03, 0));
+    addGable(g, -0.18, -0.10, 1.24, 0.94, 0.74, 0.32, M.stone, M.timber);
+    const wh = cyl(0.28, 0.28, 0.12, 12, M.wood, -0.88, 0.32, -0.10, Math.PI*0.5);
+    g.add(wh); g.userData.animParts.push({ kind: 'spinZ', mesh: wh, spd: 1.2 });
+    // Wooden screw press & drying paper sheets
+    g.add(box(0.38, 0.56, 0.30, M.timber, 0.56, 0.32, 0.18));
+    for(let i = 0; i < 3; i++) g.add(box(0.22, 0.32, 0.03, M.cloth, 0.34 + i*0.24, 0.34, -0.44));
+  } else if(kind === 'print_shop'){
+    g.add(box(1.75, 0.06, 1.40, M.stone, 0, 0.03, 0));
+    addGable(g, 0, -0.06, 1.40, 1.02, 0.80, 0.36, M.brick, M.timber);
+    g.add(box(0.36, 0.56, 0.30, M.wood, 0.56, 0.32, 0.42));
+    g.add(box(0.24, 0.16, 0.18, M.cloth, -0.48, 0.14, 0.48));
+  } else if(kind === 'coal_mine'){
+    g.add(box(2.15, 0.08, 1.70, M.stone, 0, 0.04, 0));
+    // Pithead winding A-frame tower with spinning sheave wheel
+    for(const [px, pz] of [[-0.44,-0.32],[0.08,-0.32],[-0.44,0.20],[0.08,0.20]]){
+      g.add(box(0.08, 1.56, 0.08, M.steel, px, 0.82, pz));
+    }
+    g.add(box(0.66, 0.10, 0.66, M.steelLt, -0.18, 1.58, -0.06));
+    const sh = cyl(0.28, 0.28, 0.08, 14, M.iron, -0.18, 1.76, -0.06, Math.PI*0.5);
+    g.add(sh); g.userData.animParts.push({ kind: 'spinZ', mesh: sh, spd: 1.5 });
+    g.add(box(0.76, 0.64, 0.68, M.brick, 0.62, 0.36, -0.22));
+    g.add(cyl(0.14, 0.44, 0.32, 9, M.coal, 0.62, 0.20, 0.46));
+  } else if(kind === 'textile_mill'){
+    g.add(box(2.45, 0.08, 1.78, M.concrete, 0, 0.04, 0));
+    g.add(box(1.96, 1.18, 1.18, M.brick, -0.12, 0.64, -0.06));
+    // Sawtooth clerestory roof bays + arched factory windows
+    for(let i = 0; i < 3; i++){
+      g.add(box(0.58, 0.26, 1.16, M.steelLt, -0.74 + i*0.62, 1.32, -0.06, 0, 0, 0.22));
+      g.add(box(0.42, 0.30, 0.05, M.glass, -0.72 + i*0.60, 0.84, 0.54));
+      g.add(box(0.42, 0.30, 0.05, M.glass, -0.72 + i*0.60, 0.40, 0.54));
+    }
+    g.add(cyl(0.16, 0.24, 2.05, 12, M.brick, 0.96, 1.06, -0.44));
+    addSmoke(g, 0.96, 2.16, -0.44, 1.2);
+    for(let i = 0; i < 3; i++) g.add(box(0.24, 0.20, 0.20, M.cloth, 0.88, 0.18, 0.18 + i*0.24));
+  } else if(kind === 'steel_mill'){
+    // OVERHAULED Industrial Steel Mill & Bessemer Works (realistic weathered brick + warm steel, zero black blocks)
+    g.add(box(2.75, 0.10, 2.05, M.concrete, 0, 0.05, 0));
+    // Main weathered red-brick foundry hall with steel-truss sawtooth roof & glazed clerestories
+    g.add(box(1.88, 1.06, 1.34, M.brick, -0.32, 0.60, -0.14));
+    for(let i = 0; i < 3; i++){
+      g.add(box(0.58, 0.30, 1.32, M.steelLt, -0.90 + i*0.58, 1.24, -0.14, 0, 0, 0.24));
+      g.add(box(0.48, 0.22, 0.05, M.glass, -0.90 + i*0.58, 0.84, 0.54));
+      g.add(box(0.48, 0.22, 0.05, M.glass, -0.90 + i*0.58, 0.44, 0.54));
+    }
+    // Twin tall tapered banded brick chimneys with rising industrial smoke
+    for(const cz of [-0.52, 0.26]){
+      g.add(cyl(0.16, 0.28, 2.38, 12, M.brick, -1.08, 1.24, cz));
+      for(const by of [0.85, 1.45, 2.05]) g.add(cyl(0.22, 0.22, 0.05, 12, M.iron, -1.08, by, cz));
+      addSmoke(g, -1.08, 2.50, cz, 1.35);
+    }
+    // Exposed weathered-steel Bessemer converter on concrete & iron A-frame trunnions
+    g.add(box(0.92, 0.22, 0.86, M.concrete, 0.82, 0.18, -0.14));
+    for(const pz of [-0.46, 0.18]) g.add(box(0.12, 0.86, 0.12, M.steel, 0.82, 0.68, pz));
+    g.add(cyl(0.28, 0.38, 0.94, 14, M.steelLt, 0.82, 0.86, -0.14));
+    const em = cyl(0.20, 0.26, 0.18, 12, M.glow, 0.82, 1.36, -0.14);
+    g.add(em); g.userData.animParts.push({ kind: 'glow', mesh: em });
+    addSmoke(g, 0.82, 1.54, -0.14, 1.1);
+    // Stacked rolled steel I-beams in foreground yard
+    for(let i = 0; i < 4; i++) g.add(box(0.86, 0.09, 0.12, M.steelLt, 0.42, 0.15 + (i%2)*0.10, 0.64 + Math.floor(i/2)*0.18));
+  } else if(kind === 'rolling_mill'){
+    g.add(box(2.55, 0.08, 1.65, M.concrete, 0, 0.04, 0));
+    g.add(box(2.12, 0.88, 1.08, M.brick, -0.06, 0.50, -0.10));
+    g.add(box(2.18, 0.22, 1.14, M.steelLt, -0.06, 1.02, -0.10));
+    // Exposed reheating glow & roller table with red-hot steel billet
+    const em = box(0.64, 0.08, 0.16, M.glow, 0.18, 0.22, 0.60);
+    g.add(em); g.userData.animParts.push({ kind: 'glow', mesh: em });
+    for(let i = 0; i < 5; i++) g.add(cyl(0.06, 0.06, 0.34, 8, M.steel, -0.68 + i*0.36, 0.16, 0.60, Math.PI*0.5));
+    g.add(cyl(0.14, 0.20, 1.65, 10, M.brick, -0.96, 0.88, -0.44));
+    addSmoke(g, -0.96, 1.78, -0.44, 0.9);
+  } else if(kind === 'machine_shop'){
+    g.add(box(2.15, 0.08, 1.58, M.concrete, 0, 0.04, 0));
+    g.add(box(1.76, 0.92, 1.06, M.brick, 0, 0.52, -0.08));
+    g.add(box(1.84, 0.18, 1.12, M.steelLt, 0, 1.04, -0.08));
+    for(let i = 0; i < 3; i++) g.add(box(0.42, 0.36, 0.05, M.glass, -0.52 + i*0.52, 0.56, 0.46));
+    // Outdoor lathe & flywheel yard
+    g.add(box(0.62, 0.24, 0.24, M.steel, -0.34, 0.20, 0.60));
+    const fw = cyl(0.20, 0.20, 0.06, 12, M.steelLt, 0.42, 0.26, 0.60, Math.PI*0.5);
+    g.add(fw); g.userData.animParts.push({ kind: 'spinZ', mesh: fw, spd: 2.0 });
+  } else if(kind === 'chem_works'){
+    g.add(box(2.25, 0.08, 1.70, M.concrete, 0, 0.04, 0));
+    g.add(box(1.24, 0.88, 1.04, M.brick, -0.42, 0.50, -0.14));
+    // Elevated steel/copper condenser vessels & overhead pipe bridge
+    for(const [tx, tz] of [[0.56,-0.34],[0.56,0.34]]){
+      g.add(cyl(0.28, 0.28, 0.98, 14, M.steelLt, tx, 0.56, tz));
+      g.add(cyl(0.30, 0.30, 0.05, 14, M.copper, tx, 0.88, tz));
+    }
+    g.add(cyl(0.05, 0.05, 1.06, 8, M.steel, 0.10, 0.82, -0.34, 0, 0, Math.PI*0.5));
+    g.add(cyl(0.14, 0.18, 1.56, 10, M.brick, -0.84, 0.84, -0.48));
+    addSmoke(g, -0.84, 1.70, -0.48, 0.9);
+  } else if(kind === 'cement_plant'){
+    // OVERHAULED Industrial Rotary-Kiln Cement Plant (weathered steel + concrete piers + preheater + silos)
+    g.add(box(2.90, 0.10, 1.90, M.concrete, 0, 0.05, 0));
+    // Twin tall weathered concrete cement silos with top bridge & conveyor chute
+    for(const sz of [-0.36, 0.36]) g.add(cyl(0.34, 0.34, 1.62, 16, M.concrete, -1.02, 0.88, sz));
+    g.add(box(0.50, 0.16, 0.98, M.steelLt, -1.02, 1.74, 0));
+    // Multi-tier steel & concrete cyclone preheater tower
+    g.add(box(0.68, 1.88, 0.68, M.concrete, 0.96, 1.00, -0.10));
+    g.add(box(0.76, 0.08, 0.76, M.steelLt, 0.96, 1.48, -0.10));
+    g.add(cyl(0.18, 0.24, 0.56, 10, M.steel, 0.96, 2.08, -0.10));
+    addSmoke(g, 0.96, 2.46, -0.10, 1.2);
+    // Inclined weathered-steel rotary kiln cylinder on 3 concrete piers with riding tyres
+    const kiln = cyl(0.24, 0.24, 1.76, 16, M.steelLt, -0.02, 0.68, -0.10, 0, 0, Math.PI*0.48);
+    g.add(kiln); g.userData.animParts.push({ kind: 'spinX', mesh: kiln, spd: 0.75 });
+    for(const kx of [-0.56, -0.02, 0.50]){
+      g.add(box(0.22, 0.46, 0.44, M.concrete, kx, 0.30, -0.10));
+      g.add(cyl(0.27, 0.27, 0.08, 14, M.iron, kx, 0.68 + kx*0.04, -0.10, 0, 0, Math.PI*0.48));
+    }
+    const em = box(0.24, 0.28, 0.28, M.glow, 0.72, 0.68, -0.10);
+    g.add(em); g.userData.animParts.push({ kind: 'glow', mesh: em });
+  } else {
+    return null;
+  }
+  return g;
+}
+
+J61._buildMidFac = buildMidFac;
+})();
+
+/* =====================================================================
+ * chunk_jobs61_mesh3.js — Era 4–5 realistic 3D stations + overhauled
+ * Oil Refinery + syncMeshes() animation loop.
+ * ===================================================================== */
+'use strict';
+
+(function(){
+const J61 = window.JOBS61;
+if(!J61) return;
+
+function buildLateFac(kind){
+  const H = J61._mh; if(!H) return null;
+  const { M, box, cyl, addSmoke } = H;
+  const g = new THREE.Group(); g.userData.animParts = [];
+
+  if(kind === 'oil_well'){
+    g.add(box(1.90, 0.08, 1.45, M.concrete, 0, 0.04, 0));
+    // Weathered steel Samson post A-frame + nodding walking-beam pumpjack
+    g.add(box(0.14, 0.96, 0.24, M.steel, -0.06, 0.54, 0));
+    const beam = new THREE.Group();
+    beam.position.set(-0.06, 1.02, 0);
+    beam.add(box(1.22, 0.12, 0.14, M.steelLt, 0, 0, 0));
+    beam.add(box(0.24, 0.36, 0.18, M.gold, 0.58, -0.04, 0)); // yellow-painted horsehead
+    beam.add(box(0.22, 0.22, 0.22, M.iron, -0.54, -0.04, 0)); // counterweight
+    g.add(beam); g.userData.animParts.push({ kind: 'nodZ', mesh: beam, spd: 1.5 });
+    g.add(cyl(0.05, 0.05, 0.92, 8, M.iron, 0.54, 0.50, 0));
+    g.add(cyl(0.28, 0.28, 0.62, 12, M.steelLt, -0.66, 0.38, -0.34));
+  } else if(kind === 'oil_refinery'){
+    // OVERHAULED Oil Refinery — bright weathered galvanized-steel columns, platforms, pipe racks, riveted storage tanks & flare stack!
+    g.add(box(2.90, 0.10, 2.10, M.concrete, 0, 0.05, 0));
+    // Twin tall fractional distillation columns with steel access galleries & ladders
+    const towers = [[-0.86, -0.26, 0.26, 2.35], [-0.28, -0.26, 0.21, 1.85], [-0.56, 0.34, 0.18, 1.48]];
+    for(const [tx, tz, r, h] of towers){
+      g.add(cyl(r, r*1.04, h, 16, M.steelLt, tx, h*0.5 + 0.08, tz));
+      for(let py = 0.58; py < h; py += 0.56){
+        g.add(cyl(r + 0.12, r + 0.12, 0.045, 16, M.steel, tx, py, tz));
+        g.add(cyl(r + 0.12, r + 0.12, 0.025, 16, M.gold, tx, py + 0.10, tz)); // safety rail band
+      }
+    }
+    // Overhead steel pipe-rack bridge connecting columns to tank farm
+    for(const px of [-0.02, 0.34]) g.add(box(0.07, 0.78, 0.62, M.steel, px, 0.44, -0.18));
+    for(const pz of [-0.36, -0.18, 0.0]) g.add(cyl(0.045, 0.045, 1.28, 8, M.steelLt, 0.12, 0.78, pz, 0, 0, Math.PI*0.5));
+    // Concrete bund wall + riveted light-steel floating-roof storage tanks
+    g.add(box(1.36, 0.16, 1.48, M.concrete, 0.74, 0.16, 0.04));
+    for(const [tx, tz] of [[0.56,-0.32],[1.06,0.34]]){
+      g.add(cyl(0.36, 0.36, 0.76, 16, M.steelLt, tx, 0.54, tz));
+      g.add(cyl(0.37, 0.37, 0.04, 16, M.steel, tx, 0.94, tz));
+    }
+    // Tall steel flare stack with glowing orange flame & smoke
+    g.add(cyl(0.06, 0.10, 2.55, 10, M.steel, -1.24, 1.34, 0.62));
+    const fl = cyl(0.03, 0.14, 0.30, 8, M.glow, -1.24, 2.72, 0.62);
+    g.add(fl); g.userData.animParts.push({ kind: 'glow', mesh: fl });
+    addSmoke(g, -1.24, 2.94, 0.62, 0.95);
+  } else if(kind === 'elec_plant'){
+    g.add(box(2.35, 0.08, 1.65, M.concrete, 0, 0.04, 0));
+    g.add(box(1.86, 0.96, 1.16, M.brick, -0.08, 0.54, -0.08));
+    g.add(box(1.94, 0.16, 1.22, M.concrete, -0.08, 1.08, -0.08));
+    for(let i = 0; i < 4; i++) g.add(box(0.32, 0.34, 0.05, M.glass, -0.68 + i*0.42, 0.60, 0.51));
+    // Copper transformer coils & rooftop cooling units
+    for(let i = 0; i < 2; i++) g.add(cyl(0.16, 0.16, 0.38, 12, M.copper, 0.88, 0.28, -0.26 + i*0.46));
+  } else if(kind === 'auto_plant'){
+    g.add(box(2.85, 0.08, 1.85, M.concrete, 0, 0.04, 0));
+    g.add(box(2.36, 1.00, 1.22, M.concrete, -0.10, 0.56, -0.14));
+    for(let i = 0; i < 4; i++){
+      g.add(box(0.52, 0.24, 1.20, M.steelLt, -0.92 + i*0.56, 1.14, -0.14, 0, 0, 0.20));
+      g.add(box(0.42, 0.36, 0.05, M.glass, -0.92 + i*0.56, 0.60, 0.48));
+    }
+    // Parked assembled sedans outside assembly line bay
+    const carMats = [M.madder, M.indigo, M.steelLt];
+    for(let i = 0; i < 3; i++){
+      g.add(box(0.40, 0.14, 0.22, carMats[i], -0.62 + i*0.58, 0.16, 0.68));
+      g.add(box(0.22, 0.10, 0.20, M.glass, -0.62 + i*0.58, 0.26, 0.68));
+    }
+  } else if(kind === 'elec_fab'){
+    g.add(box(2.45, 0.08, 1.72, M.concrete, 0, 0.04, 0));
+    g.add(box(2.04, 0.94, 1.22, M.steelLt, 0, 0.53, -0.06));
+    g.add(box(1.76, 0.34, 0.05, M.glass, 0, 0.62, 0.56));
+    for(let i = 0; i < 3; i++) g.add(box(0.36, 0.22, 0.36, M.steel, -0.58 + i*0.58, 1.10, -0.06));
+  } else if(kind === 'chip_fab'){
+    g.add(box(2.80, 0.10, 1.98, M.concrete, 0, 0.05, 0));
+    g.add(box(2.14, 1.04, 1.32, M.steelLt, -0.18, 0.60, -0.08));
+    g.add(box(1.88, 0.36, 0.06, M.glass, -0.18, 0.66, 0.59));
+    // Cleanroom pure-gas cylindrical tanks + rooftop HEPA plenums
+    for(let i = 0; i < 3; i++) g.add(cyl(0.16, 0.16, 0.96, 12, M.steelLt, 1.10, 0.56, -0.44 + i*0.42));
+    for(let i = 0; i < 2; i++) g.add(box(0.68, 0.28, 0.56, M.steel, -0.62 + i*0.88, 1.24, -0.12));
+  } else if(kind === 'comp_plant'){
+    g.add(box(2.50, 0.08, 1.72, M.concrete, 0, 0.04, 0));
+    g.add(box(1.52, 0.94, 1.16, M.steelLt, -0.34, 0.53, -0.08));
+    // Horizontal cylindrical composite curing autoclave
+    g.add(cyl(0.32, 0.32, 1.08, 16, M.steel, 0.64, 0.44, 0.06, 0, 0, Math.PI*0.5));
+    g.add(box(0.84, 0.06, 0.28, M.steelLt, -0.34, 0.16, 0.66));
+  } else if(kind === 'aero_works'){
+    g.add(box(3.05, 0.10, 2.20, M.concrete, 0, 0.05, 0));
+    // Arched aerospace assembly hangar
+    g.add(box(1.84, 1.08, 1.48, M.steelLt, -0.48, 0.62, -0.06));
+    g.add(cyl(0.74, 0.74, 1.84, 16, M.steel, -0.48, 1.14, -0.06, 0, 0, Math.PI*0.5));
+    g.add(box(1.12, 0.88, 0.06, M.glass, -0.48, 0.56, 0.70));
+    // Upright orbital launch vehicle on steel gantry beside hangar
+    g.add(box(0.56, 0.18, 0.56, M.concrete, 0.98, 0.16, 0.10));
+    g.add(box(0.14, 2.25, 0.14, M.steel, 0.66, 1.24, 0.10));
+    g.add(cyl(0.16, 0.18, 1.98, 16, M.cloth, 0.98, 1.22, 0.10));
+    g.add(cyl(0.02, 0.16, 0.42, 16, M.steelLt, 0.98, 2.42, 0.10));
+  } else {
+    return null;
+  }
+  return g;
+}
+
+J61._buildLateFac = buildLateFac;
+
+function buildFacilityMesh(site){
+  const H = J61._mh; if(!H) return null;
+  let g = H.buildEarlyFac(site.facId);
+  if(!g && J61._buildMidFac) g = J61._buildMidFac(site.facId);
+  if(!g && J61._buildLateFac) g = J61._buildLateFac(site.facId);
+  if(!g){
+    g = new THREE.Group(); g.userData.animParts = [];
+    g.add(H.box(1.5, 0.7, 1.2, H.M.stone, 0, 0.35, 0));
+  }
+  g.rotation.y = site.rot || 0;
+  if(typeof J61._dressSite === 'function'){ try { J61._dressSite(g, site); } catch(e){} }
+  return g;
+}
+
+let meshMap = new Map();
+let rootGrp = null;
+
+function ensureRoot(){
+  const sc = (typeof R3S !== 'undefined' && R3S && R3S.scene) ? R3S.scene : null;
+  if(!sc) return null;
+  if(rootGrp && rootGrp.parent === sc) return rootGrp;
+  rootGrp = new THREE.Group();
+  rootGrp.name = 'jobs61_facilities';
+  sc.add(rootGrp);
+  return rootGrp;
+}
+
+function groundY(lx, ly){
+  try {
+    if(typeof r3Hg === 'function') return r3Hg(lx, ly);
+    if(typeof r3H === 'function') return r3H(lx, ly);
+  } catch(e){}
+  return 0;
+}
+
+function syncMeshes(now){
+  const root = ensureRoot(); if(!root) return;
+  const Q = J61.state();
+  const seen = new Set();
+
+  for(const s of Q.sites){
+    seen.add(s.id);
+    let grp = meshMap.get(s.id);
+    if(!grp){
+      grp = buildFacilityMesh(s);
+      if(!grp) continue;
+      root.add(grp);
+      meshMap.set(s.id, grp);
+    }
+    const lx = J61.LX(s.gx);
+    const ly = J61.LY(s.gy);
+    const gy = groundY(lx, ly);
+    grp.position.set(lx, gy, ly);
+    const prog = s.done ? 1 : Math.max(0.18, s.prog || s.buildProg || 0.18);
+    grp.scale.set(1, prog, 1);
+
+    const anims = grp.userData && grp.userData.animParts;
+    if(anims && s.done){
+      const t = (now || performance.now()) * 0.001;
+      for(const a of anims){
+        if(a.kind === 'spinY') a.mesh.rotation.y = t * a.spd;
+        else if(a.kind === 'spinZ') a.mesh.rotation.z = t * a.spd;
+        else if(a.kind === 'spinX') a.mesh.rotation.x = t * a.spd;
+        else if(a.kind === 'nodZ') a.mesh.rotation.z = Math.sin(t * a.spd) * 0.24;
+        else if(a.kind === 'glow' && a.mesh.material) a.mesh.material.emissiveIntensity = 0.78 + 0.28 * Math.sin(t * 4.1);
+        else if(a.kind === 'smoke'){
+          const ph = ((t * 0.35 + (a.idx || 0) * 0.33) % 1);
+          const sc0 = a.sc || 1;
+          a.mesh.position.y = (a.baseY || 0.8) + ph * 0.90 * sc0;
+          a.mesh.scale.setScalar((0.75 + ph * 1.35) * sc0);
+          if(a.mesh.material) a.mesh.material.opacity = Math.sin(ph * Math.PI) * 0.38;
+        }
+      }
+    }
+  }
+
+  for(const [id, grp] of meshMap.entries()){
+    if(!seen.has(id)){
+      root.remove(grp);
+      meshMap.delete(id);
+    }
+  }
+}
+
+J61.syncMeshes = syncMeshes;
+})();
+
+/* =====================================================================
+ * chunk_jobs61_detail.js — v61 realism pass:
+ *  - removes the flat dark base slabs under every facility
+ *  - terrain-seated aprons (r3Hg) with soft blended edges
+ *  - shared industrial detail helpers (roofs, docks, fences, clutter)
+ * ===================================================================== */
+'use strict';
+(function(){
+const J61 = window.JOBS61;
+if(!J61 || typeof THREE === 'undefined') return;
+const T = THREE;
+
+function hash(a, b){ const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); }
+
+/* ---------- apron textures: opaque centre, noisy faded rim ---------- */
+const apronTex = {};
+function apronTexture(kind){
+  if(apronTex[kind]) return apronTex[kind];
+  const s = 256, c = document.createElement('canvas'); c.width = c.height = s;
+  const g = c.getContext('2d');
+  const img = g.createImageData(s, s);
+  const pal = {
+    earth:  [118, 98, 70],
+    gravel: [124, 116, 100],
+    conc:   [138, 132, 120],
+    ash:    [92, 86, 78]
+  }[kind] || [120, 104, 80];
+  for(let y = 0; y < s; y++) for(let x = 0; x < s; x++){
+    const u = (x / s) * 2 - 1, v = (y / s) * 2 - 1;
+    // superellipse distance -> rounded-rectangle footprint
+    const d = Math.pow(Math.pow(Math.abs(u), 3.2) + Math.pow(Math.abs(v), 3.2), 1 / 3.2);
+    const n = hash(x * 0.37, y * 0.41), n2 = hash(x * 0.11 + 3, y * 0.13 + 7);
+    const edge = 0.40 + (n2 - 0.5) * 0.22;
+    let a = d < edge ? 1 : Math.max(0, 1 - (d - edge) / (1.02 - edge));
+    a = a * a * (3 - 2 * a);
+    if(d > 0.30) a *= 0.45 + 0.55 * n;           // broken, patchy fringe
+    if(d > 0.62) a *= 0.35 + 0.65 * n2;
+    const grain = (n - 0.5) * (kind === 'conc' ? 22 : 40);
+    const stain = (n2 - 0.5) * 26;
+    const wear = d < 0.45 ? 6 : -8;               // centre worn lighter by traffic
+    const i = (y * s + x) * 4;
+    img.data[i]     = Math.max(0, Math.min(255, pal[0] + grain + stain * 0.6 + wear));
+    img.data[i + 1] = Math.max(0, Math.min(255, pal[1] + grain + stain * 0.5 + wear));
+    img.data[i + 2] = Math.max(0, Math.min(255, pal[2] + grain + stain * 0.4 + wear));
+    img.data[i + 3] = Math.round(a * 255);
+  }
+  g.putImageData(img, 0, 0);
+  const t = new T.CanvasTexture(c);
+  t.colorSpace = T.SRGBColorSpace || t.colorSpace;
+  apronTex[kind] = t;
+  return t;
+}
+const apronMats = {};
+function apronMat(kind){
+  if(!apronMats[kind]) apronMats[kind] = new T.MeshStandardMaterial({
+    map: apronTexture(kind), transparent: true, depthWrite: false, roughness: 0.96, metalness: 0,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+  });
+  return apronMats[kind];
+}
+
+const EARTHY = new Set(['clay_pit','brick_yard','brick_kiln','flint_knap','tanning_pit','cordage_yard','pottery_yard',
+  'stone_quarry','sand_pit','ore_mine','charcoal_clamp','logging_camp','grain_field','fiber_plot','salt_pans','smelter',
+  'bronze_foundry','lime_kiln','sawmill','grain_mill','bakery','weaver_loom','spinning_shed','brewery']);
+const ASHY = new Set(['charcoal_clamp','smelter','bronze_foundry','lime_kiln','brick_kiln']);
+function apronKind(site){
+  const def = J61.FACILITIES[site.facId] || {};
+  const era = def.era || 0;
+  if(ASHY.has(site.facId)) return 'ash';
+  if(EARTHY.has(site.facId) || era <= 1) return 'earth';
+  if(era === 2) return 'gravel';
+  return 'conc';
+}
+
+/* ---------- remove the flat base slabs ---------- */
+function stripSlabs(g){
+  const kill = [];
+  for(const ch of g.children){
+    if(!ch.isMesh || !ch.geometry) continue;
+    if(!ch.geometry.boundingBox) ch.geometry.computeBoundingBox();
+    const bb = ch.geometry.boundingBox;
+    const h = (bb.max.y - bb.min.y) * Math.abs(ch.scale.y);
+    const w = (bb.max.x - bb.min.x) * Math.abs(ch.scale.x);
+    const d = (bb.max.z - bb.min.z) * Math.abs(ch.scale.z);
+    const bottom = ch.position.y + bb.min.y * ch.scale.y;
+    if(h <= 0.11 && w >= 1.2 && d >= 1.0 && bottom <= 0.03 && Math.abs(ch.rotation.x) < 0.01 && Math.abs(ch.rotation.z) < 0.01){
+      kill.push({ m: ch, w, d });
+    }
+  }
+  let fw = 1.6, fd = 1.4;
+  for(const k of kill){ fw = Math.max(fw, k.w); fd = Math.max(fd, k.d); g.remove(k.m); }
+  return { removed: kill.length, fw, fd };
+}
+
+/* ---------- terrain-seated apron ---------- */
+function groundAt(lx, ly){
+  try { if(typeof r3Hg === 'function') return r3Hg(lx, ly); } catch(e){}
+  return 0;
+}
+function makeApron(site, fw, fd){
+  const kind = apronKind(site);
+  const def = J61.FACILITIES[site.facId] || {};
+  const era = def.era || 0;
+  const pad = era >= 3 ? 0.75 : 0.6;
+  const W = fw + pad * 2, D = fd + pad * 2;
+  const N = 14;
+  const geo = new T.PlaneGeometry(W, D, N, N);
+  geo.rotateX(-Math.PI / 2);
+  const lx0 = J61.LX(site.gx), ly0 = J61.LY(site.gy);
+  const rot = site.rot || 0, cs = Math.cos(rot), sn = Math.sin(rot);
+  const h0 = groundAt(lx0, ly0);
+  const pos = geo.attributes.position;
+  let lo = 0;
+  const hs = [];
+  for(let i = 0; i < pos.count; i++){
+    const x = pos.getX(i), z = pos.getZ(i);
+    // three.js rotation.y: world = R_y(rot) * local
+    const wx = lx0 + x * cs + z * sn;
+    const wz = ly0 - x * sn + z * cs;
+    const h = groundAt(wx, wz) - h0;
+    hs.push(h); if(h < lo) lo = h;
+  }
+  for(let i = 0; i < pos.count; i++) pos.setY(i, hs[i] + 0.018);
+  pos.needsUpdate = true;
+  geo.computeVertexNormals();
+  const m = new T.Mesh(geo, apronMat(kind));
+  m.receiveShadow = true;
+  m.renderOrder = 1;
+  m.name = 'j61apron';
+  m.userData.low = lo;
+  return m;
+}
+
+/* ---------- entry: called from buildFacilityMesh ---------- */
+function dressSite(g, site){
+  const info = stripSlabs(g);
+  if(!g.userData.animParts) g.userData.animParts = [];
+  const ap = makeApron(site, info.fw, info.fd);
+  g.add(ap);
+  g.userData.j61Apron = ap;
+  g.userData.j61Low = ap.userData.low;
+  if(typeof J61._dressIndustrial === 'function'){
+    try { J61._dressIndustrial(g, site); } catch(e){ if(J61._err) J61._err('dress', e); }
+  }
+  return info;
+}
+
+J61._dressSite = dressSite;
+J61._stripSlabs = stripSlabs;
+})();
+
+/* =====================================================================
+ * chunk_jobs61_detail2.js — industrial detail kit (real scale: 1 unit = 3 m)
+ * roofs/parapets/vents/skylights, window bands, docks, ladders, railings,
+ * pipe racks, bermed tank farms, flare stacks, conveyors, cooling units,
+ * chain-link fencing, yard clutter, grime gradients.
+ * ===================================================================== */
+'use strict';
+(function(){
+const J61 = window.JOBS61;
+if(!J61 || typeof THREE === 'undefined') return;
+const T = THREE;
+
+let K = null;
+function kit(){
+  if(K) return K;
+  const tex = (draw, rep) => {
+    const s = 128, c = document.createElement('canvas'); c.width = c.height = s;
+    draw(c.getContext('2d'), s);
+    const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rep || 1, rep || 1);
+    return t;
+  };
+  const chain = tex((g, s) => {
+    g.clearRect(0, 0, s, s);
+    g.strokeStyle = 'rgba(196,200,204,0.95)'; g.lineWidth = 2.2;
+    for(let i = -s; i < s * 2; i += 12){
+      g.beginPath(); g.moveTo(i, 0); g.lineTo(i + s, s); g.stroke();
+      g.beginPath(); g.moveTo(i, s); g.lineTo(i + s, 0); g.stroke();
+    }
+  }, 1);
+  const roll = tex((g, s) => {
+    g.fillStyle = '#8d949a'; g.fillRect(0, 0, s, s);
+    for(let y = 0; y < s; y += 9){
+      g.fillStyle = 'rgba(235,240,244,0.35)'; g.fillRect(0, y, s, 2);
+      g.fillStyle = 'rgba(40,44,48,0.38)'; g.fillRect(0, y + 6, s, 2);
+    }
+    for(let i = 0; i < 30; i++){ g.fillStyle = 'rgba(110,70,40,0.18)'; g.fillRect((i * 37) % s, (i * 53) % s, 3, 10 + (i % 5) * 4); }
+  }, 1);
+  const grime = tex((g, s) => {
+    const lg = g.createLinearGradient(0, s, 0, 0);
+    lg.addColorStop(0, 'rgba(38,34,28,0.62)'); lg.addColorStop(0.35, 'rgba(52,46,38,0.30)'); lg.addColorStop(1, 'rgba(60,56,50,0)');
+    g.fillStyle = lg; g.fillRect(0, 0, s, s);
+    for(let x = 0; x < s; x += 7){ const h = 20 + ((x * 13) % 40); g.fillStyle = 'rgba(30,28,24,0.22)'; g.fillRect(x, s - h, 2 + (x % 3), h); }
+  }, 1);
+  const M = (o) => new T.MeshStandardMaterial(o);
+  K = {
+    chain: M({ map: chain, transparent: true, alphaTest: 0.35, side: T.DoubleSide, color: 0xb8bdc2, roughness: 0.7, metalness: 0.25 }),
+    roll: M({ map: roll, roughness: 0.62, metalness: 0.18 }),
+    grime: M({ map: grime, transparent: true, depthWrite: false, roughness: 1 }),
+    galv: M({ color: 0xa9b1b8, roughness: 0.55, metalness: 0.18 }),
+    dark: M({ color: 0x3d4146, roughness: 0.7, metalness: 0.12 }),
+    rail: M({ color: 0xc9b23a, roughness: 0.6, metalness: 0.1 }),
+    conc: M({ color: 0x9a968c, roughness: 0.94 }),
+    wood: M({ color: 0xa07c4e, roughness: 0.9 }),
+    rust: M({ color: 0x8a4e30, roughness: 0.85, metalness: 0.08 }),
+    drumA: M({ color: 0x3f5f7a, roughness: 0.62, metalness: 0.12 }),
+    drumB: M({ color: 0x7a3b2e, roughness: 0.66, metalness: 0.1 }),
+    drumC: M({ color: 0x5d6b45, roughness: 0.66, metalness: 0.1 }),
+    white: M({ color: 0xd9dcde, roughness: 0.5, metalness: 0.05 }),
+    glassRoof: M({ color: 0x9fc3cf, roughness: 0.2, metalness: 0.1, transparent: true, opacity: 0.8 }),
+    winBand: M({ color: 0x4d6a78, roughness: 0.18, metalness: 0.22 }),
+    yellow: M({ color: 0xc9a227, roughness: 0.55, metalness: 0.1 }),
+    coil: M({ color: 0x8e969d, roughness: 0.42, metalness: 0.3 })
+  };
+  return K;
+}
+
+function B(w, h, d, m, x, y, z, rx, ry, rz){
+  const o = new T.Mesh(new T.BoxGeometry(w, h, d), m);
+  o.position.set(x || 0, y || 0, z || 0);
+  if(rx) o.rotation.x = rx; if(ry) o.rotation.y = ry; if(rz) o.rotation.z = rz;
+  o.castShadow = true; o.receiveShadow = true; return o;
+}
+function C(rt, rb, h, m, x, y, z, rx, ry, rz, seg){
+  const o = new T.Mesh(new T.CylinderGeometry(rt, rb, h, seg || 12), m);
+  o.position.set(x || 0, y || 0, z || 0);
+  if(rx) o.rotation.x = rx; if(ry) o.rotation.y = ry; if(rz) o.rotation.z = rz;
+  o.castShadow = true; o.receiveShadow = true; return o;
+}
+
+/* parapet around a flat roof */
+function parapet(g, cx, cz, w, d, top, m){
+  const k = kit(), t = 0.035, ph = 0.09;
+  g.add(B(w + t, ph, t, m || k.conc, cx, top + ph / 2, cz - d / 2));
+  g.add(B(w + t, ph, t, m || k.conc, cx, top + ph / 2, cz + d / 2));
+  g.add(B(t, ph, d + t, m || k.conc, cx - w / 2, top + ph / 2, cz));
+  g.add(B(t, ph, d + t, m || k.conc, cx + w / 2, top + ph / 2, cz));
+}
+function roofVent(g, x, y, z, s){
+  const k = kit(); s = s || 1;
+  g.add(C(0.045 * s, 0.05 * s, 0.16 * s, k.galv, x, y + 0.08 * s, z, 0, 0, 0, 10));
+  g.add(C(0.085 * s, 0.06 * s, 0.05 * s, k.galv, x, y + 0.18 * s, z, 0, 0, 0, 10));
+}
+function skylight(g, x, y, z, w, d){
+  const k = kit();
+  g.add(B(w, 0.025, d, k.galv, x, y + 0.012, z));
+  g.add(B(w - 0.04, 0.05, d - 0.04, k.glassRoof, x, y + 0.04, z));
+}
+function coolingUnit(g, x, y, z, s){
+  const k = kit(); s = s || 1;
+  g.add(B(0.30 * s, 0.16 * s, 0.24 * s, k.white, x, y + 0.08 * s, z));
+  const fan = C(0.08 * s, 0.08 * s, 0.012, k.dark, x, y + 0.165 * s, z, 0, 0, 0, 12);
+  g.add(fan);
+}
+function windowBand(g, cx, y, z, w, n, face){
+  const k = kit();
+  const along = face === 'x';
+  for(let i = 0; i < n; i++){
+    const t = -w / 2 + (i + 0.5) * (w / n);
+    if(along) g.add(B(0.02, 0.16, w / n * 0.72, k.winBand, z, y, cx + t));
+    else g.add(B(w / n * 0.72, 0.16, 0.02, k.winBand, cx + t, y, z));
+  }
+  if(along) g.add(B(0.012, 0.02, w, k.galv, z, y - 0.09, cx));
+  else g.add(B(w, 0.02, 0.012, k.galv, cx, y - 0.09, z));
+}
+function loadingDock(g, x, z, w, face){
+  const k = kit();
+  // raised concrete dock + roll-up door + rubber bumpers + canopy
+  g.add(B(w + 0.3, 0.12, 0.34, k.conc, x, 0.06, z + 0.17));
+  g.add(B(w * 0.62, 0.34, 0.025, k.roll, x, 0.29, z + 0.012));
+  for(const bx of [-w * 0.36, w * 0.36]) g.add(B(0.05, 0.07, 0.04, k.dark, x + bx, 0.10, z + 0.02));
+  g.add(B(w * 0.8, 0.02, 0.26, k.galv, x, 0.52, z + 0.13, 0.12));
+  for(const sx of [-w * 0.36, w * 0.36]) g.add(B(0.02, 0.1, 0.02, k.dark, x + sx, 0.47, z + 0.24));
+  // dock stairs with rail
+  g.add(B(0.14, 0.12, 0.16, k.conc, x + w / 2 + 0.2, 0.06, z + 0.1));
+}
+function ladder(g, x, z, h, faceZ){
+  const k = kit();
+  for(const dx of [-0.035, 0.035]) g.add(B(0.012, h, 0.012, k.galv, x + dx, h / 2, z));
+  for(let y = 0.08; y < h; y += 0.09) g.add(B(0.08, 0.01, 0.01, k.galv, x, y, z));
+  // safety cage hoops on tall ladders
+  if(h > 1.0) for(let y = 0.7; y < h; y += 0.22){
+    const hoop = new T.Mesh(new T.TorusGeometry(0.07, 0.006, 4, 10, Math.PI), k.galv);
+    hoop.position.set(x, y, z + 0.01); hoop.rotation.x = Math.PI / 2; g.add(hoop);
+  }
+}
+function railing(g, x0, z0, x1, z1, y, m){
+  const k = kit(); m = m || k.rail;
+  const len = Math.hypot(x1 - x0, z1 - z0), ang = Math.atan2(x1 - x0, z1 - z0);
+  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+  g.add(B(0.012, 0.012, len, m, cx, y + 0.11, cz, 0, ang));
+  g.add(B(0.008, 0.008, len, m, cx, y + 0.06, cz, 0, ang));
+  const n = Math.max(1, Math.round(len / 0.3));
+  for(let i = 0; i <= n; i++){
+    const t = i / n; g.add(B(0.012, 0.11, 0.012, m, x0 + (x1 - x0) * t, y + 0.055, z0 + (z1 - z0) * t));
+  }
+}
+function pipeRack(g, x0, x1, z, y, pipes){
+  const k = kit();
+  const len = x1 - x0;
+  for(let x = x0; x <= x1 + 0.001; x += 0.55){
+    for(const dz of [-0.11, 0.11]) g.add(B(0.03, y, 0.03, k.galv, x, y / 2, z + dz));
+    g.add(B(0.03, 0.03, 0.26, k.galv, x, y, z));
+    g.add(B(0.03, 0.03, 0.26, k.galv, x, y * 0.62, z));
+  }
+  const cols = [k.galv, k.rust, k.white, k.drumA];
+  for(let i = 0; i < (pipes || 3); i++){
+    const lvl = i < 3 ? y + 0.035 : y * 0.62 + 0.03, pz = z - 0.08 + (i % 3) * 0.08;
+    g.add(C(0.022 + (i % 2) * 0.01, 0.022 + (i % 2) * 0.01, len, cols[i % 4], (x0 + x1) / 2, lvl, pz, 0, 0, Math.PI / 2, 8));
+  }
+}
+function tankFarm(g, cx, cz, tanks, r){
+  const k = kit(); r = r || 0.26;
+  const w = tanks.length > 2 ? r * 4.6 : r * 2.6, d = tanks.length > 2 ? r * 4.4 : r * 2.6;
+  // containment berm: low earth/concrete bund walls
+  g.add(B(w, 0.07, 0.05, k.conc, cx, 0.035, cz - d / 2));
+  g.add(B(w, 0.07, 0.05, k.conc, cx, 0.035, cz + d / 2));
+  g.add(B(0.05, 0.07, d, k.conc, cx - w / 2, 0.035, cz));
+  g.add(B(0.05, 0.07, d, k.conc, cx + w / 2, 0.035, cz));
+  tanks.forEach((t, i) => {
+    const tx = cx + t[0], tz = cz + t[1], h = t[2] || 0.62;
+    g.add(C(r, r, h, k.white, tx, h / 2 + 0.01, tz, 0, 0, 0, 18));
+    g.add(C(r * 1.02, r * 1.02, 0.025, k.galv, tx, h + 0.02, tz, 0, 0, 0, 18));
+    // spiral stair hint + top railing
+    const ring = new T.Mesh(new T.TorusGeometry(r * 0.98, 0.006, 4, 20), k.rail);
+    ring.rotation.x = Math.PI / 2; ring.position.set(tx, h + 0.08, tz); g.add(ring);
+    for(let a = 0; a < 6; a++){ const an = a / 6 * Math.PI * 2; g.add(B(0.008, 0.06, 0.008, k.rail, tx + Math.cos(an) * r * 0.98, h + 0.05, tz + Math.sin(an) * r * 0.98)); }
+    // weathering streaks
+    g.add(C(r * 1.005, r * 1.005, h * 0.35, k.grime, tx, h * 0.18, tz, 0, 0, 0, 18));
+    ladder(g, tx + r + 0.012, tz, h);
+  });
+}
+function flareStack(g, x, z, h){
+  const k = kit();
+  g.add(C(0.035, 0.06, h, k.galv, x, h / 2, z, 0, 0, 0, 10));
+  for(let y = 0.4; y < h - 0.2; y += 0.5) g.add(C(0.075, 0.075, 0.012, k.dark, x, y, z, 0, 0, 0, 10));
+  ladder(g, x + 0.07, z, h * 0.9);
+  // guy wires
+  for(const a of [0.5, 2.6, 4.7]) g.add(C(0.004, 0.004, h * 0.95, k.dark, x + Math.cos(a) * h * 0.22, h * 0.42, z + Math.sin(a) * h * 0.22, Math.sin(a) * 0.45, 0, -Math.cos(a) * 0.45, 4));
+  const tip = C(0.05, 0.04, 0.1, k.dark, x, h + 0.05, z, 0, 0, 0, 10); g.add(tip);
+}
+function conveyor(g, x0, y0, z0, x1, y1, z1, w){
+  const k = kit(); w = w || 0.16;
+  const len = Math.hypot(x1 - x0, y1 - y0, z1 - z0);
+  const horiz = Math.hypot(x1 - x0, z1 - z0);
+  const grp = new T.Group();
+  grp.add(B(w, 0.03, len, k.dark, 0, 0, 0));
+  for(const sx of [-w / 2, w / 2]) grp.add(B(0.015, 0.07, len, k.galv, sx, 0.03, 0));
+  for(let t = -len / 2 + 0.1; t < len / 2; t += 0.18) grp.add(B(w * 0.9, 0.012, 0.03, k.galv, 0, 0.02, t));
+  grp.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+  grp.rotation.y = Math.atan2(x1 - x0, z1 - z0);
+  grp.rotation.x = -Math.atan2(y1 - y0, horiz);
+  g.add(grp);
+  // support trestles
+  const n = Math.max(1, Math.floor(horiz / 0.6));
+  for(let i = 1; i <= n; i++){
+    const t = i / (n + 1), y = y0 + (y1 - y0) * t;
+    if(y > 0.2) g.add(B(0.03, y, 0.03, k.galv, x0 + (x1 - x0) * t, y / 2, z0 + (z1 - z0) * t));
+  }
+}
+function fence(g, pts, gate){
+  const k = kit();
+  for(let i = 0; i < pts.length - 1; i++){
+    const [x0, z0] = pts[i], [x1, z1] = pts[i + 1];
+    const len = Math.hypot(x1 - x0, z1 - z0), ang = Math.atan2(x1 - x0, z1 - z0);
+    const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+    const mesh = new T.Mesh(new T.PlaneGeometry(len, 0.26), k.chain);
+    mesh.position.set(cx, 0.14, cz); mesh.rotation.y = ang + Math.PI / 2; g.add(mesh);
+    g.add(C(0.006, 0.006, len, k.galv, cx, 0.275, cz, Math.PI / 2, ang, 0, 4));
+    const n = Math.max(1, Math.round(len / 0.45));
+    for(let j = 0; j <= n; j++){
+      const t = j / n;
+      g.add(C(0.011, 0.011, 0.30, k.galv, x0 + (x1 - x0) * t, 0.15, z0 + (z1 - z0) * t, 0, 0, 0, 6));
+    }
+  }
+}
+function pallet(g, x, z, ry, load){
+  const k = kit();
+  const p = new T.Group();
+  for(const dz of [-0.07, 0, 0.07]) p.add(B(0.2, 0.015, 0.035, k.wood, 0, 0.035, dz));
+  for(const dx of [-0.08, 0, 0.08]) p.add(B(0.025, 0.03, 0.18, k.wood, dx, 0.015, 0));
+  if(load === 'boxes') for(let i = 0; i < 4; i++) p.add(B(0.085, 0.07, 0.075, k.wood, -0.045 + (i % 2) * 0.09, 0.08 + Math.floor(i / 2) * 0.07, 0));
+  else if(load === 'sacks') for(let i = 0; i < 3; i++) p.add(B(0.16, 0.045, 0.07, k.white, 0, 0.065 + i * 0.045, -0.04 + (i % 2) * 0.07));
+  p.position.set(x, 0, z); p.rotation.y = ry || 0; g.add(p);
+}
+function drum(g, x, z, m){
+  const k = kit();
+  g.add(C(0.045, 0.045, 0.13, m || k.drumA, x, 0.065, z, 0, 0, 0, 10));
+  g.add(C(0.047, 0.047, 0.012, k.dark, x, 0.05, z, 0, 0, 0, 10));
+  g.add(C(0.047, 0.047, 0.012, k.dark, x, 0.085, z, 0, 0, 0, 10));
+}
+function coil(g, x, z, ry){
+  const k = kit();
+  const c = new T.Mesh(new T.TorusGeometry(0.075, 0.035, 8, 18), k.coil);
+  c.position.set(x, 0.075, z); c.rotation.y = ry || 0; c.castShadow = true; g.add(c);
+}
+function grimeBand(g, cx, cz, w, d, h){
+  const k = kit(); h = h || 0.3;
+  const e = 0.006;
+  g.add(B(w, h, e, k.grime, cx, h / 2, cz + d / 2 + e));
+  g.add(B(w, h, e, k.grime, cx, h / 2, cz - d / 2 - e));
+  g.add(B(e, h, d, k.grime, cx + w / 2 + e, h / 2, cz));
+  g.add(B(e, h, d, k.grime, cx - w / 2 - e, h / 2, cz));
+}
+
+J61._kit = { kit, B, C, parapet, roofVent, skylight, coolingUnit, windowBand, loadingDock, ladder, railing, pipeRack, tankFarm, flareStack, conveyor, fence, pallet, drum, coil, grimeBand };
+})();
+
+/* =====================================================================
+ * chunk_jobs61_detail3.js — per-facility industrial dressing + era yard props
+ * ===================================================================== */
+'use strict';
+(function(){
+const J61 = window.JOBS61;
+if(!J61 || typeof THREE === 'undefined' || !J61._kit) return;
+const T = THREE;
+const { kit, B, C, parapet, roofVent, skylight, coolingUnit, windowBand, loadingDock, ladder, railing,
+        pipeRack, tankFarm, flareStack, conveyor, fence, pallet, drum, coil, grimeBand } = J61._kit;
+
+function forklift(g, x, z, ry){
+  const k = kit();
+  const f = new T.Group();
+  f.add(B(0.16, 0.09, 0.26, k.yellow, 0, 0.08, 0));
+  f.add(B(0.14, 0.05, 0.10, k.dark, 0, 0.15, -0.06));            // counterweight/engine
+  for(const sx of [-0.06, 0.06]) for(const sz of [-0.02, 0.16]) f.add(B(0.012, 0.24, 0.012, k.dark, sx, 0.25, sz));
+  f.add(B(0.15, 0.012, 0.20, k.yellow, 0, 0.37, 0.07));           // overhead guard
+  f.add(B(0.13, 0.26, 0.015, k.dark, 0, 0.16, 0.15));             // mast
+  for(const sx of [-0.04, 0.04]) f.add(B(0.025, 0.012, 0.16, k.galv, sx, 0.05, 0.23));
+  for(const sx of [-0.085, 0.085]) for(const sz of [-0.08, 0.08]) f.add(C(0.035, 0.035, 0.03, k.dark, sx, 0.035, sz, 0, 0, Math.PI / 2, 10));
+  f.add(B(0.05, 0.06, 0.05, k.dark, 0, 0.18, -0.01));             // seat
+  f.scale.setScalar(2.3); f.position.set(x, 0, z); f.rotation.y = ry || 0; g.add(f);
+}
+function handCart(g, x, z, ry, era){
+  const k = kit();
+  const c = new T.Group();
+  if(era <= 2){
+    c.add(B(0.22, 0.025, 0.36, k.wood, 0, 0.12, 0));
+    for(const sx of [-0.12, 0.12]) c.add(B(0.015, 0.05, 0.36, k.wood, sx, 0.15, 0));
+    for(const sx of [-0.13, 0.13]){ const w = C(0.11, 0.11, 0.02, k.wood, sx, 0.11, 0, 0, 0, Math.PI / 2, 12); c.add(w); }
+    for(const sx of [-0.08, 0.08]) c.add(B(0.015, 0.015, 0.22, k.wood, sx, 0.11, 0.28));
+    c.add(B(0.14, 0.08, 0.14, k.wood, 0, 0.17, -0.04));
+  } else {
+    c.add(B(0.18, 0.02, 0.30, k.galv, 0, 0.09, 0));
+    for(const sx of [-0.07, 0.07]) c.add(C(0.04, 0.04, 0.02, k.dark, sx, 0.04, 0, 0, 0, Math.PI / 2, 10));
+    c.add(B(0.16, 0.015, 0.015, k.galv, 0, 0.26, -0.16));
+    for(const sx of [-0.08, 0.08]) c.add(B(0.012, 0.18, 0.012, k.galv, sx, 0.17, -0.16));
+    c.add(B(0.12, 0.08, 0.12, k.wood, 0, 0.14, 0.02));
+  }
+  c.scale.setScalar(1.9); c.position.set(x, 0, z); c.rotation.y = ry || 0; g.add(c);
+}
+function barrelStack(g, x, z){ drum(g, x, z); drum(g, x + 0.1, z + 0.02, kit().drumB); drum(g, x + 0.05, z + 0.1, kit().drumC); }
+
+const DRESS = {
+  coal_mine(g){
+    const k = kit();
+    // headframe bracing, ore bin chute, tipple conveyor to coal stockpile, mine cart rails
+    for(const s of [-1, 1]) g.add(B(0.04, 1.3, 0.04, k.galv, -0.18 + s * 0.42, 0.62, 0.36, 0.42 * s * 0));
+    conveyor(g, 0.1, 1.2, -0.06, 0.95, 0.42, 0.5, 0.14);
+    g.add(B(0.42, 0.30, 0.36, k.dark, 0.98, 0.22, 0.52));
+    for(const rz of [0.86, 0.96]) g.add(B(1.6, 0.012, 0.018, k.rust, -0.1, 0.012, rz));
+    g.add(B(0.26, 0.14, 0.16, k.dark, -0.5, 0.08, 0.91));
+    fence(g, [[-1.35, -1.05], [1.35, -1.05], [1.35, 1.05]]);
+    pallet(g, -0.95, 0.7, 0.2, 'boxes'); barrelStack(g, 1.1, -0.7);
+  },
+  textile_mill(g){
+    const k = kit();
+    parapet(g, -0.12, -0.06, 1.96, 1.18, 1.24);
+    roofVent(g, 0.3, 1.3, -0.3); roofVent(g, -0.5, 1.3, 0.2, 0.8);
+    windowBand(g, -0.12, 0.62, -0.66, 1.8, 6);
+    loadingDock(g, -0.3, 0.56, 0.7);
+    ladder(g, 0.86, 0.0, 1.2);
+    grimeBand(g, -0.12, -0.06, 1.96, 1.18, 0.28);
+    for(let i = 0; i < 3; i++) pallet(g, 0.7 + (i % 2) * 0.24, 0.62 + Math.floor(i / 2) * 0.22, 0.1 * i, 'sacks');
+    handCart(g, -1.05, 0.7, 0.4, 3);
+    fence(g, [[-1.5, 1.1], [1.5, 1.1], [1.5, -1.1]]);
+  },
+  steel_mill(g){
+    const k = kit();
+    windowBand(g, -0.32, 0.66, -0.82, 1.7, 5);
+    loadingDock(g, 0.1, 0.54, 0.6);
+    ladder(g, 0.64, -0.2, 1.2);
+    pipeRack(g, -1.3, 0.4, 0.92, 0.5, 4);
+    conveyor(g, 0.82, 1.3, -0.14, 1.35, 0.5, -0.7, 0.16);
+    for(let i = 0; i < 3; i++) coil(g, 1.05 + (i % 2) * 0.2, 0.55 + Math.floor(i / 2) * 0.22, 0.3);
+    pallet(g, -1.25, 0.55, 0.3, 'boxes'); barrelStack(g, -1.3, -0.75);
+    grimeBand(g, -0.32, -0.14, 1.88, 1.34, 0.34);
+    fence(g, [[-1.7, -1.25], [1.7, -1.25], [1.7, 1.25], [-1.7, 1.25]]);
+    railing(g, 0.45, 0.32, 1.2, 0.32, 0.28);
+  },
+  rolling_mill(g){
+    const k = kit();
+    parapet(g, -0.06, -0.10, 2.18, 1.14, 1.13);
+    roofVent(g, -0.4, 1.13, -0.1); roofVent(g, 0.4, 1.13, -0.2, 1.2);
+    skylight(g, 0.0, 1.13, -0.1, 0.5, 0.3);
+    windowBand(g, -0.06, 0.55, -0.65, 1.9, 6);
+    loadingDock(g, -0.5, 0.46, 0.6);
+    for(let i = 0; i < 4; i++) coil(g, 0.75 + (i % 2) * 0.2, 0.5 + Math.floor(i / 2) * 0.2, 0.2 * i);
+    grimeBand(g, -0.06, -0.10, 2.12, 1.08, 0.3);
+    forklift(g, 1.15, -0.55, -0.8);
+    fence(g, [[-1.55, -1.05], [1.55, -1.05], [1.55, 1.05]]);
+  },
+  machine_shop(g){
+    const k = kit();
+    parapet(g, 0, -0.08, 1.84, 1.12, 1.13);
+    roofVent(g, -0.3, 1.13, -0.2); skylight(g, 0.35, 1.13, -0.1, 0.45, 0.3);
+    coolingUnit(g, 0.1, 1.13, -0.35, 0.8);
+    loadingDock(g, -0.2, 0.48, 0.6);
+    ladder(g, 0.9, -0.1, 1.1);
+    pallet(g, -0.95, 0.62, 0.2, 'boxes'); barrelStack(g, 0.95, 0.6);
+    grimeBand(g, 0, -0.08, 1.76, 1.06, 0.26);
+    fence(g, [[-1.35, -1.0], [1.35, -1.0], [1.35, 1.0]]);
+  },
+  chem_works(g){
+    const k = kit();
+    pipeRack(g, -1.2, 1.2, 0.78, 0.46, 4);
+    tankFarm(g, -0.95, -0.62, [[0, 0, 0.5], [0.0, 0.0, 0.5]], 0.18);
+    ladder(g, -0.42, -0.14, 0.9);
+    barrelStack(g, 1.05, 0.62); pallet(g, 0.7, 0.7, 0.4, 'sacks');
+    grimeBand(g, -0.42, -0.14, 1.24, 1.04, 0.3);
+    fence(g, [[-1.5, -1.1], [1.5, -1.1], [1.5, 1.1], [-1.5, 1.1]]);
+  },
+  cement_plant(g){
+    const k = kit();
+    // silo ladders & top railing, conveyor from kiln feed, dust grime, truck loading bay
+    ladder(g, -1.02, 0.78, 1.7); 
+    railing(g, -1.3, 0.0, -0.75, 0.0, 1.82, k.rail);
+    conveyor(g, 0.96, 1.6, -0.1, -0.1, 0.95, -0.1, 0.14);
+    conveyor(g, -1.02, 1.7, 0.0, -1.5, 0.3, 0.55, 0.14);
+    g.add(B(0.5, 0.34, 0.42, k.conc, 0.2, 0.17, 0.62));   // truck loading bay
+    g.add(B(0.54, 0.03, 0.46, k.galv, 0.2, 0.36, 0.62));
+    for(let i = 0; i < 3; i++) pallet(g, 0.85 + (i % 2) * 0.24, 0.55 + Math.floor(i / 2) * 0.22, 0, 'sacks');
+    grimeBand(g, 0.96, -0.10, 0.68, 0.68, 0.5);
+    fence(g, [[-1.75, -1.2], [1.75, -1.2], [1.75, 1.2]]);
+    barrelStack(g, -1.5, -0.7);
+  },
+  oil_well(g){
+    const k = kit();
+    // pumpjack details: crank, pitman arms, bridle, wellhead, flow line, small stock tank, berm
+    g.add(C(0.16, 0.16, 0.03, k.rust, -0.6, 0.36, 0.12, Math.PI / 2, 0, 0, 14));
+    g.add(B(0.03, 0.62, 0.03, k.galv, -0.36, 0.7, 0.1, 0, 0, 0.35));
+    g.add(B(0.5, 0.03, 0.2, k.conc, 0.54, 0.02, 0));
+    g.add(C(0.035, 0.035, 0.22, k.dark, 0.54, 0.12, 0, 0, 0, 0, 8));
+    g.add(C(0.018, 0.018, 1.1, k.rust, 0.0, 0.05, 0.3, 0, 0, Math.PI / 2, 6));
+    tankFarm(g, 0.95, -0.45, [[0, 0, 0.42]], 0.2);
+    barrelStack(g, -0.95, 0.55);
+    fence(g, [[-1.25, -0.95], [1.25, -0.95], [1.25, 0.95], [-1.25, 0.95]]);
+  },
+  oil_refinery(g){
+    const k = kit();
+    pipeRack(g, -1.3, 1.35, -0.85, 0.5, 5);
+    tankFarm(g, 0.8, 0.05, [[-0.24, -0.36, 0.76], [0.26, 0.3, 0.7], [-0.22, 0.36, 0.55]], 0.24);
+    ladder(g, -0.86, 0.04, 2.2);
+    flareStack(g, -1.24, 0.62, 2.55);
+    railing(g, -1.1, -0.6, 0.1, -0.6, 0.1);
+    barrelStack(g, 1.3, -0.6); pallet(g, -0.2, 0.85, 0.2, 'boxes');
+    fence(g, [[-1.75, -1.3], [1.75, -1.3], [1.75, 1.3], [-1.75, 1.3]]);
+  },
+  elec_plant(g){
+    const k = kit();
+    parapet(g, -0.08, -0.08, 1.94, 1.22, 1.16);
+    coolingUnit(g, -0.5, 1.16, -0.1); coolingUnit(g, 0.1, 1.16, -0.1);
+    roofVent(g, 0.5, 1.16, -0.3);
+    windowBand(g, -0.08, 0.6, -0.7, 1.7, 5);
+    loadingDock(g, -0.4, 0.52, 0.6);
+    ladder(g, 0.9, 0.1, 1.1);
+    // transformer yard with bushings
+    for(let i = 0; i < 2; i++){ g.add(B(0.26, 0.26, 0.22, k.galv, 1.12, 0.13, -0.3 + i * 0.42)); for(const dx of [-0.07, 0.07]) g.add(C(0.018, 0.025, 0.14, k.white, 1.12 + dx, 0.33, -0.3 + i * 0.42, 0, 0, 0, 8)); }
+    coil(g, 1.1, 0.62); pallet(g, -1.1, 0.66, 0.2, 'boxes');
+    grimeBand(g, -0.08, -0.08, 1.86, 1.16, 0.26);
+    fence(g, [[-1.45, -1.05], [1.45, -1.05], [1.45, 1.05], [-1.45, 1.05]]);
+  },
+  auto_plant(g){
+    const k = kit();
+    parapet(g, -0.10, -0.14, 2.36, 1.22, 1.26);
+    for(let i = 0; i < 3; i++) skylight(g, -0.8 + i * 0.6, 1.26, -0.2, 0.36, 0.5);
+    roofVent(g, 0.8, 1.26, -0.4); coolingUnit(g, 0.4, 1.26, -0.45, 0.9);
+    windowBand(g, -0.10, 0.82, -0.76, 2.2, 7);
+    loadingDock(g, -0.75, 0.48, 0.7); loadingDock(g, 0.35, 0.48, 0.7);
+    ladder(g, 1.1, -0.14, 1.2);
+    forklift(g, 1.15, 0.72, 1.2);
+    pallet(g, -1.3, 0.72, 0.1, 'boxes'); pallet(g, -1.1, 0.95, 0.3, 'boxes');
+    grimeBand(g, -0.10, -0.14, 2.36, 1.22, 0.24);
+    fence(g, [[-1.75, -1.2], [1.75, -1.2], [1.75, 1.25]]);
+  },
+  elec_fab(g){
+    const k = kit();
+    parapet(g, 0, -0.06, 2.04, 1.22, 1.0);
+    coolingUnit(g, -0.6, 1.0, -0.3); coolingUnit(g, 0.0, 1.0, -0.3); roofVent(g, 0.6, 1.0, -0.35);
+    windowBand(g, 0, 0.62, -0.68, 1.9, 6);
+    loadingDock(g, 0.55, 0.56, 0.6);
+    ladder(g, -1.04, -0.1, 0.98);
+    pallet(g, -0.95, 0.72, 0.2, 'boxes'); forklift(g, 1.1, 0.7, -0.6);
+    grimeBand(g, 0, -0.06, 2.04, 1.22, 0.2);
+    fence(g, [[-1.5, -1.1], [1.5, -1.1], [1.5, 1.1]]);
+  },
+  chip_fab(g){
+    const k = kit();
+    // clean-room: pale sealed envelope, continuous clerestory band, mechanical penthouses, scrubbers, gas yard
+    g.add(B(2.2, 0.62, 1.38, k.white, -0.18, 0.72, -0.08));
+    windowBand(g, -0.18, 0.9, 0.615, 2.0, 8);
+    windowBand(g, -0.18, 0.9, -0.775, 2.0, 8);
+    parapet(g, -0.18, -0.08, 2.2, 1.38, 1.03, k.white);
+    // mechanical penthouses (air handling) with louvers
+    for(const px of [-0.78, 0.12]){
+      g.add(B(0.66, 0.34, 0.62, k.galv, px, 1.2, -0.12));
+      for(let l = 0; l < 4; l++) g.add(B(0.6, 0.025, 0.012, k.dark, px, 1.1 + l * 0.06, 0.195));
+      coolingUnit(g, px, 1.37, -0.12, 0.9);
+    }
+    for(let i = 0; i < 3; i++) roofVent(g, 0.62, 1.03, -0.5 + i * 0.36, 0.9);
+    // exhaust scrubber stacks
+    for(const sz of [-0.5, -0.2]) g.add(C(0.05, 0.06, 0.7, k.white, -1.2, 1.38, sz, 0, 0, 0, 10));
+    loadingDock(g, -0.5, 0.6, 0.6);
+    ladder(g, 0.94, -0.08, 1.0);
+    pipeRack(g, 0.9, 1.35, 0.62, 0.36, 3);
+    pallet(g, -1.2, 0.75, 0.1, 'boxes');
+    fence(g, [[-1.7, -1.25], [1.7, -1.25], [1.7, 1.25], [-1.7, 1.25]]);
+  },
+  comp_plant(g){
+    const k = kit();
+    parapet(g, -0.34, -0.08, 1.52, 1.16, 1.0);
+    coolingUnit(g, -0.7, 1.0, -0.2); roofVent(g, -0.1, 1.0, -0.3); skylight(g, -0.35, 1.0, 0.2, 0.4, 0.3);
+    windowBand(g, -0.34, 0.62, -0.67, 1.4, 4);
+    loadingDock(g, -0.6, 0.52, 0.55);
+    // autoclave saddles, door ring, steam line, cure-cycle control cabinet
+    for(const dx of [-0.3, 0.3]) g.add(B(0.12, 0.14, 0.5, k.conc, 0.64 + dx, 0.07, 0.06));
+    const ring = new T.Mesh(new T.TorusGeometry(0.33, 0.025, 6, 18), k.galv); ring.rotation.y = Math.PI / 2; ring.position.set(1.18, 0.44, 0.06); g.add(ring);
+    pipeRack(g, 0.2, 1.25, -0.62, 0.4, 3);
+    g.add(B(0.18, 0.3, 0.12, k.galv, 0.2, 0.15, 0.5));
+    coil(g, 1.05, 0.66); pallet(g, -1.15, 0.66, 0.2, 'boxes'); forklift(g, 1.15, -0.7, 2.4);
+    grimeBand(g, -0.34, -0.08, 1.52, 1.16, 0.22);
+    fence(g, [[-1.5, -1.1], [1.5, -1.1], [1.5, 1.1], [-1.5, 1.1]]);
+  },
+  aero_works(g){
+    const k = kit();
+    // tall vertical assembly hall with large sliding doors, roof trusses, gantry crane
+    const hx = -0.48, hw = 1.9, hd = 1.5, hh = 2.3;
+    g.add(B(hw, hh, hd, k.galv, hx, hh / 2, -0.06));
+    for(let i = 0; i < 7; i++) g.add(B(0.02, hh, 0.012, k.dark, hx - hw / 2 + 0.14 + i * 0.27, hh / 2, -0.06 + hd / 2 + 0.006));
+    g.add(B(hw + 0.06, 0.06, hd + 0.06, k.white, hx, hh + 0.03, -0.06));
+    parapet(g, hx, -0.06, hw + 0.06, hd + 0.06, hh + 0.06);
+    for(let i = 0; i < 3; i++) roofVent(g, hx - 0.5 + i * 0.5, hh + 0.06, -0.3, 1.2);
+    skylight(g, hx, hh + 0.06, 0.3, 0.9, 0.3);
+    windowBand(g, hx, hh - 0.3, -0.06 + hd / 2 + 0.01, hw - 0.2, 6);
+    // large doors (two leaves) with panel lines
+    for(const s of [-1, 1]){
+      g.add(B(0.62, 1.7, 0.03, k.white, hx + s * 0.32, 0.85, -0.06 + hd / 2 + 0.012));
+      for(let l = 1; l < 5; l++) g.add(B(0.6, 0.015, 0.012, k.dark, hx + s * 0.32, l * 0.34, -0.06 + hd / 2 + 0.03));
+    }
+    g.add(B(1.36, 0.08, 0.06, k.dark, hx, 1.74, -0.06 + hd / 2 + 0.02));
+    // gantry crane over the yard: two legs + bridge beam + trolley + hook
+    for(const gz of [-0.8, 0.95]) for(const gx of [0.78, 1.5]) g.add(B(0.06, 1.9, 0.06, k.yellow, gx, 0.95, gz));
+    g.add(B(0.86, 0.1, 0.08, k.yellow, 1.14, 1.92, -0.8));
+    g.add(B(0.86, 0.1, 0.08, k.yellow, 1.14, 1.92, 0.95));
+    g.add(B(0.1, 0.12, 1.85, k.yellow, 1.14, 1.98, 0.08));
+    g.add(B(0.18, 0.12, 0.2, k.dark, 1.14, 1.9, 0.2));
+    g.add(C(0.006, 0.006, 0.7, k.dark, 1.14, 1.5, 0.2, 0, 0, 0, 4));
+    g.add(B(0.06, 0.08, 0.04, k.dark, 1.14, 1.12, 0.2));
+    ladder(g, 1.5, 0.95, 1.9);
+    pallet(g, 1.1, 0.55, 0.2, 'boxes'); coil(g, -1.55, 0.7); forklift(g, -1.5, -0.75, 0.6);
+    grimeBand(g, hx, -0.06, hw, hd, 0.4);
+    fence(g, [[-1.85, -1.35], [1.85, -1.35], [1.85, 1.35], [-1.85, 1.35]]);
+  }
+};
+
+const EARLY_PROPS = new Set(['flint_knap','tanning_pit','cordage_yard','pottery_yard','brick_yard','brick_kiln','ore_mine',
+  'bronze_foundry','spinning_shed','weaver_loom','brewery','salt_pans','smelter','smithy','glassworks','tannery','rope_walk',
+  'dye_house','paper_mill','print_shop','sand_pit','sawmill','lime_kiln','clay_pit','grain_mill','bakery','stone_quarry']);
+
+function dressIndustrial(g, site){
+  const fn = DRESS[site.facId];
+  if(fn){ fn(g); return; }
+  if(EARLY_PROPS.has(site.facId)){
+    const def = J61.FACILITIES[site.facId] || {};
+    const r = (def.rad || 1.3) * 0.95;
+    handCart(g, r * 0.75, r * 0.8, -0.6 + (site.id % 3) * 0.3, def.era || 0);
+  }
+}
+J61._dressIndustrial = dressIndustrial;
+J61._props = { forklift, handCart };
+})();
+
+/* ============ v61: Historical Jobs & Manufacturing — 27-Bone Workers & Physical Haulers ============ */
+(function(){
+'use strict';
+
+const J61 = window.__j61;
+if(!J61 || typeof THREE === 'undefined') return;
+const T = THREE;
+const LX = x => J61.LX(x), LY = y => J61.LY(y);
+const gy = (x, z) => J61.groundY(x, z);
+
+const WORKERS = [];
+const HAUL_ACTORS = new Map();
+const ANIM_SEEN = new Set();
+const SHIRTS = ['#8a6343','#6e7a52','#7a5848','#586d82','#967848','#6a5b4e'];
+
+function bodyOK(){
+  return !!(window.__cb47 && __cb47.K && window.__loco48 && window.__s3 && __s3.ready && __s3.crewBody && window.__s3Anim && __s3Anim.ready);
+}
+
+function buildToolMesh(tool){
+  const g = new T.Group();
+  const wood = new T.MeshStandardMaterial({ color: 0x7b5634, roughness: 0.88 });
+  const iron = new T.MeshStandardMaterial({ color: 0x5c646c, roughness: 0.42, metalness: 0.72 });
+  const clay = new T.MeshStandardMaterial({ color: 0xa66a44, roughness: 0.92 });
+  const brick = new T.MeshStandardMaterial({ color: 0xb64f33, roughness: 0.86 });
+  const add = (geo, mat, x, y, z, rx, rz) => {
+    const m = new T.Mesh(geo, mat); m.position.set(x||0, y||0, z||0);
+    if(rx) m.rotation.x = rx; if(rz) m.rotation.z = rz;
+    m.castShadow = true; g.add(m); return m;
+  };
+  if(tool === 'brick_mold'){
+    add(new T.BoxGeometry(0.28, 0.08, 0.16), wood, 0, 0, 0);
+    add(new T.BoxGeometry(0.22, 0.09, 0.11), clay, 0, 0.01, 0);
+  } else if(tool === 'kiln_peel' || tool === 'bread_peel'){
+    add(new T.CylinderGeometry(0.02, 0.02, 1.35, 6), wood, 0, 0.55, 0);
+    add(new T.BoxGeometry(0.22, 0.03, 0.26), wood, 0, 1.24, 0.04);
+    if(tool === 'kiln_peel') add(new T.BoxGeometry(0.14, 0.06, 0.08), brick, 0, 1.28, 0.04);
+  } else if(tool === 'hammer_tongs'){
+    add(new T.CylinderGeometry(0.022, 0.022, 0.48, 6), wood, 0, 0.24, 0);
+    add(new T.BoxGeometry(0.09, 0.08, 0.18), iron, 0, 0.48, 0);
+  } else if(tool === 'pickaxe' || tool === 'axe'){
+    add(new T.CylinderGeometry(0.022, 0.022, 0.92, 6), wood, 0, 0.46, 0);
+    add(new T.BoxGeometry(0.06, 0.08, tool === 'axe' ? 0.24 : 0.46), iron, 0, 0.90, 0);
+  } else if(tool === 'saw'){
+    add(new T.BoxGeometry(0.03, 0.14, 0.58), iron, 0, 0.10, 0.24);
+    add(new T.BoxGeometry(0.05, 0.12, 0.12), wood, 0, 0.10, -0.06);
+  } else if(tool === 'shuttle' || tool === 'tablet'){
+    add(new T.BoxGeometry(0.22, 0.03, 0.16), tool === 'tablet' ? iron : wood, 0, 0, 0);
+  } else if(tool === 'wrench' || tool === 'blowpipe' || tool === 'bellows_pole'){
+    add(new T.CylinderGeometry(0.018, 0.018, tool === 'wrench' ? 0.44 : 1.10, 6), iron, 0, tool === 'wrench' ? 0.22 : 0.55, 0);
+  } else {
+    // spade / shovel
+    add(new T.CylinderGeometry(0.02, 0.02, 1.05, 6), wood, 0, 0.52, 0);
+    add(new T.BoxGeometry(0.18, 0.24, 0.03), iron, 0, 0.06, 0);
+  }
+  return g;
+}
+
+function buildCargoMesh(good){
+  const def = J61.GOODS[good] || { col: '#a87848' };
+  const mat = new T.MeshStandardMaterial({ color: def.col, roughness: 0.85 });
+  const g = new T.Group();
+  if(good === 'brick' || good === 'green_brick'){
+    for(let i = 0; i < 3; i++){
+      const m = new T.Mesh(new T.BoxGeometry(0.24, 0.07, 0.14), mat);
+      m.position.set(0, i * 0.075, 0); m.castShadow = true; g.add(m);
+    }
+  } else if(good === 'timber' || good === 'lumber' || good === 'steel'){
+    const m = new T.Mesh(new T.BoxGeometry(0.14, 0.12, 0.78), mat);
+    m.castShadow = true; g.add(m);
+  } else {
+    const m = new T.Mesh(new T.BoxGeometry(0.28, 0.22, 0.24), mat);
+    m.castShadow = true; g.add(m);
+  }
+  return g;
+}
+
+function makeWorkerBody(w){
+  if(!bodyOK() || typeof R3S === 'undefined' || !R3S || !R3S.scene) return false;
+  const e = (S && S.era) | 0;
+  const f = (w.seed & 1) === 1;
+  let B = null;
+  if(e >= 3 && window.__mk && __mk.ready && __mk.crewBody){
+    B = __mk.crewBody(f ? 'out_worker_f' : 'out_worker_m');
+  }
+  if(!B){
+    B = __s3.crewBody(f ? 'w_casual' : 'm_farmer', SHIRTS[w.seed % SHIRTS.length], '#d8a682', w.seed);
+  }
+  if(!B) return false;
+  const g = new T.Group();
+  const props = new T.Group();
+  props.scale.setScalar(1 / 3);
+  g.add(B.obj, props);
+  g.userData.j61Worker = true; R3S.scene.add(g);
+  w.g = g; w.props = props; w.body = B;
+  w.bl = __s3Anim.createBlendState('h_idle');
+  w.rec = { id: 'j61_' + w.seed, p: { mv: false }, c: { id: w.seed }, x: w.x, y: w.y, hd: w.hd || 0, c48clock: 0, B: { H: f ? 1.65 : 1.775 } };
+  return true;
+}
+
+function dropWorker(w){
+  if(w.g && w.g.parent) w.g.parent.remove(w.g);
+  if(w.body && typeof w.body.dispose === 'function'){ try { w.body.dispose(); } catch(e){} }
+  w.g = w.props = w.body = w.to = null;
+}
+
+function setWorkerProp(w, key, isCargo){
+  const tag = (isCargo ? 'C:' : 'T:') + key;
+  if(w.propTag === tag && w.to) return;
+  if(w.to && w.to.parent) w.to.parent.remove(w.to);
+  w.to = isCargo ? buildCargoMesh(key) : buildToolMesh(key);
+  w.propTag = tag;
+  if(w.props) w.props.add(w.to);
+}
+
+function poseWorker(w, dt, now){
+  const B = w.body, K = __cb47.K, LOCO = __loco48, A = __s3Anim, q = B.quat, rig = B.rig;
+  const moving = !!w.moving;
+  const r = w.rec;
+  r.x = w.x; r.y = w.y; r.c48clock = now;
+  r.hd = Math.atan2(Math.cos(w.hd), Math.sin(w.hd));
+  r.p.mv = moving;
+
+  const lo = LOCO.solo(r, now);
+  const clip = moving ? 'h_walk' : 'h_idle';
+  const rate = moving ? LOCO.rate(lo, 'walk', r) : 0.85;
+  A.stepBlend(w.bl, clip, now, rate, q, B.hip, { hipScale: 0.48 });
+  A.applyHumanProcedural(q, now, w.seed, { moving, run: false, attack: false, turn: 0 });
+  for(let i = 21; i < 27; i++) q[i].identity();
+
+  K.begin(rig, q);
+  const ph = ((now * (w.anim === 'hammer_anvil' ? 1.7 : 1.15) + (w.seed % 11) * 0.19) % 1);
+  const cyc = Math.sin(ph * Math.PI * 2);
+
+  let crouch = 0, lean = 0, twist = 0;
+  if(!moving){
+    ANIM_SEEN.add(w.anim);
+    if(w.anim === 'dig_clay'){
+      crouch = 0.25 + Math.max(0, -cyc) * 0.16; lean = 0.30 + cyc * 0.14; twist = cyc * 0.22;
+    } else if(w.anim === 'pack_mold'){
+      crouch = 0.18 + Math.abs(cyc) * 0.08; lean = 0.26 + cyc * 0.08; twist = cyc * 0.18;
+    } else if(w.anim === 'stoke_kiln' || w.anim === 'grind_bake'){
+      crouch = 0.14; lean = 0.20 + Math.max(0, cyc) * 0.18; twist = cyc * 0.16;
+    } else if(w.anim === 'hammer_anvil' || w.anim === 'chop_saw'){
+      crouch = 0.14 + Math.max(0, -cyc) * 0.18; lean = 0.16 + Math.max(0, -cyc) * 0.30; twist = cyc * 0.28;
+    } else if(w.anim === 'weave_loom'){
+      crouch = 0.08; lean = 0.12; twist = cyc * 0.30;
+    } else {
+      crouch = 0.06; lean = 0.12 + cyc * 0.05; twist = cyc * 0.14;
+    }
+  } else {
+    ANIM_SEEN.add('haul_goods');
+    lean = 0.08;
+  }
+
+  if(w.to){
+    if(w.isCargo){
+      w.to.position.set(0.0, 1.02, 0.36);
+      w.to.rotation.set(0.05, 0, 0);
+    } else if(w.anim === 'hammer_anvil' || w.anim === 'chop_saw'){
+      w.to.position.set(0.18, 0.94 - crouch * 0.3, 0.32);
+      w.to.rotation.set(0.30 + cyc * 1.15, 0, 0);
+    } else if(w.anim === 'pack_mold'){
+      w.to.position.set(0.0, 0.88 - crouch * 0.25, 0.38);
+      w.to.rotation.set(0.15 + cyc * 0.12, 0, 0);
+    } else if(w.anim === 'stoke_kiln' || w.anim === 'grind_bake'){
+      w.to.position.set(0.16, 0.78, 0.36 + cyc * 0.22);
+      w.to.rotation.set(1.25, 0, 0);
+    } else {
+      w.to.position.set(0.18, 0.32 + Math.max(0, cyc) * 0.20, 0.36 + cyc * 0.12);
+      w.to.rotation.set(0.50 - cyc * 0.35, 0, 0);
+    }
+  }
+
+  if(!moving){
+    B.hip.y -= crouch * 0.45;
+    if(q[1]) q[1].multiply(new T.Quaternion().setFromEuler(new T.Euler(lean * 0.45, twist * 0.35, 0)));
+    if(q[2]) q[2].multiply(new T.Quaternion().setFromEuler(new T.Euler(lean * 0.45, twist * 0.45, 0)));
+    if(q[11]) q[11].multiply(new T.Quaternion().setFromEuler(new T.Euler(-0.75 + cyc * 0.45, 0, 0.15)));
+    if(q[14]) q[14].multiply(new T.Quaternion().setFromEuler(new T.Euler(-0.85 - cyc * 0.55, 0, -0.15)));
+  } else if(w.isCargo){
+    if(q[11]) q[11].multiply(new T.Quaternion().setFromEuler(new T.Euler(-0.95, 0.18, 0.10)));
+    if(q[14]) q[14].multiply(new T.Quaternion().setFromEuler(new T.Euler(-0.95, -0.18, -0.10)));
+  }
+
+  if(B.u && B.u.uGrip) B.u.uGrip.value.set(1, 1, 0, 0);
+  else if(K.setCurl){ K.setCurl(q, 0, 80, 80, 30); K.setCurl(q, 1, 80, 80, 30); }
+  if(typeof B.eval === 'function') B.eval();
+  if(w.g){
+    w.g.position.set(w.x, gy(w.x, w.y), w.y);
+    w.g.rotation.y = w.hd;
+  }
+}
+
+function syncCrews(dt, now){
+  if(!J61.on() || !bodyOK()) return;
+  const sites = J61.st().sites;
+  const want = [];
+  for(const s of sites){
+    const def = J61.FACILITIES[s.facId];
+    if(!def) continue;
+    const n = Math.min(2, def.crew || 1);
+    for(let slot = 0; slot < n && want.length < 40; slot++){
+      want.push({ sid: s.id, slot, s, def });
+    }
+  }
+
+  // Reconcile facility workers
+  while(WORKERS.length > want.length) dropWorker(WORKERS.pop());
+  for(let i = 0; i < want.length; i++){
+    const it = want[i];
+    let w = WORKERS[i];
+    if(!w){
+      const lx = LX(it.s.gx), ly = LY(it.s.gy);
+      w = { seed: 6100 + i * 37, x: lx, y: ly, hd: 0, moving: false, isCargo: false };
+      WORKERS.push(w);
+    }
+    const lx = LX(it.s.gx), ly = LY(it.s.gy);
+    const a0 = (it.s.ang || 0);
+    // Position workers right at the front/side work face (outside walls, facing inward at kiln/anvil/molds/oven)
+    const ang = a0 + (it.slot === 0 ? Math.PI * 0.5 : (it.slot === 1 ? 0.15 : -0.55));
+    const rad = Math.max(0.76, (it.def.rad || 1.3) * 0.66);
+    const tx = lx + Math.cos(ang) * rad, ty = ly + Math.sin(ang) * rad;
+    const dx = tx - w.x, dy = ty - w.y, d = Math.hypot(dx, dy);
+    if(d > 0.25 && d < 8){
+      w.moving = true;
+      const sp = Math.min(d, dt * 1.6);
+      w.x += (dx / d) * sp; w.y += (dy / d) * sp;
+      w.hd = Math.atan2(dx, dy);
+    } else {
+      w.x = tx; w.y = ty; w.moving = false;
+      w.hd = Math.atan2(lx - w.x, ly - w.y);
+    }
+    w.anim = it.s.done ? it.def.anim : 'hammer_anvil';
+    w.tool = it.s.done ? it.def.tool : 'hammer_tongs';
+    w.isCargo = false;
+    if(!w.body) makeWorkerBody(w);
+    if(w.body && w.g){
+      setWorkerProp(w, w.tool, false);
+      try { poseWorker(w, dt, now); } catch(e){ J61._err('pose_w', e); }
+    }
+  }
+
+  // Reconcile physical haulers
+  const activeHauls = new Set();
+  for(let i = 0; i < Math.min(6, J61.hauls.length); i++){
+    const h = J61.hauls[i];
+    activeHauls.add(h.id);
+    let a = HAUL_ACTORS.get(h.id);
+    if(!a){
+      const lx = LX(h.fx), ly = LY(h.fy);
+      a = { seed: 7100 + i * 41, x: lx, y: ly, hd: 0, moving: true, isCargo: true, anim: 'carry_haul', tool: 'cargo' };
+      HAUL_ACTORS.set(h.id, a);
+    }
+    const fx = LX(h.fx), fy = LY(h.fy), tx = LX(h.tx), ty = LY(h.ty);
+    const t = Math.max(0, Math.min(1, h.t || 0));
+    const nx = fx + (tx - fx) * t, ny = fy + (ty - fy) * t;
+    a.hd = Math.atan2(tx - fx, ty - fy);
+    a.x = nx; a.y = ny; a.moving = true; a.isCargo = true;
+    if(!a.body) makeWorkerBody(a);
+    if(a.body && a.g){
+      setWorkerProp(a, 'cargo', true);
+      try { poseWorker(a, dt, now); } catch(e){ J61._err('pose_h', e); }
+    }
+  }
+  for(const [id, a] of HAUL_ACTORS.entries()){
+    if(!activeHauls.has(id)){
+      if(a.g && a.g.parent) a.g.parent.remove(a.g);
+      HAUL_ACTORS.delete(id);
+    }
+  }
+  // Prune extra stationary workers
+  while(WORKERS.length > want.length){
+    const w = WORKERS.pop();
+    if(w && w.g && w.g.parent) w.g.parent.remove(w.g);
+  }
+}
+
+J61.syncWorkers = syncCrews;
+})();
+
+/* =====================================================================
+ * chunk_jobs61_ui.js — Industry tab inside civ40 panel (collapsible by era
+ * for clean 390x844 mobile UX showing all 31 manufacturing chains).
+ * ===================================================================== */
+'use strict';
+
+(function(){
+const J61 = window.JOBS61;
+if(!J61) return;
+
+const ERA_NM = ['Stone Age','Bronze Age','Iron Age','Industrial Age','Atomic Age','Space Age'];
+let activeTab = false;
+let observer = null;
+const openEras = { 0: true, 1: false, 2: false, 3: false, 4: false, 5: false };
+
+function renderPanel(){
+  const bd = document.getElementById('c40Bd');
+  if(!bd) return;
+  const pan = document.getElementById('civ40Panel');
+  if(pan){ pan.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.id === 'c40TabJobs61')); }
+  const Q = J61.state();
+  const era = (typeof S !== 'undefined' ? (S.era | 0) : 0);
+  openEras[era] = true; // always expand current era by default
+
+  const builtCount = Q.sites.filter(s => s.done).length;
+  const activeWorkers = Object.values(Q.jobCounts || {}).reduce((a, b) => a + b, 0);
+  const goodsEntries = Object.entries(Q.stock || {}).filter(([, v]) => v >= 0.5).sort((a, b) => b[1] - a[1]);
+
+  let html = '<div data-j61="1" style="font-size:12px;line-height:1.35;color:#e7e5e4">';
+  html += '<div style="display:flex;justify-content:space-between;background:rgba(255,255,255,0.06);padding:7px 9px;border-radius:8px;margin-bottom:8px">';
+  html += '<span><b>' + builtCount + '</b>/' + Q.sites.length + ' works</span>';
+  html += '<span><b>' + activeWorkers + '</b> workers</span>';
+  html += '<span><b>' + J61.CHAINS.length + '</b> chains</span>';
+  html += '</div>';
+
+  // Stockpile strip
+  if(goodsEntries.length){
+    html += '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px">';
+    for(const [gid, qty] of goodsEntries.slice(0, 12)){
+      const gd = J61.GOODS[gid];
+      html += '<span style="background:rgba(251,191,36,0.14);border:1px solid rgba(251,191,36,0.28);padding:2px 6px;border-radius:6px;font-size:11px">' +
+        (gd ? gd.sh : gid) + ' <b>' + Math.floor(qty) + '</b></span>';
+    }
+    html += '</div>';
+  }
+
+  // Collapsible era sections
+  for(let e = 0; e <= 5; e++){
+    const chains = J61.CHAINS.filter(c => c.era === e);
+    if(!chains.length) continue;
+    const activeInEra = chains.filter(c => c.steps.some(st => Q.sites.some(s => s.facId === st))).length;
+    const unlocked = e <= era;
+    const isOpen = !!openEras[e];
+    html += '<details data-j61-era="' + e + '"' + (isOpen ? ' open' : '') + ' style="margin-bottom:6px;border:1px solid rgba(255,255,255,0.12);border-radius:8px;background:rgba(0,0,0,0.22)">';
+    html += '<summary style="padding:7px 9px;cursor:pointer;font-weight:700;display:flex;justify-content:space-between;align-items:center;list-style:none">';
+    html += '<span>' + ERA_NM[e] + ' (' + chains.length + ')</span>';
+    html += '<span style="font-size:11px;font-weight:500;color:' + (unlocked ? '#86efac' : '#a8a29e') + '">' +
+      (unlocked ? (activeInEra + '/' + chains.length + ' active') : 'Locked') + '</span>';
+    html += '</summary>';
+    html += '<div style="padding:0 8px 7px">';
+    for(const ch of chains){
+      const stepsHtml = ch.steps.map(fid => {
+        const f = J61.FACILITIES[fid];
+        const site = Q.sites.find(s => s.facId === fid);
+        const col = site ? (site.done ? '#4ade80' : '#fbbf24') : '#78716c';
+        return '<span style="color:' + col + '">' + (f ? f.n : fid) + '</span>';
+      }).join(' → ');
+      const outG = J61.GOODS[ch.final];
+      const outQty = Math.floor((Q.stock && Q.stock[ch.final]) || 0);
+      html += '<div style="padding:4px 0;border-top:1px solid rgba(255,255,255,0.06)">';
+      html += '<div style="display:flex;justify-content:space-between"><b>' + ch.n + '</b><span style="color:#fde68a;font-size:11px">' + (outG ? outG.sh || outG.n : ch.final) + ': ' + outQty + '</span></div>';
+      html += '<div style="font-size:11px;opacity:0.9;margin-top:2px">' + stepsHtml + '</div>';
+      html += '</div>';
+    }
+    html += '</div></details>';
+  }
+  html += '</div>';
+  bd.innerHTML = html;
+
+  bd.querySelectorAll('details[data-j61-era]').forEach(d => {
+    d.addEventListener('toggle', () => { openEras[+d.dataset.j61Era] = d.open; });
+  });
+}
+
+function attachTab(){
+  const pan = document.getElementById('civ40Panel');
+  const tabs = pan ? pan.querySelector('.tabs') : null;
+  if(!tabs || document.getElementById('c40TabJobs61')) return;
+  const btn = document.createElement('button');
+  btn.id = 'c40TabJobs61';
+  btn.textContent = '🏭 Industry';
+  btn.className = 'c40t';
+  btn.onclick = () => {
+    activeTab = true;
+    tabs.querySelectorAll('button').forEach(b => b.classList.remove('on'));
+    btn.classList.add('on');
+    renderPanel();
+  };
+  tabs.querySelectorAll('button').forEach(b => {
+    b.addEventListener('click', () => { activeTab = false; });
+  });
+  tabs.appendChild(btn);
+
+  const bd = document.getElementById('c40Bd');
+  if(bd && !observer){
+    observer = new MutationObserver(() => {
+      if(activeTab && !bd.querySelector('[data-j61]')) renderPanel();
+    });
+    observer.observe(bd, { childList: true });
+  }
+}
+
+function tickUI(){
+  attachTab();
+  if(activeTab){
+    const pan = document.getElementById('civ40Panel');
+    if(pan && pan.classList.contains('open')) renderPanel();
+  }
+}
+
+J61.tickUI = tickUI;
+J61.renderPanel = renderPanel;
 })();
 
 loadLegacy();showStart();requestAnimationFrame(frame);
